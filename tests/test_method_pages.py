@@ -44,11 +44,12 @@ def _text_only(page: str) -> str:
     return html_lib.unescape(re.sub(r"<[^>]+>", " ", page))
 
 
-def test_pages_exist_only_for_written_languages() -> None:
+def test_full_page_for_written_languages_short_page_otherwise() -> None:
     assert {"one_way_anova", "two_sample_t", "welch_anova", "anova_permutation_test"} <= set(CONTENTS)
     for mid, c in CONTENTS.items():
         for lang in mp.LANGS:
-            assert (mp.page_file(f"methods/{mid}", lang) in PAGES) == (lang in c), (mid, lang)
+            short = '<section id="what">' in _html(mid, lang)  # раздел есть только у короткой
+            assert short == (lang not in c), (mid, lang)
     for lang in mp.LANGS:
         assert (mp.page_file("methods/symbols", lang) in PAGES) == bool(mp.available(lang)), lang
 
@@ -187,12 +188,12 @@ def test_hint_marker_comes_from_registry() -> None:
     assert '<span class="sig">B4.5</span> (подсказка)' not in page
 
 
-def test_neighbour_names_are_quiet_links_to_cards_or_pages() -> None:
+def test_neighbour_names_are_quiet_links_to_pages() -> None:
     page = _html("one_way_anova")
     welch = '<a class="mlink" href="/ru/methods/welch_anova/" title="Открыть описание метода">'
     assert welch + "ANOVA Уэлча (неравные дисперсии)</a>" in page  # имя — из CATALOG; есть страница
     assert '<a class="mlink" href="/ru/methods/equivalence_test/"' in page  # ссылка в тексте; есть страница
-    assert '<a class="mlink" href="/ru/methods/#polynomial_contrasts"' in page  # страницы нет — карточка
+    assert '<a class="mlink" href="/ru/methods/polynomial_contrasts/"' in page  # короткая страница
     css = (WEB / "public" / "methods" / "assets" / "method.css").read_text(encoding="utf-8")
     assert ".mp a.mlink { color: inherit; text-decoration: none; }" in css
     assert ".mp a.mlink:focus-visible { outline:" in css
@@ -208,21 +209,18 @@ def test_navigation_back_to_the_list() -> None:
     assert linked and set(linked) <= {m for m, c in CONTENTS.items() if "ru" in c}  # только к страницам
 
 
-def test_list_page_links_detailed_methods_and_groups() -> None:
+def test_list_page_links_every_method_and_groups() -> None:
     lists = {x: PAGES[static_pages.PUBLIC / static_pages.page_path("methods", x).strip("/") / "index.html"]
              for x in mp.LANGS}
-    for lang, page in lists.items():  # название ведёт на страницу на языке списка, иначе — к карточке
-        written = set(mp.available(lang))
+    for lang, page in lists.items():  # у каждого метода страница: полная или короткая
         heads = dict(re.findall(r'<h3 id="([a-z0-9_]+)">(.*?)</h3>', page))
         assert list(heads) == [m.method for m in CATALOG], lang  # порядок и якоря
         for mid, head in heads.items():
-            link = f'<a href="{static_pages.page_path("methods/" + mid, lang)}">'
-            assert head.startswith(link) == (mid in written) and ("<a " in head) == (mid in written), (lang, mid)
+            assert head.startswith(f'<a href="{static_pages.page_path("methods/" + mid, lang)}">'), (lang, mid)
+            assert mp.page_file(f"methods/{mid}", lang) in PAGES, (lang, mid)
         overview = page.split("<h3 ", 1)[0]  # сводные списки до первой карточки
-        for mid in set(re.findall(r'<a href="#([a-z0-9_]+)">', overview)):
-            assert mid not in written, (lang, mid)
-        for mid in re.findall(r'<a href="(?:/[a-z]{2})?/methods/([a-z0-9_]+)/">', overview):
-            assert mid in written, (lang, mid)
+        assert not re.findall(r'<a href="#[a-z0-9_]+">', overview), lang  # не к карточкам
+        assert set(re.findall(r'<a href="(?:/[a-z]{2})?/methods/([a-z0-9_]+)/">', overview)) <= METHOD_IDS
         assert not re.search(r"Подробно →|In detail →|Em detalhe →", page), lang
     assert set(methods_page.GROUP_IDS) == {m.group for m in CATALOG}
 
@@ -240,24 +238,21 @@ def test_method_page_has_sources_block_and_calculator_link(mid: str, lang: str) 
     assert page.index('id="sources"') < page.index('class="cta"')
 
 
-def _alternates(slug: str, langs: list[str]) -> list[tuple[str, str]]:
-    """hreflang страницы: её языки и x-default — английская версия, а без неё — первая."""
+def _alternates(slug: str) -> list[tuple[str, str]]:
+    """hreflang страницы метода: все языки (полная или короткая) и x-default — английская."""
     url = lambda code: "https://biostat.app" + static_pages.page_path(slug, code)  # noqa: E731
-    return [(x, url(x)) for x in langs] + [("x-default", url("en" if "en" in langs else langs[0]))]
+    return [(x, url(x)) for x in static_pages.LANGS] + [("x-default", url("en"))]
 
 
 @pytest.mark.parametrize("mid,lang", WRITTEN)
-def test_hreflang_and_sitemap_list_only_written_languages(mid: str, lang: str) -> None:
-    langs = [x for x in static_pages.LANGS if x in CONTENTS[mid]]
-    expected = _alternates(f"methods/{mid}", langs)
+def test_hreflang_and_sitemap_list_every_language(mid: str, lang: str) -> None:
+    expected = _alternates(f"methods/{mid}")
     assert re.findall(r'hreflang="([a-z-]+)" href="([^"]+)"', _html(mid, lang)) == expected
     sitemap = (WEB / "public" / "sitemap.xml").read_text(encoding="utf-8")
-    entry = re.search(rf"<loc>{re.escape(expected[langs.index(lang)][1])}</loc>(.*?)</url>", sitemap, re.S)
+    loc = "https://biostat.app" + static_pages.page_path(f"methods/{mid}", lang)
+    entry = re.search(rf"<loc>{re.escape(loc)}</loc>(.*?)</url>", sitemap, re.S)
     assert entry, (mid, lang)
     assert re.findall(r'hreflang="([a-z-]+)" href="([^"]+)"', entry.group(1)) == expected
-    unwritten = [x for x in mp.LANGS if x not in langs]
-    assert all(f"<loc>https://biostat.app{static_pages.page_path('methods/' + mid, x)}</loc>" not in sitemap
-               for x in unwritten)
 
 
 def test_sitemap_lists_the_symbols_page_in_every_written_language() -> None:

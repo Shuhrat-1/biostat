@@ -129,10 +129,8 @@ class Ctx:
         self.detailed = set(available(lang))
 
     def method_href(self, method: str) -> str:
-        """Страница метода, если она есть на этом языке; иначе его карточка в списке."""
-        if method in self.detailed:
-            return sp.page_path("methods/" + method, self.lang)
-        return sp.page_path("methods", self.lang) + "#" + method
+        """Страница метода: полная или короткая (method_short) — она есть у каждого метода каталога."""
+        return sp.page_path("methods/" + method, self.lang)
 
 
 def method_link(method: str, inner: str, ctx: Ctx) -> str:
@@ -406,8 +404,8 @@ def method_page(mid: str, c: dict, data: dict, math: Math, lang: str) -> str:
     head = CSS + (JS if c.get("widget", {}).get("type") in WIDGETS else "")
     page_t = {"title": f'{entry["name"][lang]} — BioStat', "description": t["description"],
               "back": sp.PRIVACY[lang]["back"]}
-    langs = tuple(code for code in sp.LANGS if code in c)
-    return sp.shell(f"methods/{mid}", page_t, lang, body, langs=langs, head=head, header="", main_class="mp")
+    # все языки: где полного текста нет, там короткая страница (method_short)
+    return sp.shell(f"methods/{mid}", page_t, lang, body, head=head, header="", main_class="mp")
 
 
 def _tex_name(tex: str) -> str:
@@ -448,6 +446,9 @@ def pages(data: dict) -> dict[Path, str]:
     for lang in (code for code in LANGS if available(code)):
         keyed = {k: v for (code, k), v in by_key.items() if code == lang}
         out[page_file("methods/symbols", lang)] = symbols_page(lang, math, keyed)
+    import method_short  # здесь: method_short сам импортирует этот модуль
+
+    out |= method_short.pages(data)
     needed = {"inline": sorted(t for t, d in math.needed if not d), "display": sorted(t for t, d in math.needed if d)}
     out[MATH_TEX] = json.dumps(needed, ensure_ascii=False, indent=1) + "\n"
     if math.missing():

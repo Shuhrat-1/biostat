@@ -567,7 +567,8 @@ def body(data: dict, lang: str) -> str:
     """Тело страницы на языке lang."""
     import method_pages  # здесь: method_pages сам импортирует этот модуль
 
-    t, words, detailed = TEXTS[lang], source_words(), set(method_pages.available(lang))
+    # страница есть у каждого метода: полная (method_pages) или короткая (method_short)
+    t, words, detailed = TEXTS[lang], source_words(), {m["id"] for m in data["methods"]}
     out, group = _overview(data, t, lang, detailed), None
     for m in data["methods"]:
         if m["group"][lang] != group:
