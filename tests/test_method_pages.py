@@ -655,3 +655,38 @@ def test_widget_group_names_follow_the_page_language() -> None:
         if "one_way_anova" in mp.available(lang):
             page = _html("one_way_anova", lang)
             assert all(f">{n}</text>" in page for n in names), lang
+
+
+# Написание en и pt по словарю claude/m3-terms.md: страницы, обозначения и интерфейс.
+SYMBOLS = json.loads((mp.CONTENT / "symbols.json").read_text(encoding="utf-8"))
+UI_FILES = sorted(p for p in (WEB / "src").rglob("*") if p.suffix in (".ts", ".tsx", ".json"))
+
+
+def _en_pt_strings() -> dict[str, str]:
+    """Строки en и pt: блоки страниц методов и описания обозначений."""
+    out = {f"{mid}/{lang}{k}": v for mid, c in CONTENTS.items()
+           for lang in ("en", "pt") if lang in c for k, v in _leaves(c[lang]).items()}
+    out |= {f"symbols/{sid}/{lang}": s[lang] for sid, s in SYMBOLS.items()
+            for lang in ("en", "pt") if isinstance(s, dict) and lang in s}
+    return out
+
+
+def test_studentized_and_type_i_are_capitalized_as_in_welham() -> None:
+    """«Studentized» — от фамилии Student (Welham, p. 199), «Type I error» (p. 195–196); pt «erro de tipo I»."""
+    texts = _en_pt_strings() | {str(p.relative_to(WEB)): p.read_text(encoding="utf-8") for p in UI_FILES}
+    bad = {k: m for k, t in texts.items() if (m := re.findall(r".{0,30}(?:\bstudentiz|\btype I+\b).{0,20}", t))}
+    assert not bad
+
+
+def test_en_uses_american_spelling_of_analyze() -> None:
+    """Словарь: en по-американски — analyze / analyzed; «analyses» (мн. ч. от analysis) допустимо."""
+    texts = _en_pt_strings() | {str(p.relative_to(WEB)): p.read_text(encoding="utf-8") for p in UI_FILES}
+    bad = {k: m for k, t in texts.items() if (m := re.findall(r".{0,30}\banalys(?:e|ed|ing)\b.{0,20}", t, re.I))}
+    assert not bad
+
+
+def test_newman_keuls_error_rate_follows_welham_p199() -> None:
+    """Welham, p. 199: ошибку на набор трудно определить, известно лишь, что она больше αs."""
+    for lang in mp.LANGS:
+        item = next(s for s in CONTENTS["mean_comparisons"][lang]["cons"] if "Newman" in s or "Ньюман" in s)
+        assert "$\\alpha_s$" in item and "199" in item, lang
