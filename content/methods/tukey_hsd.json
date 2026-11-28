@@ -135,5 +135,265 @@
    "N",
    "P"
   ]
+ },
+ "en": {
+  "description": "Tukey's method (HSD): all pairwise comparisons after ANOVA with error control over the whole set — idea, formulas, assumptions, and how the BioStat map offers this step.",
+  "lead": "Which pairs of treatments differ when all pairs are compared at once? Tukey's method builds intervals for all differences so that the probability of at least one false finding over the whole set is at most 5 %.",
+  "idea": [
+   "t treatments give t(t − 1)/2 pairs. If each pair is tested at 5 %, false findings accumulate: the experiment-wise error rate grows with the number of comparisons (Welham, p. 195–196).",
+   "Instead of the t quantile, Tukey uses the quantile q of the Studentized range — the distribution of the difference between the largest and the smallest of t means. The interval $(\\bar y_{j\\cdot} - \\bar y_{k\\cdot}) \\pm \\mathrm{HSD}$ is wider than LSD, but its 95 % applies to the whole set of intervals at once (Welham, p. 200–201; Witte, p. 311–313)."
+  ],
+  "formulas": [
+   {
+    "text_before": "With equal replication n (Witte, p. 312; Welham, p. 200–201):",
+    "tex": "\\mathrm{HSD} = q_{0.05;\\,t,\\,N-t}\\,\\sqrt{\\frac{MS_W}{n}} = \\frac{q_{0.05;\\,t,\\,N-t}}{\\sqrt2}\\,\\mathrm{SED} = ⟦hsd:.2f⟧",
+    "text_after": "With unequal n Witte uses the mean n (p. 312); BioStat computes the Tukey–Kramer version — each pair has its own SED (Welham, p. 200–201; [proposed: Kramer 1956])."
+   },
+   {
+    "title": "Effect size of a pair",
+    "tex": "d = \\frac{\\bar y_{j\\cdot} - \\bar y_{k\\cdot}}{\\sqrt{MS_W}}",
+    "text_after": "The difference in units of the pooled SD (Witte, p. 313–314)."
+   }
+  ],
+  "example_table": {
+   "note": "The same data as on the page of [means and LSD](method:treatment_means): Welham, Table 4.1 (calcium, ⟦n_group⟧ pots each). HSD = ⟦hsd:.2f⟧ against LSD ⟦lsd_lsd:.2f⟧ — the Tukey interval is wider. D differs from A, B and C: Tukey P: ⟦p_A_D:p⟧, ⟦p_B_D:p⟧ and ⟦p_C_D:p⟧; d(D − B) = ⟦d_B_D:.2f⟧. Pair A–B: without an adjustment P ⟦lsd_p_A_B:rel⟧, with Tukey P ⟦p_A_B:rel⟧ — the price of error control over the whole set of ⟦n_comparisons⟧ pairs."
+  },
+  "pros": [
+   "**Error over the whole set of pairs ≤ 5 %** (Welham, p. 200–201).",
+   "**Simultaneous CIs of the differences, not just P** (Welham, p. 200–201; Witte, p. 317).",
+   "**d for each pair** — the difference in pooled SDs (Witte, p. 313–314).",
+   "**Unequal replication** — the Tukey–Kramer version (Welham, p. 200–201; [proposed: Kramer 1956])."
+  ],
+  "cons": [
+   "**Conservative when not all pairs are of interest:** with 14 lupin lines Tukey accounts for all 91 pairs, although the question of the experiment is 13 comparisons with one line (Welham, p. 201–205). For a set chosen in advance — Dunnett, Holm or FDR in the [comparisons of means](method:mean_comparisons).",
+   "**Without blocks only:** for an experiment with blocks — Tukey in the [comparisons of means](method:mean_comparisons) [BioStat].",
+   "**Requires homogeneous variances:** the common $MS_W$. With unequal variances — the Games–Howell comparisons in [Welch's ANOVA](method:welch_anova) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Homogeneity of variances and normality",
+    "meaning": "As for ANOVA: one $MS_W$ fits all pairs, and the residuals are normal.",
+    "biostat": "Tukey does not check the assumptions itself — ANOVA and the map check them one step earlier."
+   },
+   {
+    "name": "Equal precision of the comparisons",
+    "meaning": "All pairs are estimated with the same SED — exactly so with equal replication (Welham, p. 200–201).",
+    "biostat": "With unequal replication — the Tukey–Kramer version (Welham, p. 200–201; [proposed: Kramer 1956])."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Each observation is a separate unit, without blocks or repeated measures.",
+    "biostat": "Not checked by calculation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "The map offers the “After ANOVA” step (B5) after the leaves comparing several groups, and the choice of comparisons is **the user's**: it depends on the question of the experiment (Welham, p. 201–205). “All pairs (Tukey)” is the leaf for when every pair is of interest. With the role “block”, the map marks this leaf “no blocks” and gives the hint `B5.4`: comparisons by the model with blocks.",
+   "The map does not require a significant F for this step: the “protection” by the F-test is illusory (Welham, p. 198–199). Witte's flow chart offers Tukey only after a significant F (p. 315) — here the books disagree."
+  ],
+  "neighbours": [
+   {
+    "method": "treatment_means",
+    "signals": [],
+    "when": "one or two comparisons chosen in advance, or only the table of means",
+    "advantage": "Narrower intervals (LSD)",
+    "cost": "No multiplicity adjustment"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [
+     "B5.2"
+    ],
+    "when": "comparisons with a control, a set chosen in advance, or an experiment with blocks",
+    "advantage": "Dunnett is more powerful than Tukey for comparisons with a control; accounts for blocks",
+    "cost": "The procedure must be chosen before the analysis"
+   },
+   {
+    "method": "polynomial_contrasts",
+    "signals": [
+     "B5.1"
+    ],
+    "when": "the levels are doses, concentrations, times",
+    "advantage": "The shape of the dose response instead of many pairs",
+    "cost": "Needs numeric levels"
+   },
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "pre-specified contrasts (group against group)",
+    "advantage": "Tests exactly the question of the experiment",
+    "cost": "Contrasts must be set before the analysis"
+   },
+   {
+    "method": "scheffe_test",
+    "signals": [],
+    "when": "complex contrasts are needed besides pairs",
+    "advantage": "Error ≤ 5 % for all contrasts, not only pairs",
+    "cost": "More conservative than Tukey for pairs (Witte, p. 314)"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "The factor levels are numbers, not codes 1…k: they may be doses."
+   },
+   {
+    "signals": [
+     "B5.2"
+    ],
+    "text": "There is a level named “control” (and at least three levels)."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "A column has the role “block”: comparisons follow the model with blocks."
+   }
+  ],
+  "next": "Significant pairs are a reason to look at the size of the differences: the CIs of the differences and d. If the goal is to show that the pairs practically do not differ, that is a different task: **[the equivalence test (TOST)](method:equivalence_test)**; a non-significant pair does not prove the absence of differences (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 195–196, 200–201; Witte & Witte (2017), p. 311–314.",
+   "pros_cons": "Welham et al. (2015), p. 200–205; Witte & Witte (2017), p. 313–314, 317; [BioStat]; [proposed: Kramer 1956].",
+   "assumptions": "Welham et al. (2015), p. 200–201."
+  },
+  "symbols": [
+   "MS",
+   "SED",
+   "q_tukey",
+   "d_cohen",
+   "N",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Método de Tukey (HSD): todas as comparações par a par após a ANOVA com controlo do erro para todo o conjunto — ideia, fórmulas, pressupostos e como o mapa do BioStat propõe este passo.",
+  "lead": "Que pares de tratamentos diferem quando se comparam todos os pares de uma vez? O método de Tukey constrói intervalos para todas as diferenças de modo que a probabilidade de pelo menos uma falsa descoberta em todo o conjunto não passe de 5 %.",
+  "idea": [
+   "t tratamentos dão t(t − 1)/2 pares. Se cada par for testado a 5 %, as falsas descobertas acumulam-se: a taxa de erro do conjunto de comparações cresce com o número de comparações (Welham, p. 195–196).",
+   "Em vez do quantil t, Tukey usa o quantil q da amplitude Studentizada — a distribuição da diferença entre a maior e a menor de t médias. O intervalo $(\\bar y_{j\\cdot} - \\bar y_{k\\cdot}) \\pm \\mathrm{HSD}$ é mais largo do que a DMS (nas fórmulas: LSD), mas os seus 95 % aplicam-se a todo o conjunto de intervalos de uma vez (Welham, p. 200–201; Witte, p. 311–313)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Com repetição igual n (Witte, p. 312; Welham, p. 200–201):",
+    "tex": "\\mathrm{HSD} = q_{0.05;\\,t,\\,N-t}\\,\\sqrt{\\frac{MS_W}{n}} = \\frac{q_{0.05;\\,t,\\,N-t}}{\\sqrt2}\\,\\mathrm{SED} = ⟦hsd:.2f⟧",
+    "text_after": "Com n desiguais Witte usa o n médio (p. 312); o BioStat calcula a variante de Tukey–Kramer — cada par tem o seu EPD (nas fórmulas: SED) (Welham, p. 200–201; [proposta: Kramer 1956])."
+   },
+   {
+    "title": "Tamanho do efeito de um par",
+    "tex": "d = \\frac{\\bar y_{j\\cdot} - \\bar y_{k\\cdot}}{\\sqrt{MS_W}}",
+    "text_after": "A diferença em unidades do desvio padrão comum (Witte, p. 313–314)."
+   }
+  ],
+  "example_table": {
+   "note": "Os mesmos dados que na página das [médias e da DMS](method:treatment_means): Welham, Table 4.1 (cálcio, ⟦n_group⟧ vasos cada). HSD = ⟦hsd:.2f⟧ contra a DMS ⟦lsd_lsd:.2f⟧ — o intervalo de Tukey é mais largo. D difere de A, B e C: P de Tukey: ⟦p_A_D:p⟧, ⟦p_B_D:p⟧ e ⟦p_C_D:p⟧; d(D − B) = ⟦d_B_D:.2f⟧. Par A–B: sem correção P (valor de prova) ⟦lsd_p_A_B:rel⟧, com Tukey P ⟦p_A_B:rel⟧ — o preço do controlo do erro para todo o conjunto de ⟦n_comparisons⟧ pares."
+  },
+  "pros": [
+   "**Erro para todo o conjunto de pares ≤ 5 %** (Welham, p. 200–201).",
+   "**IC simultâneos das diferenças, não apenas P** (Welham, p. 200–201; Witte, p. 317).",
+   "**d para cada par** — a diferença em desvios padrão comuns (Witte, p. 313–314).",
+   "**Repetição desigual** — a variante de Tukey–Kramer (Welham, p. 200–201; [proposta: Kramer 1956])."
+  ],
+  "cons": [
+   "**Conservador quando nem todos os pares interessam:** com 14 linhas de tremoço Tukey conta todos os 91 pares, embora a pergunta do ensaio sejam 13 comparações com uma linha (Welham, p. 201–205). Para um conjunto escolhido de antemão — Dunnett, Holm ou FDR nas [comparações de médias](method:mean_comparisons).",
+   "**Só sem blocos:** para um ensaio com blocos — Tukey nas [comparações de médias](method:mean_comparisons) [BioStat].",
+   "**Exige variâncias homogéneas:** o quadrado médio residual comum (QMRE, $MS_W$). Com variâncias desiguais — as comparações de Games–Howell na [ANOVA de Welch](method:welch_anova) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Homogeneidade de variâncias e normalidade",
+    "meaning": "Como na ANOVA: um só $MS_W$ serve para todos os pares, e os resíduos são normais.",
+    "biostat": "O próprio Tukey não verifica os pressupostos — verificam-nos a ANOVA e o mapa um passo antes."
+   },
+   {
+    "name": "Igual precisão das comparações",
+    "meaning": "Todos os pares estimados com o mesmo EPD — exatamente assim com repetição igual (Welham, p. 200–201).",
+    "biostat": "Com repetição desigual — a variante de Tukey–Kramer (Welham, p. 200–201; [proposta: Kramer 1956])."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Cada observação é uma unidade separada, sem blocos nem medidas repetidas.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "O mapa propõe o passo «Após a ANOVA» (B5) depois das folhas de comparação de vários grupos, e a escolha das comparações é **do utilizador**: depende da pergunta do ensaio (Welham, p. 201–205). «Todos os pares (Tukey)» é a folha para quando interessa cada par. Com o papel «bloco», o mapa marca esta folha «sem blocos» e dá a sugestão `B5.4`: comparações pelo modelo com blocos.",
+   "O mapa não exige um F significativo para este passo: a «proteção» pelo teste F é ilusória (Welham, p. 198–199). O fluxograma de Witte propõe Tukey só após um F significativo (p. 315) — aqui os livros divergem."
+  ],
+  "neighbours": [
+   {
+    "method": "treatment_means",
+    "signals": [],
+    "when": "uma ou duas comparações escolhidas de antemão, ou só a tabela de médias",
+    "advantage": "Intervalos mais estreitos (DMS)",
+    "cost": "Sem correção para multiplicidade"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [
+     "B5.2"
+    ],
+    "when": "comparações com um controlo, um conjunto escolhido de antemão ou um ensaio com blocos",
+    "advantage": "Dunnett é mais potente do que Tukey para comparações com um controlo; tem em conta os blocos",
+    "cost": "O procedimento tem de ser escolhido antes da análise"
+   },
+   {
+    "method": "polynomial_contrasts",
+    "signals": [
+     "B5.1"
+    ],
+    "when": "os níveis são doses, concentrações, datas",
+    "advantage": "A forma da resposta à dose em vez de muitos pares",
+    "cost": "Precisa de níveis numéricos"
+   },
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "contrastes definidos de antemão (grupo contra grupo)",
+    "advantage": "Testa exatamente a pergunta do ensaio",
+    "cost": "Os contrastes têm de ser definidos antes da análise"
+   },
+   {
+    "method": "scheffe_test",
+    "signals": [],
+    "when": "além dos pares, são precisos contrastes complexos",
+    "advantage": "Erro ≤ 5 % para todos os contrastes, não só para os pares",
+    "cost": "Mais conservador do que Tukey para os pares (Witte, p. 314)"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "Os níveis do fator são números, não códigos 1…k: podem ser doses."
+   },
+   {
+    "signals": [
+     "B5.2"
+    ],
+    "text": "Há um nível chamado «controlo» (ou «testemunha») e pelo menos três níveis."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "Uma coluna tem o papel «bloco»: as comparações seguem o modelo com blocos."
+   }
+  ],
+  "next": "Pares significativos são motivo para olhar a grandeza das diferenças: os IC das diferenças e d. Se o objetivo for mostrar que os pares praticamente não diferem, trata-se de outra tarefa: **[o teste de equivalência (TOST)](method:equivalence_test)**; um par não significativo não prova a ausência de diferenças (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 195–196, 200–201; Witte & Witte (2017), p. 311–314.",
+   "pros_cons": "Welham et al. (2015), p. 200–205; Witte & Witte (2017), p. 313–314, 317; [BioStat]; [proposta: Kramer 1956].",
+   "assumptions": "Welham et al. (2015), p. 200–201."
+  },
+  "symbols": [
+   "MS",
+   "SED",
+   "q_tukey",
+   "d_cohen",
+   "N",
+   "P"
+  ]
  }
 }

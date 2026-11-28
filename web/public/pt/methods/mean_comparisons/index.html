@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comparações de médias com correção (Tukey, Dunnett, Holm, FDR) — BioStat</title>
+    <meta name="description" content="Comparações de médias após a ANOVA: Dunnett, Tukey, Holm, Bonferroni, FDR e DMS, com ou sem blocos — ideia, fórmulas, pressupostos e como o mapa do BioStat propõe este passo." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/mean_comparisons/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id]{scroll-margin-top:1rem}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/mean_comparisons/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/mean_comparisons/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/mean_comparisons/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</nav>
+  <h1>Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</h1>
+  <p class="lead">Que tratamentos diferem do controlo (testemunha) — ou uns dos outros — quando há muitas comparações e o erro tem de ficar sob controlo? O método compara as médias do modelo (com ou sem blocos) com o procedimento escolhido: Dunnett, Tukey, Holm, Bonferroni, FDR ou DMS sem correção.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Cada comparação é uma diferença de duas médias do modelo dividida pelo seu EPD (nas fórmulas: SED), com os gl residuais do modelo. Os procedimentos diferem apenas no valor crítico: quanto mais largo é o intervalo para que o erro se aplique a todo o conjunto de comparações (Welham, p. 195–201).</p>
+    <p>O essencial é saber que conjunto de comparações responde à pergunta do ensaio. No exemplo do livro, 14 linhas de tremoço comparam-se com a linha padrão: são 13 comparações, não 91 pares, e Dunnett, calculado para esse conjunto, encontra mais do que Tukey (Welham, p. 201–205).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-t}</annotation></semantics></math></span></td><td>quantil da distribuição t: 2.5 % à direita, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N-t</annotation></semantics></math></span> graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span></td><td>quantil da amplitude studentizada para t médias e os gl do resíduo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td>valor crítico de Dunnett para t − 1 comparações com o controlo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span></td><td>número de comparações no conjunto</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span></td><td>taxa de erro de tipo I de uma comparação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_f</annotation></semantics></math></span></td><td>probabilidade de pelo menos um erro de tipo I em todo o conjunto de comparações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Diferença das médias do modelo e o seu IC (com blocos — o modelo «tratamento + bloco»):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>k</mi><mo>⋅</mo></mrow></msub></mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>j</mi><mi>k</mi></mrow></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>k</mi><mo>⋅</mo></mrow></msub><mo stretchy="false">)</mo><mo>±</mo><mi>c</mi><mo>⋅</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{jk} = \frac{\bar y_{j\cdot} - \bar y_{k\cdot}}{\mathrm{SED}_{jk}},\qquad (\bar y_{j\cdot} - \bar y_{k\cdot}) \pm c\cdot\mathrm{SED}_{jk}</annotation></semantics></math></span></div>
+    <h3>Valor crítico c</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>c</mi><mtext>LSD</mtext></msub><mo>=</mo><mi>t</mi><mo stretchy="false">[</mo><mi>α</mi><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mtext>Bonf</mtext></msub><mo>=</mo><mi>t</mi><mo stretchy="false">[</mo><mi>α</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>2</mn><mi>m</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mtext>Tukey</mtext></msub><mo>=</mo><mfrac><mrow><mi>q</mi><mo stretchy="false">[</mo><mi>α</mi><mo separator="true">;</mo><mtext> </mtext><mi>t</mi><mo stretchy="false">]</mo></mrow><msqrt><mn>2</mn></msqrt></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mtext>Dunnett</mtext></msub><mo>=</mo><mi>d</mi><mo stretchy="false">[</mo><mi>α</mi><mo separator="true">;</mo><mtext> </mtext><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">]</mo><mo>=</mo><mn>3.004</mn></mrow><annotation encoding="application/x-tex">c_{\text{LSD}} = t[\alpha/2],\qquad c_{\text{Bonf}} = t[\alpha/(2m)],\qquad c_{\text{Tukey}} = \frac{q[\alpha;\,t]}{\sqrt2},\qquad c_{\text{Dunnett}} = d[\alpha;\,t-1] = 3.004</annotation></semantics></math></span></div>
+    <p>DMS (nas fórmulas: LSD) — p. 198–199, Bonferroni — p. 196, Tukey — p. 200–201, Dunnett — p. 201 (Welham); aLSD de Hsu — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo stretchy="false">[</mo><mi>α</mi><mo separator="true">;</mo><mtext> </mtext><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">]</mo><mi mathvariant="normal">/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">q[\alpha;\,t-1]/\sqrt2</annotation></semantics></math></span> (p. 198–199). Holm é um Bonferroni sequencial [proposta: Holm 1979], com IC da largura de Bonferroni [BioStat]; FDR é Benjamini–Hochberg: o maior k com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mtext> </mtext><msub><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msub><mi mathvariant="normal">/</mi><mi>k</mi><mo>≤</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">m\,P_{(k)}/k \le 0.05</annotation></semantics></math></span> (Welham, p. 197–198).</p>
+    <h3>Erro do conjunto</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub><mo>≤</mo><msub><mi>α</mi><mi>f</mi></msub><mo>≤</mo><mi>m</mi><mtext> </mtext><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s \le \alpha_f \le m\,\alpha_s</annotation></semantics></math></span></div>
+    <p>Para comparações dependentes no mesmo ensaio (Welham, p. 195–196).</p>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Example 8.7 (Table 8.27): teor de óleo de 14 linhas de tremoço em 3 blocos; a pergunta é que linhas diferem da linha padrão DTN20 (13 comparações). EPD 0.0509 com 26 gl. Diferem de DTN20: DMS sem correção — 4 linhas (FDR observada 0.1625), Holm — 2, Bonferroni — 2, FDR — 2, Dunnett (d = 3.004, ± 0.153) — 2: DTN108, DTN31; Tukey com o valor crítico para todos os pares — 1. Nestes dados o mapa assinala resíduos não normais e variâncias heterogéneas (<span class="sig">B4.1</span>, <span class="sig">B4.2</span>): os P (valores de prova) são aproximados. A sugestão <span class="sig">B5.4</span> (ensaio com blocos) leva à folha «Todos os pares com blocos (Tukey)»; o mapa não reconhece o controlo DTN20 pelo nome — não há sugestão <span class="sig">B5.2</span>, e o controlo define-se no formulário do método.</p>
+    <p class="src">Welham et al. (2015), p. 195–205; Holm — [proposta: Holm 1979].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Todos os procedimentos do livro num só método</b> e qualquer conjunto: todos os pares ou cada tratamento contra o controlo (Welham, p. 195–205).</li>
+      <li><b>Tem em conta os blocos:</b> as médias e o EPD vêm do modelo «tratamento + bloco»; a transformação da resposta também se define aqui [BioStat].</li>
+      <li><b>Dunnett é mais potente do que os procedimentos gerais</b> nas comparações com um controlo: o seu valor crítico é calculado para t − 1 comparações (Welham, p. 201).</li>
+      <li><b>Comparações unilaterais com o controlo</b> — para todos os procedimentos exceto Tukey e aLSD [BioStat].</li>
+      <li><b>FDR observada:</b> que proporção das descobertas sem correção pode ser falsa (Welham, p. 197).</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>O procedimento escolhe-se antes da análise</b>, pela pergunta do ensaio: Bonferroni se o que mais importa são as falsas descobertas, FDR se é a potência (Welham, p. 201). Para pares planeados, o mapa do BioStat propõe Holm em vez de Bonferroni: o mesmo controlo, mas mais potência [proposta: Holm 1979].</li>
+      <li><b>Um só fator de tratamentos:</b> em ensaios fatoriais, compara-se pelas tabelas de médias do modelo (Welham, p. 205) [BioStat].</li>
+      <li><b>Exige variâncias homogéneas:</b> o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> comum. Com variâncias desiguais sem blocos — as comparações de Games–Howell na <a class="mlink" href="/pt/methods/welch_anova/" title="Abrir a descrição do método">ANOVA de Welch</a> [BioStat].</li>
+      <li><b>Newman–Keuls e Duncan não estão implementados:</b> o seu erro do conjunto não é controlado, e o livro não os recomenda (Welham, p. 199).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 195–205; Witte &amp; Witte (2017), p. 314; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Conjunto de comparações escolhido de antemão</td><td>O procedimento e o conjunto (todos os pares ou contra o controlo) seguem a pergunta do ensaio, não o resultado (Welham, p. 201–205).</td><td>Não se verifica. Para a DMS o método acrescenta uma nota sobre multiplicidade e dá a FDR observada.</td></tr>
+<tr><td>Pressupostos do modelo</td><td>Como na ANOVA (com blocos — como no RCBD): variâncias homogéneas, resíduos normais.</td><td>O método desenha os gráficos dos resíduos do modelo e assinala parcelas com |resíduo estandardizado| &gt; 2 [BioStat].</td></tr>
+<tr><td>Independência ou dependência positiva (para a FDR)</td><td>A correção de Benjamini–Hochberg é válida para testes independentes ou positivamente dependentes — assim são a maioria das comparações par a par e das comparações com um controlo (Welham, p. 197–198).</td><td>Não se verifica.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 197–198, 201–205.</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span>Um fator</span>›<span>Três ou mais grupos</span>›<span>Após a ANOVA</span>›<span class="here">Contra o controlo (Dunnett)</span></div>
+    <p>O mapa propõe o passo «Após a ANOVA» (B5) depois das folhas de comparação de vários grupos; a escolha das comparações é <b>do utilizador</b> (Welham, p. 201–205). Este método abre-se a partir de quatro folhas com o procedimento escolhido de antemão: «Todos os pares com blocos (Tukey)», «Contra o controlo (Dunnett)», «Pares planeados (Holm)» e «Pares planeados (FDR)».</p>
+    <p>A sugestão <span class="sig">B5.2</span>: o fator tem um nível chamado «controlo» (ou «testemunha») e pelo menos três níveis — comparações com o controlo por Dunnett. A sugestão <span class="sig">B5.4</span>: uma coluna tem o papel «bloco» — comparações pelo modelo com blocos, a folha «Todos os pares com blocos (Tukey)».</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/treatment_means/" title="Abrir a descrição do método">Médias dos grupos com SED e LSD</a></td><td>uma tabela de médias e uma ou duas comparações escolhidas de antemão</td><td>Médias com EP, EPD e DMS</td><td>Sem correção; sem blocos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/tukey_hsd/" title="Abrir a descrição do método">Pós-hoc Tukey HSD</a></td><td>todos os pares, um ensaio sem blocos</td><td>d de Cohen para cada par</td><td>Sem blocos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/#polynomial_contrasts" title="Abrir a descrição do método">Tendência polinomial entre níveis</a></td><td><span class="sig">B5.1</span> (sugestão) os níveis são doses, concentrações, datas</td><td>A forma da resposta à dose em vez de muitos pares</td><td>Precisa de níveis numéricos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/#treatment_contrasts" title="Abrir a descrição do método">Contrastes de tratamentos</a></td><td>contrastes definidos de antemão (grupo contra grupo)</td><td>Testa exatamente a pergunta do ensaio</td><td>Os contrastes têm de ser definidos antes da análise</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/#scheffe_test" title="Abrir a descrição do método">Método de Scheffé (pares e contrastes complexos)</a></td><td>além dos pares, são precisos contrastes complexos</td><td>Erro ≤ 5 % para todos os contrastes, não só para os pares</td><td>Mais conservador do que Tukey para os pares (Witte, p. 314)</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">B5.2</span> (sugestão) Há um nível chamado «controlo» (ou «testemunha») e pelo menos três níveis.</li>
+      <li><span class="sig">B5.1</span> (sugestão) Os níveis do fator são números, não códigos 1…k: podem ser doses.</li>
+      <li><span class="sig">B1.2</span> Cada tratamento exatamente uma vez em cada bloco — as médias e o EPD vêm do modelo com blocos.</li>
+      <li><span class="sig">B5.4</span> (sugestão) Uma coluna tem o papel «bloco»: as comparações seguem o modelo com blocos.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>As diferenças encontradas são motivo para olhar a sua grandeza: os IC das diferenças. Se o objetivo for mostrar que um tratamento praticamente não difere do controlo, trata-se de outra tarefa: <b><a class="mlink" href="/pt/methods/equivalence_test/" title="Abrir a descrição do método">o teste de equivalência (TOST)</a></b> (Welham, p. 253).</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Testes que chamam o método: 13</li>
+      <li>Welham — verificado nos testes: Example 8.7, Fig. 8.10, Table 8.28, Table 8.29</li>
+      <li>Verificação independente (auditoria 2): Tukey (P, IC), Dunnett (scipy dunnett), Holm, Bonferroni, FDR</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=mean_comparisons&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/rcbd_anova/"><small>← Anterior</small>ANOVA em blocos casualizados (RCBD)</a><a class="next" href="/pt/methods/equivalence_test/"><small>Seguinte →</small>Teste de equivalência (TOST)</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=mean_comparisons&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#mean_comparisons">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#mean_comparisons" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

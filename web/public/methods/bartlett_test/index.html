@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bartlett&#x27;s test (equal variances) — BioStat</title>
+    <meta name="description" content="Bartlett&#x27;s test for homogeneity of variances: idea, formula, assumptions, and how the BioStat map uses it." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/bartlett_test/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id]{scroll-margin-top:1rem}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/bartlett_test/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/bartlett_test/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/bartlett_test/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-assumptions">Assumption checks</a> › Bartlett&#x27;s test (equal variances)</nav>
+  <h1>Bartlett&#x27;s test (equal variances)</h1>
+  <p class="lead">Is the spread the same in all groups? Bartlett&#x27;s test checks that the variances of all groups are equal — an assumption of ANOVA, Student&#x27;s t-test and the comparisons of means.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>ANOVA pools the group variances into one <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>. Bartlett compares the logarithm of this pooled variance with the mean logarithm of the group variances: with equal variances they are close, and the more the variances diverge, the larger X² is (Welham, p. 104–107).</p>
+    <p>The test is one-sided: X² is compared with χ² on t − 1 df. It is sensitive to non-normality — a significant X² may mean heavy tails rather than different variances (Welham, p. 107). So it is read together with residual plots and with whether the SDs grow with the means.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>group (treatment) index, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — number of groups</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>total number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>i</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_i^2</annotation></semantics></math></span></td><td>sample variance of group <i>i</i> (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_i-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_p^2</annotation></semantics></math></span></td><td>pooled variance of the groups (the same as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">C_B</annotation></semantics></math></span></td><td>Bartlett correction for the number and sizes of groups</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">X^2</annotation></semantics></math></span></td><td>Bartlett statistic; with equal variances approximately χ² on t − 1 df</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Bartlett&#x27;s statistic</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><msubsup><mi>s</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mrow><mn>1</mn><mo>+</mo><msub><mi>C</mi><mi>B</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>C</mi><mi>B</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>3</mn><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mrow><mo fence="true">(</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><mn>1</mn><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">X^2 = \frac{(N-t)\ln s_p^2 - \sum_i (n_i-1)\ln s_i^2}{1 + C_B},\qquad C_B = \frac{1}{3(t-1)}\left(\sum_i \frac{1}{n_i-1} - \frac{1}{N-t}\right)</annotation></semantics></math></span></div>
+    <p>The book&#x27;s formula (Welham, p. 104–107); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_p^2</annotation></semantics></math></span> is the pooled variance, the same as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span>.</p>
+    <h3>Decision</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup><mo>=</mo><mn>3.633</mn><mtext> vs </mtext><msubsup><mi>χ</mi><mn>3</mn><mn>2</mn></msubsup><mo stretchy="false">[</mo><mn>0.05</mn><mo stretchy="false">]</mo><mo>=</mo><mn>7.815</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.304</mn></mrow><annotation encoding="application/x-tex">X^2 = 3.633 \ \text{vs}\ \chi^2_{3}[0.05] = 7.815,\qquad P = 0.304</annotation></semantics></math></span></div>
+    <h3>On the example</h3>
+    <p class="note">Welham, Example 5.1E: root length at four calcium concentrations (Table 4.1), 5 pots each. Group variances: A 135.2, B 45.2, C 105.7, D 19.3; pooled <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_p^2</annotation></semantics></math></span> = 76.35. X² = 3.633 &lt; 7.815 (P = 0.304) — the variances can be considered homogeneous, as in the book. Warnings from the method: none.</p>
+    <p class="src">Welham et al. (2015), p. 104–107.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>One test for all groups at once</b> (Welham, p. 104–107).</li>
+      <li><b>Unequal replication is allowed:</b> the formula accounts for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> (Welham, p. 104–107).</li>
+      <li><b>The same rule as the map&#x27;s and ANOVA&#x27;s:</b> the advice about variances is based on Bartlett together with the link between SD and mean [BioStat].</li>
+      <li><b>Group variances are in the report</b> [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Sensitive to non-normality:</b> a significant X² may reflect it rather than unequal variances (Welham, p. 107).</li>
+      <li><b>Does not say what to do:</b> if the SDs grow with the mean — a transformation (Welham, p. 113–118); if not — Welch or a weighted analysis (Welham, p. 107).</li>
+      <li><b>Each group needs some spread:</b> with identical values in a group — ln 0, the test cannot be applied [BioStat].</li>
+      <li><b>Without blocks only:</b> the method compares the group variances of the raw values. In an experiment with blocks, homogeneity is checked by the map on the residuals of the model “treatment + block” (<span class="sig">B4.2</span>) [BioStat].</li>
+      <li><b>The alternative is Levene</b>, more robust to non-normality (Welham, p. 104–107; Witte, p. 266); in BioStat it is for reference — in ANOVA and the t-test.</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 104–107, 113–118; Witte &amp; Witte (2017), p. 266; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Normality within groups</td><td>The values in each group are normally distributed (Welham, p. 107).</td><td>Not checked by this method. Normality of residuals is checked by ANOVA and the map (<span class="sig">B4.1</span>).</td></tr>
+<tr><td>Independence</td><td>Each observation is a separate unit.</td><td>Not checked by calculation — it is a property of the design.</td></tr>
+<tr><td>At least two values and non-zero spread in each group</td><td>Without them the group variance cannot be estimated.</td><td>A group of one value — error <span class="sig">n_too_small</span>; no spread in any group — error <span class="sig">no_residual_variation</span> (checked earlier); all values equal in one group — error <span class="sig">zero_group_variance</span> (log 0) [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 107.</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyse a response</span>›<span>Continuous</span>›<span>Model diagnostics</span>›<span class="here">Equal variances</span></div>
+    <p>The leaf “Equal variances” is in the “Model diagnostics” step (DIAG) for a continuous response; the user opens it to see the test in full. There is no signal for this leaf.</p>
+    <p>The map computes the same test itself at the branch point comparing several groups: <span class="sig">B4.2</span> — the variances are heterogeneous; together with it <span class="sig">B4.3</span> — the SDs grow with the means (towards a transformation) or <span class="sig">B4.5</span> — without such a link (towards Welch) [BioStat].</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/#anova_residuals" title="Open the method description">ANOVA residuals and outliers</a></td><td>the residuals need to be seen: plots, outliers</td><td>Shows where exactly the spread differs and finds outliers</td><td>Gives no “homogeneous / not” decision</td></tr>
+<tr><td><a class="mlink" href="/methods/transformed_means/" title="Open the method description">ANOVA on a transformed response</a></td><td><span class="sig">B4.3</span> variances are heterogeneous and the SDs grow with the means</td><td>Evens out the variances by changing the scale</td><td>The result is on another scale</td></tr>
+<tr><td><a class="mlink" href="/methods/welch_anova/" title="Open the method description">Welch&#x27;s ANOVA (unequal variances)</a></td><td><span class="sig">B4.5</span> variances are heterogeneous without a link to the means</td><td>Compares means without assuming equal variances</td><td>No common <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B4.2</span> Bartlett at the branch point comparing groups: the variances are heterogeneous.</li>
+      <li><span class="sig">B4.3</span> SDs grow with the means (four groups or more) — towards a transformation [BioStat].</li>
+      <li><span class="sig">B4.3</span> (hint) The same with three groups — only a hint [BioStat: audit 01-07].</li>
+      <li><span class="sig">B4.5</span> Heterogeneous without a link to the means — towards Welch.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>Variances homogeneous — the common <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> is fine for ANOVA and the comparisons of means. Heterogeneous — check whether the SDs grow with the means: if yes — a <a class="mlink" href="/methods/transformed_means/" title="Open the method description">transformation</a>, if not — <a class="mlink" href="/methods/welch_anova/" title="Open the method description">Welch&#x27;s ANOVA</a>; and check the residuals for non-normality (Welham, p. 107).</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Tests that call the method: 4</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (audit 2): X², P — scipy</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=bartlett_test&amp;lang=en">Try the method in the calculator →</a></p>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=bartlett_test&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#bartlett_test">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#bartlett_test" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

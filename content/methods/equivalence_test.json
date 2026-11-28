@@ -76,5 +76,239 @@
    "assumptions": "Welham et al. (2015), стр. 253–256."
   },
   "symbols": ["H0", "mu_i", "delta_diff", "c_equiv", "SED", "t_quant", "N", "P"]
+ },
+ "en": {
+  "description": "The equivalence test (TOST): how to show that a treatment practically does not differ from the standard — idea, formulas, assumptions, and how the BioStat map chooses this method.",
+  "lead": "Can a treatment be considered practically no different from the standard? The equivalence test (TOST) checks that the difference of means lies within a margin ±c set in advance.",
+  "idea": [
+   "A non-significant difference does not prove equality: it may simply mean an imprecise experiment (Welham, p. 253). To show “practically no different”, the hypotheses swap places: $H_0$ — the absolute difference is at least c, $H_1$ — it is less than c. The margin c is the largest difference that does not matter in practice; it is set before the analysis.",
+   "The check is two one-sided t-tests: the difference is greater than −c and less than +c. This is the same as the 90 % CI of the difference lying entirely within the region of equivalence (−c; c). A CI entirely outside (−c; c) proves inequivalence; one that touches a limit means the experiment lacks precision (Welham, p. 253–256)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Difference between the treatment and the standard $\\delta = \\mu_j - \\mu_0$:",
+    "tex": "H_0:\\ |\\delta| \\ge c,\\qquad H_1:\\ |\\delta| < c"
+   },
+   {
+    "title": "Two one-sided tests",
+    "tex": "t_a = \\frac{d + c}{\\mathrm{SED}} \\ge t_{N-t}[\\alpha],\\qquad t_b = \\frac{d - c}{\\mathrm{SED}} \\le -t_{N-t}[\\alpha]",
+    "text_after": "d is the difference of means in the experiment, SED is based on the common ANOVA $s^2$; the TOST P is the larger of the two P (Welham, p. 253)."
+   },
+   {
+    "title": "The same through the CI",
+    "tex": "d \\pm t_{N-t}[\\alpha]\\cdot\\mathrm{SED} \\subset (-c;\\ c),\\qquad 100(1-2\\alpha)\\,\\% = 90\\,\\%",
+    "text_after": "SED = ⟦sed:.1f⟧, c = ⟦c⟧ in the example (Welham, p. 253–256)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 10.3 (Tables 10.5–10.7): C content (mg/kg) under ⟦t⟧ variants of the protocol — sieve × sample mass × shaking time, 4 replicates each; the standard is ⟦control⟧, margin c = ⟦c⟧ mg/kg. ResMS ⟦ms_resid:.2f⟧ on ⟦df_resid⟧ df, SED ⟦sed:.1f⟧. Only ⟦equivalent⟧ is equivalent to the standard: difference ⟦d_S_50_60:.1f⟧, 90 % CI ⟦lo_S_50_60:.1f⟧…⟦hi_S_50_60:.1f⟧, TOST P ⟦p_S_50_60:p⟧. For S × 20 × 60 the difference is ⟦d_S_20_60:.1f⟧, and the CI ⟦lo_S_20_60:.1f⟧…⟦hi_S_20_60:.1f⟧ touches +c — neither is proven. There are no inequivalent variants (⟦n_inequivalent⟧). The power of the ordinary t-test to detect a difference of c is ⟦power_difference_c:.2f⟧."
+  },
+  "pros": [
+   "**Proves what is needed:** “practically no different”, not “no differences found” (Welham, p. 253).",
+   "**A clear result:** the 90 % CI of the difference against the limits ±c (Welham, p. 253–256).",
+   "**Three outcomes:** equivalent, inequivalent, not precise enough (Welham, p. 253–256).",
+   "**The margin in units or in % of the standard**; a treatment of up to three factors together; blocks are accounted for [BioStat].",
+   "**Power for δ = c:** whether such a difference could be detected at all in this experiment [BioStat]."
+  ],
+  "cons": [
+   "**The margin c is the researcher's decision:** it is set before the analysis, by its practical meaning, not from the data (Welham, p. 253).",
+   "**A non-significant TOST does not prove inequivalence** (Welham, p. 253–256).",
+   "**With many comparisons with the standard — the Bonferroni adjustment**: the intervals are wider, and in the book's example no equivalent variants remain (Welham, p. 255).",
+   "**A significant difference and equivalence at the same time** are not a contradiction: in a precise experiment a small difference can be both detectable and unimportant (Welham, p. 253–256).",
+   "**Requires the ANOVA assumptions:** a common $s^2$ for all treatments (Welham, p. 253–256)."
+  ],
+  "assumptions": [
+   {
+    "name": "The margin is set in advance",
+    "meaning": "c is chosen before the analysis by its practical meaning (Welham, p. 253).",
+    "biostat": "Not checked: c is entered in the method form (in units or in % of the standard's mean)."
+   },
+   {
+    "name": "Model assumptions",
+    "meaning": "As for ANOVA (with blocks — as for RCBD): homogeneous variances, normal residuals.",
+    "biostat": "The method fits the model “treatment” or “treatment + block” and flags units with |standardized residual| > 2 [BioStat]."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Each observation is a separate experimental unit.",
+    "biostat": "Not checked by calculation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "The map leads here by the choice of goal at the branch point comparing several groups: “Goal: show no difference” (B6). There is no signal for this leaf: only the researcher knows the goal. The standard and the margin c are set in the method form.",
+   "For two groups the map has no separate equivalence leaf; the method itself also accepts two levels."
+  ],
+  "neighbours": [
+   {
+    "method": "one_way_anova",
+    "signals": [],
+    "when": "the question is whether the means differ at all",
+    "advantage": "The overall F-test; the default leaf",
+    "cost": "A non-significant F does not prove the absence of differences"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [
+     "B5.2"
+    ],
+    "when": "the question is which treatments differ from the control",
+    "advantage": "Dunnett: comparisons with the control, adjusted",
+    "cost": "Proves a difference, not its absence"
+   },
+   {
+    "method": "treatment_means",
+    "signals": [],
+    "when": "means and CIs of differences are needed without a set margin",
+    "advantage": "The 95 % CI of a difference shows which differences are compatible with the data",
+    "cost": "Gives no decision about equivalence"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "An experiment with blocks: the method accepts a block column — the means and SED come from the model with blocks."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "Fewer than 10 residual df — a warning about low power: equivalence is hard to prove."
+   }
+  ],
+  "next": "Equivalence proven — the treatment can replace the standard within c. Not proven — look at the power for δ = c: a more precise experiment is often needed; the number of replicates is found by [replication planning](method:replication_power) (Welham, p. 241–249).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 253–256.",
+   "pros_cons": "Welham et al. (2015), p. 253–256; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 253–256."
+  },
+  "symbols": [
+   "H0",
+   "mu_i",
+   "delta_diff",
+   "c_equiv",
+   "SED",
+   "t_quant",
+   "N",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Teste de equivalência (TOST): como mostrar que um tratamento praticamente não difere do padrão — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "Pode considerar-se que um tratamento praticamente não difere do padrão? O teste de equivalência (TOST) verifica que a diferença das médias fica dentro de uma margem ±c definida de antemão.",
+  "idea": [
+   "Uma diferença não significativa não prova a igualdade: pode significar apenas um ensaio pouco preciso (Welham, p. 253). Para mostrar «praticamente não difere», as hipóteses trocam de lugar: $H_0$ — a diferença em valor absoluto é pelo menos c, $H_1$ — é menor do que c. A margem c é a maior diferença sem importância prática; define-se antes da análise.",
+   "A verificação são dois testes t unilaterais: a diferença é maior do que −c e menor do que +c. É o mesmo que o IC 90 % da diferença ficar inteiramente dentro dos limites de equivalência (−c; c). Um IC inteiramente fora de (−c; c) prova a não equivalência; um IC que toca um limite significa que falta precisão ao ensaio (Welham, p. 253–256)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Diferença entre o tratamento e o padrão $\\delta = \\mu_j - \\mu_0$:",
+    "tex": "H_0:\\ |\\delta| \\ge c,\\qquad H_1:\\ |\\delta| < c"
+   },
+   {
+    "title": "Dois testes unilaterais",
+    "tex": "t_a = \\frac{d + c}{\\mathrm{SED}} \\ge t_{N-t}[\\alpha],\\qquad t_b = \\frac{d - c}{\\mathrm{SED}} \\le -t_{N-t}[\\alpha]",
+    "text_after": "d é a diferença das médias no ensaio, o EPD (nas fórmulas: SED) baseia-se no $s^2$ comum da ANOVA; o P (valor de prova) do TOST é o maior dos dois P (Welham, p. 253)."
+   },
+   {
+    "title": "O mesmo através do IC",
+    "tex": "d \\pm t_{N-t}[\\alpha]\\cdot\\mathrm{SED} \\subset (-c;\\ c),\\qquad 100(1-2\\alpha)\\,\\% = 90\\,\\%",
+    "text_after": "EPD = ⟦sed:.1f⟧, c = ⟦c⟧ no exemplo (Welham, p. 253–256)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 10.3 (Tables 10.5–10.7): teor de C (mg/kg) em ⟦t⟧ variantes do protocolo — crivo × massa da amostra × tempo de agitação, 4 repetições cada; o padrão é ⟦control⟧, margem c = ⟦c⟧ mg/kg. QMRE ⟦ms_resid:.2f⟧ com ⟦df_resid⟧ gl, EPD ⟦sed:.1f⟧. Só ⟦equivalent⟧ é equivalente ao padrão: diferença ⟦d_S_50_60:.1f⟧, IC 90 % ⟦lo_S_50_60:.1f⟧…⟦hi_S_50_60:.1f⟧, P do TOST ⟦p_S_50_60:p⟧. Em S × 20 × 60 a diferença é ⟦d_S_20_60:.1f⟧, e o IC ⟦lo_S_20_60:.1f⟧…⟦hi_S_20_60:.1f⟧ toca +c — nada fica provado. Não há variantes não equivalentes (⟦n_inequivalent⟧). A potência do teste t habitual para detetar uma diferença c é ⟦power_difference_c:.2f⟧."
+  },
+  "pros": [
+   "**Prova o que é preciso:** «praticamente não difere», e não «não se encontraram diferenças» (Welham, p. 253).",
+   "**Um resultado claro:** o IC 90 % da diferença face aos limites ±c (Welham, p. 253–256).",
+   "**Três resultados possíveis:** equivalente, não equivalente, precisão insuficiente (Welham, p. 253–256).",
+   "**A margem em unidades ou em % do padrão**; um tratamento de até três fatores em conjunto; os blocos são tidos em conta [BioStat].",
+   "**Potência para δ = c:** se uma diferença assim poderia sequer ser detetada neste ensaio [BioStat]."
+  ],
+  "cons": [
+   "**A margem c é uma decisão do investigador:** define-se antes da análise, pelo seu significado prático, e não a partir dos dados (Welham, p. 253).",
+   "**Um TOST não significativo não prova a não equivalência** (Welham, p. 253–256).",
+   "**Com muitas comparações com o padrão — a correção de Bonferroni**: os intervalos ficam mais largos, e no exemplo do livro não resta nenhuma variante equivalente (Welham, p. 255).",
+   "**Uma diferença significativa e a equivalência ao mesmo tempo** não são contraditórias: num ensaio preciso, uma pequena diferença pode ser detetável e sem importância (Welham, p. 253–256).",
+   "**Exige os pressupostos da ANOVA:** um $s^2$ comum para todos os tratamentos (Welham, p. 253–256)."
+  ],
+  "assumptions": [
+   {
+    "name": "Margem definida de antemão",
+    "meaning": "c escolhe-se antes da análise pelo seu significado prático (Welham, p. 253).",
+    "biostat": "Não se verifica: c introduz-se no formulário do método (em unidades ou em % da média do padrão)."
+   },
+   {
+    "name": "Pressupostos do modelo",
+    "meaning": "Como na ANOVA (com blocos — como no RCBD): variâncias homogéneas, resíduos normais.",
+    "biostat": "O método ajusta o modelo «tratamento» ou «tratamento + bloco» e assinala unidades com |resíduo estandardizado| > 2 [BioStat]."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Cada observação é uma unidade experimental separada.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pela escolha do objetivo na bifurcação de comparação de vários grupos: «Objetivo: mostrar ausência de diferenças» (B6). Não há sinal para esta folha: só o investigador conhece o objetivo. O padrão e a margem c definem-se no formulário do método.",
+   "Para dois grupos, o mapa não tem uma folha de equivalência própria; o próprio método aceita também dois níveis."
+  ],
+  "neighbours": [
+   {
+    "method": "one_way_anova",
+    "signals": [],
+    "when": "a pergunta é se as médias diferem de todo",
+    "advantage": "O teste F global; folha por omissão",
+    "cost": "Um F não significativo não prova a ausência de diferenças"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [
+     "B5.2"
+    ],
+    "when": "a pergunta é que tratamentos diferem do controlo (testemunha)",
+    "advantage": "Dunnett: comparações com o controlo, com correção",
+    "cost": "Prova uma diferença, não a sua ausência"
+   },
+   {
+    "method": "treatment_means",
+    "signals": [],
+    "when": "são precisas médias e IC das diferenças sem uma margem definida",
+    "advantage": "O IC 95 % de uma diferença mostra que diferenças são compatíveis com os dados",
+    "cost": "Não dá uma decisão sobre a equivalência"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Um ensaio com blocos: o método aceita uma coluna de blocos — as médias e o EPD vêm do modelo com blocos."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "Menos de 10 gl do resíduo — aviso de potência baixa: a equivalência é difícil de provar."
+   }
+  ],
+  "next": "Equivalência provada — o tratamento pode substituir o padrão dentro de c. Não provada — veja a potência para δ = c: muitas vezes é preciso um ensaio mais preciso; o número de repetições calcula-se no [planeamento da repetição](method:replication_power) (Welham, p. 241–249).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 253–256.",
+   "pros_cons": "Welham et al. (2015), p. 253–256; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 253–256."
+  },
+  "symbols": [
+   "H0",
+   "mu_i",
+   "delta_diff",
+   "c_equiv",
+   "SED",
+   "t_quant",
+   "N",
+   "P"
+  ]
  }
 }

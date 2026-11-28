@@ -149,5 +149,289 @@
    "alpha_f",
    "P"
   ]
+ },
+ "en": {
+  "description": "Comparisons of means after ANOVA: Dunnett, Tukey, Holm, Bonferroni, FDR and LSD, with or without blocks — idea, formulas, assumptions, and how the BioStat map offers this step.",
+  "lead": "Which treatments differ from the control — or from each other — when there are many comparisons and the error must be kept under control? The method compares the model means (with or without blocks) with the chosen procedure: Dunnett, Tukey, Holm, Bonferroni, FDR or LSD without an adjustment.",
+  "idea": [
+   "Each comparison is a difference of two model means divided by its SED, on the residual df of the model. The procedures differ only in the critical value: how much wider the interval is so that the error applies to the whole set of comparisons (Welham, p. 195–201).",
+   "What matters most is which set of comparisons answers the question of the experiment. In the book's example 14 lupin lines are compared with the standard line: that is 13 comparisons, not 91 pairs, and Dunnett, designed for such a set, finds more than Tukey (Welham, p. 201–205)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Difference of model means and its CI (with blocks — the model “treatment + block”):",
+    "tex": "t_{jk} = \\frac{\\bar y_{j\\cdot} - \\bar y_{k\\cdot}}{\\mathrm{SED}_{jk}},\\qquad (\\bar y_{j\\cdot} - \\bar y_{k\\cdot}) \\pm c\\cdot\\mathrm{SED}_{jk}"
+   },
+   {
+    "title": "Critical value c",
+    "tex": "c_{\\text{LSD}} = t[\\alpha/2],\\qquad c_{\\text{Bonf}} = t[\\alpha/(2m)],\\qquad c_{\\text{Tukey}} = \\frac{q[\\alpha;\\,t]}{\\sqrt2},\\qquad c_{\\text{Dunnett}} = d[\\alpha;\\,t-1] = ⟦d_crit:.3f⟧",
+    "text_after": "LSD — p. 198–199, Bonferroni — p. 196, Tukey — p. 200–201, Dunnett — p. 201 (Welham); Hsu's aLSD — $q[\\alpha;\\,t-1]/\\sqrt2$ (p. 198–199). Holm is a step-down Bonferroni [proposed: Holm 1979], with Bonferroni-width CIs [BioStat]; FDR is Benjamini–Hochberg: the largest k with $m\\,P_{(k)}/k \\le 0.05$ (Welham, p. 197–198)."
+   },
+   {
+    "title": "Error over the set",
+    "tex": "\\alpha_s \\le \\alpha_f \\le m\\,\\alpha_s",
+    "text_after": "For dependent comparisons within one experiment (Welham, p. 195–196)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 8.7 (Table 8.27): oil content of ⟦t⟧ lupin lines in ⟦n_blocks⟧ blocks; the question is which lines differ from the standard ⟦control⟧ (⟦m⟧ comparisons). SED ⟦sed:.4f⟧ on ⟦df_resid⟧ df. Differ from ⟦control⟧: LSD without an adjustment — ⟦n_sig_lsd⟧ lines (observed FDR ⟦observed_fdr:.4f⟧), Holm — ⟦n_sig_holm⟧, Bonferroni — ⟦n_sig_bonferroni⟧, FDR — ⟦n_sig_fdr⟧, Dunnett (d = ⟦d_crit:.3f⟧, ± ⟦half_dunnett:.3f⟧) — ⟦n_sig_dunnett⟧: ⟦sig_dunnett⟧; Tukey with the critical value for all pairs — ⟦n_sig_tukey⟧. On these data the map flags non-normal residuals and heterogeneous variances (`B4.1`, `B4.2`): the P are approximate. The hint `B5.4` (experiment with blocks) leads to the leaf “All pairs with blocks (Tukey)”; the map does not recognize the control ⟦control⟧ by its name — there is no hint `B5.2`, and the control is set in the method form."
+  },
+  "pros": [
+   "**All the book's procedures in one method** and any set: all pairs or each treatment against the control (Welham, p. 195–205).",
+   "**Accounts for blocks:** the means and SED come from the model “treatment + block”; a transformation of the response can be set here too [BioStat].",
+   "**Dunnett is more powerful than general procedures** for comparisons with a control: its critical value is designed for t − 1 comparisons (Welham, p. 201).",
+   "**One-sided comparisons with the control** — for all procedures except Tukey and aLSD [BioStat].",
+   "**Observed FDR:** what share of the unadjusted findings may be false (Welham, p. 197)."
+  ],
+  "cons": [
+   "**The procedure is chosen before the analysis**, by the question of the experiment: Bonferroni if false findings matter most, FDR if power does (Welham, p. 201). For planned pairs the BioStat map suggests Holm instead of Bonferroni: the same control, but more power [proposed: Holm 1979].",
+   "**One treatment factor:** in factorial experiments comparisons are made on the tables of model means (Welham, p. 205) [BioStat].",
+   "**Requires homogeneous variances:** the common $s^2$. With unequal variances without blocks — the Games–Howell comparisons in [Welch's ANOVA](method:welch_anova) [BioStat].",
+   "**Newman–Keuls and Duncan are not implemented:** their error over the set is not controlled, and the book does not recommend them (Welham, p. 199)."
+  ],
+  "assumptions": [
+   {
+    "name": "The set of comparisons is chosen in advance",
+    "meaning": "The procedure and the set (all pairs or against the control) follow the question of the experiment, not the result (Welham, p. 201–205).",
+    "biostat": "Not checked. For LSD the method adds a note about multiplicity and gives the observed FDR."
+   },
+   {
+    "name": "Model assumptions",
+    "meaning": "As for ANOVA (with blocks — as for RCBD): homogeneous variances, normal residuals.",
+    "biostat": "The method draws the model's residual plots and flags plots with |standardized residual| > 2 [BioStat]."
+   },
+   {
+    "name": "Independence or positive dependence (for FDR)",
+    "meaning": "The Benjamini–Hochberg adjustment holds for independent or positively dependent tests — most pairwise comparisons and comparisons with a control are such (Welham, p. 197–198).",
+    "biostat": "Not checked."
+   }
+  ],
+  "map_intro": [
+   "The map offers the “After ANOVA” step (B5) after the leaves comparing several groups; the choice of comparisons is **the user's** (Welham, p. 201–205). This method is opened by four leaves with a procedure chosen in advance: “All pairs with blocks (Tukey)”, “Against control (Dunnett)”, “Planned pairs (Holm)” and “Planned pairs (FDR)”.",
+   "The hint `B5.2`: the factor has a level named “control” and at least three levels — comparisons with the control by Dunnett. The hint `B5.4`: a column has the role “block” — comparisons by the model with blocks, the leaf “All pairs with blocks (Tukey)”."
+  ],
+  "neighbours": [
+   {
+    "method": "treatment_means",
+    "signals": [],
+    "when": "a table of means and one or two comparisons chosen in advance",
+    "advantage": "Means with SEM, SED and LSD",
+    "cost": "No adjustment; no blocks"
+   },
+   {
+    "method": "tukey_hsd",
+    "signals": [],
+    "when": "all pairs, an experiment without blocks",
+    "advantage": "Cohen's d for each pair",
+    "cost": "No blocks"
+   },
+   {
+    "method": "polynomial_contrasts",
+    "signals": [
+     "B5.1"
+    ],
+    "when": "the levels are doses, concentrations, times",
+    "advantage": "The shape of the dose response instead of many pairs",
+    "cost": "Needs numeric levels"
+   },
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "pre-specified contrasts (group against group)",
+    "advantage": "Tests exactly the question of the experiment",
+    "cost": "Contrasts must be set before the analysis"
+   },
+   {
+    "method": "scheffe_test",
+    "signals": [],
+    "when": "complex contrasts are needed besides pairs",
+    "advantage": "Error ≤ 5 % for all contrasts, not only pairs",
+    "cost": "More conservative than Tukey for pairs (Witte, p. 314)"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B5.2"
+    ],
+    "text": "There is a level named “control” (and at least three levels)."
+   },
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "The factor levels are numbers, not codes 1…k: they may be doses."
+   },
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Each treatment exactly once in every block — the means and SED come from the model with blocks."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "A column has the role “block”: comparisons follow the model with blocks."
+   }
+  ],
+  "next": "The differences found are a reason to look at their size: the CIs of the differences. If the goal is to show that a treatment practically does not differ from the control, that is a different task: **[the equivalence test (TOST)](method:equivalence_test)** (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 195–205; Holm — [proposed: Holm 1979].",
+   "pros_cons": "Welham et al. (2015), p. 195–205; Witte & Witte (2017), p. 314; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 197–198, 201–205."
+  },
+  "symbols": [
+   "SED",
+   "t_quant",
+   "q_tukey",
+   "d_dunnett",
+   "m_comp",
+   "alpha_s",
+   "alpha_f",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Comparações de médias após a ANOVA: Dunnett, Tukey, Holm, Bonferroni, FDR e DMS, com ou sem blocos — ideia, fórmulas, pressupostos e como o mapa do BioStat propõe este passo.",
+  "lead": "Que tratamentos diferem do controlo (testemunha) — ou uns dos outros — quando há muitas comparações e o erro tem de ficar sob controlo? O método compara as médias do modelo (com ou sem blocos) com o procedimento escolhido: Dunnett, Tukey, Holm, Bonferroni, FDR ou DMS sem correção.",
+  "idea": [
+   "Cada comparação é uma diferença de duas médias do modelo dividida pelo seu EPD (nas fórmulas: SED), com os gl residuais do modelo. Os procedimentos diferem apenas no valor crítico: quanto mais largo é o intervalo para que o erro se aplique a todo o conjunto de comparações (Welham, p. 195–201).",
+   "O essencial é saber que conjunto de comparações responde à pergunta do ensaio. No exemplo do livro, 14 linhas de tremoço comparam-se com a linha padrão: são 13 comparações, não 91 pares, e Dunnett, calculado para esse conjunto, encontra mais do que Tukey (Welham, p. 201–205)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Diferença das médias do modelo e o seu IC (com blocos — o modelo «tratamento + bloco»):",
+    "tex": "t_{jk} = \\frac{\\bar y_{j\\cdot} - \\bar y_{k\\cdot}}{\\mathrm{SED}_{jk}},\\qquad (\\bar y_{j\\cdot} - \\bar y_{k\\cdot}) \\pm c\\cdot\\mathrm{SED}_{jk}"
+   },
+   {
+    "title": "Valor crítico c",
+    "tex": "c_{\\text{LSD}} = t[\\alpha/2],\\qquad c_{\\text{Bonf}} = t[\\alpha/(2m)],\\qquad c_{\\text{Tukey}} = \\frac{q[\\alpha;\\,t]}{\\sqrt2},\\qquad c_{\\text{Dunnett}} = d[\\alpha;\\,t-1] = ⟦d_crit:.3f⟧",
+    "text_after": "DMS (nas fórmulas: LSD) — p. 198–199, Bonferroni — p. 196, Tukey — p. 200–201, Dunnett — p. 201 (Welham); aLSD de Hsu — $q[\\alpha;\\,t-1]/\\sqrt2$ (p. 198–199). Holm é um Bonferroni sequencial [proposta: Holm 1979], com IC da largura de Bonferroni [BioStat]; FDR é Benjamini–Hochberg: o maior k com $m\\,P_{(k)}/k \\le 0.05$ (Welham, p. 197–198)."
+   },
+   {
+    "title": "Erro do conjunto",
+    "tex": "\\alpha_s \\le \\alpha_f \\le m\\,\\alpha_s",
+    "text_after": "Para comparações dependentes no mesmo ensaio (Welham, p. 195–196)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 8.7 (Table 8.27): teor de óleo de ⟦t⟧ linhas de tremoço em ⟦n_blocks⟧ blocos; a pergunta é que linhas diferem da linha padrão ⟦control⟧ (⟦m⟧ comparações). EPD ⟦sed:.4f⟧ com ⟦df_resid⟧ gl. Diferem de ⟦control⟧: DMS sem correção — ⟦n_sig_lsd⟧ linhas (FDR observada ⟦observed_fdr:.4f⟧), Holm — ⟦n_sig_holm⟧, Bonferroni — ⟦n_sig_bonferroni⟧, FDR — ⟦n_sig_fdr⟧, Dunnett (d = ⟦d_crit:.3f⟧, ± ⟦half_dunnett:.3f⟧) — ⟦n_sig_dunnett⟧: ⟦sig_dunnett⟧; Tukey com o valor crítico para todos os pares — ⟦n_sig_tukey⟧. Nestes dados o mapa assinala resíduos não normais e variâncias heterogéneas (`B4.1`, `B4.2`): os P (valores de prova) são aproximados. A sugestão `B5.4` (ensaio com blocos) leva à folha «Todos os pares com blocos (Tukey)»; o mapa não reconhece o controlo ⟦control⟧ pelo nome — não há sugestão `B5.2`, e o controlo define-se no formulário do método."
+  },
+  "pros": [
+   "**Todos os procedimentos do livro num só método** e qualquer conjunto: todos os pares ou cada tratamento contra o controlo (Welham, p. 195–205).",
+   "**Tem em conta os blocos:** as médias e o EPD vêm do modelo «tratamento + bloco»; a transformação da resposta também se define aqui [BioStat].",
+   "**Dunnett é mais potente do que os procedimentos gerais** nas comparações com um controlo: o seu valor crítico é calculado para t − 1 comparações (Welham, p. 201).",
+   "**Comparações unilaterais com o controlo** — para todos os procedimentos exceto Tukey e aLSD [BioStat].",
+   "**FDR observada:** que proporção das descobertas sem correção pode ser falsa (Welham, p. 197)."
+  ],
+  "cons": [
+   "**O procedimento escolhe-se antes da análise**, pela pergunta do ensaio: Bonferroni se o que mais importa são as falsas descobertas, FDR se é a potência (Welham, p. 201). Para pares planeados, o mapa do BioStat propõe Holm em vez de Bonferroni: o mesmo controlo, mas mais potência [proposta: Holm 1979].",
+   "**Um só fator de tratamentos:** em ensaios fatoriais, compara-se pelas tabelas de médias do modelo (Welham, p. 205) [BioStat].",
+   "**Exige variâncias homogéneas:** o $s^2$ comum. Com variâncias desiguais sem blocos — as comparações de Games–Howell na [ANOVA de Welch](method:welch_anova) [BioStat].",
+   "**Newman–Keuls e Duncan não estão implementados:** o seu erro do conjunto não é controlado, e o livro não os recomenda (Welham, p. 199)."
+  ],
+  "assumptions": [
+   {
+    "name": "Conjunto de comparações escolhido de antemão",
+    "meaning": "O procedimento e o conjunto (todos os pares ou contra o controlo) seguem a pergunta do ensaio, não o resultado (Welham, p. 201–205).",
+    "biostat": "Não se verifica. Para a DMS o método acrescenta uma nota sobre multiplicidade e dá a FDR observada."
+   },
+   {
+    "name": "Pressupostos do modelo",
+    "meaning": "Como na ANOVA (com blocos — como no RCBD): variâncias homogéneas, resíduos normais.",
+    "biostat": "O método desenha os gráficos dos resíduos do modelo e assinala parcelas com |resíduo estandardizado| > 2 [BioStat]."
+   },
+   {
+    "name": "Independência ou dependência positiva (para a FDR)",
+    "meaning": "A correção de Benjamini–Hochberg é válida para testes independentes ou positivamente dependentes — assim são a maioria das comparações par a par e das comparações com um controlo (Welham, p. 197–198).",
+    "biostat": "Não se verifica."
+   }
+  ],
+  "map_intro": [
+   "O mapa propõe o passo «Após a ANOVA» (B5) depois das folhas de comparação de vários grupos; a escolha das comparações é **do utilizador** (Welham, p. 201–205). Este método abre-se a partir de quatro folhas com o procedimento escolhido de antemão: «Todos os pares com blocos (Tukey)», «Contra o controlo (Dunnett)», «Pares planeados (Holm)» e «Pares planeados (FDR)».",
+   "A sugestão `B5.2`: o fator tem um nível chamado «controlo» (ou «testemunha») e pelo menos três níveis — comparações com o controlo por Dunnett. A sugestão `B5.4`: uma coluna tem o papel «bloco» — comparações pelo modelo com blocos, a folha «Todos os pares com blocos (Tukey)»."
+  ],
+  "neighbours": [
+   {
+    "method": "treatment_means",
+    "signals": [],
+    "when": "uma tabela de médias e uma ou duas comparações escolhidas de antemão",
+    "advantage": "Médias com EP, EPD e DMS",
+    "cost": "Sem correção; sem blocos"
+   },
+   {
+    "method": "tukey_hsd",
+    "signals": [],
+    "when": "todos os pares, um ensaio sem blocos",
+    "advantage": "d de Cohen para cada par",
+    "cost": "Sem blocos"
+   },
+   {
+    "method": "polynomial_contrasts",
+    "signals": [
+     "B5.1"
+    ],
+    "when": "os níveis são doses, concentrações, datas",
+    "advantage": "A forma da resposta à dose em vez de muitos pares",
+    "cost": "Precisa de níveis numéricos"
+   },
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "contrastes definidos de antemão (grupo contra grupo)",
+    "advantage": "Testa exatamente a pergunta do ensaio",
+    "cost": "Os contrastes têm de ser definidos antes da análise"
+   },
+   {
+    "method": "scheffe_test",
+    "signals": [],
+    "when": "além dos pares, são precisos contrastes complexos",
+    "advantage": "Erro ≤ 5 % para todos os contrastes, não só para os pares",
+    "cost": "Mais conservador do que Tukey para os pares (Witte, p. 314)"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B5.2"
+    ],
+    "text": "Há um nível chamado «controlo» (ou «testemunha») e pelo menos três níveis."
+   },
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "Os níveis do fator são números, não códigos 1…k: podem ser doses."
+   },
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Cada tratamento exatamente uma vez em cada bloco — as médias e o EPD vêm do modelo com blocos."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "Uma coluna tem o papel «bloco»: as comparações seguem o modelo com blocos."
+   }
+  ],
+  "next": "As diferenças encontradas são motivo para olhar a sua grandeza: os IC das diferenças. Se o objetivo for mostrar que um tratamento praticamente não difere do controlo, trata-se de outra tarefa: **[o teste de equivalência (TOST)](method:equivalence_test)** (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 195–205; Holm — [proposta: Holm 1979].",
+   "pros_cons": "Welham et al. (2015), p. 195–205; Witte & Witte (2017), p. 314; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 197–198, 201–205."
+  },
+  "symbols": [
+   "SED",
+   "t_quant",
+   "q_tukey",
+   "d_dunnett",
+   "m_comp",
+   "alpha_s",
+   "alpha_f",
+   "P"
+  ]
  }
 }

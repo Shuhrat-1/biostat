@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teste de Bartlett (igualdade de variâncias) — BioStat</title>
+    <meta name="description" content="Teste de Bartlett para a homogeneidade de variâncias: ideia, fórmula, pressupostos e como o mapa do BioStat o usa." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/bartlett_test/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/bartlett_test/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id]{scroll-margin-top:1rem}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/bartlett_test/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/bartlett_test/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/bartlett_test/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-assumptions">Verificação de pressupostos</a> › Teste de Bartlett (igualdade de variâncias)</nav>
+  <h1>Teste de Bartlett (igualdade de variâncias)</h1>
+  <p class="lead">A dispersão é a mesma em todos os grupos? O teste de Bartlett verifica que as variâncias de todos os grupos são iguais — um pressuposto da ANOVA, do teste t de Student e das comparações de médias.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>A ANOVA junta as variâncias dos grupos numa variância comum <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>. Bartlett compara o logaritmo desta variância comum com a média dos logaritmos das variâncias dos grupos: com variâncias iguais são próximos, e quanto mais as variâncias divergem, maior é X² (Welham, p. 104–107).</p>
+    <p>O teste é unilateral: X² compara-se com a χ² com t − 1 gl. É sensível à não normalidade — um X² significativo pode significar caudas pesadas e não variâncias diferentes (Welham, p. 107). Por isso lê-se junto com os gráficos dos resíduos e com a questão de saber se os DP crescem com as médias.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>índice do grupo (tratamento), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — número de grupos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>número total de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>i</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_i^2</annotation></semantics></math></span></td><td>variância amostral do grupo <i>i</i> (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_i-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_p^2</annotation></semantics></math></span></td><td>variância comum dos grupos (o mesmo que <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">C_B</annotation></semantics></math></span></td><td>correção de Bartlett para o número e a dimensão dos grupos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">X^2</annotation></semantics></math></span></td><td>estatística de Bartlett; com variâncias iguais, aproximadamente χ² com t − 1 gl</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Estatística de Bartlett</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><msubsup><mi>s</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mrow><mn>1</mn><mo>+</mo><msub><mi>C</mi><mi>B</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>C</mi><mi>B</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>3</mn><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mrow><mo fence="true">(</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><mn>1</mn><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">X^2 = \frac{(N-t)\ln s_p^2 - \sum_i (n_i-1)\ln s_i^2}{1 + C_B},\qquad C_B = \frac{1}{3(t-1)}\left(\sum_i \frac{1}{n_i-1} - \frac{1}{N-t}\right)</annotation></semantics></math></span></div>
+    <p>Fórmula do livro (Welham, p. 104–107); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_p^2</annotation></semantics></math></span> é a variância comum, o mesmo que o quadrado médio residual (QMRE, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span>).</p>
+    <h3>Decisão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>X</mi><mn>2</mn></msup><mo>=</mo><mn>3.633</mn><mtext> contra </mtext><msubsup><mi>χ</mi><mn>3</mn><mn>2</mn></msubsup><mo stretchy="false">[</mo><mn>0.05</mn><mo stretchy="false">]</mo><mo>=</mo><mn>7.815</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.304</mn></mrow><annotation encoding="application/x-tex">X^2 = 3.633 \ \text{contra}\ \chi^2_{3}[0.05] = 7.815,\qquad P = 0.304</annotation></semantics></math></span></div>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Example 5.1E: comprimento das raízes com quatro concentrações de cálcio (Table 4.1), 5 vasos cada. Variâncias dos grupos: A 135.2, B 45.2, C 105.7, D 19.3; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_p^2</annotation></semantics></math></span> comum = 76.35. X² = 3.633 &lt; 7.815 (P (valor de prova) = 0.304) — as variâncias podem considerar-se homogéneas, como no livro. Avisos do método: nenhum.</p>
+    <p class="src">Welham et al. (2015), p. 104–107.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Um só teste para todos os grupos de uma vez</b> (Welham, p. 104–107).</li>
+      <li><b>Admite repetição desigual:</b> a fórmula tem em conta <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> (Welham, p. 104–107).</li>
+      <li><b>A mesma regra que a do mapa e da ANOVA:</b> o conselho sobre as variâncias baseia-se em Bartlett junto com a relação entre DP e média [BioStat].</li>
+      <li><b>As variâncias dos grupos vêm no relatório</b> [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Sensível à não normalidade:</b> um X² significativo pode refleti-la, e não variâncias desiguais (Welham, p. 107).</li>
+      <li><b>Não diz o que fazer:</b> se os DP crescem com a média — uma transformação (Welham, p. 113–118); se não — Welch ou uma análise ponderada (Welham, p. 107).</li>
+      <li><b>Cada grupo precisa de alguma dispersão:</b> com valores iguais num grupo — ln 0, o teste não se aplica [BioStat].</li>
+      <li><b>Só sem blocos:</b> o método compara as variâncias dos grupos nos valores originais. Num ensaio com blocos, a homogeneidade verifica-a o mapa nos resíduos do modelo «tratamento + bloco» (<span class="sig">B4.2</span>) [BioStat].</li>
+      <li><b>A alternativa é Levene</b>, mais resistente à não normalidade (Welham, p. 104–107; Witte, p. 266); no BioStat é só de referência — na ANOVA e no teste t.</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 104–107, 113–118; Witte &amp; Witte (2017), p. 266; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Normalidade dentro dos grupos</td><td>Os valores de cada grupo têm distribuição normal (Welham, p. 107).</td><td>Não se verifica neste método. A normalidade dos resíduos verificam-na a ANOVA e o mapa (<span class="sig">B4.1</span>).</td></tr>
+<tr><td>Independência</td><td>Cada observação é uma unidade separada.</td><td>Não se verifica por cálculo — é uma propriedade do delineamento.</td></tr>
+<tr><td>Pelo menos dois valores e dispersão não nula em cada grupo</td><td>Sem isso, a variância do grupo não se estima.</td><td>Um grupo com um só valor — erro <span class="sig">n_too_small</span>; nenhuma dispersão em nenhum grupo — erro <span class="sig">no_residual_variation</span> (verificado antes); todos os valores iguais num grupo — erro <span class="sig">zero_group_variance</span> (log 0) [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 107.</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diagnóstico do modelo</span>›<span class="here">Homogeneidade de variâncias</span></div>
+    <p>A folha «Homogeneidade de variâncias» está no passo «Diagnóstico do modelo» (DIAG) para uma resposta contínua; o utilizador abre-a para ver o teste completo. Não há sinal para esta folha.</p>
+    <p>O próprio mapa calcula o mesmo teste na bifurcação de comparação de vários grupos: <span class="sig">B4.2</span> — as variâncias são heterogéneas; junto com ele <span class="sig">B4.3</span> — os DP crescem com as médias (para a transformação) ou <span class="sig">B4.5</span> — sem essa relação (para Welch) [BioStat].</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/#anova_residuals" title="Abrir a descrição do método">Resíduos da ANOVA e valores atípicos</a></td><td>é preciso ver os resíduos: gráficos, observações atípicas</td><td>Mostra onde exatamente a dispersão é diferente e encontra observações atípicas</td><td>Não dá uma decisão «homogéneas / não»</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/transformed_means/" title="Abrir a descrição do método">ANOVA com resposta transformada</a></td><td><span class="sig">B4.3</span> variâncias heterogéneas e os DP crescem com as médias</td><td>Iguala as variâncias mudando a escala</td><td>O resultado fica noutra escala</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/welch_anova/" title="Abrir a descrição do método">ANOVA de Welch (variâncias desiguais)</a></td><td><span class="sig">B4.5</span> variâncias heterogéneas sem relação com as médias</td><td>Compara médias sem pressupor variâncias iguais</td><td>Sem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> comum</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">B4.2</span> Bartlett na bifurcação de comparação de grupos: as variâncias são heterogéneas.</li>
+      <li><span class="sig">B4.3</span> Os DP crescem com as médias (quatro grupos ou mais) — para a transformação [BioStat].</li>
+      <li><span class="sig">B4.3</span> (sugestão) O mesmo com três grupos — só sugestão [BioStat: auditoria 01-07].</li>
+      <li><span class="sig">B4.5</span> Heterogéneas sem relação com as médias — para Welch.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Variâncias homogéneas — o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> comum serve para a ANOVA e as comparações de médias. Heterogéneas — veja se os DP crescem com as médias: se sim — <a class="mlink" href="/pt/methods/transformed_means/" title="Abrir a descrição do método">transformação</a>, se não — <a class="mlink" href="/pt/methods/welch_anova/" title="Abrir a descrição do método">ANOVA de Welch</a>; e verifique a não normalidade dos resíduos (Welham, p. 107).</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Testes que chamam o método: 4</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (auditoria 2): X², P — scipy</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=bartlett_test&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=bartlett_test&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#bartlett_test">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#bartlett_test" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

@@ -129,5 +129,253 @@
    "X2_B",
    "P"
   ]
+ },
+ "en": {
+  "description": "Bartlett's test for homogeneity of variances: idea, formula, assumptions, and how the BioStat map uses it.",
+  "lead": "Is the spread the same in all groups? Bartlett's test checks that the variances of all groups are equal — an assumption of ANOVA, Student's t-test and the comparisons of means.",
+  "idea": [
+   "ANOVA pools the group variances into one $s^2$. Bartlett compares the logarithm of this pooled variance with the mean logarithm of the group variances: with equal variances they are close, and the more the variances diverge, the larger X² is (Welham, p. 104–107).",
+   "The test is one-sided: X² is compared with χ² on t − 1 df. It is sensitive to non-normality — a significant X² may mean heavy tails rather than different variances (Welham, p. 107). So it is read together with residual plots and with whether the SDs grow with the means."
+  ],
+  "formulas": [
+   {
+    "title": "Bartlett's statistic",
+    "tex": "X^2 = \\frac{(N-t)\\ln s_p^2 - \\sum_i (n_i-1)\\ln s_i^2}{1 + C_B},\\qquad C_B = \\frac{1}{3(t-1)}\\left(\\sum_i \\frac{1}{n_i-1} - \\frac{1}{N-t}\\right)",
+    "text_after": "The book's formula (Welham, p. 104–107); $s_p^2$ is the pooled variance, the same as $MS_W$."
+   },
+   {
+    "title": "Decision",
+    "tex": "X^2 = ⟦chi2:.3f⟧ \\ \\text{vs}\\ \\chi^2_{⟦df⟧}[0.05] = ⟦crit:.3f⟧,\\qquad P ⟦p:rel⟧"
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 5.1E: root length at four calcium concentrations (Table 4.1), ⟦n_group⟧ pots each. Group variances: A ⟦var_A:.1f⟧, B ⟦var_B:.1f⟧, C ⟦var_C:.1f⟧, D ⟦var_D:.1f⟧; pooled $s_p^2$ = ⟦pooled_variance:.2f⟧. X² = ⟦chi2:.3f⟧ < ⟦crit:.3f⟧ (P ⟦p:rel⟧) — the variances can be considered homogeneous, as in the book. Warnings from the method: ⟦n_warnings:0=none⟧."
+  },
+  "pros": [
+   "**One test for all groups at once** (Welham, p. 104–107).",
+   "**Unequal replication is allowed:** the formula accounts for $n_i$ (Welham, p. 104–107).",
+   "**The same rule as the map's and ANOVA's:** the advice about variances is based on Bartlett together with the link between SD and mean [BioStat].",
+   "**Group variances are in the report** [BioStat]."
+  ],
+  "cons": [
+   "**Sensitive to non-normality:** a significant X² may reflect it rather than unequal variances (Welham, p. 107).",
+   "**Does not say what to do:** if the SDs grow with the mean — a transformation (Welham, p. 113–118); if not — Welch or a weighted analysis (Welham, p. 107).",
+   "**Each group needs some spread:** with identical values in a group — ln 0, the test cannot be applied [BioStat].",
+   "**Without blocks only:** the method compares the group variances of the raw values. In an experiment with blocks, homogeneity is checked by the map on the residuals of the model “treatment + block” (`B4.2`) [BioStat].",
+   "**The alternative is Levene**, more robust to non-normality (Welham, p. 104–107; Witte, p. 266); in BioStat it is for reference — in ANOVA and the t-test."
+  ],
+  "assumptions": [
+   {
+    "name": "Normality within groups",
+    "meaning": "The values in each group are normally distributed (Welham, p. 107).",
+    "biostat": "Not checked by this method. Normality of residuals is checked by ANOVA and the map (`B4.1`)."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Each observation is a separate unit.",
+    "biostat": "Not checked by calculation — it is a property of the design."
+   },
+   {
+    "name": "At least two values and non-zero spread in each group",
+    "meaning": "Without them the group variance cannot be estimated.",
+    "biostat": "A group of one value — error `n_too_small`; no spread in any group — error `no_residual_variation` (checked earlier); all values equal in one group — error `zero_group_variance` (log 0) [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Equal variances” is in the “Model diagnostics” step (DIAG) for a continuous response; the user opens it to see the test in full. There is no signal for this leaf.",
+   "The map computes the same test itself at the branch point comparing several groups: `B4.2` — the variances are heterogeneous; together with it `B4.3` — the SDs grow with the means (towards a transformation) or `B4.5` — without such a link (towards Welch) [BioStat]."
+  ],
+  "neighbours": [
+   {
+    "method": "anova_residuals",
+    "signals": [],
+    "when": "the residuals need to be seen: plots, outliers",
+    "advantage": "Shows where exactly the spread differs and finds outliers",
+    "cost": "Gives no “homogeneous / not” decision"
+   },
+   {
+    "method": "transformed_means",
+    "signals": [
+     "B4.3"
+    ],
+    "when": "variances are heterogeneous and the SDs grow with the means",
+    "advantage": "Evens out the variances by changing the scale",
+    "cost": "The result is on another scale"
+   },
+   {
+    "method": "welch_anova",
+    "signals": [
+     "B4.5"
+    ],
+    "when": "variances are heterogeneous without a link to the means",
+    "advantage": "Compares means without assuming equal variances",
+    "cost": "No common $MS_W$"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B4.2"
+    ],
+    "text": "Bartlett at the branch point comparing groups: the variances are heterogeneous."
+   },
+   {
+    "signals": [
+     "B4.3"
+    ],
+    "text": "SDs grow with the means (four groups or more) — towards a transformation [BioStat]."
+   },
+   {
+    "signals": [
+     "B4.3#three"
+    ],
+    "text": "The same with three groups — only a hint [BioStat: audit 01-07]."
+   },
+   {
+    "signals": [
+     "B4.5"
+    ],
+    "text": "Heterogeneous without a link to the means — towards Welch."
+   }
+  ],
+  "next": "Variances homogeneous — the common $s^2$ is fine for ANOVA and the comparisons of means. Heterogeneous — check whether the SDs grow with the means: if yes — a [transformation](method:transformed_means), if not — [Welch's ANOVA](method:welch_anova); and check the residuals for non-normality (Welham, p. 107).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 104–107.",
+   "pros_cons": "Welham et al. (2015), p. 104–107, 113–118; Witte & Witte (2017), p. 266; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 107."
+  },
+  "symbols": [
+   "i_group",
+   "N",
+   "s2_i",
+   "s2_p",
+   "C_B",
+   "X2_B",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Teste de Bartlett para a homogeneidade de variâncias: ideia, fórmula, pressupostos e como o mapa do BioStat o usa.",
+  "lead": "A dispersão é a mesma em todos os grupos? O teste de Bartlett verifica que as variâncias de todos os grupos são iguais — um pressuposto da ANOVA, do teste t de Student e das comparações de médias.",
+  "idea": [
+   "A ANOVA junta as variâncias dos grupos numa variância comum $s^2$. Bartlett compara o logaritmo desta variância comum com a média dos logaritmos das variâncias dos grupos: com variâncias iguais são próximos, e quanto mais as variâncias divergem, maior é X² (Welham, p. 104–107).",
+   "O teste é unilateral: X² compara-se com a χ² com t − 1 gl. É sensível à não normalidade — um X² significativo pode significar caudas pesadas e não variâncias diferentes (Welham, p. 107). Por isso lê-se junto com os gráficos dos resíduos e com a questão de saber se os DP crescem com as médias."
+  ],
+  "formulas": [
+   {
+    "title": "Estatística de Bartlett",
+    "tex": "X^2 = \\frac{(N-t)\\ln s_p^2 - \\sum_i (n_i-1)\\ln s_i^2}{1 + C_B},\\qquad C_B = \\frac{1}{3(t-1)}\\left(\\sum_i \\frac{1}{n_i-1} - \\frac{1}{N-t}\\right)",
+    "text_after": "Fórmula do livro (Welham, p. 104–107); $s_p^2$ é a variância comum, o mesmo que o quadrado médio residual (QMRE, $MS_W$)."
+   },
+   {
+    "title": "Decisão",
+    "tex": "X^2 = ⟦chi2:.3f⟧ \\ \\text{contra}\\ \\chi^2_{⟦df⟧}[0.05] = ⟦crit:.3f⟧,\\qquad P ⟦p:rel⟧"
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 5.1E: comprimento das raízes com quatro concentrações de cálcio (Table 4.1), ⟦n_group⟧ vasos cada. Variâncias dos grupos: A ⟦var_A:.1f⟧, B ⟦var_B:.1f⟧, C ⟦var_C:.1f⟧, D ⟦var_D:.1f⟧; $s_p^2$ comum = ⟦pooled_variance:.2f⟧. X² = ⟦chi2:.3f⟧ < ⟦crit:.3f⟧ (P (valor de prova) ⟦p:rel⟧) — as variâncias podem considerar-se homogéneas, como no livro. Avisos do método: ⟦n_warnings:0=nenhum⟧."
+  },
+  "pros": [
+   "**Um só teste para todos os grupos de uma vez** (Welham, p. 104–107).",
+   "**Admite repetição desigual:** a fórmula tem em conta $n_i$ (Welham, p. 104–107).",
+   "**A mesma regra que a do mapa e da ANOVA:** o conselho sobre as variâncias baseia-se em Bartlett junto com a relação entre DP e média [BioStat].",
+   "**As variâncias dos grupos vêm no relatório** [BioStat]."
+  ],
+  "cons": [
+   "**Sensível à não normalidade:** um X² significativo pode refleti-la, e não variâncias desiguais (Welham, p. 107).",
+   "**Não diz o que fazer:** se os DP crescem com a média — uma transformação (Welham, p. 113–118); se não — Welch ou uma análise ponderada (Welham, p. 107).",
+   "**Cada grupo precisa de alguma dispersão:** com valores iguais num grupo — ln 0, o teste não se aplica [BioStat].",
+   "**Só sem blocos:** o método compara as variâncias dos grupos nos valores originais. Num ensaio com blocos, a homogeneidade verifica-a o mapa nos resíduos do modelo «tratamento + bloco» (`B4.2`) [BioStat].",
+   "**A alternativa é Levene**, mais resistente à não normalidade (Welham, p. 104–107; Witte, p. 266); no BioStat é só de referência — na ANOVA e no teste t."
+  ],
+  "assumptions": [
+   {
+    "name": "Normalidade dentro dos grupos",
+    "meaning": "Os valores de cada grupo têm distribuição normal (Welham, p. 107).",
+    "biostat": "Não se verifica neste método. A normalidade dos resíduos verificam-na a ANOVA e o mapa (`B4.1`)."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Cada observação é uma unidade separada.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Pelo menos dois valores e dispersão não nula em cada grupo",
+    "meaning": "Sem isso, a variância do grupo não se estima.",
+    "biostat": "Um grupo com um só valor — erro `n_too_small`; nenhuma dispersão em nenhum grupo — erro `no_residual_variation` (verificado antes); todos os valores iguais num grupo — erro `zero_group_variance` (log 0) [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "A folha «Homogeneidade de variâncias» está no passo «Diagnóstico do modelo» (DIAG) para uma resposta contínua; o utilizador abre-a para ver o teste completo. Não há sinal para esta folha.",
+   "O próprio mapa calcula o mesmo teste na bifurcação de comparação de vários grupos: `B4.2` — as variâncias são heterogéneas; junto com ele `B4.3` — os DP crescem com as médias (para a transformação) ou `B4.5` — sem essa relação (para Welch) [BioStat]."
+  ],
+  "neighbours": [
+   {
+    "method": "anova_residuals",
+    "signals": [],
+    "when": "é preciso ver os resíduos: gráficos, observações atípicas",
+    "advantage": "Mostra onde exatamente a dispersão é diferente e encontra observações atípicas",
+    "cost": "Não dá uma decisão «homogéneas / não»"
+   },
+   {
+    "method": "transformed_means",
+    "signals": [
+     "B4.3"
+    ],
+    "when": "variâncias heterogéneas e os DP crescem com as médias",
+    "advantage": "Iguala as variâncias mudando a escala",
+    "cost": "O resultado fica noutra escala"
+   },
+   {
+    "method": "welch_anova",
+    "signals": [
+     "B4.5"
+    ],
+    "when": "variâncias heterogéneas sem relação com as médias",
+    "advantage": "Compara médias sem pressupor variâncias iguais",
+    "cost": "Sem $MS_W$ comum"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B4.2"
+    ],
+    "text": "Bartlett na bifurcação de comparação de grupos: as variâncias são heterogéneas."
+   },
+   {
+    "signals": [
+     "B4.3"
+    ],
+    "text": "Os DP crescem com as médias (quatro grupos ou mais) — para a transformação [BioStat]."
+   },
+   {
+    "signals": [
+     "B4.3#three"
+    ],
+    "text": "O mesmo com três grupos — só sugestão [BioStat: auditoria 01-07]."
+   },
+   {
+    "signals": [
+     "B4.5"
+    ],
+    "text": "Heterogéneas sem relação com as médias — para Welch."
+   }
+  ],
+  "next": "Variâncias homogéneas — o $s^2$ comum serve para a ANOVA e as comparações de médias. Heterogéneas — veja se os DP crescem com as médias: se sim — [transformação](method:transformed_means), se não — [ANOVA de Welch](method:welch_anova); e verifique a não normalidade dos resíduos (Welham, p. 107).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 104–107.",
+   "pros_cons": "Welham et al. (2015), p. 104–107, 113–118; Witte & Witte (2017), p. 266; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 107."
+  },
+  "symbols": [
+   "i_group",
+   "N",
+   "s2_i",
+   "s2_p",
+   "C_B",
+   "X2_B",
+   "P"
+  ]
  }
 }

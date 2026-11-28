@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Equivalence test (TOST) — BioStat</title>
+    <meta name="description" content="The equivalence test (TOST): how to show that a treatment practically does not differ from the standard — idea, formulas, assumptions, and how the BioStat map chooses this method." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/equivalence_test/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/equivalence_test/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/equivalence_test/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/equivalence_test/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/equivalence_test/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id]{scroll-margin-top:1rem}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/equivalence_test/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/equivalence_test/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/equivalence_test/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Equivalence test (TOST)</nav>
+  <h1>Equivalence test (TOST)</h1>
+  <p class="lead">Can a treatment be considered practically no different from the standard? The equivalence test (TOST) checks that the difference of means lies within a margin ±c set in advance.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>A non-significant difference does not prove equality: it may simply mean an imprecise experiment (Welham, p. 253). To show “practically no different”, the hypotheses swap places: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> — the absolute difference is at least c, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">H_1</annotation></semantics></math></span> — it is less than c. The margin c is the largest difference that does not matter in practice; it is set before the analysis.</p>
+    <p>The check is two one-sided t-tests: the difference is greater than −c and less than +c. This is the same as the 90 % CI of the difference lying entirely within the region of equivalence (−c; c). A CI entirely outside (−c; c) proves inequivalence; one that touches a limit means the experiment lacks precision (Welham, p. 253–256).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis: all groups have the same mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mu_i</annotation></semantics></math></span></td><td>population mean of group <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span></td><td>true difference between the treatment and standard means</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span></td><td>equivalence margin: the largest difference of no practical importance</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>standard error of the difference between two means (<i>i</i> and <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-t}</annotation></semantics></math></span></td><td>quantile of the t distribution: 2.5 % to the right, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N-t</annotation></semantics></math></span> degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>total number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Difference between the treatment and the standard <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\delta = \mu_j - \mu_0</annotation></semantics></math></span>:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mi mathvariant="normal">∣</mi><mi>δ</mi><mi mathvariant="normal">∣</mi><mo>≥</mo><mi>c</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>1</mn></msub><mo>:</mo><mtext> </mtext><mi mathvariant="normal">∣</mi><mi>δ</mi><mi mathvariant="normal">∣</mi><mo>&lt;</mo><mi>c</mi></mrow><annotation encoding="application/x-tex">H_0:\ |\delta| \ge c,\qquad H_1:\ |\delta| &lt; c</annotation></semantics></math></span></div>
+    <h3>Two one-sided tests</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mi>a</mi></msub><mo>=</mo><mfrac><mrow><mi>d</mi><mo>+</mo><mi>c</mi></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow></mfrac><mo>≥</mo><msub><mi>t</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>t</mi><mi>b</mi></msub><mo>=</mo><mfrac><mrow><mi>d</mi><mo>−</mo><mi>c</mi></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow></mfrac><mo>≤</mo><mo>−</mo><msub><mi>t</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">t_a = \frac{d + c}{\mathrm{SED}} \ge t_{N-t}[\alpha],\qquad t_b = \frac{d - c}{\mathrm{SED}} \le -t_{N-t}[\alpha]</annotation></semantics></math></span></div>
+    <p>d is the difference of means in the experiment, SED is based on the common ANOVA <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>; the TOST P is the larger of the two P (Welham, p. 253).</p>
+    <h3>The same through the CI</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>d</mi><mo>±</mo><msub><mi>t</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>⊂</mo><mo stretchy="false">(</mo><mo>−</mo><mi>c</mi><mo separator="true">;</mo><mtext> </mtext><mi>c</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mn>100</mn><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>α</mi><mo stretchy="false">)</mo><mtext> </mtext><mi mathvariant="normal">%</mi><mo>=</mo><mn>90</mn><mtext> </mtext><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">d \pm t_{N-t}[\alpha]\cdot\mathrm{SED} \subset (-c;\ c),\qquad 100(1-2\alpha)\,\% = 90\,\%</annotation></semantics></math></span></div>
+    <p>SED = 48.5, c = 110 in the example (Welham, p. 253–256).</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Example 10.3 (Tables 10.5–10.7): C content (mg/kg) under 12 variants of the protocol — sieve × sample mass × shaking time, 4 replicates each; the standard is S × 200 × 60, margin c = 110 mg/kg. ResMS 4705.15 on 36 df, SED 48.5. Only S × 50 × 60 is equivalent to the standard: difference 20.5, 90 % CI -61.4…102.4, TOST P 0.037. For S × 20 × 60 the difference is 51.0, and the CI -30.9…132.9 touches +c — neither is proven. There are no inequivalent variants (0). The power of the ordinary t-test to detect a difference of c is 0.60.</p>
+    <p class="src">Welham et al. (2015), p. 253–256.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Proves what is needed:</b> “practically no different”, not “no differences found” (Welham, p. 253).</li>
+      <li><b>A clear result:</b> the 90 % CI of the difference against the limits ±c (Welham, p. 253–256).</li>
+      <li><b>Three outcomes:</b> equivalent, inequivalent, not precise enough (Welham, p. 253–256).</li>
+      <li><b>The margin in units or in % of the standard</b>; a treatment of up to three factors together; blocks are accounted for [BioStat].</li>
+      <li><b>Power for δ = c:</b> whether such a difference could be detected at all in this experiment [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The margin c is the researcher&#x27;s decision:</b> it is set before the analysis, by its practical meaning, not from the data (Welham, p. 253).</li>
+      <li><b>A non-significant TOST does not prove inequivalence</b> (Welham, p. 253–256).</li>
+      <li><b>With many comparisons with the standard — the Bonferroni adjustment</b>: the intervals are wider, and in the book&#x27;s example no equivalent variants remain (Welham, p. 255).</li>
+      <li><b>A significant difference and equivalence at the same time</b> are not a contradiction: in a precise experiment a small difference can be both detectable and unimportant (Welham, p. 253–256).</li>
+      <li><b>Requires the ANOVA assumptions:</b> a common <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> for all treatments (Welham, p. 253–256).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 253–256; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The margin is set in advance</td><td>c is chosen before the analysis by its practical meaning (Welham, p. 253).</td><td>Not checked: c is entered in the method form (in units or in % of the standard&#x27;s mean).</td></tr>
+<tr><td>Model assumptions</td><td>As for ANOVA (with blocks — as for RCBD): homogeneous variances, normal residuals.</td><td>The method fits the model “treatment” or “treatment + block” and flags units with |standardized residual| &gt; 2 [BioStat].</td></tr>
+<tr><td>Independence</td><td>Each observation is a separate experimental unit.</td><td>Not checked by calculation — it is a property of the design.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 253–256.</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyse a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span>No blocks or complete blocks</span>›<span>One factor</span>›<span>Three or more groups</span>›<span>Goal</span>›<span class="here">Equivalence (TOST)</span></div>
+    <p>The map leads here by the choice of goal at the branch point comparing several groups: “Goal: show no difference” (B6). There is no signal for this leaf: only the researcher knows the goal. The standard and the margin c are set in the method form.</p>
+    <p>For two groups the map has no separate equivalence leaf; the method itself also accepts two levels.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/one_way_anova/" title="Open the method description">One-way ANOVA</a></td><td>the question is whether the means differ at all</td><td>The overall F-test; the default leaf</td><td>A non-significant F does not prove the absence of differences</td></tr>
+<tr><td><a class="mlink" href="/methods/mean_comparisons/" title="Open the method description">Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</a></td><td><span class="sig">B5.2</span> (hint) the question is which treatments differ from the control</td><td>Dunnett: comparisons with the control, adjusted</td><td>Proves a difference, not its absence</td></tr>
+<tr><td><a class="mlink" href="/methods/treatment_means/" title="Open the method description">Group means with SED and LSD</a></td><td>means and CIs of differences are needed without a set margin</td><td>The 95 % CI of a difference shows which differences are compatible with the data</td><td>Gives no decision about equivalence</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B1.2</span> An experiment with blocks: the method accepts a block column — the means and SED come from the model with blocks.</li>
+      <li><span class="sig">DIAG.3</span> Fewer than 10 residual df — a warning about low power: equivalence is hard to prove.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>Equivalence proven — the treatment can replace the standard within c. Not proven — look at the power for δ = c: a more precise experiment is often needed; the number of replicates is found by <a class="mlink" href="/methods/#replication_power" title="Open the method description">replication planning</a> (Welham, p. 241–249).</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Tests that call the method: 7</li>
+      <li>Welham — checked by tests: Example 10.3, Table 10.6, Table 10.7</li>
+      <li>Independent cross-check (audit 2): none — edge cases only</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=equivalence_test&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/mean_comparisons/"><small>← Previous</small>Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=equivalence_test&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#equivalence_test">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#equivalence_test" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

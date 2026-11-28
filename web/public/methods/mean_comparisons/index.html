@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR) — BioStat</title>
+    <meta name="description" content="Comparisons of means after ANOVA: Dunnett, Tukey, Holm, Bonferroni, FDR and LSD, with or without blocks — idea, formulas, assumptions, and how the BioStat map offers this step." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/mean_comparisons/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/mean_comparisons/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id]{scroll-margin-top:1rem}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/mean_comparisons/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/mean_comparisons/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/mean_comparisons/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</nav>
+  <h1>Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</h1>
+  <p class="lead">Which treatments differ from the control — or from each other — when there are many comparisons and the error must be kept under control? The method compares the model means (with or without blocks) with the chosen procedure: Dunnett, Tukey, Holm, Bonferroni, FDR or LSD without an adjustment.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Each comparison is a difference of two model means divided by its SED, on the residual df of the model. The procedures differ only in the critical value: how much wider the interval is so that the error applies to the whole set of comparisons (Welham, p. 195–201).</p>
+    <p>What matters most is which set of comparisons answers the question of the experiment. In the book&#x27;s example 14 lupin lines are compared with the standard line: that is 13 comparisons, not 91 pairs, and Dunnett, designed for such a set, finds more than Tukey (Welham, p. 201–205).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>standard error of the difference between two means (<i>i</i> and <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-t}</annotation></semantics></math></span></td><td>quantile of the t distribution: 2.5 % to the right, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N-t</annotation></semantics></math></span> degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span></td><td>studentized range quantile for t means and the residual df</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td>Dunnett critical value for t − 1 comparisons with a control</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span></td><td>number of comparisons in the set</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span></td><td>type I error rate of a single comparison</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_f</annotation></semantics></math></span></td><td>probability of at least one type I error over the whole set of comparisons</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Difference of model means and its CI (with blocks — the model “treatment + block”):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>k</mi><mo>⋅</mo></mrow></msub></mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>j</mi><mi>k</mi></mrow></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>k</mi><mo>⋅</mo></mrow></msub><mo stretchy="false">)</mo><mo>±</mo><mi>c</mi><mo>⋅</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{jk} = \frac{\bar y_{j\cdot} - \bar y_{k\cdot}}{\mathrm{SED}_{jk}},\qquad (\bar y_{j\cdot} - \bar y_{k\cdot}) \pm c\cdot\mathrm{SED}_{jk}</annotation></semantics></math></span></div>
+    <h3>Critical value c</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>c</mi><mtext>LSD</mtext></msub><mo>=</mo><mi>t</mi><mo stretchy="false">[</mo><mi>α</mi><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mtext>Bonf</mtext></msub><mo>=</mo><mi>t</mi><mo stretchy="false">[</mo><mi>α</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>2</mn><mi>m</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mtext>Tukey</mtext></msub><mo>=</mo><mfrac><mrow><mi>q</mi><mo stretchy="false">[</mo><mi>α</mi><mo separator="true">;</mo><mtext> </mtext><mi>t</mi><mo stretchy="false">]</mo></mrow><msqrt><mn>2</mn></msqrt></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mtext>Dunnett</mtext></msub><mo>=</mo><mi>d</mi><mo stretchy="false">[</mo><mi>α</mi><mo separator="true">;</mo><mtext> </mtext><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">]</mo><mo>=</mo><mn>3.004</mn></mrow><annotation encoding="application/x-tex">c_{\text{LSD}} = t[\alpha/2],\qquad c_{\text{Bonf}} = t[\alpha/(2m)],\qquad c_{\text{Tukey}} = \frac{q[\alpha;\,t]}{\sqrt2},\qquad c_{\text{Dunnett}} = d[\alpha;\,t-1] = 3.004</annotation></semantics></math></span></div>
+    <p>LSD — p. 198–199, Bonferroni — p. 196, Tukey — p. 200–201, Dunnett — p. 201 (Welham); Hsu&#x27;s aLSD — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo stretchy="false">[</mo><mi>α</mi><mo separator="true">;</mo><mtext> </mtext><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">]</mo><mi mathvariant="normal">/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">q[\alpha;\,t-1]/\sqrt2</annotation></semantics></math></span> (p. 198–199). Holm is a step-down Bonferroni [proposed: Holm 1979], with Bonferroni-width CIs [BioStat]; FDR is Benjamini–Hochberg: the largest k with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mtext> </mtext><msub><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></msub><mi mathvariant="normal">/</mi><mi>k</mi><mo>≤</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">m\,P_{(k)}/k \le 0.05</annotation></semantics></math></span> (Welham, p. 197–198).</p>
+    <h3>Error over the set</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub><mo>≤</mo><msub><mi>α</mi><mi>f</mi></msub><mo>≤</mo><mi>m</mi><mtext> </mtext><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s \le \alpha_f \le m\,\alpha_s</annotation></semantics></math></span></div>
+    <p>For dependent comparisons within one experiment (Welham, p. 195–196).</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Example 8.7 (Table 8.27): oil content of 14 lupin lines in 3 blocks; the question is which lines differ from the standard DTN20 (13 comparisons). SED 0.0509 on 26 df. Differ from DTN20: LSD without an adjustment — 4 lines (observed FDR 0.1625), Holm — 2, Bonferroni — 2, FDR — 2, Dunnett (d = 3.004, ± 0.153) — 2: DTN108, DTN31; Tukey with the critical value for all pairs — 1. On these data the map flags non-normal residuals and heterogeneous variances (<span class="sig">B4.1</span>, <span class="sig">B4.2</span>): the P are approximate. The hint <span class="sig">B5.4</span> (experiment with blocks) leads to the leaf “All pairs with blocks (Tukey)”; the map does not recognize the control DTN20 by its name — there is no hint <span class="sig">B5.2</span>, and the control is set in the method form.</p>
+    <p class="src">Welham et al. (2015), p. 195–205; Holm — [proposed: Holm 1979].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>All the book&#x27;s procedures in one method</b> and any set: all pairs or each treatment against the control (Welham, p. 195–205).</li>
+      <li><b>Accounts for blocks:</b> the means and SED come from the model “treatment + block”; a transformation of the response can be set here too [BioStat].</li>
+      <li><b>Dunnett is more powerful than general procedures</b> for comparisons with a control: its critical value is designed for t − 1 comparisons (Welham, p. 201).</li>
+      <li><b>One-sided comparisons with the control</b> — for all procedures except Tukey and aLSD [BioStat].</li>
+      <li><b>Observed FDR:</b> what share of the unadjusted findings may be false (Welham, p. 197).</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The procedure is chosen before the analysis</b>, by the question of the experiment: Bonferroni if false findings matter most, FDR if power does (Welham, p. 201). For planned pairs the BioStat map suggests Holm instead of Bonferroni: the same control, but more power [proposed: Holm 1979].</li>
+      <li><b>One treatment factor:</b> in factorial experiments comparisons are made on the tables of model means (Welham, p. 205) [BioStat].</li>
+      <li><b>Requires homogeneous variances:</b> the common <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>. With unequal variances without blocks — the Games–Howell comparisons in <a class="mlink" href="/methods/welch_anova/" title="Open the method description">Welch&#x27;s ANOVA</a> [BioStat].</li>
+      <li><b>Newman–Keuls and Duncan are not implemented:</b> their error over the set is not controlled, and the book does not recommend them (Welham, p. 199).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 195–205; Witte &amp; Witte (2017), p. 314; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The set of comparisons is chosen in advance</td><td>The procedure and the set (all pairs or against the control) follow the question of the experiment, not the result (Welham, p. 201–205).</td><td>Not checked. For LSD the method adds a note about multiplicity and gives the observed FDR.</td></tr>
+<tr><td>Model assumptions</td><td>As for ANOVA (with blocks — as for RCBD): homogeneous variances, normal residuals.</td><td>The method draws the model&#x27;s residual plots and flags plots with |standardized residual| &gt; 2 [BioStat].</td></tr>
+<tr><td>Independence or positive dependence (for FDR)</td><td>The Benjamini–Hochberg adjustment holds for independent or positively dependent tests — most pairwise comparisons and comparisons with a control are such (Welham, p. 197–198).</td><td>Not checked.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 197–198, 201–205.</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyse a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span>No blocks or complete blocks</span>›<span>One factor</span>›<span>Three or more groups</span>›<span>After ANOVA</span>›<span class="here">Against control (Dunnett)</span></div>
+    <p>The map offers the “After ANOVA” step (B5) after the leaves comparing several groups; the choice of comparisons is <b>the user&#x27;s</b> (Welham, p. 201–205). This method is opened by four leaves with a procedure chosen in advance: “All pairs with blocks (Tukey)”, “Against control (Dunnett)”, “Planned pairs (Holm)” and “Planned pairs (FDR)”.</p>
+    <p>The hint <span class="sig">B5.2</span>: the factor has a level named “control” and at least three levels — comparisons with the control by Dunnett. The hint <span class="sig">B5.4</span>: a column has the role “block” — comparisons by the model with blocks, the leaf “All pairs with blocks (Tukey)”.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/treatment_means/" title="Open the method description">Group means with SED and LSD</a></td><td>a table of means and one or two comparisons chosen in advance</td><td>Means with SEM, SED and LSD</td><td>No adjustment; no blocks</td></tr>
+<tr><td><a class="mlink" href="/methods/tukey_hsd/" title="Open the method description">Post-hoc Tukey HSD</a></td><td>all pairs, an experiment without blocks</td><td>Cohen&#x27;s d for each pair</td><td>No blocks</td></tr>
+<tr><td><a class="mlink" href="/methods/#polynomial_contrasts" title="Open the method description">Polynomial trend across levels</a></td><td><span class="sig">B5.1</span> (hint) the levels are doses, concentrations, times</td><td>The shape of the dose response instead of many pairs</td><td>Needs numeric levels</td></tr>
+<tr><td><a class="mlink" href="/methods/#treatment_contrasts" title="Open the method description">Treatment contrasts</a></td><td>pre-specified contrasts (group against group)</td><td>Tests exactly the question of the experiment</td><td>Contrasts must be set before the analysis</td></tr>
+<tr><td><a class="mlink" href="/methods/#scheffe_test" title="Open the method description">Scheffé method (pairs and complex contrasts)</a></td><td>complex contrasts are needed besides pairs</td><td>Error ≤ 5 % for all contrasts, not only pairs</td><td>More conservative than Tukey for pairs (Witte, p. 314)</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B5.2</span> (hint) There is a level named “control” (and at least three levels).</li>
+      <li><span class="sig">B5.1</span> (hint) The factor levels are numbers, not codes 1…k: they may be doses.</li>
+      <li><span class="sig">B1.2</span> Each treatment exactly once in every block — the means and SED come from the model with blocks.</li>
+      <li><span class="sig">B5.4</span> (hint) A column has the role “block”: comparisons follow the model with blocks.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>The differences found are a reason to look at their size: the CIs of the differences. If the goal is to show that a treatment practically does not differ from the control, that is a different task: <b><a class="mlink" href="/methods/equivalence_test/" title="Open the method description">the equivalence test (TOST)</a></b> (Welham, p. 253).</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Tests that call the method: 13</li>
+      <li>Welham — checked by tests: Example 8.7, Fig. 8.10, Table 8.28, Table 8.29</li>
+      <li>Independent cross-check (audit 2): Tukey (P, CI), Dunnett (scipy dunnett), Holm, Bonferroni, FDR</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=mean_comparisons&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/rcbd_anova/"><small>← Previous</small>Randomized block ANOVA (RCBD)</a><a class="next" href="/methods/equivalence_test/"><small>Next →</small>Equivalence test (TOST)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=mean_comparisons&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#mean_comparisons">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#mean_comparisons" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>
