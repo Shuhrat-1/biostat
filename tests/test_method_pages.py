@@ -660,6 +660,7 @@ def test_widget_group_names_follow_the_page_language() -> None:
 # Написание en и pt по словарю claude/m3-terms.md: страницы, обозначения и интерфейс.
 SYMBOLS = json.loads((mp.CONTENT / "symbols.json").read_text(encoding="utf-8"))
 UI_FILES = sorted(p for p in (WEB / "src").rglob("*") if p.suffix in (".ts", ".tsx", ".json"))
+UI_FILES.append(ROOT / "tools" / "static_pages.py")  # тексты статических страниц (privacy и др.)
 
 
 def _en_pt_strings() -> dict[str, str]:
@@ -673,14 +674,14 @@ def _en_pt_strings() -> dict[str, str]:
 
 def test_studentized_and_type_i_are_capitalized_as_in_welham() -> None:
     """«Studentized» — от фамилии Student (Welham, p. 199), «Type I error» (p. 195–196); pt «erro de tipo I»."""
-    texts = _en_pt_strings() | {str(p.relative_to(WEB)): p.read_text(encoding="utf-8") for p in UI_FILES}
+    texts = _en_pt_strings() | {str(p.relative_to(ROOT)): p.read_text(encoding="utf-8") for p in UI_FILES}
     bad = {k: m for k, t in texts.items() if (m := re.findall(r".{0,30}(?:\bstudentiz|\btype I+\b).{0,20}", t))}
     assert not bad
 
 
 def test_en_uses_american_spelling_of_analyze() -> None:
     """Словарь: en по-американски — analyze / analyzed; «analyses» (мн. ч. от analysis) допустимо."""
-    texts = _en_pt_strings() | {str(p.relative_to(WEB)): p.read_text(encoding="utf-8") for p in UI_FILES}
+    texts = _en_pt_strings() | {str(p.relative_to(ROOT)): p.read_text(encoding="utf-8") for p in UI_FILES}
     bad = {k: m for k, t in texts.items() if (m := re.findall(r".{0,30}\banalys(?:e|ed|ing)\b.{0,20}", t, re.I))}
     assert not bad
 

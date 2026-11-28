@@ -92,7 +92,7 @@ PRIVACY: dict[str, dict] = {
         "updated": "Last updated: 2026-11-21.",
         "sections": [
             ("Your data stays in the browser", [
-                "The file you open in BioStat is read and analysed on your computer: the computation runs in the "
+                "The file you open in BioStat is read and analyzed on your computer: the computation runs in the "
                 "browser (Python in Pyodide). Neither the file nor the results are sent to a server.",
                 "This was checked with a network log of the built site: while loading a file, computing and "
                 "exporting, the browser sends nothing — it only fetches the site's own files (GET requests, "
