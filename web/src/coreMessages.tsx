@@ -556,6 +556,16 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Predictions and comparisons refer to a "typical" group (b = 0), not to population-averaged means.`,
     pt: `As previsões e comparações referem-se a um grupo «típico» (b = 0), não a médias populacionais.`,
   },
+  glm_label_levels: {
+    ru: `Отклик-метки: для доли нужны ровно две метки, найдено {k}: {levels}.`,
+    en: `Label response: a proportion needs exactly two labels, found {k}: {levels}.`,
+    pt: `Resposta com rótulos: uma proporção precisa de exatamente dois rótulos, encontrados {k}: {levels}.`,
+  },
+  glm_label_binary_only: {
+    ru: `Отклик-метки («да/нет») — только для биномиальной модели без колонки испытаний (m = 1).`,
+    en: `A label response (“yes/no”) is only for the binomial model without a trials column (m = 1).`,
+    pt: `Uma resposta com rótulos («sim/não») só serve para o modelo binomial sem coluna de ensaios (m = 1).`,
+  },
   prop_success_chosen: {
     ru: `«Успех» — уровень «{level}» (задайте явно в параметре, если нужен другой).`,
     en: `“Success” is level “{level}” (set it explicitly if you need another one).`,

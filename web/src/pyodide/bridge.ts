@@ -535,6 +535,9 @@ elif _kind == "blocked":
 elif _kind == "structured":
     _slots = [k for k, v in _cols.items() if k != "value" and v]
     _values, _factors = _table.factor_columns(_cols["value"], [_cols[k] for k in _slots])
+    if "${method}" in ("glm_analysis", "glmm_analysis") and all(v != v for v in _values):
+        # Отклик — метки («да/нет»): метод сам переводит две метки в 1/0 (параметр success).
+        _values = _table.column_values(_cols["value"])
     _result = _fn(
         _values, **dict(zip(_slots, _factors)),
         column_names={k: _cols[k] for k in _slots}, **_kwargs,

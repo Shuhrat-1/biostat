@@ -41,6 +41,7 @@ from core.stats.glm import (
     model_terms,
     parameter_rows,
 )
+from core.stats.label_response import label_values, merge_notes
 from core.stats.glmm_engine import (
     GLMMData,
     fit_glmm,
@@ -236,12 +237,22 @@ def glmm_analysis(
     method: str = "laplace",
     n_agq: int = 10,
     alpha: float = 0.05,
+    success: str = "",
     column_names: dict[str, str] | None = None,
 ) -> StatResult:
-    """GLMM: биномиальная/пуассоновская GLM + случайные интерсепты 1–3 факторов (экспериментально)."""
+    """GLMM: биномиальная/пуассоновская GLM + случайные интерсепты 1–3 факторов (экспериментально).
+
+    Отклик из двух меток («да/нет») — биномиальная модель с m = 1, «успех» — параметр success.
+    """
     link = _check_options(distribution, link, "fixed", interactions, alpha)
     if random_structure not in _STRUCTURES or method not in _METHODS or not 1 <= n_agq <= 50:
         raise ValueError(f"random_structure ∈ {_STRUCTURES}, method ∈ {_METHODS}, n_agq 1–50")
+    m1 = distribution == "binomial" and trials is None and int(n_trials) <= 1
+    values, notes = label_values("glmm_analysis", values, success, m1)
+    if values is None:
+        return notes
+    if notes is not None:  # метки: исход каждого объекта — одно испытание, m = 1
+        n_trials = 1
     slots = {"A": factor_a, "B": factor_b, "x": covariate, "r1": stratum_1, "r2": stratum_2,
              "r3": stratum_3}
     frame, dropped = _collect(values, slots, trials, exposure, int(n_trials))
@@ -253,6 +264,7 @@ def glmm_analysis(
                                                   "offset": 0.0},
                          distribution=distribution, link=link, column_names=names,
                          random_structure=random_structure, approximation=method)
+    merge_notes(notes, result)
     result.add_warning("glmm_experimental", EXPERIMENTAL, Severity.WARNING)
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",

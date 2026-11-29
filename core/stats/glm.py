@@ -32,6 +32,7 @@ from scipy import stats
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label
 from core.stats.factorial import _new_result
+from core.stats.label_response import label_values, merge_notes
 from core.stats.linear_regression import parse_numbers
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
@@ -436,12 +437,22 @@ def glm_analysis(
     x_predict: str = "",
     dose_for_p: str = "",
     alpha: float = 0.05,
+    success: str = "",
     column_names: dict[str, str] | None = None,
 ) -> StatResult:
-    """Биномиальная или пуассоновская GLM с ANODEV, сверхдисперсией и предсказаниями (гл. 18)."""
+    """Биномиальная или пуассоновская GLM с ANODEV, сверхдисперсией и предсказаниями (гл. 18).
+
+    Отклик из двух меток («да/нет») — биномиальная модель с m = 1, «успех» — параметр success.
+    """
     link = _check_options(distribution, link, dispersion_method, interactions, alpha)
     if lack_of_fit not in _YES_NO or selection not in _SELECTIONS:
         raise ValueError(f"lack_of_fit ∈ {_YES_NO}, selection ∈ {_SELECTIONS}")
+    m1 = distribution == "binomial" and trials is None and int(n_trials) <= 1
+    values, notes = label_values("glm_analysis", values, success, m1)
+    if values is None:
+        return notes
+    if notes is not None:  # метки: исход каждого объекта — одно испытание, m = 1
+        n_trials = 1
     slots = {"blk": block, "A": factor_a, "B": factor_b, "x": covariate, "e": exposure}
     frame, dropped = _collect(values, slots, trials, int(n_trials))
     factors = [k for k in ("blk", "A", "B") if slots[k] is not None]
@@ -454,6 +465,7 @@ def glm_analysis(
                                                  "offset": 0.0},
                          distribution=distribution, link=link, column_names=names,
                          dispersion_method=dispersion_method, selection=selection)
+    merge_notes(notes, result)
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
                            Severity.INFO)
