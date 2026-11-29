@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Тест Уилкоксона (непараметрический) — BioStat</title>
-    <meta name="description" content="Парное сравнение без предположения о нормальности разностей." />
+    <meta name="description" content="Знаково-ранговый тест Уилкоксона: сравнение двух измерений одних объектов по рангам разностей — идея, формулы, допущения и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/wilcoxon/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/wilcoxon/" />
@@ -22,29 +22,108 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-paired">Парные измерения</a> › Тест Уилкоксона (непараметрический)</nav>
   <h1>Тест Уилкоксона (непараметрический)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Парное сравнение без предположения о нормальности разностей.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Колонка «до»</li>
-      <li>Колонка «после»</li>
+  <p class="lead">Изменилось ли измерение у одних и тех же объектов, если разности далеки от нормальных или измерения — баллы? Тест Уилкоксона ранжирует разности по модулю и сравнивает суммы рангов положительных и отрицательных разностей.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Как и в <a class="mlink" href="/ru/methods/paired_t/" title="Открыть описание метода">парном t-тесте</a>, считается разность внутри каждой пары. Нулевые разности отбрасываются, остальные упорядочивают по модулю: наименьшая получает ранг 1, одинаковым модулям дают средний ранг. Затем ранги складывают отдельно для положительных (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span>) и отрицательных (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^-</annotation></semantics></math></span>) разностей (Witte, стр. 392–396).</p>
+    <p>Если изменения нет, знак каждой разности — как подброшенная монета, и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span> с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^-</annotation></semantics></math></span> близки. Чем сильнее перевес одной суммы, тем меньше P. Величина разностей учитывается только через ранги, поэтому одна огромная разность весит не больше, чем просто наибольшая.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">k = 1,\dots,n</annotation></semantics></math></span></td><td>номер пары (объекта с двумя измерениями), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — число пар</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2}</annotation></semantics></math></span></td><td>разность пары <i>k</i>: первое измерение минус второе (в BioStat — «до» минус «после»)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">n&#x27;</annotation></semantics></math></span></td><td>число ненулевых разностей (нули тест отбрасывает)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup><mo separator="true">,</mo><mtext> </mtext><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^+,\ R^-</annotation></semantics></math></span></td><td>суммы рангов модулей положительных и отрицательных разностей</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msup><mi>R</mi><mo>+</mo></msup><mo separator="true">,</mo><msup><mi>R</mi><mo>−</mo></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">T = \min(R^+, R^-)</annotation></semantics></math></span></td><td>статистика Уилкоксона для пар: меньшая из двух сумм рангов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span></td><td>оценка Ходжеса–Лемана: медиана попарных разностей двух групп или средних Уолша <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(D_k + D_l)/2</annotation></semantics></math></span> разностей пар</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Разность пары <i>k</i> (в BioStat — «до» минус «после»); проверяется гипотеза:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> распределение разностей симметрично относительно нуля</mtext></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2},\qquad H_0:\ \text{распределение разностей симметрично относительно нуля}</annotation></semantics></math></span></div>
+    <h3>Суммы рангов и статистика T</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup><mo>=</mo><munder><mo>∑</mo><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>&gt;</mo><mn>0</mn></mrow></munder><mi mathvariant="normal">rank</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>D</mi><mi>k</mi></msub><mi mathvariant="normal">∣</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="2em"/><msup><mi>R</mi><mo>−</mo></msup><mo>=</mo><munder><mo>∑</mo><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>&lt;</mo><mn>0</mn></mrow></munder><mi mathvariant="normal">rank</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>D</mi><mi>k</mi></msub><mi mathvariant="normal">∣</mi><mo>=</mo><mn>136</mn><mo separator="true">,</mo><mspace width="2em"/><mi>T</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msup><mi>R</mi><mo>+</mo></msup><mo separator="true">,</mo><msup><mi>R</mi><mo>−</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">R^+ = \sum_{D_k&gt;0} \operatorname{rank}|D_k| = 0,\qquad R^- = \sum_{D_k&lt;0} \operatorname{rank}|D_k| = 136,\qquad T = \min(R^+, R^-) = 0</annotation></semantics></math></span></div>
+    <p>Проверка счёта: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup><mo>+</mo><msup><mi>R</mi><mo>−</mo></msup><mo>=</mo><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">R^+ + R^- = n&#x27;(n&#x27;+1)/2</annotation></semantics></math></span>, где <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">n&#x27;</annotation></semantics></math></span> — число ненулевых разностей (Witte, стр. 393–395). Здесь <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">n&#x27;</annotation></semantics></math></span> = 16.</p>
+    <h3>P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mn>3.1</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">P = 3.1\cdot10^{-5}</annotation></semantics></math></span></div>
+    <p>BioStat считает точное P — по всем расстановкам знаков у рангов, с учётом совпадений, пока ненулевых разностей не больше 200; дальше — нормальное приближение [BioStat: аудит 02-02]. Книга сравнивает T с критическим значением из таблицы (Witte, стр. 395).</p>
+    <h3>Оценка изменения: Ходжес–Леман</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover><mo>=</mo><mi mathvariant="normal">med</mi><mo>⁡</mo><mrow><mo fence="true">{</mo><mfrac><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub></mrow><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>≤</mo><mi>l</mi><mo fence="true">}</mo></mrow><mo>=</mo><mo>−</mo><mn>1.32</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> ДИ </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>2.68</mn><mo separator="true">;</mo><mtext> </mtext><mo>−</mo><mn>0.62</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\Delta = \operatorname{med}\left\{\frac{D_k + D_l}{2},\ k \le l\right\} = -1.32,\qquad 95\ \%\ \text{ДИ}\ (-2.68;\ -0.62)</annotation></semantics></math></span></div>
+    <p>Медиана средних Уолша — оценка центра разностей; ДИ — из распределения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span>: точный, если нет совпадений и нулей и пар не больше 50 (тогда BioStat пишет фактическое покрытие, здесь 0.956), иначе приближённый [предл.: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999]. Нулевые разности в оценку входят.</p>
+    <h3>На примере</h3>
+    <p class="note">Учебный набор BioStat: скошенные разности (правило <span class="sig">B0.6</span>), 16 пар до/после; у 16 из них «после» больше «до», прирост с длинным правым хвостом. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span> = 0, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^-</annotation></semantics></math></span> = 136, T = 0, P = 3.1·10⁻⁵ (точный); медиана разностей −1.01, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> = −1.32 (95 % ДИ −2.68…−0.62). Парный t на тех же парах: t = −3.15, P = 0.0066, но Шапиро–Уилк по разностям P = 0.0002 — допущение t нарушено, и метод это сообщает. На книжных парах (Witte, Table 20.3) разности близки к нормальным (Шапиро–Уилк P ≈ 0.99), <span class="sig">B0.6</span> молчит, и карта остаётся на парном t-тесте — так и должно быть: ранги нужны, когда нормальность разностей нарушена.</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 392–396, 400; точное P — [BioStat: аудит 02-02]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> и ДИ — [предл.: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Не требует нормальности разностей</b> — работает с их рангами (Witte, стр. 386–387, 392).</li>
+      <li><b>Подходит для баллов</b> в парах до/после (Witte, стр. 405; Welham, стр. 127).</li>
+      <li><b>Одна крайняя разность — лишь крайний ранг:</b> выброс влияет на T меньше, чем на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span> [предл.: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Точное P</b> перебором при не больше 200 ненулевых разностей, с учётом совпадений [BioStat: аудит 02-02].</li>
+      <li><b>Даёт оценку изменения с ДИ</b> — сдвиг Ходжеса–Лемана [предл.: Hodges &amp; Lehmann 1963].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Гипотеза</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Слабее парного t, если разности нормальны</b> (Witte, стр. 387).</li>
+      <li><b>Нулевые разности отбрасываются</b> — при многих нулях (баллы) тест опирается на малую часть пар (Witte, стр. 393).</li>
+      <li><b>Нужна симметрия разностей</b>, чтобы читать результат как сдвиг центра; при сильной асимметрии отвергнутая <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> говорит лишь о несимметричности относительно нуля [предл.: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Ранжирует модули разностей:</b> разности должны быть сравнимы по величине — для баллов это допущение, а не данность [предл.: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Только два измерения.</b> Для трёх и более условий в баллах — <a class="mlink" href="/ru/methods/friedman/" title="Открыть описание метода">критерий Фридмана</a> (Witte, стр. 405).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 386–387, 392–393, 405; Welham et al. (2015), стр. 127; [BioStat: аудит 02-02]; [предл.: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Пары</td><td>Два измерения в строке относятся к одному объекту (или к подобранной паре).</td><td>Не проверяется расчётом — это свойство плана. Карта подсказывает (<span class="sig">B0.1</span>, <span class="sig">B0.2</span>), если колонки похожи на «до/после» или сильно связаны.</td></tr>
+<tr><td>Независимость пар</td><td>Разность одной пары не зависит от других.</td><td>Не проверяется — свойство плана.</td></tr>
+<tr><td>Симметрия разностей</td><td>Распределение разностей симметрично относительно своего центра; тогда <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> и ДИ — о центре.</td><td>Не проверяется.</td></tr>
+<tr><td>Мало совпадений и нулей</td><td>Тест выведен для непрерывных разностей (Witte, стр. 400).</td><td>Совпадения получают средний ранг, точное P их учитывает; при совпадениях или нулях ДИ Ходжеса–Лемана — приближённый.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 392–396, 400; [предл.: Hollander &amp; Wolfe 1999].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Два измерения на объекте</span>›<span class="here">Уилкоксон (ранговый)</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда с развилки «Два измерения на объекте» сильным сигналом <span class="sig">B0.6</span>: разности «после» − «до» не прошли правило нормальности — Шапиро–Уилк при не меньше 6 пар, а при числе пар больше 30 только вместе с асимметрией &gt; 0.5 [BioStat]. Если нормальность ломает одна пара, а остальные разности нормальны, <span class="sig">B0.6</span> — только подсказка «сначала проверьте запись в строке N».</p>
+    <p>Подсказка <span class="sig">B0.4</span>: оба измерения — немного целых значений в узком диапазоне, похоже на баллы [BioStat]. Оба сигнала считаются, когда в форме назначены роли «до» и «после».</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/paired_t/" title="Открыть описание метода">Парный t-тест</a></td><td>разности близки к нормальным — метод по умолчанию на развилке «Два измерения на объекте»</td><td>Средняя разность с ДИ; мощнее при нормальных разностях</td><td>Чувствителен к ненормальности разностей при малом числе пар</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mcnemar_test/" title="Открыть описание метода">Мак-Немар: парные бинарные исходы</a></td><td>развилка «Два измерения на объекте»: оба измерения — «да/нет»</td><td>Сравнивает доли «да» до и после</td><td>Только для бинарного исхода</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/friedman/" title="Открыть описание метода">Критерий Фридмана (ранги, повторные измерения)</a></td><td><span class="sig">B0.5</span> (подсказка) каждый объект измерен в каждом из трёх и более условий, отклик — баллы</td><td>Ранговый анализ всех условий сразу; пары — Уилкоксоном с поправкой Холма</td><td>Ранги внутри объекта: величины разностей между объектами не учитываются</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/paired_t/" title="Открыть описание метода">Парный t-тест</a></li>
-      <li><a class="mlink" href="/ru/methods/mcnemar_test/" title="Открыть описание метода">Мак-Немар: парные бинарные исходы</a></li>
+      <li><span class="sig">B0.6</span> Нормальность разностей: Шапиро–Уилк при не меньше 6 пар; при числе пар больше 30 — только вместе с асимметрией &gt; 0.5 [BioStat].</li>
+      <li><span class="sig">B0.6</span> (подсказка) Нормальность ломает одна пара: подсказка «сначала проверьте запись в строке N» (Welham, стр. 109–110).</li>
+      <li><span class="sig">B0.4</span> (подсказка) Оба измерения похожи на баллы: от 3 до 10 разных целых значений, размах не больше 10 [BioStat].</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>Значимый T говорит, что разности смещены от нуля; величину изменения показывает <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> с ДИ — их и стоит приводить рядом с T и n (Witte, стр. 455–456; [предл.: Hodges &amp; Lehmann 1963]). Если пары оказались не нужны — измерения разных объектов, — это <a class="mlink" href="/ru/methods/mann_whitney/" title="Открыть описание метода">Манн–Уитни</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -55,10 +134,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=wilcoxon&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#wilcoxon">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/paired_t/"><small>← Предыдущий</small>Парный t-тест</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=wilcoxon&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#wilcoxon">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#wilcoxon" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

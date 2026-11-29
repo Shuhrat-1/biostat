@@ -283,11 +283,59 @@ def _bartlett(cfg: dict) -> dict:
             | _sizes([y for _, y in groups]))
 
 
+def _pair_columns(cfg: dict) -> tuple[list[float], list[float]]:
+    """Колонки «до» и «после» примера: cfg["before"], cfg["after"]."""
+    example = load_example(cfg["data"])
+    return numbers(column(example, cfg["before"])), numbers(column(example, cfg["after"]))
+
+
+def _paired(cfg: dict) -> dict:
+    """paired_t (D = «до» − «после»); те же числа как две независимые группы — two_sample_t."""
+    from core.stats.hypothesis import paired_t, two_sample_t
+
+    a, b = _pair_columns(cfg)
+    result, indep = paired_t(a, b), two_sample_t(a, b)
+    return _scalars(result.statistics) | {
+        "p": result.p_value, "n": result.n, "mean_a": sum(a) / len(a), "mean_b": sum(b) / len(b),
+        "t_indep": indep.statistics["t"], "p_indep": indep.p_value, "df_indep": indep.statistics["df"],
+        "se_indep": indep.statistics["se_diff"], "lo_indep": indep.statistics["ci_lower"],
+        "hi_indep": indep.statistics["ci_upper"], "se_ratio": indep.statistics["se_diff"] / result.statistics["se_diff"],
+        "diffs": ", ".join(f"{x - y:g}" for x, y in zip(a, b))}
+
+
+def _wilcoxon(cfg: dict) -> dict:
+    """wilcoxon (D = «до» − «после») и парный t на тех же парах — для сравнения."""
+    from core.stats.hypothesis import paired_t, wilcoxon
+
+    a, b = _pair_columns(cfg)
+    result, t = wilcoxon(a, b), paired_t(a, b)
+    n_pos = sum(x > y for x, y in zip(a, b))
+    return _scalars(result.statistics) | {
+        "p": result.p_value, "n": result.n, "n_pos": n_pos, "n_neg": result.statistics["n_nonzero"] - n_pos,
+        "p_exact": result.parameters["p_method"] == "exact", "t_paired": t.statistics["t"],
+        "p_paired": t.p_value, "shapiro_p": t.statistics["shapiro_p_differences"],
+        "n_t_warnings": len(t.warnings)}
+
+
+def _mann_whitney(cfg: dict) -> dict:
+    """mann_whitney на двух уровнях примера (cfg["levels"]); P — точный или нормальный."""
+    from core.stats.hypothesis import mann_whitney
+
+    groups = _levels(cfg)
+    (_, a), (_, b) = groups
+    result = mann_whitney(a, b)
+    return _scalars(result.statistics) | {
+        "p": result.p_value, "p_exact": result.parameters["p_method"] == "exact",
+        "hl_exact": result.parameters["hl_ci_method"] == "exact", "n_a": len(a), "n_b": len(b),
+        "nn": len(a) * len(b), "groups": groups}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
            "tukey_hsd": _tukey, "mean_comparisons": _mean_comparisons, "equivalence_test": _equivalence,
-           "bartlett_test": _bartlett}
+           "bartlett_test": _bartlett, "paired_t": _paired, "wilcoxon": _wilcoxon,
+           "mann_whitney": _mann_whitney}
 
 
 def example_values(method: str, cfg: dict) -> dict:

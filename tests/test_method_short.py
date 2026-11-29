@@ -86,9 +86,19 @@ def test_method_without_slots_says_what_it_reads() -> None:
 
 
 def test_siblings_exclude_the_method_itself() -> None:
-    page = _html("mann_whitney", "ru")
-    near = re.search(r"Соседи на той же развилке</h3>\n    <ul>(.*?)</ul>", page, re.S).group(1)
-    assert "/ru/methods/mann_whitney/" not in near and "/ru/methods/two_sample_t/" in near
+    """Соседи на развилке — без самого метода, на всех коротких страницах.
+
+    Раньше тест брал ru-страницу mann_whitney; у неё теперь полный текст (M4, A1).
+    """
+    checked = 0
+    for mid, lang in SHORT:
+        heading = re.escape(ms.TEXTS[lang]["siblings"])
+        near = re.search(rf"{heading}</h3>\n    <ul>(.*?)</ul>", _html(mid, lang), re.S)
+        if near:
+            checked += 1
+            own = f'href="{static_pages.page_path(f"methods/{mid}", lang)}"'
+            assert own not in near.group(1), (mid, lang)
+    assert checked or not SHORT
 
 
 @pytest.mark.parametrize("mid,lang", SHORT)

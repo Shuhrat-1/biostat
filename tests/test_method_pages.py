@@ -387,7 +387,7 @@ def test_welch_widget_n_slider_keeps_mean_and_sd() -> None:
 
 # Листья по умолчанию своей развилки: положительного сигнала за них нет, карта приводит
 # туда, когда ни один сигнал не уводит в сторону.
-DEFAULT_METHODS = {"one_way_anova", "two_sample_t"}
+DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 
 # Листья, которые пользователь выбирает сам — шаг «После ANOVA» (B5), цель «доказать
 # отсутствие различий» (B6), диагностика (DIAG): сигнал за них не обязателен, но ни один
@@ -421,12 +421,17 @@ def _example_signals(cfg: dict) -> list[dict]:
     from core.validation.recognize import recognize
 
     example = me.load_example(cfg["data"])
-    names = [cfg["factor"], cfg["response"]] + ([cfg["block"]] if "block" in cfg else [])
-    cols = [me.column(example, n) for n in names]
-    cols[1] = [repr(v) for v in me.numbers(cols[1])]
-    rows = [r for r in zip(*cols) if r[0] in cfg.get("levels", [r[0]])]
+    if "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
+        names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
+        cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
+        rows = list(zip(*cols))
+    else:
+        names = [cfg["factor"], cfg["response"]] + ([cfg["block"]] if "block" in cfg else [])
+        cols = [me.column(example, n) for n in names]
+        cols[1] = [repr(v) for v in me.numbers(cols[1])]
+        rows = [r for r in zip(*cols) if r[0] in cfg.get("levels", [r[0]])]
+        roles = {"value": cfg["response"], "group": cfg["factor"]} | ({"block": cfg["block"]} if "block" in cfg else {})
     text = "\n".join(";".join(r) for r in [names, *rows]) + "\n"
-    roles = {"value": cfg["response"], "group": cfg["factor"]} | ({"block": cfg["block"]} if "block" in cfg else {})
     out = recognize(parse_file(text.encode("utf-8")), roles)
     assert out["errors"] == []
     return out["fired"]
@@ -476,7 +481,7 @@ def test_example_data_lead_the_map_to_the_method(mid: str) -> None:
                for f in fired), picks
 
 
-@pytest.mark.parametrize("sid", ["S07", "S08", "S09", "S12", "S13"])
+@pytest.mark.parametrize("sid", ["S04", "S07", "S08", "S09", "S12", "S13"])
 def test_training_sets_are_copies_of_map_scenarios(sid: str) -> None:
     """content/examples/scenario_<sid>.json — колонки сценария карты без изменений."""
     import method_examples as me
@@ -508,6 +513,24 @@ def test_book_sets_are_copies_of_book_tests(name: str, module: str, attr: str) -
     else:  # функция → (отклик, вариант, блок)
         y, g, b = src()
         assert [cols[0], me.numbers(cols[1]), cols[2]] == [g, y, b]
+
+
+@pytest.mark.parametrize("name, columns", [
+    ("witte_epo", {"EPO": ("tests.witte_data", "EPO_X1"), "контроль": ("tests.witte_data", "EPO_X2")}),
+    ("skewed_pairs", {"before": ("tests.map_scenarios", "skewed_pairs"), "after": ("tests.map_scenarios", "skewed_pairs")}),
+])
+def test_paired_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
+    """Парные наборы — те же числа, что в данных тестов (список или функция → колонки)."""
+    import importlib
+
+    import method_examples as me
+
+    example = me.load_example(name)
+    assert example["columns"] == list(columns)
+    for col, (module, attr) in columns.items():
+        src = getattr(importlib.import_module(module), attr)
+        values = src()[col] if callable(src) else src
+        assert me.numbers(me.column(example, col)) == [float(v) for v in values], col
 
 
 def test_signal_variants_on_pages_exist() -> None:

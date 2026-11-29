@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Тест Манна-Уитни (непараметрический) — BioStat</title>
-    <meta name="description" content="Сравнение двух групп без предположения о нормальности." />
+    <meta name="description" content="Критерий Манна–Уитни: сравнение двух независимых групп по рангам — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/mann_whitney/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mann_whitney/" />
@@ -22,28 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-two-groups">Сравнение двух групп</a> › Тест Манна-Уитни (непараметрический)</nav>
   <h1>Тест Манна-Уитни (непараметрический)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Сравнение двух групп без предположения о нормальности.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка групп</li>
+  <p class="lead">Различаются ли две независимые группы, если отклик — баллы или его распределение далеко от нормального? Критерий Манна–Уитни заменяет значения рангами и сравнивает суммы рангов групп.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Все наблюдения обеих групп ранжируют вместе: наименьшее получает ранг 1, наибольшее — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_1+n_2</annotation></semantics></math></span>, одинаковым значениям дают средний из их рангов (Witte, стр. 388–390). Если группы не различаются, ранги перемешаны и суммы рангов близки к ожидаемым по объёмам групп; если одна группа систематически выше, её ранги собираются наверху.</p>
+    <p>Эквивалентная форма: U — сколько пар «значение первой группы, значение второй» упорядочено в пользу одной из групп. Сравниваются не средние: отвергнутая <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> значит «распределения групп различаются» (Witte, стр. 387–392). Говорить о сдвиге (на сколько одна группа выше) можно, если формы распределений одинаковы [предл.: Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>номер группы (варианта), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — число групп</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>значение отклика у наблюдения <i>j</i> в группе <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">j = 1,\dots,n_i</annotation></semantics></math></span></td><td>номер наблюдения в группе, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> — объём группы <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">R_i</annotation></semantics></math></span></td><td>сумма рангов группы <i>i</i> (ранги — по всем наблюдениям вместе)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>U</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>U</mi></mrow><annotation encoding="application/x-tex">U_1,\ U_2,\ U</annotation></semantics></math></span></td><td>статистики Манна–Уитни: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>+</mo><msub><mi>U</mi><mn>2</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">U_1 + U_2 = n_1 n_2</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span> — меньшая из них</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span></td><td>оценка Ходжеса–Лемана: медиана попарных разностей двух групп или средних Уолша <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(D_k + D_l)/2</annotation></semantics></math></span> разностей пар</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Проверяется гипотеза:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> распределения отклика в двух группах одинаковы</mtext></mrow><annotation encoding="application/x-tex">H_0:\ \text{распределения отклика в двух группах одинаковы}</annotation></semantics></math></span></div>
+    <h3>Суммы рангов и U</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>+</mo><mfrac><mrow><msub><mi>n</mi><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mn>2</mn></mfrac><mo>−</mo><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>U</mi><mn>2</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>−</mo><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><mi>U</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>U</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">U_1 = n_1 n_2 + \frac{n_1(n_1+1)}{2} - R_1,\qquad U_2 = n_1 n_2 - U_1,\qquad U = \min(U_1, U_2) = 20</annotation></semantics></math></span></div>
+    <p>Формула книги (Witte, стр. 389–391): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_1</annotation></semantics></math></span> — сумма рангов первой группы. На примере <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_1</annotation></semantics></math></span> = 72, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_2</annotation></semantics></math></span> = 48. BioStat выдаёт и меньшее U, как в таблицах книги, и U = 36 — число пар, где значение первой группы больше (совпадение — половина пары), как в scipy.</p>
+    <h3>P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0.377</mn></mrow><annotation encoding="application/x-tex">P = 0.377</annotation></semantics></math></span></div>
+    <p>Точное P — по всем разбиениям рангов между группами, с учётом совпадений, пока в двух группах вместе не больше 100 наблюдений; дальше — нормальное приближение [BioStat: аудит 02-02]. Книга сравнивает U с критическим значением из таблицы (Witte, стр. 390–391).</p>
+    <h3>Оценка сдвига: Ходжес–Леман</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover><mo>=</mo><mi mathvariant="normal">med</mi><mo>⁡</mo><mo stretchy="false">{</mo><msub><mi>y</mi><mrow><mn>1</mn><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mn>2</mn><mi>l</mi></mrow></msub><mo stretchy="false">}</mo><mo>=</mo><mn>4</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> ДИ </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>31</mn><mo separator="true">;</mo><mtext> </mtext><mn>12</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\Delta = \operatorname{med}\{y_{1j} - y_{2l}\} = 4,\qquad 95\ \%\ \text{ДИ}\ (-31;\ 12)</annotation></semantics></math></span></div>
+    <p>Медиана всех <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_1 n_2</annotation></semantics></math></span> = 56 попарных разностей; ДИ — из распределения U: точный, если совпадений нет и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>≤</mo><mn>2500</mn></mrow><annotation encoding="application/x-tex">n_1 n_2 \le 2500</annotation></semantics></math></span>, иначе приближённый [предл.: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+    <h3>На примере</h3>
+    <p class="note">Witte, Table 20.2: две группы, 8 и 7 наблюдений, значения с длинным правым хвостом. Суммы рангов 72 и 48, U = 20, P = 0.377 (точный) — различие не доказано, как и в книге. Медианы 7.5 и 2; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> = 4, ДИ −31…12 (приближённый: есть совпадения) включает 0. Карта на этих данных даёт <span class="sig">B4.1</span> (остатки ненормальны) и ещё две подсказки — <span class="sig">B4.4</span> (асимметрия, трансформация) и <span class="sig">R2.2</span> (неотрицательные целые, похоже на счёты); выбор между ними — по смыслу отклика.</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 386–392, 400; точное P — [BioStat: аудит 02-02]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> и ДИ — [предл.: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Не требует нормальности</b> — работает с рангами (Witte, стр. 386–387).</li>
+      <li><b>Подходит для баллов и рангов</b>, где среднее плохо определено (Witte, стр. 386; Welham, стр. 127).</li>
+      <li><b>Крайнее значение — лишь крайний ранг:</b> выброс влияет на U меньше, чем на t [предл.: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Точное P</b> при не больше 100 наблюдений, с учётом совпадений [BioStat: аудит 02-02].</li>
+      <li><b>Даёт оценку сдвига с ДИ</b> — Ходжес–Леман [предл.: Hodges &amp; Lehmann 1963].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Гипотеза</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Слабее t-теста, если допущения t выполнены</b> (Witte, стр. 387).</li>
+      <li><b>Отвечает о распределениях, а не о средних:</b> нет разности средних, SED и её ДИ (Witte, стр. 387–392).</li>
+      <li><b>Не лекарство от неравных дисперсий:</b> если разброс групп различается, U может быть значим и при равных медианах; для неравных SD при нормальности — <a class="mlink" href="/ru/methods/two_sample_t/" title="Открыть описание метода">t-тест в варианте Уэлча</a> [предл.: Fagerland &amp; Sandvik 2009].</li>
+      <li><b>Неверен для связанных измерений:</b> два измерения одного объекта — <a class="mlink" href="/ru/methods/wilcoxon/" title="Открыть описание метода">тест Уилкоксона</a> (Witte, стр. 392).</li>
+      <li><b>Только две группы.</b> Для трёх и более — <a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">критерий Краскела–Уоллиса</a> (Witte, стр. 396–399).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 386–392, 396–399; Welham et al. (2015), стр. 127; [BioStat: аудит 02-02]; [предл.: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999; Fagerland &amp; Sandvik 2009].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимость</td><td>Каждое наблюдение — отдельная единица; в группах разные объекты, без пар и повторных измерений.</td><td>Не проверяется расчётом — это свойство плана. Карта спрашивает о структуре до этого шага и подсказывает (<span class="sig">B0.2</span>), если две числовые колонки похожи на два измерения одних объектов.</td></tr>
+<tr><td>Порядковая шкала отклика</td><td>Значения можно упорядочить: баллы, ранги, количественные измерения.</td><td>Метки-категории без порядка уводят к таблицам частот раньше (<span class="sig">R2.5</span>).</td></tr>
+<tr><td>Мало совпадений</td><td>Критерий выведен для непрерывного отклика без совпадений (Witte, стр. 390, 400).</td><td>Совпадения получают средний ранг; точное P их учитывает, ДИ сдвига при совпадениях — приближённый.</td></tr>
+<tr><td>Одинаковая форма распределений (для оценки сдвига)</td><td>Группы различаются только положением; тогда <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> — сдвиг одной относительно другой.</td><td>Не проверяется [предл.: Hollander &amp; Wolfe 1999].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 386–387, 390, 400; [предл.: Hollander &amp; Wolfe 1999].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span>Один фактор</span>›<span>Две группы</span>›<span class="here">Манна–Уитни</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда в ветке «Две группы» сильным сигналом <span class="sig">B4.1</span>: остатки модели двух групп не прошли правило нормальности — Шапиро–Уилк, а если в меньшей группе больше 30 наблюдений, только вместе с асимметрией остатков &gt; 0.5 [BioStat]. Для отклика 0/1 и для счётов с избытком нулей <span class="sig">B4.1</span> не считается — там нужна ветка GLM. Кандидат в выбросы <span class="sig">B4.1</span> не ослабляет: если рядом сработал <span class="sig">DIAG.1</span>, сначала проверьте запись.</p>
+    <p>Подсказка <span class="sig">B4.8</span>: отклик — немного целых значений в узком диапазоне, похоже на баллы [BioStat]; при трёх и более группах та же подсказка ведёт к Краскелу–Уоллису. При сильной асимметрии остатков подсказка <span class="sig">B4.4</span> предлагает рядом трансформацию — при правой асимметрии количественного отклика книга советует log (Welham, стр. 115).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/two_sample_t/" title="Открыть описание метода">Двухвыборочный t-тест</a></td><td>остатки близки к нормальным — метод по умолчанию в ветке «Две группы»</td><td>Разность средних с SED и ДИ; вариант Уэлча для неравных SD</td><td>Чувствителен к ненормальности при малых группах</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/transformed_means/" title="Открыть описание метода">ANOVA с трансформацией отклика</a></td><td><span class="sig">B4.4</span> (подсказка) остатки сильно асимметричны (|g₁| &gt; 1)</td><td>Возвращает симметрию; разность становится отношением (во сколько раз)</td><td>Результат — на шкале log; для баллов трансформация мало помогает</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/paired_t/" title="Открыть описание метода">Парный t-тест</a></td><td><span class="sig">B0.2</span> (подсказка) две числовые колонки в одной шкале сильно связаны — похоже на два измерения одних объектов</td><td>Убирает различия между объектами из ошибки</td><td>Нужны пары; при ненормальных разностях — тест Уилкоксона</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Тест Краскела-Уоллиса (непараметрический)</a></td><td>развилка «сколько уровней» = три и больше</td><td>Тот же ранговый подход для трёх и более групп</td><td>Нет оценки сдвига и ДИ</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/two_sample_t/" title="Открыть описание метода">Двухвыборочный t-тест</a></li>
+      <li><span class="sig">B4.1</span> Нормальность остатков модели двух групп; если в меньшей группе больше 30 наблюдений — только вместе с асимметрией &gt; 0.5 [BioStat].</li>
+      <li><span class="sig">B4.8</span> (подсказка) Отклик похож на баллы: от 3 до 10 разных целых значений, размах не больше 10 [BioStat].</li>
+      <li><span class="sig">B4.4</span> (подсказка) Сильная асимметрия остатков (|g₁| &gt; 1) — повод подумать о трансформации вместо рангов.</li>
+      <li><span class="sig">R2.2</span> (подсказка) Неотрицательные целые похожи и на счёты: если отклик — число объектов, а не балл, нужна счётная модель (GLM).</li>
+      <li><span class="sig">DIAG.1</span> Кандидат в выбросы: сначала проверьте запись (Welham, стр. 109–110); <span class="sig">B4.1</span> при этом не ослабляется.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>Значимый U говорит, что распределения групп различаются; величину различия показывает сдвиг Ходжеса–Лемана с ДИ, а описать группы помогают медианы. В отчёте — U (с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">n_1</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_2</annotation></semantics></math></span>) и P (Witte, стр. 455), рядом — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> с ДИ [предл.: Hodges &amp; Lehmann 1963].</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -54,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mann_whitney&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#mann_whitney">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/two_sample_t/"><small>← Предыдущий</small>Двухвыборочный t-тест</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=mann_whitney&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#mann_whitney">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#mann_whitney" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

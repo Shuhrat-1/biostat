@@ -18,7 +18,7 @@ from core.report.schema import Severity
 from core.stats.hypothesis import two_sample_t
 from core.validation.parser import parse_file
 from core.validation.recognize import COMPUTED, HINT, STRONG, plural_form, recognize
-from tests.map_scenarios import SCENARIOS, grouped, q
+from tests.map_scenarios import SCENARIOS, grouped, q, skewed_pairs
 
 BY_ID = {s["id"]: s for s in SCENARIOS}
 _TREE = json.loads((Path(__file__).parent.parent / "web" / "src" / "decisionTree.json")
@@ -530,10 +530,7 @@ def test_01_12_assigned_pair_selects_the_paired_branch():
 
 def test_01_12_skewed_differences_point_to_wilcoxon():
     """Разности с длинным правым хвостом (логнормальные квантили): парный t ненадёжен."""
-    before = [round(20 + 2 * z, 2) for z in q(16)]
-    gain = np.exp(1.2 * q(16)[::-1])
-    cols = {"before": before, "after": [round(b + g, 2) for b, g in zip(before, gain)]}
-    hit = _computed(cols, {"before": "before", "after": "after"})["B0.6"]
+    hit = _computed(skewed_pairs(), {"before": "before", "after": "after"})["B0.6"]
     assert hit["strength"] == STRONG and hit["suggests"] == "wilcoxon"
     assert NODES["B0.paired.w"]["method"] == "wilcoxon" and hit["message"]["params"]["p"] < 0.05
 

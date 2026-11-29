@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Парный t-тест — BioStat</title>
-    <meta name="description" content="Сравнивает связанные измерения (до/после) на одних объектах." />
+    <meta name="description" content="Парный t-тест: сравнение двух измерений одних и тех же объектов по разностям — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/paired_t/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/paired_t/" />
@@ -22,29 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-paired">Парные измерения</a> › Парный t-тест</nav>
   <h1>Парный t-тест</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Сравнивает связанные измерения (до/после) на одних объектах.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Колонка «до»</li>
-      <li>Колонка «после»</li>
+  <p class="lead">Изменилось ли измерение у одних и тех же объектов — до и после обработки, на двух листьях одного растения, у двух растений одной пары? Парный t-тест считает разность внутри каждой пары и проверяет, отличается ли средняя разность от нуля.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Объекты сильно различаются между собой: у одного пациента выносливость высокая и с препаратом, и без него, у другого низкая в обоих случаях. Если сравнивать две колонки как независимые группы, эти различия между объектами попадают в ошибку и прячут эффект. Разность внутри пары их убирает: остаётся только изменение, и задача сводится к t-тесту одной выборки разностей против нуля (Welham, стр. 41; Witte, стр. 274–281).</p>
+    <p>На примере книги — 6 пациентов, выносливость с EPO и без — средняя разность 5.0 мин при SD разностей 1.67 даёт t = 7.32 на 5 df, P &lt; 0.001. Те же 12 чисел как две независимые группы дают t = 2.15 и P = 0.057: разность та же, но её ошибка в 3.4 раза больше, потому что в неё вошли различия между пациентами.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">k = 1,\dots,n</annotation></semantics></math></span></td><td>номер пары (объекта с двумя измерениями), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — число пар</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2}</annotation></semantics></math></span></td><td>разность пары <i>k</i>: первое измерение минус второе (в BioStat — «до» минус «после»)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">\mu_D</annotation></semantics></math></span></td><td>средняя разность в генеральной совокупности</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span></td><td>средняя разность в выборке</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span></td><td>SD разностей (делитель <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub><mo>=</mo><msub><mi>s</mi><mi>D</mi></msub><mi mathvariant="normal">/</mi><msqrt><mi>n</mi></msqrt></mrow><annotation encoding="application/x-tex">s_{\bar D} = s_D/\sqrt n</annotation></semantics></math></span></td><td>стандартная ошибка средней разности</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>-статистика Стьюдента: разность средних в единицах её стандартной ошибки (не путать с числом групп <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,n-1}</annotation></semantics></math></span></td><td>квантиль t-распределения: 2.5 % справа, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span> степеней свободы (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — число пар)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span></td><td>размер эффекта для пар: средняя разность в единицах SD разностей</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Для каждой пары <i>k</i> считается разность (в BioStat — колонка «до» минус колонка «после»):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><msub><mi>μ</mi><mi>D</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2},\qquad H_0:\ \mu_D = 0</annotation></semantics></math></span></div>
+    <h3>Средняя разность и её стандартная ошибка</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><mn>5.00</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub><mo>=</mo><mfrac><msub><mi>s</mi><mi>D</mi></msub><msqrt><mi>n</mi></msqrt></mfrac><mo>=</mo><mfrac><mn>1.673</mn><msqrt><mn>6</mn></msqrt></mfrac><mo>=</mo><mn>0.683</mn></mrow><annotation encoding="application/x-tex">\bar D = \frac{1}{n}\sum_k D_k = 5.00,\qquad s_{\bar D} = \frac{s_D}{\sqrt n} = \frac{1.673}{\sqrt{6}} = 0.683</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span> — обычное выборочное SD разностей (делитель <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span>); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — число пар, а не измерений (Witte, стр. 278–279).</p>
+    <h3>Статистика t</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub></mfrac><mo>=</mo><mfrac><mn>5.00</mn><mn>0.683</mn></mfrac><mo>=</mo><mn>7.32</mn><mo separator="true">,</mo><mspace width="2em"/><mi>n</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>5</mn><mtext> df</mtext><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>&lt;</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">t = \frac{\bar D}{s_{\bar D}} = \frac{5.00}{0.683} = 7.32,\qquad n-1 = 5\ \text{df},\qquad P &lt; 0.001</annotation></semantics></math></span></div>
+    <p>При верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> и нормальных разностях t распределено как t с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span> степенями свободы (Witte, стр. 278–280). Книга округляет <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub></mrow><annotation encoding="application/x-tex">s_{\bar D}</annotation></semantics></math></span> до 0.68 и получает t = 7.35; без округления — 7.32.</p>
+    <h3>Доверительный интервал и размер эффекта</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><mo>±</mo><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mtext> </mtext><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub><mo>=</mo><mo stretchy="false">(</mo><mn>3.24</mn><mo separator="true">;</mo><mtext> </mtext><mn>6.76</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>d</mi><mi>z</mi></msub><mo>=</mo><mfrac><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><msub><mi>s</mi><mi>D</mi></msub></mfrac><mo>=</mo><mn>2.99</mn></mrow><annotation encoding="application/x-tex">\bar D \pm t_{0.975;\,n-1}\,s_{\bar D} = (3.24;\ 6.76),\qquad d_z = \frac{\bar D}{s_D} = 2.99</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> — разность в SD разностей (Witte, стр. 283); с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> независимых выборок он несравним [предл.: Cohen 1988].</p>
+    <h3>На примере</h3>
+    <p class="note">Witte, Table 15.2: выносливость (мин) 6 пациентов с EPO (среднее 11.0) и без него (6.0). Разности 5, 2, 7, 5, 6, 5: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span> = 5.0, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span> = 1.67, t = 7.32 на 5 df, P &lt; 0.001; 95 % ДИ 3.24…6.76, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> = 2.99. Как независимые группы: t = 2.15 на 10 df, P = 0.057, ДИ −0.18…10.18. Шапиро–Уилк по разностям: P = 0.24.</p>
+    <p class="src">Welham et al. (2015), стр. 41; Witte &amp; Witte (2017), стр. 274–283; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> — [предл.: Cohen 1988].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Убирает различия между объектами из ошибки.</b> Поэтому на тех же данных он намного чувствительнее t-теста для независимых групп (Witte, стр. 274–281).</li>
+      <li><b>Даёт величину изменения:</b> среднюю разность с 95 % ДИ и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> (Witte, стр. 281–283).</li>
+      <li><b>Простой расчёт:</b> это t-тест одной выборки разностей против нуля (Welham, стр. 41).</li>
+      <li><b>Есть направленный вариант:</b> односторонний тест, если направление изменения задано до опыта (Witte, стр. 195–202).</li>
+      <li><b>Устойчив при числе пар больше ~10:</b> умеренная ненормальность разностей тогда почти не влияет (Witte, стр. 283).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Гипотеза</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нужны полные пары.</b> Строка, где нет одного из двух измерений, отбрасывается целиком [BioStat].</li>
+      <li><b>Нормальность разностей при малом числе пар.</b> При резко ненормальных разностях надёжнее <a class="mlink" href="/ru/methods/wilcoxon/" title="Открыть описание метода">знаково-ранговый тест Уилкоксона</a> (Witte, стр. 283).</li>
+      <li><b>Только два измерения.</b> Для трёх и более условий на тех же объектах — <a class="mlink" href="/ru/methods/rm_anova/" title="Открыть описание метода">ANOVA повторных измерений</a> (Witte, стр. 323–332).</li>
+      <li><b>Перенос эффекта.</b> Если первое условие влияет на второе, разность смешивает эффект условия и порядка; помогает перерыв между условиями и разный порядок у разных объектов (Witte, стр. 276–277).</li>
+      <li><b><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> несравним с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> независимых выборок:</b> при сильной связи измерений в паре <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span> мал, и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> выходит больше <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> при той же разности средних [предл.: Cohen 1988].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 41; Witte &amp; Witte (2017), стр. 195–202, 274–283, 323–332; [BioStat]; [предл.: Cohen 1988].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Пары</td><td>Два измерения в одной строке относятся к одному объекту (или к заранее подобранной паре объектов).</td><td>Не проверяется расчётом — это свойство плана. Карта подсказывает (<span class="sig">B0.1</span>, <span class="sig">B0.2</span>), если колонки похожи на «до/после» или сильно связаны.</td></tr>
+<tr><td>Независимость пар</td><td>Разность одной пары не зависит от разностей других.</td><td>Не проверяется — свойство плана.</td></tr>
+<tr><td>Нормальность разностей</td><td>Разности (а не сами измерения) распределены нормально.</td><td>Карта — Шапиро–Уилк по разностям при не меньше 6 пар; при числе пар больше 30 — только вместе с асимметрией &gt; 0.5 [BioStat] (<span class="sig">B0.6</span>). Метод проверяет то же по тому же правилу и предупреждает.</td></tr>
+<tr><td>Нет грубых ошибок записи</td><td>Одна пара с опечаткой не искажает среднюю разность и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span>.</td><td>Если нормальность ломает одна пара, а без неё разности нормальны, <span class="sig">B0.6</span> становится подсказкой «сначала проверьте запись в строке N» (Welham, стр. 109–110).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 274, 283; Welham et al. (2015), стр. 109–110; порог — [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Два измерения на объекте</span>›<span class="here">Парный t-тест</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта приводит на развилку «Два измерения на объекте», когда на вопросе «Измерения связаны?» выбрано «два измерения на объекте». Подсказывают сигналы <span class="sig">B0.1</span> — колонки названы как «до» и «после» (если пара назначена в форме ролями «до» и «после» — сильный сигнал), — и <span class="sig">B0.2</span>: две числовые колонки в одной шкале (отношение средних от 0.5 до 2) с корреляцией r &gt; 0.7 [BioStat].</p>
+    <p>Парный t-тест — <b>метод по умолчанию</b> на этой развилке: положительного сигнала за него нет. Уводят с него только <span class="sig">B0.6</span> (разности ненормальны) и подсказка <span class="sig">B0.4</span> (оба измерения — баллы): оба ведут к Уилкоксону. Оба сигнала считаются, когда в форме назначены роли «до» и «после».</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/wilcoxon/" title="Открыть описание метода">Тест Уилкоксона (непараметрический)</a></td><td><span class="sig">B0.6</span> / <span class="sig">B0.4</span> (подсказка) разности ненормальны (Шапиро–Уилк) или оба измерения — немного целых значений (баллы)</td><td>Не требует нормальности разностей; работает с баллами</td><td>Нулевые разности отбрасываются; оценка — сдвиг Ходжеса–Лемана, а не средняя разность</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mcnemar_test/" title="Открыть описание метода">Мак-Немар: парные бинарные исходы</a></td><td>развилка «Два измерения на объекте»: оба измерения — «да/нет»</td><td>Сравнивает доли «да» до и после по несогласным парам</td><td>Только для бинарного исхода</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/rm_anova/" title="Открыть описание метода">ANOVA повторных измерений</a></td><td><span class="sig">B0.5</span> каждый объект измерен ровно раз в каждом из трёх и более условий (роли «объект» и «условие»)</td><td>Все условия в одном анализе с одной ошибкой</td><td>Нужна сферичность (или поправка ГГ/ХФ); при двух условиях F = t² парного теста</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/wilcoxon/" title="Открыть описание метода">Тест Уилкоксона (непараметрический)</a></li>
-      <li><a class="mlink" href="/ru/methods/mcnemar_test/" title="Открыть описание метода">Мак-Немар: парные бинарные исходы</a></li>
+      <li><span class="sig">B0.6</span> Нормальность разностей «после» − «до»: Шапиро–Уилк при не меньше 6 пар; при числе пар больше 30 — только вместе с асимметрией &gt; 0.5 [BioStat]. Ведёт к Уилкоксону.</li>
+      <li><span class="sig">B0.6</span> (подсказка) Нормальность ломает одна пара, а остальные разности нормальны: подсказка «сначала проверьте запись в строке N», а не ранговый тест (Welham, стр. 109–110).</li>
+      <li><span class="sig">B0.4</span> (подсказка) Оба измерения — немного целых значений в узком диапазоне (от 3 до 10 разных значений, размах не больше 10), похоже на баллы [BioStat].</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>Значимый t говорит, что средняя разность не равна нулю; величину изменения показывают <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span> и её 95 % ДИ — их и стоит приводить, вместе с указанием, что измерения парные (Witte, стр. 278, 281–283). Если цель — показать, что изменения нет, это другая задача: незначимый t отсутствия эффекта не доказывает (Welham, стр. 253).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -55,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=paired_t&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#paired_t">↑ К списку методов</a></p>
+  <div class="pager"><a class="next" href="/ru/methods/wilcoxon/"><small>Следующий →</small>Тест Уилкоксона (непараметрический)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=paired_t&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#paired_t">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#paired_t" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

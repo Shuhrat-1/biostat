@@ -38,6 +38,16 @@ def q(n: int, shift: int = 0) -> np.ndarray:
     return np.roll(base[(np.arange(n) * step) % n], shift)
 
 
+def skewed_pairs(n: int = 16) -> Columns:
+    """Пары до/после, разности с длинным правым хвостом (логнормальные квантили).
+
+    Учебный набор для правила B0.6 (тест 01-12) и страницы метода wilcoxon.
+    """
+    before = [round(20 + 2 * z, 2) for z in q(n)]
+    gain = np.exp(1.2 * q(n)[::-1])
+    return {"before": before, "after": [round(b + g, 2) for b, g in zip(before, gain)]}
+
+
 def grouped(groups: dict[str, list | np.ndarray], g: str = "group", y: str = "y") -> Columns:
     return {g: [k for k, v in groups.items() for _ in v],
             y: [round(float(x), 4) for v in groups.values() for x in v]}
