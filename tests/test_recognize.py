@@ -543,6 +543,16 @@ def test_scores_point_to_rank_test_by_group_count():
     assert three["B4.8"]["message"]["params"]["method"] == "kruskal_wallis"
 
 
+def test_scores_without_groups_point_nowhere():
+    """B4.8 — выбор между U и H по числу групп; без фактора и при одном уровне выбирать не из чего.
+
+    Урожай Welham, Example 2.1A (стр. 16): целые т/га в одной колонке давали Краскела–Уоллиса.
+    """
+    wheat = [7, 9, 6, 12, 4, 6, 9]
+    assert "B4.8" not in _fired({"y": wheat}, value="y")
+    assert "B4.8" not in _fired({"g": ["a"] * 7, "y": wheat}, value="y", group="g")
+
+
 def test_paired_scores_point_to_wilcoxon():
     """Witte, Fig. 21.1 (стр. 405): пары в рангах/баллах — T Уилкоксона; измерения — молчит."""
     data = {"before": [3, 4, 2, 5, 3, 4, 2, 3], "after": [5, 6, 3, 6, 5, 5, 4, 4]}

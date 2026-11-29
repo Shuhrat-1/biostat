@@ -905,7 +905,8 @@ def large_groups(ctx: Context) -> Signal | None:
 def score_response(ctx: Context) -> Signal | None:
     """Баллы → ранговый тест по числу групп (Witte, Fig. 21.1): 2 — U, 3+ — H."""
     v = _response_values(ctx)
-    if v is None:
+    groups = len(_group_sizes(ctx))
+    if v is None or groups < 2:  # U или H выбираются по числу групп; без групп выбирать не из чего
         return None
     if _score_like(v):
         blocks = block_design(ctx)
@@ -915,7 +916,7 @@ def score_response(ctx: Context) -> Signal | None:
             return Signal("Отклик — немного целых значений (баллы?), каждый вариант по разу в"
                           " каждом блоке: тест Фридмана (блок — «объект»).",
                           {"method": "friedman", "variant": "blocks"})
-        method = "mann_whitney" if len(_group_sizes(ctx)) == 2 else "kruskal_wallis"
+        method = "mann_whitney" if groups == 2 else "kruskal_wallis"
         return Signal("Отклик — немного целых значений (баллы?): ранговые методы или"
                       " порядковая регрессия.", {"method": method})
     return None
