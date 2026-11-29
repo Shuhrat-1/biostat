@@ -62,6 +62,8 @@ def detect_encoding(raw: bytes) -> tuple[str, float]:
     """
     if not raw:
         return "utf-8", 0.0
+    if _is_utf8(raw[:_SNIFF_BYTES]):
+        return ("utf-8-sig" if raw.startswith(_UTF8_BOM) else "utf-8"), 1.0
 
     match = from_bytes(raw[:_SNIFF_BYTES]).best()
     if match is None:
@@ -70,6 +72,26 @@ def detect_encoding(raw: bytes) -> tuple[str, float]:
     # charset_normalizer отдаёт chaos (0 = идеально) — переводим в уверенность.
     confidence = max(0.0, min(1.0, 1.0 - float(match.chaos)))
     return _canonical_encoding(match.encoding or "utf-8"), confidence
+
+
+_UTF8_BOM = b"\xef\xbb\xbf"
+
+
+def _is_utf8(sample: bytes) -> bool:
+    """Байты — корректный UTF-8 (обрыв последнего символа на границе выборки допустим).
+
+    Не-ASCII текст в другой кодировке почти никогда не бывает корректным UTF-8, а
+    charset_normalizer на коротком UTF-8 ошибается: «да/нет» в 10 строк он
+    принимает за корейскую johab с уверенностью 1.0.
+    """
+    for cut in range(4):  # до 3 байт незаконченного символа в конце выборки
+        try:
+            sample[:len(sample) - cut].decode("utf-8")
+            return True
+        except UnicodeDecodeError:
+            if len(sample) - cut <= 0:
+                return False
+    return False
 
 
 def _canonical_encoding(name: str) -> str:

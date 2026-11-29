@@ -8,6 +8,7 @@ from core.validation.dialect import (
     detect_dialect,
     detect_encoding,
     detect_header,
+    _is_utf8,
 )
 
 # Европейский экспорт из Excel: ; как разделитель, запятая десятичная.
@@ -128,3 +129,18 @@ def test_dialect_serializable():
         "n_columns",
         "notes",
     }
+
+
+def test_short_utf8_cyrillic_is_not_mistaken_for_another_encoding():
+    """charset_normalizer принимал «да/нет» в 10 строк за johab (уверенность 1.0)."""
+    labels = ["да", "нет", "да", "да", "нет", "нет", "да", "да"]
+    yes_no = "g,y\n" + "".join(f"{g},{y}\n" for g, y in zip("abababab", labels))
+    assert detect_encoding(yes_no.encode("utf-8")) == ("utf-8", 1.0)
+    assert detect_encoding(b"\xef\xbb\xbf" + yes_no.encode("utf-8"))[0] == "utf-8-sig"
+    assert not _is_utf8(yes_no.encode("cp1251"))  # CP1251 идёт к charset_normalizer, как раньше
+
+
+def test_utf8_cut_inside_a_character_at_the_sniff_limit_is_still_utf8():
+    raw = ("xy\n" + "да\n" * 40000).encode("utf-8")
+    assert raw[65535] == 0xD0  # граница выборки 64 КБ режет «а» пополам
+    assert detect_encoding(raw)[0] == "utf-8"
