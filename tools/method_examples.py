@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -283,6 +284,11 @@ def _bartlett(cfg: dict) -> dict:
             | _sizes([y for _, y in groups]))
 
 
+def _num_list(values: list[float]) -> str:
+    """Числа через запятую для текста страницы; минус — «−» (U+2212), как в fmt_value."""
+    return ", ".join(f"{v:g}".replace("-", "\u2212") for v in values)
+
+
 def _pair_columns(cfg: dict) -> tuple[list[float], list[float]]:
     """Колонки «до» и «после» примера: cfg["before"], cfg["after"]."""
     example = load_example(cfg["data"])
@@ -300,7 +306,7 @@ def _paired(cfg: dict) -> dict:
         "t_indep": indep.statistics["t"], "p_indep": indep.p_value, "df_indep": indep.statistics["df"],
         "se_indep": indep.statistics["se_diff"], "lo_indep": indep.statistics["ci_lower"],
         "hi_indep": indep.statistics["ci_upper"], "se_ratio": indep.statistics["se_diff"] / result.statistics["se_diff"],
-        "diffs": ", ".join(f"{x - y:g}" for x, y in zip(a, b))}
+        "diffs": _num_list([x - y for x, y in zip(a, b)])}
 
 
 def _wilcoxon(cfg: dict) -> dict:
@@ -330,12 +336,62 @@ def _mann_whitney(cfg: dict) -> dict:
         "nn": len(a) * len(b), "groups": groups}
 
 
+def _sample(cfg: dict) -> list[float]:
+    """Одна числовая колонка примера: cfg["column"]."""
+    return numbers(column(load_example(cfg["data"]), cfg["column"]))
+
+
+def _one_sample(cfg: dict) -> dict:
+    """one_sample_t против cfg["mu0"]."""
+    from core.stats.hypothesis import one_sample_t
+
+    y = _sample(cfg)
+    result = one_sample_t(y, cfg["mu0"])
+    return _scalars(result.statistics) | {"p": result.p_value, "n": result.n, "mu0": cfg["mu0"],
+                                          "values": _num_list(y)}
+
+
+def _one_sample_w(cfg: dict) -> dict:
+    """one_sample_wilcoxon против cfg["mu0"] и t на тех же числах — для сравнения."""
+    from core.stats.hypothesis import one_sample_t, one_sample_wilcoxon
+
+    y = _sample(cfg)
+    with warnings.catch_warnings():  # scipy: нули → нормальное приближение; P ядра — точный
+        warnings.simplefilter("ignore", UserWarning)
+        result = one_sample_wilcoxon(y, cfg["mu0"])
+    t = one_sample_t(y, cfg["mu0"])
+    zeros = sum(v == cfg["mu0"] for v in y)
+    return _scalars(result.statistics) | {
+        "p": result.p_value, "n": result.n, "mu0": cfg["mu0"], "zeros": zeros,
+        "p_exact": result.parameters["p_method"] == "exact",
+        "hl_exact": result.parameters["hl_ci_method"] == "exact",
+        "p_min": 2 / 2 ** result.statistics["n_nonzero"], "t": t.statistics["t"], "p_t": t.p_value,
+        "diffs": _num_list([v - cfg["mu0"] for v in y])}
+
+
+def _mean_ci(cfg: dict) -> dict:
+    """mean_ci на уровнях 95 % и 99 %; полуширина и t-квантиль."""
+    from scipy import stats
+
+    from core.stats.descriptive import mean_ci
+
+    y = _sample(cfg)
+    est95, est99 = mean_ci(y).estimates[0], mean_ci(y, 0.99).estimates[0]
+    n = len(y)
+    return {"mean": est95.value, "se": est95.std_error, "n": n, "df": n - 1,
+            "sd": est95.std_error * n ** 0.5, "t975": float(stats.t.ppf(0.975, n - 1)),
+            "lo": float(est95.ci_lower), "hi": float(est95.ci_upper), "half": float(est95.ci_upper) - est95.value,
+            "lo99": float(est99.ci_lower), "hi99": float(est99.ci_upper),
+            "lo_z": est95.value - 1.96 * est95.std_error, "hi_z": est95.value + 1.96 * est95.std_error}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
            "tukey_hsd": _tukey, "mean_comparisons": _mean_comparisons, "equivalence_test": _equivalence,
            "bartlett_test": _bartlett, "paired_t": _paired, "wilcoxon": _wilcoxon,
-           "mann_whitney": _mann_whitney}
+           "mann_whitney": _mann_whitney, "one_sample_t": _one_sample,
+           "one_sample_wilcoxon": _one_sample_w, "mean_ci": _mean_ci}
 
 
 def example_values(method: str, cfg: dict) -> dict:

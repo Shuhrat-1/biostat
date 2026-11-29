@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Одновыборочный t-тест — BioStat</title>
-    <meta name="description" content="Сравнивает среднее выборки с заданным значением." />
+    <meta name="description" content="Одновыборочный t-тест: среднее выборки против заданного значения — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/one_sample_t/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/one_sample_t/" />
@@ -22,51 +22,133 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-reference">Сравнение с эталоном</a> › Одновыборочный t-тест</nav>
   <h1>Одновыборочный t-тест</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Сравнивает среднее выборки с заданным значением.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
+  <p class="lead">Отличается ли среднее выборки от заданного значения — нормы, стандарта, многолетнего уровня? Одновыборочный t-тест сравнивает разность «среднее минус эталон» с её стандартной ошибкой.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Эталон <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> задаётся извне — из другой совокупности, стандарта или теории, а не подбирается по тем же данным (Witte, стр. 188). Выборочное среднее отличается от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> всегда, вопрос в том, больше ли это отличие обычного случайного разброса средних. Мера разброса — стандартная ошибка <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi mathvariant="normal">/</mi><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">s/\sqrt N</annotation></semantics></math></span>: она уменьшается с ростом выборки (Welham, стр. 31–32; Witte, стр. 234–240).</p>
+    <p>Пример книги: по историческим данным урожай на этих делянках около 9 т/га, а в этом году среднее по 7 делянкам — 7.57. Разность −1.43 т/га составляет −1.43 стандартной ошибки; при 6 df это P = 0.20 — данных мало, чтобы назвать год нетипичным (Welham, стр. 32). Интервал 5.1…10.0 т/га при этом широк: он показывает, насколько мало известно о среднем.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_k,\ k = 1,\dots,N</annotation></semantics></math></span></td><td>значение отклика у наблюдения <i>k</i> одной выборки, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span></td><td>эталон: значение среднего (центра), заданное до опыта — норма, стандарт, многолетний уровень</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span></td><td>среднее выборки</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span></td><td>SD выборки (делитель <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>-статистика Стьюдента: разность средних в единицах её стандартной ошибки (не путать с числом групп <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-1}</annotation></semantics></math></span></td><td>квантиль t-распределения: 2.5 % справа, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> степеней свободы (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений выборки)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mo stretchy="false">(</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">d = (\bar y - \mu_0)/s</annotation></semantics></math></span></td><td>размер эффекта одной выборки: отличие среднего от эталона в единицах SD выборки</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Проверяется гипотеза о среднем совокупности, из которой взята выборка:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mi>μ</mi><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>μ</mi><mn>0</mn></msub><mo>=</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">H_0:\ \mu = \mu_0,\qquad \mu_0 = 9</annotation></semantics></math></span></div>
+    <h3>Статистика t</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><mrow><mi>s</mi><mi mathvariant="normal">/</mi><msqrt><mi>N</mi></msqrt></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>7.571</mn><mo>−</mo><mn>9</mn></mrow><mrow><mn>2.637</mn><mi mathvariant="normal">/</mi><msqrt><mn>7</mn></msqrt></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>1.429</mn></mrow><mn>0.997</mn></mfrac><mo>=</mo><mo>−</mo><mn>1.433</mn><mo separator="true">,</mo><mspace width="2em"/><mi>N</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>6</mn><mtext> df</mtext><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.202</mn></mrow><annotation encoding="application/x-tex">t = \frac{\bar y - \mu_0}{s/\sqrt N} = \frac{7.571 - 9}{2.637/\sqrt{7}} = \frac{-1.429}{0.997} = -1.433,\qquad N-1 = 6\ \text{df},\qquad P = 0.202</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> — выборочное SD с делителем <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>. При верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> и нормальных данных t распределено как t с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> df; P — вероятность получить |t| не меньше наблюдённого (Welham, стр. 31–32). Книга: t = −1.433, критическое значение 2.447 (Welham, стр. 32).</p>
+    <h3>Доверительный интервал среднего</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>±</mo><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub><mtext> </mtext><mfrac><mi>s</mi><msqrt><mi>N</mi></msqrt></mfrac><mo>=</mo><mo stretchy="false">(</mo><mn>5.13</mn><mo separator="true">;</mo><mtext> </mtext><mn>10.01</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\bar y \pm t_{0.975;\,N-1}\,\frac{s}{\sqrt N} = (5.13;\ 10.01)</annotation></semantics></math></span></div>
+    <p>Интервал и тест согласованы: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> не отвергается на уровне 5 % тогда и только тогда, когда 95 % ДИ содержит <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> (Welham, стр. 32). Здесь ДИ содержит 9.</p>
+    <h3>Размер эффекта</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>d</mi><mo>=</mo><mfrac><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><mi>s</mi></mfrac><mo>=</mo><mo>−</mo><mn>0.54</mn></mrow><annotation encoding="application/x-tex">d = \frac{\bar y - \mu_0}{s} = -0.54</annotation></semantics></math></span></div>
+    <p>Отличие от эталона в единицах SD выборки [предл.: Cohen 1988]. В отличие от t, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> не растёт с N.</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Example 2.1A–B: урожай коммерческого сорта пшеницы на 7 делянках — 7, 9, 6, 12, 4, 6, 9 т/га. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span> = 7.57, s = 2.64, SE = 0.997; против 9 т/га: t = −1.43 на 6 df, P = 0.202; 95 % ДИ 5.13…10.01 (книга: 5.1…10.0), d = −0.54. Шапиро–Уилк: P = 0.79. Урожай записан целыми т/га, поэтому карта видит в нём «счёты» (<span class="sig">R2.2</span>); здесь подсказка не подходит — целые получились от округления измерений (Witte, стр. 11–12).</p>
+    <p class="src">Welham et al. (2015), стр. 31–32 (Example 2.1B); Witte &amp; Witte (2017), стр. 234–242; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> — [предл.: Cohen 1988].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Прямой ответ на вопрос «отличается ли от нормы»</b> при эталоне, заданном до опыта (Witte, стр. 188, 234–240).</li>
+      <li><b>Даёт ДИ среднего</b>, согласованный с тестом: что совместимо с данными, видно сразу (Welham, стр. 32; Witte, стр. 240–242).</li>
+      <li><b>Устойчив к умеренной ненормальности</b>, если выборка не слишком мала (Witte, стр. 242).</li>
+      <li><b>Есть направленный вариант:</b> односторонний тест, если направление отличия задано до опыта (Witte, стр. 195–202).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Эталонное среднее μ</li>
-      <li>Гипотеза</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Редко нужен в опытах:</b> обычно сравнивают варианты между собой, а не с внешним числом (Welham, стр. 41).</li>
+      <li><b>Результат зависит от выбора <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span>.</b> Если обоснованного эталона нет, лучше оценивать среднее с ДИ, а не проверять произвольное число (Witte, стр. 188).</li>
+      <li><b>Малые асимметричные выборки.</b> При N &lt; ~10 и явной асимметрии t ненадёжен — нужна выборка больше (Witte, стр. 242) или <a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">ранговый тест одной выборки</a>.</li>
+      <li><b>Незначимый t не доказывает равенства эталону:</b> это вопрос эквивалентности (Welham, стр. 253).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 32, 41, 253; Witte &amp; Witte (2017), стр. 188, 195–202, 234–242.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимость</td><td>Наблюдения — отдельные единицы одной совокупности, без группировки и повторов.</td><td>Не проверяется расчётом — это свойство плана.</td></tr>
+<tr><td>Нормальность</td><td>Значения (точнее, их среднее) распределены нормально.</td><td>Метод проверяет Шапиро–Уилком: при N больше 30 — только вместе с асимметрией &gt; 0.5 [BioStat]; при нарушении — предупреждение. Сигнала карты на этом листе нет.</td></tr>
+<tr><td>Эталон задан заранее</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> взят из стандарта, прошлых данных или теории, а не из этой выборки.</td><td>Не проверяется — это решение исследователя.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 242; правило нормальности — [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
-    <h3>Пути к листьям метода</h3>
-    <div class="path" aria-label="Путь по карте"><span>Описать данные</span>›<span class="here">Среднее против эталона</span></div>
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span class="here">Одна выборка против эталона (μ₀)</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист выбора: карта приводит сюда, когда в ответе на вопрос «Измерения связаны?» выбрано «одна выборка против эталона». Тот же метод — в ветке «Описать данные» («Среднее против эталона»). Положительного сигнала за метод нет: число эталона карта узнать не может.</p>
+    <p>Сигналов, уводящих с листа, тоже нет. Ненормальность выборки проверяет сам метод; если отклик — баллы или распределение явно несимметрично, ранговый вариант выбирают на той же развилке.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></td><td>развилка «Измерения связаны?»: одна выборка против эталона, ранги — отклик похож на баллы или далёк от нормального</td><td>Не требует нормальности; оценка центра — псевдомедиана с ДИ</td><td>Нужна симметрия распределения; значения, равные эталону, отбрасываются</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/paired_t/" title="Открыть описание метода">Парный t-тест</a></td><td>развилка «Измерения связаны?»: два измерения на объекте</td><td>Тот же тест на разностях против нуля — эталон не нужен</td><td>Нужны пары</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">Доверительный интервал среднего</a></td><td>ветка «Описать данные»: эталона нет, нужна только оценка</td><td>Среднее с ДИ без произвольной гипотезы</td><td>Нет P — только интервал</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/describe_all/" title="Открыть описание метода">Сводная описательная статистика</a></li>
-      <li><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></li>
-      <li><a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">Таблица частот одной колонки</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">Доверительный интервал среднего</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></li>
-      <li><a class="mlink" href="/ru/methods/normality_test/" title="Открыть описание метода">Проверка нормальности (Шапиро-Уилк)</a></li>
-      <li><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></li>
-      <li><a class="mlink" href="/ru/methods/rm_anova/" title="Открыть описание метода">ANOVA повторных измерений</a></li>
-      <li><a class="mlink" href="/ru/methods/friedman/" title="Открыть описание метода">Критерий Фридмана (ранги, повторные измерения)</a></li>
+      <li> Своих сигналов у листа нет; нормальность проверяет сам метод (Шапиро–Уилк) и предупреждает.</li>
+      <li><span class="sig">R2.2</span> (подсказка) Общая подсказка для отклика: неотрицательные целые похожи на счёты. Если отклик действительно число объектов, а не округлённое измерение, нормальная модель для него груба — это ветка счётов (GLM).</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — среднее с 95 % ДИ, эталон, t, df и P (Welham, стр. 32; Witte, стр. 240–242). Если вопрос «не отличается ли от нормы больше чем на допустимую величину», это задача эквивалентности (Welham, стр. 253). Сравнение двух вариантов между собой — <a class="mlink" href="/ru/methods/two_sample_t/" title="Открыть описание метода">t-тест двух выборок</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
     <ul>
-      <li>Тестов, вызывающих метод: 10</li>
+      <li>Тестов, вызывающих метод: 12</li>
+      <li>Welham — сверяют тесты: стр. 32</li>
       <li>Witte — сверяют тесты: Progress Check 13.2–13.4, Table 13.1</li>
       <li>Независимая сверка (аудит 2): t, P, d — scipy</li>
     </ul>
   </details>
   <p><a class="cta" href="/?method=one_sample_t&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#one_sample_t">↑ К списку методов</a></p>
+  <div class="pager"><a class="next" href="/ru/methods/one_sample_wilcoxon/"><small>Следующий →</small>Тест Уилкоксона одной выборки (непараметрический)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=one_sample_t&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#one_sample_t">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#one_sample_t" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

@@ -392,7 +392,8 @@ DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 # Листья, которые пользователь выбирает сам — шаг «После ANOVA» (B5), цель «доказать
 # отсутствие различий» (B6), диагностика (DIAG): сигнал за них не обязателен, но ни один
 # сигнал на данных примера не должен уводить к соседу.
-CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test"}
+CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
+                  "one_sample_t", "one_sample_wilcoxon", "mean_ci"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -421,7 +422,10 @@ def _example_signals(cfg: dict) -> list[dict]:
     from core.validation.recognize import recognize
 
     example = me.load_example(cfg["data"])
-    if "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
+    if "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
+        names, roles = [cfg["column"]], {"value": cfg["column"]}
+        rows = [(repr(v),) for v in me.numbers(me.column(example, cfg["column"]))]
+    elif "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
         rows = list(zip(*cols))
@@ -518,9 +522,10 @@ def test_book_sets_are_copies_of_book_tests(name: str, module: str, attr: str) -
 @pytest.mark.parametrize("name, columns", [
     ("witte_epo", {"EPO": ("tests.witte_data", "EPO_X1"), "контроль": ("tests.witte_data", "EPO_X2")}),
     ("skewed_pairs", {"before": ("tests.map_scenarios", "skewed_pairs"), "after": ("tests.map_scenarios", "skewed_pairs")}),
+    ("welham_wheat", {"урожай": ("tests.test_welham_ch2", "WHEAT_COMMERCIAL")}),
 ])
-def test_paired_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
-    """Парные наборы — те же числа, что в данных тестов (список или функция → колонки)."""
+def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
+    """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""
     import importlib
 
     import method_examples as me
