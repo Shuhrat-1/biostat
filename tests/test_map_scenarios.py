@@ -213,12 +213,34 @@ def test_yes_no_labels_are_a_binary_response_not_ordinal():
 
 def test_two_columns_of_the_same_two_labels_hint_contingency_or_mcnemar():
     """До/после и два признака по данным не различить: подсказка на оба листа, не уверенный указатель."""
-    fired = _run({"before": YES_NO, "after": YES_NO[3:] + YES_NO[:3]}, {})
+    fired = _run({"q1": YES_NO, "q2": YES_NO[3:] + YES_NO[:3]}, {})  # имена ничего не говорят
     sig = fired["R2.5"]
     assert sig["message"]["params"]["variant"] == "same_labels" and sig["strength"] == HINT
     assert TARGETS["ordinal_or_contingency#same_labels"] == ["R2.contingency", "B0.paired.mcnemar"]
     other = _run({"smoker": YES_NO, "sex": ["м", "ж"] * 5}, {})
     assert other["R2.5"]["message"]["params"]["variant"] == "file" and other["R2.5"]["strength"] == STRONG
+
+
+@pytest.mark.parametrize("first, second", [("до", "после"), ("before", "after"), ("antes", "depois")])
+def test_label_columns_named_before_after_point_to_mcnemar(first: str, second: str):
+    """Имена до/после различают то, что данные не различают: B0.1 → Мак-Немар, R2.5 молчит."""
+    fired = _run({first: YES_NO, second: YES_NO[3:] + YES_NO[:3]}, {})
+    assert fired["B0.1"]["message"]["params"] == {"a": first, "b": second, "variant": "labels"}
+    assert TARGETS["paired#labels"] == ["B0.paired.mcnemar"] and "R2.5" not in fired
+
+
+@pytest.mark.parametrize("roles", [{"before": "x", "after": "y"}, {"first": "x", "second": "y"}])
+def test_assigned_pair_of_label_columns_silences_the_two_leaf_hint(roles: dict[str, str]):
+    """Пара назначена в форме (парный тест или Мак-Немар) — R2.5 не спорит с B0.1."""
+    fired = _run({"x": YES_NO, "y": YES_NO[3:] + YES_NO[:3]}, roles)
+    assert fired["B0.1"]["message"]["params"]["variant"] == "assigned" and fired["B0.1"]["strength"] == STRONG
+    assert "R2.5" not in fired
+
+
+def test_named_label_columns_with_different_labels_are_not_mcnemar():
+    """Мак-Немар — один и тот же исход дважды: разные наборы меток — не пара для него."""
+    fired = _run({"до": YES_NO, "после": ["низ", "верх"] * 5}, {})
+    assert "B0.1" not in fired and fired["R2.5"]["message"]["params"]["variant"] == "file"
 
 
 def test_01_13_factorial_with_numeric_response_still_recognized():

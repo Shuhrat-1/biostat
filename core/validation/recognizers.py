@@ -106,6 +106,17 @@ def _binary_labels(ctx: Context) -> list[str] | None:
     return labels if len(labels) == 2 else None
 
 
+def _same_two_labels(ctx: Context, a: str, b: str) -> bool:
+    """В двух колонках один и тот же набор ровно из двух меток."""
+    first = _label_set(ctx, a)
+    return len(first) == 2 and first == _label_set(ctx, b)
+
+
+def _pair_is_known(ctx: Context) -> bool:
+    """Пара до/после назначена в форме или видна по именам колонок меток."""
+    return _assigned_pair(ctx) is not None or _named_label_pair(ctx) is not None
+
+
 @rule("R2.1", "R2", "G1", STRONG, "кн. стр. 501")
 def binary_response(ctx: Context) -> Signal | None:
     v = _response_values(ctx)
@@ -253,8 +264,9 @@ def label_response(ctx: Context) -> Signal | None:
                       {"variant": "response"})
     labels = ctx.columns_of("categorical")
     if resp is None and not ctx.columns_of("numeric") and len(labels) >= 2:
-        if len(labels) == 2 and len(_label_set(ctx, labels[0])) == 2 \
-                and _label_set(ctx, labels[0]) == _label_set(ctx, labels[1]):
+        if len(labels) == 2 and _same_two_labels(ctx, *labels):
+            if _pair_is_known(ctx):  # до/после назначены или видны по именам: решает B0.1
+                return None
             return Signal("Две колонки с одними и теми же двумя метками: связь двух признаков —"
                           " таблица сопряжённости; одна метка дважды у тех же объектов (до и после) —"
                           " тест Мак-Немара.", {"variant": "same_labels"}, strength=HINT)
@@ -363,8 +375,9 @@ def numeric_codes(ctx: Context) -> Signal | None:
 
 @rule("B0.1", "B0", "paired", HINT, "предл.")
 def before_after_names(ctx: Context) -> Signal | None:
-    first, second = ctx.role("before"), ctx.role("after")
-    if first and second:  # пара назначена в форме: связанность известна
+    pair = _assigned_pair(ctx)
+    if pair:  # пара назначена в форме: связанность известна
+        first, second = pair
         return Signal("«{a}» и «{b}» назначены как два измерения одних объектов: парный"
                       " анализ.", {"a": first, "b": second, "variant": "assigned"},
                       strength=STRONG)
@@ -374,6 +387,28 @@ def before_after_names(ctx: Context) -> Signal | None:
     if before and after:
         return Signal("Колонки «{a}» и «{b}» похожи на измерения до/после.",
                       {"a": before[0], "b": after[0]})
+    labels = _named_label_pair(ctx)
+    if labels:
+        return Signal("Колонки меток «{a}» и «{b}» похожи на исход до/после у одних объектов:"
+                      " тест Мак-Немара.", {"a": labels[0], "b": labels[1], "variant": "labels"})
+    return None
+
+
+def _assigned_pair(ctx: Context) -> tuple[str, str] | None:
+    """Пара, назначенная в форме: «до / после» (парные тесты) или два измерения Мак-Немара."""
+    for a, b in (("before", "after"), ("first", "second")):
+        if ctx.role(a) and ctx.role(b):
+            return ctx.role(a), ctx.role(b)
+    return None
+
+
+def _named_label_pair(ctx: Context) -> tuple[str, str] | None:
+    """Колонки меток с именами до/после и одним набором из двух меток (исход Мак-Немара)."""
+    cats = ctx.columns_of("categorical")
+    before = next((c for c in cats if names.is_before(c)), None)
+    after = next((c for c in cats if names.is_after(c) and c != before), None)
+    if before and after and _same_two_labels(ctx, before, after):
+        return before, after
     return None
 
 
