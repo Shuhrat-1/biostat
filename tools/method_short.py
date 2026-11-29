@@ -19,23 +19,29 @@ import static_pages as sp
 from core.validation.catalog import CATALOG
 from core.validation.catalog_i18n import DESCRIPTIONS, LABELS_MISC, tr
 
+# Методы без слотов колонок, которые считают по всем числовым колонкам файла (а не по форме).
+WHOLE_FILE = {"describe_all"}
+
 TEXTS: dict[str, dict[str, str]] = {
     "ru": {"soon": "Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. "
                    "Пока здесь — что делает метод, что ему нужно и где он на карте.",
            "what": "Что делает метод", "input": "Что нужно в данных",
            "no_data": "Данные не нужны: метод считает по значениям в форме.",
+           "all_numeric": "Все числовые колонки файла: выбирать колонки в форме не нужно.",
            "settings": "Настройки в форме метода", "map": "Где метод на карте",
            "paths": "Пути к листьям метода", "siblings": "Соседи на той же развилке"},
     "en": {"soon": "A full explanation (idea, formulas, strengths and weaknesses) is in preparation. "
                    "For now this page shows what the method does, what it needs and where it is on the map.",
            "what": "What the method does", "input": "What the data need",
            "no_data": "No data needed: the method works from the values in the form.",
+           "all_numeric": "All numeric columns of the file: no columns to choose in the form.",
            "settings": "Settings in the method form", "map": "Where the method is on the map",
            "paths": "Paths to the method's leaves", "siblings": "Neighbors at the same branch point"},
     "pt": {"soon": "Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. "
                    "Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.",
            "what": "O que o método faz", "input": "De que dados precisa",
            "no_data": "Não precisa de dados: o método calcula a partir dos valores do formulário.",
+           "all_numeric": "Todas as colunas numéricas do ficheiro: não há colunas a escolher no formulário.",
            "settings": "Opções no formulário do método", "map": "Onde está o método no mapa",
            "paths": "Caminhos até às folhas do método", "siblings": "Vizinhos no mesmo ponto de ramificação"},
 }
@@ -60,7 +66,8 @@ def what_section(mid: str, lang: str) -> str:
     cat, t, esc = next(m for m in CATALOG if m.method == mid), TEXTS[lang], html.escape
     body = f"    <p>{esc(tr(DESCRIPTIONS, cat.description, lang))}</p>\n    <h3>{esc(t['input'])}</h3>\n"
     slots = [esc(tr(LABELS_MISC, label, lang)) for label in cat.slot_labels.values()]
-    body += mp._ul(slots) if slots else f"    <p>{esc(t['no_data'])}</p>\n"
+    empty = t["all_numeric"] if mid in WHOLE_FILE else t["no_data"]
+    body += mp._ul(slots) if slots else f"    <p>{esc(empty)}</p>\n"
     settings = [esc(tr(LABELS_MISC, p.label, lang)) for p in cat.params]
     if settings:
         body += f"    <h3>{esc(t['settings'])}</h3>\n" + mp._ul(settings)

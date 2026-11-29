@@ -69,11 +69,20 @@ def test_short_page_has_no_russian_text(mid: str, lang: str) -> None:
     assert not found, (mid, lang, "".join(found)[:40])
 
 
-def test_method_without_slots_says_no_data_needed() -> None:
-    no_slots = [m.method for m in CATALOG if not m.slot_labels and (m.method, "ru") in SHORT]
-    assert no_slots
-    for mid in no_slots:
-        assert ms.TEXTS["ru"]["no_data"] in _html(mid, "ru")
+def test_method_without_slots_says_what_it_reads() -> None:
+    """Без слотов колонок: describe_all берёт все числовые колонки файла, остальные — значения формы.
+
+    describe_all говорил «Данные не нужны», хотя без файла считать нечего.
+    """
+    no_slots = {m.method: m for m in CATALOG if not m.slot_labels and (m.method, "ru") in SHORT}
+    assert "describe_all" in no_slots
+    for mid, spec in no_slots.items():
+        page = _html(mid, "ru")
+        if mid in ms.WHOLE_FILE:
+            assert ms.TEXTS["ru"]["all_numeric"] in page and ms.TEXTS["ru"]["no_data"] not in page
+        else:
+            assert spec.params, mid  # «значения в форме» — у метода должны быть параметры
+            assert ms.TEXTS["ru"]["no_data"] in page
 
 
 def test_siblings_exclude_the_method_itself() -> None:
