@@ -103,8 +103,9 @@ def _suggested_methods(signal: str) -> set[str]:
 
     nodes, targets = mp.tree_nodes(), json.loads(mp.TREE.read_text(encoding="utf-8"))["targets"]
     rule = next(r for r in REGISTRY if r.id == signal)
-    found = {rule.suggests} | {m for nid in targets.get(rule.suggests, [rule.suggests])
-                               for m in _leaf_methods(nid, nodes)}
+    slots = [targets.get(rule.suggests, [rule.suggests])]  # цель правила и цели его вариантов
+    slots += [v for k, v in targets.items() if k.startswith(rule.suggests + "#")]
+    found = {rule.suggests} | {m for ids in slots for nid in ids for m in _leaf_methods(nid, nodes)}
     if rule.fn is not None:
         source = inspect.getsource(inspect.unwrap(rule.fn))
         found |= {m for m in METHOD_IDS if f'"{m}"' in source}
@@ -393,7 +394,8 @@ DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 # отсутствие различий» (B6), диагностика (DIAG): сигнал за них не обязателен, но ни один
 # сигнал на данных примера не должен уводить к соседу.
 CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
-                  "one_sample_t", "one_sample_wilcoxon", "mean_ci"}
+                  "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
+                  "mcnemar_test"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -422,7 +424,12 @@ def _example_signals(cfg: dict) -> list[dict]:
     from core.validation.recognize import recognize
 
     example = me.load_example(cfg["data"])
-    if "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
+    if "count" in cfg:  # таблица частот: строки наблюдений; роли — как в форме метода
+        slots = [k for k in ("response", "group", "first", "second") if k in cfg]
+        names = [cfg[k] for k in slots]
+        rows = [tuple(r) for r in me.expanded(cfg, names)]
+        roles = {{"response": "value"}.get(k, k): cfg[k] for k in slots}
+    elif "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
         names, roles = [cfg["column"]], {"value": cfg["column"]}
         rows = [(repr(v),) for v in me.numbers(me.column(example, cfg["column"]))]
     elif "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
@@ -447,10 +454,21 @@ def _picks(fired: list[dict], nodes: dict, targets: dict) -> dict[str, set[str]]
     Сигнал, ведущий на развилку (B3.1 — «сколько уровней»), не выбирает метод: в её
     поддереве и лист страницы, и все его соседи.
     """
-    params = lambda f: f.get("message", {}).get("params") or {}  # noqa: E731
     forks = {k for k, n in nodes.items() if n.get("kind") in ("test", "choice")}
     return {f["id"]: _fired_methods(f, nodes, targets) for f in fired
-            if params(f).get("branch") not in forks and f["suggests"] not in forks}
+            if not set(_target_nodes(f, nodes, targets)) <= forks}
+
+
+def _target_nodes(fired: dict, nodes: dict, targets: dict) -> list[str]:
+    """Узлы, на которые ведёт сигнал: branch, сам узел или слот targets (с вариантом)."""
+    params = fired.get("message", {}).get("params") or {}
+    s = fired["suggests"]
+    if params.get("branch"):
+        return [params["branch"]]
+    if s in nodes or s in METHOD_IDS or params.get("method"):
+        return [s]  # метод (или params.method) — не развилка
+    variant = targets.get(f"{s}#{params['variant']}") if params.get("variant") else None
+    return variant if variant is not None else targets.get(s, [s])
 
 
 def _strong_route(mid: str) -> bool:
@@ -517,6 +535,22 @@ def test_book_sets_are_copies_of_book_tests(name: str, module: str, attr: str) -
     else:  # функция → (отклик, вариант, блок)
         y, g, b = src()
         assert [cols[0], me.numbers(cols[1]), cols[2]] == [g, y, b]
+
+
+@pytest.mark.parametrize("name, attr, rows", [
+    ("witte_coin", "COIN_19_11", lambda d: list(zip(*d))),
+    ("witte_letters", "LETTERS_19_6", lambda d: list(zip(*d))),
+    ("agresti_approval", "AGRESTI_10_1",
+     lambda d: list(zip(["y", "y", "n", "n"], ["y", "n", "y", "n"], d))),
+])
+def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) -> None:
+    """Таблицы частот примеров долей — те же строки, что в tests/test_proportions.py."""
+    import method_examples as me
+    from tests import test_proportions
+
+    example = me.load_example(name)
+    expected = [[str(v) for v in r] for r in rows(getattr(test_proportions, attr))]
+    assert example["rows"] == expected
 
 
 @pytest.mark.parametrize("name, columns", [

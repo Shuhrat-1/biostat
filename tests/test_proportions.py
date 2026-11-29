@@ -36,11 +36,14 @@ def test_margin_shrinks_with_n_section_12_7():
     assert round(m100, 3) == 0.098
 
 
+COIN_19_11 = (["heads", "tails"], [30, 20])  # Witte, стр. 383 (Review 19.11)
+
+
 def test_coin_review_19_11_score_equals_chi2():
     """Witte, стр. 383 (Review 19.11): 30 орлов из 50, H0: p = .5. Score-тест: z² = χ²(1) = 2.0,
     P = .157 — то же, что chi2_goodness_of_fit; точный биномиальный P = .203."""
-    res = one_proportion(["heads", "tails"], [30, 20], success="heads")
-    gof = chi2_goodness_of_fit(["heads", "tails"], [30, 20])
+    res = one_proportion(*COIN_19_11, success="heads")
+    gof = chi2_goodness_of_fit(*COIN_19_11)
     assert res.statistics["z"] ** 2 == pytest.approx(gof.statistics["chi2"])
     assert res.statistics["p_score"] == pytest.approx(gof.p_value)
     assert res.statistics["binomial_p"] == pytest.approx(stats.binomtest(30, 50).pvalue)
@@ -97,10 +100,14 @@ def test_newcombe_ci_matches_statsmodels():
     assert (st["ci_lower"], st["ci_upper"]) == pytest.approx((lo, hi))
 
 
+# Witte, стр. 379 (Progress Check 19.6): письма вернули / нет, кампус против остальных районов.
+LETTERS_19_6 = (["ret", "not"] * 2, ["campus", "campus", "off", "off"], [51, 19, 69, 61])
+
+
 def test_campus_progress_check_19_6_and_one_sided():
     """Witte, стр. 379 (Progress Check 19.6): кампус 51/70 против остальных 69/130, χ²(1) = 7.42.
     Односторонний «less» (во второй группе меньше) — половина двустороннего P."""
-    data = (["ret", "not"] * 2, ["campus", "campus", "off", "off"], [51, 19, 69, 61])
+    data = LETTERS_19_6
     two = two_proportions(*data, success="ret")
     assert two.statistics["chi2_equivalent"] == pytest.approx(7.42, abs=5e-3)
     one = two_proportions(*data, success="ret", alternative="less")
@@ -123,10 +130,13 @@ def _paired(a: int, b: int, c: int, d: int) -> tuple[list[str], list[str]]:
     return first, second
 
 
+AGRESTI_10_1 = (794, 150, 86, 570)  # [предл.: Agresti 2002, Table 10.1] — a, b, c, d
+
+
 def test_mcnemar_agresti_table_10_1():
     """[предл.: Agresti 2002, Table 10.1] одобрение президента в двух опросах одних 1600 человек:
     794, 150, 86, 570. χ² = (150 − 86)²/236 = 17.36; разность .55 − .59 = −.04, ДИ −.06…−.02."""
-    res = mcnemar_test(*_paired(794, 150, 86, 570), success="y")
+    res = mcnemar_test(*_paired(*AGRESTI_10_1), success="y")
     st = res.statistics
     assert st["chi2"] == pytest.approx(64**2 / 236)
     assert round(st["chi2"], 2) == 17.36

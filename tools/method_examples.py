@@ -385,13 +385,59 @@ def _mean_ci(cfg: dict) -> dict:
             "lo_z": est95.value - 1.96 * est95.std_error, "hi_z": est95.value + 1.96 * est95.std_error}
 
 
+def expanded(cfg: dict, names: list[str]) -> list[list[str]]:
+    """Колонки names таблицы частот (cfg["count"]), развёрнутые в строки наблюдений."""
+    example = load_example(cfg["data"])
+    cols = [column(example, n) for n in names]
+    counts = [int(float(c)) for c in column(example, cfg["count"])]
+    return [[c[i] for c in cols] for i, k in enumerate(counts) for _ in range(k)]
+
+
+def _one_prop(cfg: dict) -> dict:
+    """one_proportion по таблице частот; p₀ и «успех» — из cfg."""
+    from core.stats.proportions import one_proportion
+
+    example = load_example(cfg["data"])
+    result = one_proportion(column(example, cfg["response"]), numbers(column(example, cfg["count"])),
+                            success=cfg["success"], p0=cfg["p0"])
+    return _scalars(result.statistics) | {"p": result.p_value, "n": result.n,
+                                          "failures": result.n - result.statistics["successes"],
+                                          "z2": result.statistics["z"] ** 2}
+
+
+def _two_prop(cfg: dict) -> dict:
+    """two_proportions по таблице частот; группы — в естественном порядке ядра."""
+    from core.stats.proportions import two_proportions
+
+    example = load_example(cfg["data"])
+    result = two_proportions(column(example, cfg["response"]), column(example, cfg["group"]),
+                             numbers(column(example, cfg["count"])), success=cfg["success"])
+    st = result.statistics
+    return _scalars(st) | {"p": result.p_value, "n": result.n, "abs_diff": abs(st["diff"]),
+                           "groups": result.parameters["groups"]}
+
+
+def _mcnemar(cfg: dict) -> dict:
+    """mcnemar_test по таблице 2 × 2 частот пар (первое, второе измерение)."""
+    from core.stats.proportions import mcnemar_test
+
+    rows = expanded(cfg, [cfg["first"], cfg["second"]])
+    result = mcnemar_test([r[0] for r in rows], [r[1] for r in rows], success=cfg["success"])
+    st = result.statistics
+    concordant = st["n_pairs"] - st["discordant_10"] - st["discordant_01"]
+    (a, _), (_, d) = result.parameters["table"]["counts"]
+    return _scalars(st) | {"p": result.p_value, "concordant": concordant, "a": a, "d": d,
+                           "discordant": st["discordant_10"] + st["discordant_01"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
            "tukey_hsd": _tukey, "mean_comparisons": _mean_comparisons, "equivalence_test": _equivalence,
            "bartlett_test": _bartlett, "paired_t": _paired, "wilcoxon": _wilcoxon,
            "mann_whitney": _mann_whitney, "one_sample_t": _one_sample,
-           "one_sample_wilcoxon": _one_sample_w, "mean_ci": _mean_ci}
+           "one_sample_wilcoxon": _one_sample_w, "mean_ci": _mean_ci,
+           "one_proportion": _one_prop, "two_proportions": _two_prop, "mcnemar_test": _mcnemar}
 
 
 def example_values(method: str, cfg: dict) -> dict:

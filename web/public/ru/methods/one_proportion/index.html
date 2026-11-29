@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Одна доля: ДИ и тест H0: p = p₀ — BioStat</title>
-    <meta name="description" content="Доля «успехов»: оценка, ДИ Уилсона и точный, биномиальный и score-тест против p₀." />
+    <meta name="description" content="Одна доля: оценка доли «успехов» с доверительным интервалом и тест против заданной доли — идея, формулы, допущения и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/one_proportion/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/one_proportion/" />
@@ -22,33 +22,98 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-reference">Сравнение с эталоном</a> › Одна доля: ДИ и тест H0: p = p₀</nav>
   <h1>Одна доля: ДИ и тест H0: p = p₀</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Доля «успехов»: оценка, ДИ Уилсона и точный, биномиальный и score-тест против p₀.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Колонка категорий</li>
-      <li>Частота строки (если строки — уже сведённые классы; необязательно)</li>
+  <p class="lead">Какая доля объектов обладает признаком — проросло, выжило, поражено — и отличается ли она от ожидаемой? Метод даёт долю с доверительным интервалом и точный тест против заданной доли <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span>.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Каждый объект даёт исход «да» или «нет»; доля «да» в выборке <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>=</mo><mi>x</mi><mi mathvariant="normal">/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">\hat p = x/n</annotation></semantics></math></span> оценивает долю в совокупности. Её стандартная ошибка зависит от самой доли и от n: при n = 1500 и доле 64 % погрешность около ±2.4 процентного пункта (книга округляет до ±3 %), при n = 100 — около ±10 (Witte, стр. 228–229).</p>
+    <p>Если есть ожидаемая доля <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span> — 3 : 1 при расщеплении, 50 % для монеты, норма всхожести, — число «да» при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> подчиняется биномиальному распределению, и точное P считается прямо по нему. На примере книги — 30 орлов из 50 бросков — доля 0.60 отличается от 0.5, но точное P = 0.203: для 50 бросков такое отклонение обычно (Witte, стр. 383).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">x,\ n</annotation></semantics></math></span></td><td>число «успехов» и число испытаний (объектов)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>=</mo><mi>x</mi><mi mathvariant="normal">/</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">\hat p = x/n</annotation></semantics></math></span></td><td>доля «успехов» в выборке</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span></td><td>заданная доля, с которой сравнивают (ожидаемое расщепление, норма)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>стандартная ошибка среднего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span></td><td>z-статистика для долей: разность в единицах её стандартной ошибки при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Оценка и стандартная ошибка</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>=</mo><mfrac><mi>x</mi><mi>n</mi></mfrac><mo>=</mo><mfrac><mn>30</mn><mn>50</mn></mfrac><mo>=</mo><mn>0.600</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow><mi>n</mi></mfrac></msqrt><mo>=</mo><mn>0.0693</mn></mrow><annotation encoding="application/x-tex">\hat p = \frac{x}{n} = \frac{30}{50} = 0.600,\qquad \mathrm{SE} = \sqrt{\frac{\hat p(1-\hat p)}{n}} = 0.0693</annotation></semantics></math></span></div>
+    <p>Простой интервал <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>±</mo><mn>1.96</mn><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">\hat p \pm 1.96\,\mathrm{SE}</annotation></semantics></math></span> (Вальда, Witte, стр. 228) при малом n или доле у края шкалы накрывает истинную долю реже заявленного; поэтому основной ДИ в BioStat — Уилсона, рядом — точный ДИ Клоппера–Пирсона [предл.: Wilson 1927; Clopper &amp; Pearson 1934; Agresti &amp; Coull 1998]. На примере: Уилсон (0.462; 0.724), Клоппер–Пирсон (0.452; 0.736).</p>
+    <h3>Тест против заданной доли</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mi>p</mi><mo>=</mo><msub><mi>p</mi><mn>0</mn></msub><mo>=</mo><mn>0.5</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><msub><mi>P</mi><mrow><mtext>Bin</mtext><mo stretchy="false">(</mo><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>p</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow></msub><mo stretchy="false">(</mo><mtext>исход не вероятнее наблюдённого</mtext><mo stretchy="false">)</mo><mo>=</mo><mn>0.203</mn></mrow><annotation encoding="application/x-tex">H_0:\ p = p_0 = 0.5,\qquad P = P_{\text{Bin}(n,\,p_0)}(\text{исход не вероятнее наблюдённого}) = 0.203</annotation></semantics></math></span></div>
+    <p>Основной P — точный биномиальный [предл.: Clopper &amp; Pearson 1934]. Рядом score-тест: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mo stretchy="false">(</mo><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>−</mo><msub><mi>p</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><msqrt><mrow><msub><mi>p</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">z = (\hat p - p_0)/\sqrt{p_0(1-p_0)/n}</annotation></semantics></math></span> = 1.414, P = 0.157; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">z^2</annotation></semantics></math></span> = 2.00 совпадает с χ² согласия для двух категорий (Witte, стр. 383).</p>
+    <h3>На примере</h3>
+    <p class="note">Witte, Review 19.11: 30 орлов и 20 решек в 50 бросках, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span> = 0.5. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>p</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat p</annotation></semantics></math></span> = 0.60, SE = 0.069; 95 % ДИ Уилсона 0.462…0.724 содержит 0.5. Точный P = 0.203, score-тест P = 0.157 (z = 1.41, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">z^2</annotation></semantics></math></span> = χ² = 2.00 — как в книге). Погрешность по Вальду ±0.136.</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 228–229, 383; ДИ и точный тест — [предл.: Wilson 1927; Clopper &amp; Pearson 1934; Agresti &amp; Coull 1998].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Точный P</b> по биномиальному распределению — без приближений при любом n [предл.: Clopper &amp; Pearson 1934].</li>
+      <li><b>Надёжный ДИ</b> Уилсона: покрытие близко к заявленному и при малых n, и у краёв шкалы; точный ДИ — рядом [предл.: Wilson 1927; Agresti &amp; Coull 1998].</li>
+      <li><b>Работает с таблицей частот:</b> вместо строк на каждый объект можно дать категории и их частоты [BioStat].</li>
+      <li><b>Есть направленный вариант:</b> односторонний тест, если направление задано до опыта (Witte, стр. 195–202).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень «успех» (пусто — 1 / yes / да или первый)</li>
-      <li>Доля по H0, p₀</li>
-      <li>Гипотеза</li>
-      <li>Уровень значимости α</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Одна группа без факторов.</b> Доли по вариантам опыта или по дозе — <a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">биномиальная GLM</a> (Welham, стр. 501).</li>
+      <li><b>Каждый объект — одно независимое испытание.</b> Семена из одной чашки или растения с одной делянки похожи между собой; тогда разброс доли больше биномиального и ДИ слишком узок (Witte, стр. 380; Welham, стр. 489).</li>
+      <li><b>Нужна обоснованная <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span>.</b> Без неё полезен только ДИ (Witte, стр. 188).</li>
+      <li><b>Незначимый тест не доказывает, что доля равна <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span>:</b> на 50 бросках ДИ 0.46…0.72 совместим и с честной, и с заметно кривой монетой (Welham, стр. 253).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 188, 195–202, 380; Welham et al. (2015), стр. 253, 489, 501; [BioStat]; [предл.: Wilson 1927; Clopper &amp; Pearson 1934; Agresti &amp; Coull 1998].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимые испытания</td><td>Исход одного объекта не влияет на другие; объекты не сгруппированы.</td><td>Не проверяется расчётом — это свойство плана.</td></tr>
+<tr><td>Одна вероятность «успеха»</td><td>У всех объектов одна и та же вероятность; иначе разброс больше биномиального.</td><td>Не проверяется — по одной доле это не видно.</td></tr>
+<tr><td>Исход бинарный</td><td>Две категории; какая из них «успех», задаёт параметр.</td><td>Без параметра «успех» — уровень 1 / yes / да, иначе первый по порядку, с пометкой в отчёте [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 380; Welham et al. (2015), стр. 489; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Доля</span>›<span class="here">Одна доля против p₀</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта приводит в ветку «Доля» сильным сигналом <span class="sig">R2.1</span>: отклик записан как 0 и 1 или двумя метками («да/нет», «живое/погибло»), и сигналами о числе испытаний (<span class="sig">R2.3</span>, <span class="sig">R2.9</span>, подсказки <span class="sig">R2.4</span>, <span class="sig">R2.12</span>) [BioStat]. Внутри ветки лист «Одна доля против <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span>» выбирает пользователь: сигнала за него нет, ожидаемую долю карта узнать не может.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/two_proportions/" title="Открыть описание метода">Две доли: разность с ДИ</a></td><td>ветка «Доля»: две независимые группы</td><td>Разность долей с ДИ Ньюкомба и точный тест Фишера</td><td>Нужны ровно две группы</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM: доли (биномиальная) и счёты (Пуассон)</a></td><td>ветка «Доля»: доли по фактору или по ковариате</td><td>Любое число вариантов, дозы, блоки; сверхдисперсия</td><td>Модель на шкале logit; для одной доли избыточна</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/chi2_goodness_of_fit/" title="Открыть описание метода">χ² согласия одной классификации</a></td><td>развилка «Анализ отклика: какой он?»: категорий больше двух, доли заданы (9 : 3 : 3 : 1)</td><td>Любое число категорий с ожидаемыми долями</td><td>Для двух категорий — тот же score-тест, без точного P</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM: доли (биномиальная) и счёты (Пуассон)</a></li>
-      <li><a class="mlink" href="/ru/methods/glmm_analysis/" title="Открыть описание метода">GLMM: доли и счёты со случайными эффектами (экспериментально)</a></li>
-      <li><a class="mlink" href="/ru/methods/two_proportions/" title="Открыть описание метода">Две доли: разность с ДИ</a></li>
+      <li><span class="sig">R2.1</span> Отклик — только 0 и 1: бинарные данные, ветка «Доля» (Welham, стр. 501).</li>
+      <li><span class="sig">R2.1</span> Отклик — две метки («да/нет»): те же бинарные данные; какая метка — «успех», задаёт параметр.</li>
+      <li><span class="sig">G.3</span> Бинарные данные: параметр дисперсии φ по ним не оценить — если объекты сгруппированы, долю лучше считать по единицам опыта (Welham, стр. 501).</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — доля с 95 % ДИ и n, при тесте — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span> и P (Witte, стр. 228, 383). Для сравнения долей двух групп — <a class="mlink" href="/ru/methods/two_proportions/" title="Открыть описание метода">две доли</a>; для долей по вариантам опыта — <a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">биномиальная GLM</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -59,10 +124,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=one_proportion&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#one_proportion">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/one_sample_t/"><small>← Предыдущий</small>Одновыборочный t-тест</a><a class="next" href="/ru/methods/one_sample_wilcoxon/"><small>Следующий →</small>Тест Уилкоксона одной выборки (непараметрический)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=one_proportion&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#one_proportion">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#one_proportion" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

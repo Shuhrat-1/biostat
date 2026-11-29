@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Две доли: разность с ДИ — BioStat</title>
-    <meta name="description" content="Разность долей «успехов» двух независимых групп: ДИ Ньюкомба и z-тест (= χ² 2 × 2 без Йейтса)." />
+    <meta name="description" content="Две доли: разность долей «успехов» двух независимых групп с доверительным интервалом, z-тест и точный тест Фишера — идея, формулы, допущения и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/two_proportions/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/two_proportions/" />
@@ -22,33 +22,97 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-two-groups">Сравнение двух групп</a> › Две доли: разность с ДИ</nav>
   <h1>Две доли: разность с ДИ</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Разность долей «успехов» двух независимых групп: ДИ Ньюкомба и z-тест (= χ² 2 × 2 без Йейтса).</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Колонка категорий</li>
-      <li>Колонка групп</li>
-      <li>Частота строки (если строки — уже сведённые классы; необязательно)</li>
+  <p class="lead">Различаются ли доли «успехов» в двух независимых группах — всхожесть при двух обработках, выживаемость на двух полях? Метод даёт разность долей с доверительным интервалом и проверяет, равны ли доли.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Доля каждой группы оценивается отдельно, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\hat p_i = x_i/n_i</annotation></semantics></math></span>, и сравнивается их разность. Ответ «на сколько различаются доли» с ДИ полезнее, чем одно P: он показывает и направление, и величину различия [предл.: Newcombe 1998]. Порядок групп — естественный (числа по значению, слова по алфавиту), разность — вторая минус первая [BioStat].</p>
+    <p>Проверка <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><msub><mi>p</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">H_0: p_1 = p_2</annotation></semantics></math></span> — это тот же χ² таблицы 2 × 2 без поправки Йейтса: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>z</mi><mn>2</mn></msup><mo>=</mo><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">z^2 = \chi^2</annotation></semantics></math></span> (Witte, стр. 379, 384). На примере книги — вернули ли потерянные письма, кампус против остальных районов — доли 0.729 и 0.531, разность −0.198, χ² = 7.42, как в книге, P = 0.0065.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i,\ n_i</annotation></semantics></math></span></td><td>число «успехов» и объём группы <i>i</i> (<i>i</i> = 1, 2)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\hat p_1,\ \hat p_2</annotation></semantics></math></span></td><td>доли «успехов» в группе 1 и 2 (у парных данных — в первом и втором измерении)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar p</annotation></semantics></math></span></td><td>объединённая доля двух групп — оценка общей доли при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span></td><td>z-статистика для долей: разность в единицах её стандартной ошибки при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Разность долей</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mfrac><mn>51</mn><mn>70</mn></mfrac><mo>=</mo><mn>0.729</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>=</mo><mfrac><mn>69</mn><mn>130</mn></mfrac><mo>=</mo><mn>0.531</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>−</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mo>−</mo><mn>0.198</mn></mrow><annotation encoding="application/x-tex">\hat p_1 = \frac{51}{70} = 0.729,\qquad \hat p_2 = \frac{69}{130} = 0.531,\qquad \hat p_2 - \hat p_1 = -0.198</annotation></semantics></math></span></div>
+    <p>95 % ДИ разности — по Ньюкомбу, из интервалов Уилсона обеих долей: (−0.322; −0.056). Он не выходит за пределы −1…1 и держит покрытие при малых n [предл.: Newcombe 1998].</p>
+    <h3>z-тест с объединённой долей</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>z</mi><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>−</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub></mrow><msqrt><mrow><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mrow><mo fence="true">(</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>1</mn></msub></mfrac><mo>+</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>2</mn></msub></mfrac><mo fence="true">)</mo></mrow></mrow></msqrt></mfrac><mo>=</mo><mo>−</mo><mn>2.724</mn><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>2</mn></msub></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.0065</mn></mrow><annotation encoding="application/x-tex">z = \frac{\hat p_2 - \hat p_1}{\sqrt{\bar p(1-\bar p)\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} = -2.724,\qquad \bar p = \frac{x_1+x_2}{n_1+n_2},\qquad P = 0.0065</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">z^2</annotation></semantics></math></span> = 7.42 — это χ² Пирсона для таблицы 2 × 2 (Witte, стр. 379). Рядом BioStat даёт точный тест Фишера (P = 0.0067) и χ² с поправкой Йейтса (P = 0.0101); если ожидаемая частота в какой-либо клетке меньше 5, отчёт предлагает смотреть Фишера [BioStat: аудит 02-05].</p>
+    <h3>На примере</h3>
+    <p class="note">Witte, Progress Check 19.6: письма вернули 51 из 70 на кампусе и 69 из 130 в других районах. Доли 0.729 и 0.531, разность −0.198 (95 % ДИ −0.322…−0.056): в других районах возвращают реже на 0.20. z = −2.72, χ² = 7.42 (книга: 7.42), P = 0.0065; Фишер P = 0.0067, Йейтс χ² = 6.62. Наименьшая ожидаемая частота 28 — приближение надёжно.</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 379, 384; ДИ разности — [предл.: Newcombe 1998]; Фишер и Йейтс рядом — [BioStat: аудит 02-05].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Величина различия с ДИ</b>, а не только «различаются или нет» [предл.: Newcombe 1998].</li>
+      <li><b>Точный тест Фишера рядом</b> — для малых частот, где z и χ² ненадёжны [BioStat: аудит 02-05].</li>
+      <li><b>Тот же P, что у χ² 2 × 2</b> без поправки: результаты этого метода и <a class="mlink" href="/ru/methods/contingency_test/" title="Открыть описание метода">таблицы сопряжённости</a> на одних данных совпадают (Witte, стр. 379, 384).</li>
+      <li><b>Есть направленный вариант:</b> односторонний тест, если направление задано до опыта (Witte, стр. 195–202).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень «успех» (пусто — 1 / yes / да или первый)</li>
-      <li>Гипотеза</li>
-      <li>Уровень значимости α</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Только две группы.</b> Для трёх и более — <a class="mlink" href="/ru/methods/contingency_test/" title="Открыть описание метода">таблица сопряжённости</a> или <a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">биномиальная GLM</a> (Welham, стр. 501, 513).</li>
+      <li><b>Группы независимы.</b> Одни и те же объекты до и после — это <a class="mlink" href="/ru/methods/mcnemar_test/" title="Открыть описание метода">Мак-Немар</a>, а не две доли [предл.: McNemar 1947].</li>
+      <li><b>Разность, а не отношение.</b> Отношение шансов и рисков — в <a class="mlink" href="/ru/methods/contingency_test/" title="Открыть описание метода">таблице сопряжённости</a> (Witte, стр. 378–379).</li>
+      <li><b>Без блоков и ковариат.</b> Если группы различаются ещё чем-то (поле, срок), нужна <a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">биномиальная GLM</a> (Welham, стр. 501).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 195–202, 378–379, 384; Welham et al. (2015), стр. 501, 513; [BioStat: аудит 02-05]; [предл.: Newcombe 1998; McNemar 1947].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимые объекты</td><td>Каждый объект — одно испытание, в одной группе, без группировки внутри.</td><td>Не проверяется расчётом — это свойство плана (Witte, стр. 380).</td></tr>
+<tr><td>Достаточные частоты</td><td>Для z и χ² ожидаемые частоты всех клеток не меньше 5 (Witte, стр. 380).</td><td>Проверяется: при меньшей ожидаемой частоте — предупреждение и ссылка на точный P Фишера.</td></tr>
+<tr><td>Исход бинарный</td><td>Две категории исхода; какая из них «успех», задаёт параметр.</td><td>Без параметра «успех» — уровень 1 / yes / да, иначе первый по порядку, с пометкой в отчёте [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 380; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Доля</span>›<span class="here">Две независимые доли</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта приводит в ветку «Доля» сильным сигналом <span class="sig">R2.1</span>: отклик записан как 0 и 1 или двумя метками («да/нет», «живое/погибло»), и сигналами о числе испытаний (<span class="sig">R2.3</span>, <span class="sig">R2.9</span>, подсказки <span class="sig">R2.4</span>, <span class="sig">R2.12</span>) [BioStat]. Внутри ветки лист «Две независимые доли» выбирает пользователь: сигнала за него нет.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/one_proportion/" title="Открыть описание метода">Одна доля: ДИ и тест H0: p = p₀</a></td><td>ветка «Доля»: одна группа против заданной доли</td><td>Точный биномиальный тест и ДИ одной доли</td><td>Нужна обоснованная <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span></td></tr>
+<tr><td><a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM: доли (биномиальная) и счёты (Пуассон)</a></td><td>ветка «Доля»: доли по фактору с несколькими уровнями, блоки или ковариата</td><td>Любой план опыта; проверка сверхдисперсии</td><td>Разности — на шкале logit; сложнее читать</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/contingency_test/" title="Открыть описание метода">Таблица сопряжённости: χ² и точный тест Фишера</a></td><td>развилка «Анализ отклика: какой он?»: две классификации (частоты)</td><td>Любая таблица r × c; отношения шансов и рисков с ДИ; V Крамера</td><td>Нет ДИ разности долей</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM: доли (биномиальная) и счёты (Пуассон)</a></li>
-      <li><a class="mlink" href="/ru/methods/glmm_analysis/" title="Открыть описание метода">GLMM: доли и счёты со случайными эффектами (экспериментально)</a></li>
-      <li><a class="mlink" href="/ru/methods/one_proportion/" title="Открыть описание метода">Одна доля: ДИ и тест H0: p = p₀</a></li>
+      <li><span class="sig">R2.1</span> Отклик — только 0 и 1: бинарные данные, ветка «Доля» (Welham, стр. 501).</li>
+      <li><span class="sig">R2.1</span> Отклик — две метки («да/нет»): те же бинарные данные; какая метка — «успех», задаёт параметр.</li>
+      <li><span class="sig">G.3</span> Бинарные данные: параметр дисперсии φ по ним не оценить — если объекты сгруппированы (растения на делянках), сравнивать доли лучше по единицам опыта или в <a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">биномиальной GLM</a> с блоками (Welham, стр. 501).</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — обе доли с n, разность с 95 % ДИ и P; при малых частотах — P Фишера (Witte, стр. 380, 384; [предл.: Newcombe 1998]). Если групп больше двух или нужны поправки на блоки — <a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">биномиальная GLM</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -59,10 +123,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=two_proportions&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#two_proportions">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/mann_whitney/"><small>← Предыдущий</small>Тест Манна-Уитни (непараметрический)</a><a class="next" href="/ru/methods/mcnemar_test/"><small>Следующий →</small>Мак-Немар: парные бинарные исходы</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=two_proportions&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#two_proportions">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#two_proportions" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
