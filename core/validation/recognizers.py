@@ -92,11 +92,29 @@ def _response_values(ctx: Context) -> np.ndarray | None:
 
 # --- R2. Тип отклика ----------------------------------------------------------
 
+def _label_set(ctx: Context, col: str) -> set[str]:
+    """Разные непустые метки колонки."""
+    return {x for x in ctx.labels(col) if x}
+
+
+def _binary_labels(ctx: Context) -> list[str] | None:
+    """Две метки отклика по алфавиту («да», «нет»), если отклик — колонка меток ровно с двумя."""
+    resp = ctx.response
+    if resp is None or resp not in ctx.columns_of("categorical"):
+        return None
+    labels = sorted(_label_set(ctx, resp))
+    return labels if len(labels) == 2 else None
+
+
 @rule("R2.1", "R2", "G1", STRONG, "кн. стр. 501")
 def binary_response(ctx: Context) -> Signal | None:
     v = _response_values(ctx)
     if v is not None and set(np.unique(v)) <= {0.0, 1.0}:
         return Signal("Отклик принимает только 0 и 1: бинарные данные (доля из m = 1).")
+    labels = _binary_labels(ctx)
+    if labels:
+        return Signal("Отклик — две метки («{a}», «{b}»): бинарные данные (доля из m = 1).",
+                      {"a": labels[0], "b": labels[1], "variant": "labels"})
     return None
 
 
@@ -221,11 +239,25 @@ def proportion_scale(ctx: Context) -> Signal | None:
 
 @rule("R2.5", "R2", "ordinal_or_contingency", STRONG, "кн. стр. 513")
 def label_response(ctx: Context) -> Signal | None:
+    """Метки вместо чисел. Две метки отклика — бинарный отклик (R2.1), не порядковая шкала.
+
+    Две колонки меток с одним набором из двух значений — либо два признака одних
+    объектов (таблица сопряжённости), либо одна метка дважды — до и после (тест
+    Мак-Немара [предл.: McNemar 1947]); по данным их не отличить — только подсказка.
+    """
     resp = ctx.response
     if resp and resp in ctx.columns_of("categorical"):
+        if _binary_labels(ctx):
+            return None
         return Signal("Отклик — метки, а не числа: порядковая регрессия или таблица частот.",
                       {"variant": "response"})
-    if resp is None and not ctx.columns_of("numeric") and len(ctx.columns_of("categorical")) >= 2:
+    labels = ctx.columns_of("categorical")
+    if resp is None and not ctx.columns_of("numeric") and len(labels) >= 2:
+        if len(labels) == 2 and len(_label_set(ctx, labels[0])) == 2 \
+                and _label_set(ctx, labels[0]) == _label_set(ctx, labels[1]):
+            return Signal("Две колонки с одними и теми же двумя метками: связь двух признаков —"
+                          " таблица сопряжённости; одна метка дважды у тех же объектов (до и после) —"
+                          " тест Мак-Немара.", {"variant": "same_labels"}, strength=HINT)
         return Signal("В файле только колонки меток: таблица сопряжённости или порядковые баллы.",
                       {"variant": "file"})
     return None

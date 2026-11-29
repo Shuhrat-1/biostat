@@ -197,6 +197,30 @@ def test_01_13_label_response_points_to_ordinal_regression():
     assert TARGETS["ordinal_or_contingency#response"] == ["R2.ordinal"]
 
 
+# --- исход, записанный метками (M4, партия A3) -----------------------------------------------
+
+YES_NO = ["да", "нет", "да", "да", "нет", "да", "нет", "нет", "да", "да"]
+
+
+def test_yes_no_labels_are_a_binary_response_not_ordinal():
+    """«да/нет» словами — то же, что 0/1: R2.1 ведёт к «Доле», R2.5 молчит."""
+    fired = _run({"g": ["a", "b"] * 5, "y": YES_NO}, {"value": "y", "group": "g"})
+    assert fired["R2.1"]["message"]["params"] == {"a": "да", "b": "нет", "variant": "labels"}
+    assert fired["R2.1"]["strength"] == STRONG and "R2.5" not in fired
+    three = _run({"g": ["a", "b"] * 5, "y": YES_NO[:-1] + ["может быть"]}, {"value": "y", "group": "g"})
+    assert three["R2.5"]["message"]["params"]["variant"] == "response" and "R2.1" not in three
+
+
+def test_two_columns_of_the_same_two_labels_hint_contingency_or_mcnemar():
+    """До/после и два признака по данным не различить: подсказка на оба листа, не уверенный указатель."""
+    fired = _run({"before": YES_NO, "after": YES_NO[3:] + YES_NO[:3]}, {})
+    sig = fired["R2.5"]
+    assert sig["message"]["params"]["variant"] == "same_labels" and sig["strength"] == HINT
+    assert TARGETS["ordinal_or_contingency#same_labels"] == ["R2.contingency", "B0.paired.mcnemar"]
+    other = _run({"smoker": YES_NO, "sex": ["м", "ж"] * 5}, {})
+    assert other["R2.5"]["message"]["params"]["variant"] == "file" and other["R2.5"]["strength"] == STRONG
+
+
 def test_01_13_factorial_with_numeric_response_still_recognized():
     assert "B2.1" in _stage("S15", "full")
 
