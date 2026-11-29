@@ -10,7 +10,7 @@
  * Скрипт сам раздаёт web/dist с заголовками блока «/*» из web/dist/_headers и для каждой
  * страницы /…/methods/<id>/ и словаря проверяет: на 375 px scrollWidth == clientWidth;
  * в консоли нет ошибок (в т. ч. CSP); на 375 px видна кнопка «↑ К списку» 44 × 44, на 1280 —
- * оглавление; у виджета «между / внутри» ползунок меняет F, у виджета Уэлча ползунок средних меняет
+ * оглавление (у коротких страниц оглавления нет — только кнопка скрыта); у виджета «между / внутри» ползунок меняет F, у виджета Уэлча ползунок средних меняет
  * P Уэлча, ползунок n — подпись. Кнопка «Проверить метод в калькуляторе →» (задание L1): адрес
  * /?method=<id>&lang=<язык>, высота ≥ 44 px, на 375 px — во всю ширину, на 1280 — по тексту.
  * Код выхода 1 — есть ошибки.
@@ -43,12 +43,13 @@ async function checkPage(page, url, errors) {
       const r = btn && btn.getBoundingClientRect();
       return { scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth,
         button: r && getComputedStyle(btn).display !== "none" ? [Math.round(r.width), Math.round(r.height)] : null,
-        toc: Boolean(toc && getComputedStyle(toc).display !== "none") };
+        toc: Boolean(toc && getComputedStyle(toc).display !== "none"), hasToc: Boolean(toc) };
     });
     if (m.scroll !== m.client) out.push(`${width}px: ширина ${m.scroll} > ${m.client}`);
     const isMethod = !url.endsWith("/symbols/");
     if (isMethod && width === 375 && JSON.stringify(m.button) !== "[44,44]") out.push(`375px: кнопка «↑» ${m.button}`);
-    if (isMethod && width === 1280 && (m.button || !m.toc)) out.push("1280px: нет оглавления или видна кнопка");
+    // Короткая страница (tools/method_short.py) оглавления не имеет: на 1280 px — только без кнопки.
+    if (isMethod && width === 1280 && (m.button || (m.hasToc && !m.toc))) out.push("1280px: нет оглавления или видна кнопка");
     if (isMethod) out.push(...await checkCalculatorLink(page, url, width));
   }
   if (await page.locator(".gw-kb").count()) {
