@@ -686,3 +686,22 @@ def test_newman_keuls_error_rate_follows_welham_p199() -> None:
     for lang in mp.LANGS:
         item = next(s for s in CONTENTS["mean_comparisons"][lang]["cons"] if "Newman" in s or "Ньюман" in s)
         assert "$\\alpha_s$" in item and "199" in item, lang
+
+
+def test_negative_numbers_use_the_minus_sign() -> None:
+    """В тексте отрицательные числа — с «−» (U+2212); в TeX — с «-» (минус ставит KaTeX)."""
+    assert mp.fmt_value(-0.18, ".2f", tex=False) == "−0.18"
+    assert mp.fmt_value(-3.5e-05, "sci1", tex=False) == "−3.5·10⁻⁵"
+    assert mp.fmt_value(-0.18, ".2f", tex=True) == "-0.18"
+    assert mp.fmt_value(0.18, ".2f", tex=False) == "0.18"
+
+
+def test_no_hyphen_minus_before_numbers_in_page_text() -> None:
+    """Дефис перед числом в видимом тексте страниц методов — бывший минус; диапазоны «1-2» не в счёт."""
+    bad = {}
+    for page in sorted((WEB / "public").glob("**/methods/*/index.html")):
+        text = re.sub(r"<math.*?</math>|<code.*?</code>|<[^>]+>", " ", page.read_text(encoding="utf-8"), flags=re.S)
+        hits = re.findall(r"(?:^|[\s(;…=])-\d", html_lib.unescape(text))
+        if hits:
+            bad[str(page.relative_to(WEB))] = hits
+    assert not bad

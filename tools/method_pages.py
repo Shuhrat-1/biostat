@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import html
 import json
+import numbers
 import re
 import sys
 from pathlib import Path
@@ -45,6 +46,7 @@ JS = '    <script src="/methods/assets/groups-split.js" defer></script>\n'
 
 PLACEHOLDER = re.compile(r"⟦([\wА-Яа-яЁё]+)(?::([^⟧]+))?⟧")
 INLINE = re.compile(r"\*\*(.+?)\*\*|\*(.+?)\*|\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\$([^$]+)\$")
+MINUS = "\u2212"
 SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
@@ -73,7 +75,16 @@ def fmt_value(value: float, spec: str | None, tex: bool) -> str:
     """Число для текста или TeX: формат Python, «sci1» — мантисса·10^порядок,
     «grp» — целое с узкими пробелами между тройками цифр (17 153 136),
     «rel» — P со знаком по правилу сайта: «= 0.012» или «< 0.001»,
-    «0=слово» — целое число, а ноль — слово из текста страницы («0=нет»)."""
+    «0=слово» — целое число, а ноль — слово из текста страницы («0=нет»).
+
+    В тексте знак минус — «−» (U+2212), а не дефис; в TeX — «-», минус ставит KaTeX."""
+    out = _fmt_number(value, spec, tex)
+    is_number = isinstance(value, numbers.Real) and not isinstance(value, bool)
+    return out.replace("-", MINUS) if is_number and not tex else out
+
+
+def _fmt_number(value: float, spec: str | None, tex: bool) -> str:
+    """Форматирование без замены знака минус (см. fmt_value)."""
     if spec and spec.startswith("0="):
         return spec[2:] if value == 0 else str(int(value))
     if spec == "rel":
