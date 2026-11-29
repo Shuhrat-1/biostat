@@ -1,6 +1,6 @@
 """Доли (пакет W3, все методы [предл.]): one_proportion, two_proportions, mcnemar_test.
 
-Эталоны — statsmodels / scipy и числа Witte там, где книга их даёт (12.7, гл. 19).
+Эталоны — statsmodels / scipy и числа Witte там, где Witte их даёт (12.7, гл. 19).
 Страница PDF = печатная + 18.
 """
 

@@ -43,6 +43,7 @@ PAGE_REF = re.compile(r"стр\.\s(\d+(?:[–-]\d+)?)")
 WITTE = re.compile(r"Witte|Progress Check|Review")
 WELHAM = re.compile(r"Welham|Книга|кн\.|книг")
 EXTERNAL = re.compile(r"\b(lme4|GenStat|glmmML|glmmADMB|SAS|SPSS|Minitab)\b")
+PROPOSED = re.compile(r"\[предл\.:[^\]]*\]")  # [предл.: Автор …] — ссылки внутри относятся к Автору
 BRIDGE_CALLS = {"run", "plots", "summary_plots"}  # tests/bridge_runner.py: запуск метода через мост
 REF_NAMES = {"Tables": "Table", "Exercises": "Exercise", "Progress Checks": "Progress Check",
              "Review Question": "Review", "Figure": "Fig."}
@@ -80,6 +81,24 @@ def _refs(context: str) -> set[str]:
     return refs | {f"стр. {page}" for page in PAGE_REF.findall(context)}
 
 
+def _book_refs(context: str, module_doc: str) -> dict[str, set[str]]:
+    """Ссылки теста по книгам: внутри [предл.: Автор …] — только если Автор — Witte или Welham.
+
+    Ссылка в скобке другого автора (Agresti 2002, Table 10.1) ни к одной из двух книг
+    не относится; ссылки вне скобок — к книге контекста или докстринга модуля, как раньше.
+    """
+    found: dict[str, set[str]] = {"welham": set(), "witte": set()}
+    for part in PROPOSED.findall(context):
+        book = "witte" if WITTE.search(part) else "welham" if WELHAM.search(part) else None
+        if book:
+            found[book] |= _refs(part)
+    rest = PROPOSED.sub(" ", context)
+    book = _book(rest, module_doc)
+    if book:
+        found[book] |= _refs(rest)
+    return found
+
+
 def _test_functions(path: Path):
     """(функция-тест, её текст и комментарии, вызванные методы, докстринг модуля)."""
     text = path.read_text(encoding="utf-8")
@@ -101,15 +120,15 @@ def tests_by_method() -> dict[str, dict]:
             for m in METHODS}
     for path in sorted((ROOT / "tests").glob("test_*.py")):
         for _fn, context, called, module_doc in _test_functions(path):
-            book, refs = _book(context, module_doc), _refs(context)
+            refs = _book_refs(context, module_doc)
             external = set(EXTERNAL.findall(context))
             for m in called:
                 row = rows[m]
                 row["tests"] += 1
                 row["files"].add(path.name)
                 row["external"] |= external
-                if book and refs:
-                    row[book] |= refs
+                for book, found in refs.items():
+                    row[book] |= found
     return rows
 
 

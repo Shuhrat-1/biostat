@@ -114,3 +114,22 @@ def test_sitemap_and_footers_link_the_page() -> None:
         assert f"<loc>https://biostat.app{static_pages.page_path('methods', lang)}</loc>" in sitemap
     app = (WEB / "src" / "App.tsx").read_text(encoding="utf-8")
     assert '[pagePath("methods", lang), t("footer.methods")]' in app
+
+
+def test_proposed_refs_belong_to_their_author():
+    """[предл.: Автор …] — ссылки внутри относятся к Автору, а не к книге докстринга модуля.
+
+    Agresti 2002, Table 10.1 попадала в «Welham — сверяют тесты» у mcnemar_test: слово «книга»
+    в докстринге модуля совпадало с шаблоном Welham.
+    """
+    doc = "Эталоны — числа Witte там, где книга их даёт."
+    refs = methods_page._book_refs("[предл.: Agresti 2002, Table 10.1] одобрение в двух опросах", doc)
+    assert refs == {"welham": set(), "witte": set()}
+    refs = methods_page._book_refs("Welham, стр. 455; [предл.: Witte стр. 392–396]", "")
+    assert refs == {"welham": {"стр. 455"}, "witte": {"стр. 392–396"}}
+
+
+def test_mcnemar_has_no_welham_refs():
+    """В тестах mcnemar_test ссылок на Welham нет — только Agresti и Witte."""
+    row = next(m for m in methods_page.methods_data()["methods"] if m["id"] == "mcnemar_test")
+    assert row["book_refs"]["welham"] == []
