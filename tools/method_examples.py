@@ -794,6 +794,125 @@ def _trigonometric(cfg: dict) -> dict:
                "anova_table": one.parameters["anova_table"]})
 
 
+def _columns_of(cfg: dict) -> dict[str, list[float]]:
+    """Все числовые колонки примера множественной регрессии: {имя: значения}."""
+    example = load_example(cfg["data"])
+    return {name: numbers(column(example, name)) for name in example["columns"]}
+
+
+def _mlr(cfg: dict) -> dict:
+    """multiple_regression: две x (Examples 14.1C–G, Tables 14.3–14.8), обратный порядок
+    (Table 14.5), одна x для сравнения и четыре x с коллинеарностью (Tables 14.9–14.10)."""
+    from core.stats.multiple_regression import multiple_regression
+
+    cols, y = _columns_of(cfg), cfg["y"]
+    res = multiple_regression(cols[y], cols, y, variables=cfg["variables"], x_predict=cfg["x_predict"])
+    names = [n.strip() for n in cfg["variables"].split(",")]
+    rev = multiple_regression(cols[y], cols, y, variables=", ".join(reversed(names)))
+    one = multiple_regression(cols[y], cols, y, variables=names[0])
+    big = multiple_regression(cols[y], cols, y, variables=cfg["collinear"])
+    corr = {(c["var1"], c["var2"]): c["r"] for c in big.parameters["correlations"]}
+    (pred,) = res.parameters["predictions"]
+    tables = (_rows_by_term(res.parameters["parameter_tests"], "b") | _rows_by_term(res.parameters["anova_table"], "a")
+              | _rows_by_term(res.parameters["sequential"], "seq") | _rows_by_term(rev.parameters["sequential"], "rseq")
+              | _rows_by_term(res.parameters["marginal"], "marg") | _rows_by_term(big.parameters["parameter_tests"], "c"))
+    se = [r["se"] for r in (big.parameters["parameter_tests"][1], res.parameters["parameter_tests"][1])]
+    return (_scalars(res.statistics) | tables | {f"c_{k}": v for k, v in _scalars(big.statistics).items()}
+            | {f"c_vif{i}": v["vif"] for i, v in enumerate(big.parameters["vif"], 1)}
+            | {f"pr_{k}": v for k, v in pred.items() if isinstance(v, float)}
+            | {f"pr_x{i}": v for i, v in enumerate(pred["point"].values(), 1)}
+            | {"n": res.n, "p": res.statistics["p_model"], "s": float(np.sqrt(res.statistics["ms_resid"])),
+               "slr_slope": one.parameters["parameter_tests"][1]["estimate"], "r12": corr[(names[0], names[1])],
+               "r_collinear": max(abs(r) for r in corr.values()), "se_ratio": se[0] / se[1],
+               "anova_table": res.parameters["anova_table"]})
+
+
+def _subsets(cfg: dict) -> dict:
+    """regression_subsets: все подмножества (Table 14.12) — ключи m<номера кандидатов>_…;
+    приращение последней x к лучшей по SBC модели (Example 14.1J)."""
+    from core.stats.multiple_regression import multiple_regression, regression_subsets
+
+    cols, y = _columns_of(cfg), cfg["y"]
+    res = regression_subsets(cols[y], cols, y, variables=cfg["variables"])
+    names = res.parameters["candidates"]
+    tag = lambda terms: "m" + ("".join(str(names.index(t) + 1) for t in terms) or "0")  # noqa: E731
+    out = {"n": res.n, "n_models": res.statistics["n_models"], "k": len(names),
+           "s_full": float(np.sqrt(res.statistics["ms_resid_full"]))}
+    for row in res.parameters["subsets"]:
+        out |= {f"{tag(row['terms'])}_{k}": v for k, v in row.items() if k in ("p", "r_squared",
+                "adj_r_squared", "aic", "sbc", "cp")}
+        out |= {f"{tag(row['terms'])}_p{names.index(k[2:]) + 1}": v for k, v in row.items()
+                if k.startswith("p_")}
+    out |= {f"best_{k}": tag(v) for k, v in res.parameters["best"].items()}
+    full = multiple_regression(cols[y], cols, y, variables=", ".join(names))
+    last = full.parameters["sequential"][-1]
+    return out | {"inc_F": last["F"], "inc_p": last["p"], "inc_df": full.statistics["df_resid"]}
+
+
+def _selection_fit(cols: dict, y: str, selected: list[str]) -> np.ndarray:
+    """Подогнанные значения итоговой модели отбора."""
+    from core.stats.multiple_regression import multiple_regression
+
+    res = multiple_regression(cols[y], cols, y, variables=", ".join(selected))
+    return np.asarray(res.parameters["plots"]["observed_vs_fitted"]["fitted"])
+
+
+def _stepwise(cfg: dict) -> dict:
+    """stepwise_selection: прямой и обратный пошаговый отбор (Example 14.2, Table 14.14),
+    затем перебор спорных x поверх общих (Table 14.16)."""
+    from core.stats.multiple_regression import regression_subsets, stepwise_selection
+
+    cols, y = _columns_of(cfg), cfg["y"]
+    out = {"n": len(cols[y]), "k": len(cols) - 1, "f_in": cfg["f_in"], "f_out": cfg["f_out"]}
+    runs = {}
+    for tag, strategy in (("fw", "forward_stepwise"), ("bw", "backward_stepwise"), ("pf", "forward")):
+        res = stepwise_selection(cols[y], cols, y, strategy=strategy, f_in=cfg["f_in"], f_out=cfg["f_out"])
+        runs[tag] = res.parameters["selected"]
+        cyc = [s for s in res.parameters["steps"] if s["variable"] in res.parameters["cycling"]]
+        out |= {f"{tag}_{k}": v for k, v in _scalars(res.statistics).items()}
+        out |= {f"{tag}_selected": ", ".join(res.parameters["selected"]),
+                f"{tag}_cycling": ", ".join(res.parameters["cycling"]),
+                f"{tag}_cycle_F": cyc[0]["F"] if cyc else 0.0, f"{tag}_first_F": res.parameters["steps"][0]["F"]}
+        out |= _rows_by_term(res.parameters["parameter_tests"], f"{tag}_b")
+    common = [v for v in runs["fw"] if v in runs["bw"]]
+    disputed = [v for v in runs["fw"] + runs["bw"] if v not in common]
+    sub = regression_subsets(cols[y], cols, y, variables=", ".join(common + disputed),
+                             always_include=", ".join(common))
+    rows = {tuple(r["terms"][len(common):]): r for r in sub.parameters["subsets"]}
+    best = {k: v[len(common):] for k, v in sub.parameters["best"].items()}
+    out |= {f"sub_{tag}_{k}": rows[terms][k] for tag, terms in (("base", ()), ("fw", tuple(
+            v for v in runs["fw"] if v in disputed)), ("bw", tuple(v for v in disputed if v in runs["bw"])))
+            for k in ("adj_r_squared", "aic", "sbc")}
+    return out | {"n_common": len(common), "common": ", ".join(common), "disputed": ", ".join(disputed), "disputed_n": len(disputed),
+                  "sub_models": len(rows), "sub_best": ", ".join(best["aic"]),
+                  "fit_r": float(np.corrcoef(_selection_fit(cols, y, runs["fw"]),
+                                             _selection_fit(cols, y, runs["bw"]))[0, 1])}
+
+
+def _model_cv(cfg: dict) -> dict:
+    """model_cross_validation: leave-1-out (детерминирован) и k-fold с seed, s каждой модели
+    по всем данным — для сравнения с RMSE (стр. 377)."""
+    from core.stats.multiple_regression import model_cross_validation, multiple_regression, parse_models
+
+    cols, y = _columns_of(cfg), cfg["y"]
+    loo = model_cross_validation(cols[y], cols, y, models=cfg["models"], scheme="loo")
+    kf = model_cross_validation(cols[y], cols, y, models=cfg["models"], scheme="kfold",
+                                k_folds=cfg["k_folds"], seed=cfg["seed"])
+    out = {"n": loo.n, "k_folds": cfg["k_folds"], "seed": cfg["seed"], "n_models": len(loo.parameters["models"])}
+    for i, (a, b) in enumerate(zip(loo.parameters["models"], kf.parameters["models"]), 1):
+        full = multiple_regression(cols[y], cols, y, variables=", ".join(a["terms"]))
+        out |= {f"m{i}_{k}": v for k, v in a.items() if isinstance(v, float)}
+        out |= {f"m{i}_kf_{k}": v for k, v in b.items() if isinstance(v, float)}
+        out |= {f"m{i}_s": float(np.sqrt(full.statistics["ms_resid"])), f"m{i}_k": len(a["terms"])}
+    first = multiple_regression(cols[y], cols, y, variables=cfg["models"].split("|")[0].replace("+", ","))
+    out["inc_p"] = first.parameters["sequential"][-1]["p"]  # последняя x первой модели (Example 14.1J)
+    models, best = parse_models(cfg["models"]), loo.statistics["best_msep"]
+    out |= {f"m{i}_excess_pct": 100 * (out[f"m{i}_msep"] / best - 1) for i in range(1, len(models) + 1)}
+    return out | {"best": models.index(loo.parameters["best"]) + 1,
+                  "kf_best": models.index(kf.parameters["best"]) + 1}
+
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -810,7 +929,9 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "chi2_goodness_of_fit": _gof, "contingency_test": _contingency, "anova_residuals": _residuals,
            "x_transform_regression": _x_transform, "polynomial_regression": _polynomial,
            "smooth_curve": _smooth, "nonlinear_regression": _nonlinear,
-           "curve_comparison": _comparison, "trigonometric_regression": _trigonometric}
+           "curve_comparison": _comparison, "trigonometric_regression": _trigonometric,
+           "multiple_regression": _mlr, "regression_subsets": _subsets,
+           "stepwise_selection": _stepwise, "model_cross_validation": _model_cv}
 
 
 def example_values(method: str, cfg: dict) -> dict:

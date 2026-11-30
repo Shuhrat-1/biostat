@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Регрессия: пошаговый отбор — BioStat</title>
-    <meta name="description" content="Прямой отбор, обратное исключение и пошаговые варианты по F-тестам." />
+    <meta name="description" content="Пошаговый отбор переменных в множественной регрессии: прямой отбор, обратное исключение и пошаговые варианты с порогами Fin и Fout — идея, пример и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/stepwise_selection/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/stepwise_selection/" />
@@ -22,36 +22,39 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Регрессия: пошаговый отбор</nav>
   <h1>Регрессия: пошаговый отбор</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Прямой отбор, обратное исключение и пошаговые варианты по F-тестам.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Y (отклик)</li>
-    </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Объясняющие переменные (через запятую; пусто — все)</li>
-      <li>Стратегия</li>
-      <li>Порог Fin (добавление)</li>
-      <li>Порог Fout (исключение)</li>
-      <li>Обязательные переменные (через запятую)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
-    </ul>
+  <p class="lead">Когда кандидатов x слишком много для перебора всех наборов, их добавляют или исключают по одному — по F-тестам с заданными порогами.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Прямой отбор начинает с модели без x и на каждом шаге добавляет x с наибольшим F прироста, если он больше порога Fin. Обратное исключение начинает со всех x и убирает x с наименьшим маргинальным F, если он меньше Fout. Пошаговые варианты чередуют оба хода: прямой пошаговый после каждого добавления пробует исключать, обратный — наоборот. Обычные пороги — Fin = 2 и Fout = 4, они же стоят в BioStat (Welham, стр. 369–370). Если Fin меньше Fout, пошаговый отбор может зациклиться на одной x — BioStat останавливается и исключает её с предупреждением.</p>
+    <p>Пример книги — EXAMINE: юлианский день первой поимки тли Myzus persicae (JDay) в 50 ловушках Европы и 21 кандидат — география, дожди по месяцам, зимние температуры, землепользование; всех подмножеств больше двух миллионов. Прямой пошаговый отбор оставил 8 x: F60Day, MayRain, OctRain, FebRain, Urban, DecForest, Longitude, NovRain (adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.893). Обратный — 10: Latitude, Longitude, Altitude, OctRain, NovRain, FebRain, MayRain, C30Day, DecForest, Urban (adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.892). Оба пошаговых варианта зацикливаются на MarRain (F = 2.45 и 2.31) — её исключают. Подогнанные значения двух моделей коррелируют на r = 0.995 (Welham, стр. 372–373, Table 14.14).</p>
+    <p>Стратегии расходятся в 4 x: F60Day, Latitude, Altitude, C30Day. Книга оставляет 7 общих x и перебирает все подмножества спорных поверх них — 16 моделей. Лучшая по adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC и SBC добавляет только F60Day — это модель прямого отбора (AIC 469.86 против 471.92 у обратного; Welham, стр. 373, Table 14.16). Автоматический отбор — первый шаг: наибольший F из многих завышен, поэтому в модель попадают и случайные x, а их коэффициенты смещены (Welham, стр. 370, 375–377).</p>
+  </section>
+  <section id="model">
+    <h2>На примере</h2>
+    <p class="note">Welham, Example 14.2 и Tables 14.13–14.16: 50 ловушек EXAMINE, 1995; имена переменных — как в Table 14.13 (например, F60Day — средняя температура 60 дней после самого холодного периода). Fin = 2, Fout = 4. Модель прямого отбора: наклон F60Day −14.74 (SE 1.132) дня на градус, как в Table 14.14. Прямой отбор без исключений оставляет и MarRain — 9 x. Книга печатает F = 2.15 для цикла обратного отбора; по данным — 2.31.</p>
+    <p class="src">Welham et al. (2015), стр. 369–377 (Example 14.2, Tables 14.13–14.16).</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Несколько x</span>›<span class="here">Пошаговый отбор</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Несколько x» в узле «y как функция x». Сюда ведёт сильный сигнал <span class="sig">A1.5</span>: в файле больше 12 кандидатов x — перебор всех подмножеств уже тяжёл. При 3–12 кандидатах тот же сигнал ведёт к перебору всех подмножеств (Welham, стр. 366–369; порог 12 [BioStat]).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/regression_subsets/" title="Открыть описание метода">Регрессия: все подмножества переменных</a></td><td><span class="sig">A1.5</span> кандидатов x от 3 до 12 — или перебрать спорные x поверх общих</td><td>Видны все наборы, а не один путь</td><td>Число моделей <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">2^q</annotation></semantics></math></span> быстро растёт</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">Множественная регрессия</a></td><td><span class="sig">A1.1</span> (подсказка) набор x выбран — нужен полный анализ модели</td><td>Тесты x, остатки, VIF, предсказания</td><td>Одна модель, наборы не сравнивает</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/model_cross_validation/" title="Открыть описание метода">Регрессия: сравнение моделей кросс-валидацией</a></td><td>развилка «Несколько x»: сравнить модели разных стратегий по прогнозу</td><td>Защита от переподгонки отбором</td><td>k-fold зависит от разбиения</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">Множественная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/regression_subsets/" title="Открыть описание метода">Регрессия: все подмножества переменных</a></li>
-      <li><a class="mlink" href="/ru/methods/model_cross_validation/" title="Открыть описание метода">Регрессия: сравнение моделей кросс-валидацией</a></li>
+      <li><span class="sig">A1.4</span> VIF F60Day по всем 21 x — около 116: коллинеарность сильная, отбор неустойчив. C30Day и F60Day коррелируют на 0.90 — книга оставляет обе, они описывают глубину и длину зимы (Welham, стр. 371).</li>
+      <li><span class="sig">R2.2</span> (подсказка) JDay — целые числа от 1: подсказку «счёты» можно отклонить — это день года, а не число событий.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — стратегия и пороги, порядок включения x, итоговая модель с оценками и SE, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>; если стратегии расходятся — перебор спорных x поверх общих (Welham, стр. 372–375). Итоговую модель проверяют остатками <a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">множественной регрессии</a>; сравнить кандидатов по прогнозу — <a class="mlink" href="/ru/methods/model_cross_validation/" title="Открыть описание метода">кросс-валидация моделей</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -62,10 +65,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=stepwise_selection&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#stepwise_selection">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/regression_subsets/"><small>← Предыдущий</small>Регрессия: все подмножества переменных</a><a class="next" href="/ru/methods/model_cross_validation/"><small>Следующий →</small>Регрессия: сравнение моделей кросс-валидацией</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">На примере</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=stepwise_selection&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#stepwise_selection">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#stepwise_selection" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

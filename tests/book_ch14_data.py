@@ -57,3 +57,8 @@ EXAMINE = [
     (123, 51.2, 0.94, 43, 107.2, 33.3, 92.5, 137.4, 80.1, 61.8, 17.2, 26.8, 5.75, 7.06, 0.004, 0.007, 0.006, 0.098, 0.3, 0, 0.536, 0.048),
     (141, 50.32, 13.55, 240, 15.3, 20.1, 39.5, 32.6, 25.8, 34.1, 66.1, 65.4, -0.95, 3.69, 0.186, 0.026, 0.056, 0.177, 0.515, 0.002, 0, 0.038),
 ]
+
+
+def examine_columns() -> dict[str, list[float]]:
+    """Все 22 колонки EXAMINE — колонки примера content/examples/welham_examine.json."""
+    return {name: [r[i] for r in EXAMINE] for i, name in enumerate(EXAMINE_COLUMNS)}

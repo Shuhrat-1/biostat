@@ -112,6 +112,14 @@ def triticum_columns() -> dict[str, list[float]]:
     return {"длина": [r[2] for r in TRITICUM], "масса": [r[1] for r in TRITICUM]}
 
 
+TRITICUM_TRAITS = ("масса", "длина", "диаметр", "влажность", "твёрдость")
+
+
+def triticum_traits_columns() -> dict[str, list[float]]:
+    """W, L, D, M, H семян — колонки примера content/examples/welham_triticum_traits.json."""
+    return {name: [r[i] for r in TRITICUM] for i, name in enumerate(TRITICUM_TRAITS, 1)}
+
+
 def airtemp_columns() -> dict[str, list[float]]:
     """Ртутный (x) и термистор (y) — колонки примера content/examples/welham_airtemp.json."""
     return {"ртутный": [r[1] for r in AIRTEMP], "термистор": [r[2] for r in AIRTEMP]}

@@ -25,6 +25,7 @@ import method_pages as mp  # noqa: E402
 import methods_page  # noqa: E402
 import static_pages  # noqa: E402
 from core.validation.catalog import CATALOG  # noqa: E402
+from tests.book_ch14_data import EXAMINE_COLUMNS  # noqa: E402
 
 CONTENTS = mp.contents()
 WRITTEN = [(mid, lang) for mid, c in sorted(CONTENTS.items()) for lang in mp.LANGS if lang in c]
@@ -401,7 +402,7 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "spearman_correlation", "describe_all", "describe_by_group", "frequency_table",
                   "normality_test", "chi2_goodness_of_fit", "anova_residuals",
                   "x_transform_regression", "polynomial_regression", "smooth_curve",
-                  "nonlinear_regression", "curve_comparison"}
+                  "nonlinear_regression", "curve_comparison", "model_cross_validation"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -445,6 +446,10 @@ def _example_signals(cfg: dict) -> list[dict]:
         names, roles = [cfg["x"], cfg["y"]], {"x": cfg["x"], "y": cfg["y"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
         rows = list(zip(*cols))
+    elif "y" in cfg:  # множественная регрессия: отклик в роли y, x — колонки модели или все
+        names = [cfg["y"], *_regressors(cfg, example)]
+        roles = {"y": cfg["y"]}
+        rows = list(zip(*[[repr(v) for v in me.numbers(me.column(example, n))] for n in names]))
     elif "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
@@ -459,6 +464,16 @@ def _example_signals(cfg: dict) -> list[dict]:
     out = recognize(parse_file(text.encode("utf-8")), roles)
     assert out["errors"] == []
     return out["fired"]
+
+
+def _regressors(cfg: dict, example: dict) -> list[str]:
+    """x множественной регрессии: cfg["variables"], колонки моделей cfg["models"] или все, кроме y."""
+    if "variables" in cfg:
+        return [n.strip() for n in cfg["variables"].split(",")]
+    if "models" in cfg:
+        terms = [t.strip() for m in cfg["models"].split("|") for t in m.split("+")]
+        return list(dict.fromkeys(terms))
+    return [c for c in example["columns"] if c != cfg["y"]]
 
 
 def _picks(fired: list[dict], nodes: dict, targets: dict) -> dict[str, set[str]]:
@@ -579,6 +594,9 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_olsen", {"Olsen P": ("tests.book_ch17_data", "OLSEN_P"), "урожай": ("tests.book_ch17_data", "YIELD")}),
     ("welham_temperature", {"месяц": ("tests.test_method_pages", "MONTHS"),
                             "температура": ("tests.book_ch17_data", "TEMPERATURE")}),
+    ("welham_triticum_traits", {c: ("tests.book_ch12_data", "triticum_traits_columns")
+                                for c in ("масса", "длина", "диаметр", "влажность", "твёрдость")}),
+    ("welham_examine", {c: ("tests.book_ch14_data", "examine_columns") for c in EXAMINE_COLUMNS}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

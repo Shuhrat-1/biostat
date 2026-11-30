@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Регрессия: все подмножества переменных — BioStat</title>
-    <meta name="description" content="Все подмодели: R²adj, AIC, SBC, Cp Мэллоуза и лучшая модель по каждому критерию." />
+    <meta name="description" content="Все подмножества переменных в множественной регрессии: adj R², AIC, SBC и Cp Мэллоуза каждой модели и выбор кандидатов — идея, пример и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/regression_subsets/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/regression_subsets/" />
@@ -22,33 +22,39 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Регрессия: все подмножества переменных</nav>
   <h1>Регрессия: все подмножества переменных</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Все подмодели: R²adj, AIC, SBC, Cp Мэллоуза и лучшая модель по каждому критерию.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Y (отклик)</li>
-    </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Объясняющие переменные (через запятую; пусто — все)</li>
-      <li>Обязательные переменные (через запятую)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
-    </ul>
+  <p class="lead">Какие из нескольких x оставить в модели? Метод подгоняет все возможные наборы x и сводит в одну таблицу их критерии качества: так видно, где лишний параметр уже не окупается.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>При <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> кандидатах возможных моделей <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">2^q</annotation></semantics></math></span>, включая модель с одним свободным членом. Метод подгоняет каждую и считает <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC и Cp Мэллоуза. Больший adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и меньшие AIC и SBC — лучше; SBC штрафует параметры сильнее и выбирает модели проще, чем AIC; Cp хорошей модели близок к числу её параметров <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (Welham, стр. 365–367, Table 14.11). Критерии ранжируют модели, но не проверяют различия: малая разница ничего не значит (Welham, стр. 366).</p>
+    <p>Пример книги — масса семян пшеницы и три кандидата: длина, твёрдость и влажность; диаметр исключён из-за коллинеарности с длиной. Из 8 моделей adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и AIC лучше всего у полной (0.7883 и 1400.0), SBC — у модели «длина + твёрдость» (1410.4 против 1413.0). Cp у «длина + твёрдость» — 4.6, близко к <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> = 3; у остальных моделей с одной-двумя x — от 11.2 (Welham, стр. 367–368, Table 14.12).</p>
+    <p>Остаются два кандидата — полная модель и «длина + твёрдость», — и решает тест: влажность, добавленная к длине и твёрдости, даёт F = 2.57 на 1 и 186 df, P = 0.111 — прироста нет, и книга выбирает модель «длина + твёрдость» (Welham, стр. 368). Перебор подходит, пока кандидатов немного: при 15 x моделей уже 32 768 (Welham, стр. 367). Параметр «Обязательные переменные» держит часть x во всех моделях — так книга сравнивает спорные x поверх общих после <a class="mlink" href="/ru/methods/stepwise_selection/" title="Открыть описание метода">пошагового отбора</a> (Welham, стр. 373, Table 14.16).</p>
+  </section>
+  <section id="model">
+    <h2>На примере</h2>
+    <p class="note">Welham, Table 14.12 и Example 14.1J: 190 семян Triticum, 3 кандидата, 8 моделей. Только длина: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.7779, AIC 1407.1, SBC 1413.6; только влажность: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = −0.0014 — отрицательный (книга печатает 0.00), модель хуже среднего. Cp считается по остаточной дисперсии полной модели, s = 2.86 мг; у полной модели Cp = <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> = 4 всегда (Welham, стр. 366).</p>
+    <p class="src">Welham et al. (2015), стр. 365–368 (Tables 14.11–14.12, Example 14.1J), 373 (Table 14.16).</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Несколько x</span>›<span class="here">Все подмножества x</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Несколько x» в узле «y как функция x». Сюда ведёт сильный сигнал <span class="sig">A1.5</span>: в файле от 3 до 12 кандидатов x — все подмножества перебрать можно (не больше 4096 моделей). При 13 и больше тот же сигнал ведёт к пошаговому отбору (Welham, стр. 366–367; порог 12 [BioStat]).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/stepwise_selection/" title="Открыть описание метода">Регрессия: пошаговый отбор</a></td><td><span class="sig">A1.5</span> кандидатов x больше 12</td><td>Немного моделей вместо всех подмножеств</td><td>Может пропустить хороший набор; итог зависит от порогов</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">Множественная регрессия</a></td><td><span class="sig">A1.1</span> (подсказка) набор x выбран — нужен полный анализ модели</td><td>Тесты x, остатки, VIF, предсказания</td><td>Одна модель, наборы не сравнивает</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/model_cross_validation/" title="Открыть описание метода">Регрессия: сравнение моделей кросс-валидацией</a></td><td>развилка «Несколько x»: выбрать из двух-трёх кандидатов по прогнозу</td><td>Ошибка прогноза на данных вне подгонки</td><td>k-fold зависит от разбиения</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">Множественная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/stepwise_selection/" title="Открыть описание метода">Регрессия: пошаговый отбор</a></li>
-      <li><a class="mlink" href="/ru/methods/model_cross_validation/" title="Открыть описание метода">Регрессия: сравнение моделей кросс-валидацией</a></li>
+      <li><span class="sig">A1.1</span> (подсказка) Числовых колонок четыре — подсказка множественной регрессии: ею потом подгоняют выбранную модель.</li>
+      <li><span class="sig">A1.4</span> Диаметр в перебор не включён: с длиной r = 0.999, VIF около 538 — сработал бы сигнал коллинеарности (Welham, стр. 363, 366).</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — список кандидатов, таблица моделей с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> и критериями, выбранная модель и почему: критерии, тест прироста, смысл (Welham, стр. 367–368). Затем — полный анализ выбранной модели <a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">множественной регрессией</a>, с остатками; прогноз кандидатов можно сравнить <a class="mlink" href="/ru/methods/model_cross_validation/" title="Открыть описание метода">кросс-валидацией</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -59,10 +65,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=regression_subsets&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#regression_subsets">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/multiple_regression/"><small>← Предыдущий</small>Множественная регрессия</a><a class="next" href="/ru/methods/stepwise_selection/"><small>Следующий →</small>Регрессия: пошаговый отбор</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">На примере</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=regression_subsets&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#regression_subsets">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#regression_subsets" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
