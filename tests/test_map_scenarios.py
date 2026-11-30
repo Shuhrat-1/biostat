@@ -595,3 +595,16 @@ def test_02_03_nested_treatments_still_point_to_nested_anova():
     """Welham Table 8.10: изоляты внутри видов — вложенные варианты, метод прежний."""
     hit = _stage("S22", "one-way")["B2.8"]
     assert hit["suggests"] == "nested_anova" and "method" not in hit["message"]["params"]
+
+
+
+def test_r2_5_single_label_column_points_to_goodness_of_fit_not_ordinal():
+    """Одна колонка меток без других колонок (группы крови Witte, Table 19.1): объяснять
+    отклик нечем — порядковой регрессии нужны факторы. Раньше R2.5 (strong) вёл на
+    R2.ordinal; теперь подсказка на χ² согласия и таблицу частот. С фактором — как раньше."""
+    blood = [k for k, n in (("O", 38), ("A", 38), ("B", 20), ("AB", 4)) for _ in range(n)]
+    sig = _run({"кровь": blood}, {"response": "кровь"})["R2.5"]
+    assert sig["message"]["params"]["variant"] == "single" and sig["strength"] == HINT
+    assert TARGETS["ordinal_or_contingency#single"] == ["R2.gof", "D.frequency"]
+    with_factor = _run({"кровь": blood, "группа": ["a", "b"] * 50}, {"response": "кровь", "group": "группа"})
+    assert with_factor["R2.5"]["message"]["params"]["variant"] == "response"

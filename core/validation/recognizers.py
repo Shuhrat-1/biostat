@@ -260,6 +260,10 @@ def label_response(ctx: Context) -> Signal | None:
     if resp and resp in ctx.columns_of("categorical"):
         if _binary_labels(ctx):
             return None
+        if not [c for c in ctx.table.header if c not in (resp, ctx.role("count"))]:
+            # Объяснять отклик нечем: порядковой регрессии нужны факторы или ковариаты.
+            return Signal("Одна колонка меток: распределение по классам — χ² согласия с заданными"
+                          " долями или таблица частот.", {"variant": "single"}, strength=HINT)
         return Signal("Отклик — метки, а не числа: порядковая регрессия или таблица частот.",
                       {"variant": "response"})
     labels = ctx.columns_of("categorical")
