@@ -832,3 +832,22 @@ def test_count_tables_of_chapter_19_are_copies(name: str, module: str, attr: str
 
     expected = [[str(v) for v in r] for r in rows(getattr(importlib.import_module(module), attr))]
     assert me.load_example(name)["rows"] == expected
+
+
+def _en_only_strings() -> dict[str, str]:
+    """Только английские тексты: страницы, обозначения, карта, словарь EN интерфейса, en: сообщений ядра."""
+    out = {k: v for k, v in _en_pt_strings().items() if "/en" in k}
+    tree = json.loads((WEB / "src" / "treeLabels.json").read_text(encoding="utf-8"))["en"]
+    out |= {f"treeLabels{k}": v for k, v in _leaves(tree).items()}
+    i18n = (WEB / "src" / "i18n.tsx").read_text(encoding="utf-8")
+    out["i18n.tsx/EN"] = i18n[i18n.index("const EN: Dict"):i18n.index("const PT: Dict")]
+    messages = (WEB / "src" / "coreMessages.tsx").read_text(encoding="utf-8")
+    out["coreMessages.tsx/en"] = "\n".join(re.findall(r"^\s*en: .*$", messages, re.M))
+    return out
+
+
+def test_en_uses_american_spelling_of_center_and_color() -> None:
+    """Словарь: en по-американски, как у Welham и на сайте — center, color, favor (pt «centre x» — глагол, не трогаем)."""
+    bad = {k: m for k, t in _en_only_strings().items()
+           if (m := re.findall(r".{0,30}\b(?:centre|colour|favour)s?\b.{0,20}", t, re.I))}
+    assert not bad

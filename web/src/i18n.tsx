@@ -653,7 +653,7 @@ const EN: Dict = {
   "plots.predictions": "Predictions on the natural scale with 95% CI",
   "plots.predictions_noci": "Predictions on the natural scale (CI not estimated)",
   "plots.stacked": "Response category probabilities by level",
-  "plots.heatmap": "Contingency table: colour — adjusted residual, number — count",
+  "plots.heatmap": "Contingency table: color — adjusted residual, number — count",
   "plots.paired": "Before and after by subject",
   "plots.paired_diff": "Differences (before − after)",
   "axis.probability": "Probability",

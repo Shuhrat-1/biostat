@@ -333,7 +333,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
   },
   poly_collinearity: {
     ru: `VIF > 10: {variables}. Простые степени коллинеарны — центрируй x или используй ортогональные полиномы.`,
-    en: `VIF > 10: {variables}. Simple powers are collinear — centre x or use orthogonal polynomials.`,
+    en: `VIF > 10: {variables}. Simple powers are collinear — center x or use orthogonal polynomials.`,
     pt: `VIF > 10: {variables}. As potências simples são colineares — centre x ou use polinómios ortogonais.`,
   },
   trig_rank: {
