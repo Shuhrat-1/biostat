@@ -49,3 +49,49 @@ def test_monotonic_nonlinear_gives_rho_one():
     assert "t" not in res.statistics and "ci_lower" not in res.statistics
     assert pearson_correlation(x, x**3).statistics["r"] < 1
     json.dumps(res.to_dict(), allow_nan=False)
+
+
+def _brute_p(x, y, alternative):
+    """Перебор itertools: ρ по средним рангам для каждой перестановки y."""
+    import itertools
+
+    rx, ry = stats.rankdata(x), stats.rankdata(y)
+    obs = np.corrcoef(rx, ry)[0, 1]
+    rhos = np.array([np.corrcoef(rx, ry[list(q)])[0, 1] for q in itertools.permutations(range(len(x)))])
+    if alternative == "greater":
+        return float(np.mean(rhos >= obs - 1e-12))
+    if alternative == "less":
+        return float(np.mean(rhos <= obs + 1e-12))
+    return float(np.mean(np.abs(rhos) >= abs(obs) - 1e-12))
+
+
+def test_small_n_p_is_exact_witte_cards():
+    """Решение владельца 30.11: при n ≤ 9 P точный. Открытки Witte: |ρ| ≥ 0.9 у 10 из 120
+    перестановок — P = 0.083, а t-приближение давало 0.037."""
+    res = spearman_correlation(W.CARDS_SENT, W.CARDS_RECEIVED)
+    assert res.p_value == pytest.approx(10 / 120)
+    assert res.parameters["p_method"] == "exact"
+    assert stats.spearmanr(W.CARDS_SENT, W.CARDS_RECEIVED).pvalue < 0.04
+
+
+@pytest.mark.parametrize("alternative", ["two-sided", "greater", "less"])
+def test_exact_p_matches_brute_force_with_ties(alternative):
+    x = [1, 2, 2, 3, 5, 5, 7]
+    y = [2, 1, 4, 4, 6, 3, 8]
+    res = spearman_correlation(x, y, alternative=alternative)
+    assert res.p_value == pytest.approx(_brute_p(x, y, alternative))
+    assert "spearman_ties" in {w.code for w in res.warnings}
+
+
+def test_ten_pairs_use_t_approximation():
+    x = np.arange(10.0)
+    y = np.array([1, 0, 3, 2, 5, 4, 7, 9, 6, 8], float)
+    res = spearman_correlation(x, y)
+    assert res.p_value == pytest.approx(stats.spearmanr(x, y).pvalue)
+    assert "p_method" not in res.parameters
+
+
+def test_perfect_order_exact_p():
+    """n = 6, ранги совпали: две перестановки из 720 дают |ρ| = 1."""
+    res = spearman_correlation([1, 2, 3, 4, 5, 6], [2, 4, 8, 16, 32, 64])
+    assert res.p_value == pytest.approx(2 / 720)

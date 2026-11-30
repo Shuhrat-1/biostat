@@ -346,6 +346,13 @@ BIOSTAT_RULES = [
           "200 non-zero differences (signed-rank test) and up to 100 observations (Mann–Whitney).",
           "O P exato dos testes de postos com empates vem da distribuição de permutação; é calculado até "
           "200 diferenças não nulas (teste de postos sinalizados) e até 100 observações (Mann–Whitney)."),
+    _rule(["[BioStat] Спирмен: перебор", "(rank_exact.spearman_p) [BioStat]"],
+          "Корреляция Спирмена при 9 и меньше парах: точный P перебором всех n! перестановок рангов "
+          "(средние ранги при совпадениях); с 10 пар — t-приближение.",
+          "Spearman correlation with 9 or fewer pairs: exact P over all n! permutations of the ranks "
+          "(mid-ranks for ties); from 10 pairs — the t approximation.",
+          "Correlação de Spearman com 9 ou menos pares: P exato sobre todas as n! permutações dos postos "
+          "(postos médios nos empates); a partir de 10 pares — a aproximação t."),
     _rule(["[BioStat] Признаки разделения категорий"],
           "Разделение категорий в порядковой регрессии: полное — log L > −10⁻⁶·n; частичное — |β| > 10 "
           "при SE > 100.",

@@ -652,9 +652,9 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Todos os valores são iguais a μ₀: não há diferenças não nulas, o teste não está definido.`,
   },
   spearman_small_n: {
-    ru: `Пар меньше 10: P по t-приближению грубый.`,
-    en: `Fewer than 10 pairs: the t-approximation P is rough.`,
-    pt: `Menos de 10 pares: o P pela aproximação t é grosseiro.`,
+    ru: `Пар меньше 10: P точный — перебором всех {n}! перестановок рангов.`,
+    en: `Fewer than 10 pairs: the P is exact — over all {n}! permutations of the ranks.`,
+    pt: `Menos de 10 pares: o P é exato — sobre todas as {n}! permutações dos postos.`,
   },
   spearman_ties: {
     ru: `Есть совпадения: ρ посчитан как r Пирсона по средним рангам; формула 1 − 6ΣD²/(n(n² − 1)) в этом случае лишь приближение.`,

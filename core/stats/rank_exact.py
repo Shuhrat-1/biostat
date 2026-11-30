@@ -6,7 +6,9 @@
 перестановочному распределению самих рангов (средние ранги при совпадениях):
 
 * знаково-ранговый тест — все 2ⁿ расстановок знаков равновероятны;
-* Манн–Уитни — все C(N, n₁) разбиений на группы равновероятны.
+* Манн–Уитни — все C(N, n₁) разбиений на группы равновероятны;
+* Спирмен — все n! сопоставлений рангов y рангам x равновероятны (перебор,
+  только при n ≤ MAX_SPEARMAN_N: ниже t-приближение грубое).
 
 Распределение суммы рангов строится свёрткой (динамическое программирование),
 а не перебором: результат тот же, время — миллисекунды. Удвоенные средние
@@ -28,6 +30,9 @@ from scipy import stats
 # scipy.stats.permutation_test на C(20, 10) = 184 756 разбиениях — 19 с.
 MAX_SIGNED_RANK_N = 200
 MAX_RANK_SUM_N = 100
+# [BioStat] Спирмен: перебор n! перестановок до n = 9 (362 880, ~0.1 с в CPython);
+# с n = 10 метод берёт t-приближение — порог тот же, что у предупреждения о малом n.
+MAX_SPEARMAN_N = 9
 
 _TOLERANCE = 1e-9
 
@@ -107,3 +112,39 @@ def _rank_sum_tail(ranks2: np.ndarray, group: np.ndarray, alternative: str) -> f
     mean = group.size * ranks2.sum() / ranks2.size
     dist = _rank_sum_distribution(ranks2, group.size)
     return _tail(dist, int(group.sum()), mean, alternative)
+
+
+def _permutations(n: int) -> np.ndarray:
+    """Все n! перестановок 0…n−1 (строки), вставкой нового элемента на каждую позицию."""
+    perms = np.zeros((1, 0), dtype=np.int8)
+    for k in range(n):
+        m = perms.shape[0]
+        out = np.empty((m * (k + 1), k + 1), dtype=np.int8)
+        for pos in range(k + 1):
+            block = out[pos * m:(pos + 1) * m]
+            block[:, :pos], block[:, pos], block[:, pos + 1:] = perms[:, :pos], k, perms[:, pos:]
+        perms = out
+    return perms
+
+
+def spearman_p(x: np.ndarray, y: np.ndarray, alternative: str = "two-sided") -> float | None:
+    """Точное перестановочное P ρ Спирмена; средние ранги при совпадениях.
+
+    Статистика — Σ(2R(x) − (n+1))(2R(y) − (n+1)) по всем перестановкам рангов y:
+    целые числа, сравнение точное; ρ ей пропорционален. ``greater`` — связь
+    положительная. None — n больше предела, нужно t-приближение.
+    """
+    n = len(x)
+    if not 3 <= n <= MAX_SPEARMAN_N:
+        return None
+    cx = (_doubled_ranks(np.asarray(x, float)) - (n + 1)).astype(np.int32)
+    cy = (_doubled_ranks(np.asarray(y, float)) - (n + 1)).astype(np.int32)
+    stat = cy[_permutations(n)] @ cx  # 9! × 9 int32 — 13 МБ, ~0.03 с
+    observed = int(cx @ cy)
+    if alternative == "greater":
+        keep = stat >= observed
+    elif alternative == "less":
+        keep = stat <= observed
+    else:
+        keep = np.abs(stat) >= abs(observed)
+    return float(keep.mean())

@@ -12,6 +12,7 @@ import numpy as np
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats import rank_exact
 from core.stats.hypothesis import _check_normality
 from core.stats.regression import _clean_xy
 
@@ -113,7 +114,7 @@ def _fill_result(
     result.parameters["y"] = cy.tolist()
 
 
-_SPEARMAN_SMALL_N = 10  # ниже — P по t-приближению грубый
+_SPEARMAN_SMALL_N = rank_exact.MAX_SPEARMAN_N + 1  # ниже — P точный, перебором перестановок
 
 
 def spearman_correlation(
@@ -124,7 +125,9 @@ def spearman_correlation(
 ) -> StatResult:
     """Ранговая корреляция Спирмена ρ — r Пирсона по рангам (Witte, стр. 119).
 
-    Ранги — средние при совпадениях; P — t на n − 2 df (scipy.spearmanr).
+    Ранги — средние при совпадениях. P при n ≤ 9 — точный, перебором всех n!
+    перестановок рангов (rank_exact.spearman_p) [BioStat]; при n ≥ 10 — t на n − 2 df
+    (scipy.spearmanr).
     ДИ — Фишер с SE = √(1.06/(n − 3)) [предл.: Fieller, Hartley & Pearson 1957].
     ΣD² и формула 1 − 6ΣD²/(n(n² − 1)) — для сверки с ручным счётом (точна без
     совпадений). Для диаграммы рассеяния в parameters x, y — ранги.
@@ -144,7 +147,10 @@ def spearman_correlation(
     rx, ry = stats.rankdata(cx), stats.rankdata(cy)
     res = stats.spearmanr(cx, cy, alternative=alternative)
     rho = float(res.statistic)
-    result.p_value = float(res.pvalue)
+    exact = rank_exact.spearman_p(cx, cy, alternative)
+    result.p_value = float(res.pvalue if exact is None else exact)
+    if exact is not None:
+        result.parameters["p_method"] = "exact"
     _fill_spearman(result, rx, ry, rho)
     _spearman_notes(result, cx.size, bool(np.unique(cx).size < cx.size
                                           or np.unique(cy).size < cy.size))
@@ -176,7 +182,7 @@ def _spearman_notes(result: StatResult, n: int, ties: bool) -> None:
     if n < _SPEARMAN_SMALL_N:
         result.add_warning(
             "spearman_small_n",
-            f"Пар меньше {_SPEARMAN_SMALL_N}: P по t-приближению грубый.",
+            f"Пар меньше {_SPEARMAN_SMALL_N}: P точный — перебором всех {n}! перестановок рангов.",
             Severity.INFO, params={"n": n})
     if ties:
         result.add_warning(
