@@ -395,7 +395,7 @@ DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 # сигнал на данных примера не должен уводить к соседу.
 CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
                   "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
-                  "mcnemar_test"}
+                  "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -432,6 +432,10 @@ def _example_signals(cfg: dict) -> list[dict]:
     elif "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
         names, roles = [cfg["column"]], {"value": cfg["column"]}
         rows = [(repr(v),) for v in me.numbers(me.column(example, cfg["column"]))]
+    elif "x" in cfg:  # регрессия: x и y — роли формы методов регрессии
+        names, roles = [cfg["x"], cfg["y"]], {"x": cfg["x"], "y": cfg["y"]}
+        cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
+        rows = list(zip(*cols))
     elif "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
@@ -557,6 +561,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("witte_epo", {"EPO": ("tests.witte_data", "EPO_X1"), "контроль": ("tests.witte_data", "EPO_X2")}),
     ("skewed_pairs", {"before": ("tests.map_scenarios", "skewed_pairs"), "after": ("tests.map_scenarios", "skewed_pairs")}),
     ("welham_wheat", {"урожай": ("tests.test_welham_ch2", "WHEAT_COMMERCIAL")}),
+    ("welham_triticum", {c: ("tests.book_ch12_data", "triticum_columns") for c in ("длина", "масса")}),
+    ("welham_airtemp", {c: ("tests.book_ch12_data", "airtemp_columns") for c in ("ртутный", "термистор")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

@@ -12,6 +12,8 @@ import sys
 import warnings
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -430,6 +432,78 @@ def _mcnemar(cfg: dict) -> dict:
                            "discordant": st["discordant_10"] + st["discordant_01"]}
 
 
+def _xy_columns(cfg: dict) -> tuple[list[float], list[float]]:
+    """Колонки x и y примера регрессии: cfg["x"], cfg["y"]."""
+    example = load_example(cfg["data"])
+    return numbers(column(example, cfg["x"])), numbers(column(example, cfg["y"]))
+
+
+def _sums(x: list[float], y: list[float]) -> dict:
+    """x̄, ȳ, SSxx, SSxy, SSyy — суммы, из которых строится прямая (Welham, стр. 296)."""
+    ax, ay = np.asarray(x), np.asarray(y)
+    dx, dy = ax - ax.mean(), ay - ay.mean()
+    sums = {"x_mean": ax.mean(), "y_mean": ay.mean(), "sxx": dx @ dx, "sxy": dx @ dy, "syy": dy @ dy,
+            "x_min": ax.min(), "x_max": ax.max()}
+    return {k: float(v) for k, v in sums.items()}
+
+
+def _slr(cfg: dict) -> dict:
+    """simple_linear_regression: оценки с ДИ, R², F; суммы квадратов — для формул."""
+    from core.stats.regression import simple_linear_regression
+
+    from scipy import stats
+
+    x, y = _xy_columns(cfg)
+    result = simple_linear_regression(x, y)
+    sums, se = _sums(x, y), {f"{e.name}_se": e.std_error for e in result.estimates}
+    df = result.statistics["df_resid"]
+    return (_scalars(result.statistics) | _estimates(result) | sums | se
+            | {"n": result.n, "p": result.p_value, "s2": result.statistics["residual_std_error"] ** 2,
+               "res_ss": sums["syy"] - sums["sxy"] ** 2 / sums["sxx"], "mod_ss": sums["sxy"] ** 2 / sums["sxx"],
+               "t_crit": float(stats.t.ppf(0.975, df))})
+
+
+def _details(cfg: dict) -> dict:
+    """regression_details: прямая с α и через начало (β против cfg["slope_null"]), предсказание."""
+    from core.stats.linear_regression import regression_details
+
+    x, y = _xy_columns(cfg)
+    full = regression_details(x, y, x_predict=cfg["x_predict"], lack_of_fit="yes")
+    origin = regression_details(x, y, through_origin="yes", slope_null=cfg["slope_null"])
+    icept, slope = full.parameters["parameter_tests"]
+    (o_slope,) = origin.parameters["parameter_tests"]
+    (pred,) = full.parameters["predictions"]
+    rows = {r["term"]: r for r in origin.parameters["anova_table"]}
+    lof = {r["term"]: r["df"] for r in full.parameters["anova_table"]}
+    return (_sums(x, y) | {f"a_{k}": v for k, v in icept.items() if k != "parameter"}
+            | {f"b_{k}": v for k, v in slope.items() if k != "parameter"}
+            | {f"o_{k}": v for k, v in o_slope.items() if k != "parameter"}
+            | {f"pr_{k}": v for k, v in pred.items()} | _scalars(full.statistics)
+            | {"uss_xx": float(np.dot(x, x)), "uss_xy": float(np.dot(x, y)),
+               "o_r2_emp": origin.statistics["r_squared_emp"], "o_ms": rows["Residual"]["ms"],
+               "o_F": rows["Model"]["F"], "o_df": rows["Residual"]["df"], "n": full.n,
+               "lof_df": lof["Lack of fit"], "pe_df": lof["Pure error"],
+               "slope_null": cfg["slope_null"], "anova_table": origin.parameters["anova_table"]})
+
+
+def _inverse(cfg: dict) -> dict:
+    """inverse_prediction: x̂ и пределы Филлера для новых y при r = 1 и r = cfg["r"]."""
+    from core.stats.linear_regression import inverse_prediction
+
+    x, y = _xy_columns(cfg)
+    one = inverse_prediction(x, y, y_new=cfg["y_new"])
+    many = inverse_prediction(x, y, y_new=cfg["y_new"], replicates=cfg["r"])
+    from scipy import stats
+
+    out = _sums(x, y) | _scalars(one.statistics) | {"n": one.n, "r": cfg["r"]}
+    out |= {"t_crit": float(stats.t.ppf(0.975, out["df_resid"])), "s": out["ms_resid"] ** 0.5,
+            "se_beta": (out["ms_resid"] / out["sxx"]) ** 0.5}
+    for i, (a, b) in enumerate(zip(one.parameters["calibration"], many.parameters["calibration"]), 1):
+        out |= {f"y{i}": a["y_new"], f"x{i}": a["x_hat"], f"lo{i}": a["lower"], f"hi{i}": a["upper"],
+                f"lo{i}r": b["lower"], f"hi{i}r": b["upper"]}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -437,7 +511,9 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "bartlett_test": _bartlett, "paired_t": _paired, "wilcoxon": _wilcoxon,
            "mann_whitney": _mann_whitney, "one_sample_t": _one_sample,
            "one_sample_wilcoxon": _one_sample_w, "mean_ci": _mean_ci,
-           "one_proportion": _one_prop, "two_proportions": _two_prop, "mcnemar_test": _mcnemar}
+           "one_proportion": _one_prop, "two_proportions": _two_prop, "mcnemar_test": _mcnemar,
+           "simple_linear_regression": _slr, "regression_details": _details,
+           "inverse_prediction": _inverse}
 
 
 def example_values(method: str, cfg: dict) -> dict:

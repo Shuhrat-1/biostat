@@ -105,3 +105,13 @@ TRANSECT = [
     (4, 8), (4, 10), (4, 8), (4, 8), (6, 12), (6, 10), (6, 6), (6, 22),
     (8, 10), (8, 6), (8, 9), (8, 11), (10, 9), (10, 9), (10, 13), (10, 13),
 ]
+
+
+def triticum_columns() -> dict[str, list[float]]:
+    """Длина (x) и масса (y) семян — колонки примера content/examples/welham_triticum.json."""
+    return {"длина": [r[2] for r in TRITICUM], "масса": [r[1] for r in TRITICUM]}
+
+
+def airtemp_columns() -> dict[str, list[float]]:
+    """Ртутный (x) и термистор (y) — колонки примера content/examples/welham_airtemp.json."""
+    return {"ртутный": [r[1] for r in AIRTEMP], "термистор": [r[2] for r in AIRTEMP]}
