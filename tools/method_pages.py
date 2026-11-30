@@ -266,7 +266,7 @@ def formula_block(f: dict, ctx: Ctx) -> str:
     return out
 
 
-def example_table(spec: dict, ctx: Ctx) -> str:
+def example_table(spec: dict, ctx: Ctx, heading: bool = True) -> str:
     """«На примере»: таблица ANOVA (parameters.anova_table результата ядра) и строка итогов."""
     ch, fmt = CHROME[ctx.lang], spec.get("format", {})
 
@@ -282,18 +282,27 @@ def example_table(spec: dict, ctx: Ctx) -> str:
                  num(r.get("ms"), "ms"), num(r.get("F"), "F"),
                  html.escape(p_text(r["p"])) if r.get("p") is not None else ""] for r in ctx.values["anova_table"]]
         table = _table(ch["anova_head"], rows)
-    return (f'    <h3>{html.escape(ch["example"])}</h3>\n{table}'
-            f'    <p class="note">{inline(spec["note"], ctx)}</p>\n')
+    head = f'    <h3>{html.escape(ch["example"])}</h3>\n' if heading else ""
+    return f'{head}{table}    <p class="note">{inline(spec["note"], ctx)}</p>\n'
+
+
+def light(t: dict) -> bool:
+    """Облегчённый формат (служебные методы): без формул — раздел «На примере» вместо модели."""
+    return not t.get("formulas")
 
 
 def model_section(t: dict, ctx: Ctx) -> str:
-    body = glossary(t["symbols"], ctx) + "".join(formula_block(f, ctx) for f in t["formulas"])
-    body += example_table(t["example_table"], ctx)
+    """«Модель и формулы»: обозначения, формулы, пример; в облегчённом формате — только пример."""
+    symbols = glossary(t["symbols"], ctx) if t.get("symbols") else ""
+    formulas = "".join(formula_block(f, ctx) for f in t.get("formulas", []))
+    body = symbols + formulas + example_table(t["example_table"], ctx, heading=not light(t))
     body += f'    <p class="src">{inline(t["sources"]["model"], ctx)}</p>\n'
-    return _section("model", CHROME[ctx.lang]["model"], body)
+    return _section("model", CHROME[ctx.lang]["example" if light(t) else "model"], body)
 
 
 def pros_cons_section(t: dict, ctx: Ctx) -> str:
+    if not t.get("pros"):  # облегчённый формат: раздела нет
+        return ""
     ch = CHROME[ctx.lang]
     col = lambda cls, title, items: (  # noqa: E731
         f'      <div class="{cls}">\n        <h3>{html.escape(title)}</h3>\n'
@@ -304,6 +313,8 @@ def pros_cons_section(t: dict, ctx: Ctx) -> str:
 
 
 def assumptions_section(t: dict, ctx: Ctx) -> str:
+    if not t.get("assumptions"):  # облегчённый формат: раздела нет
+        return ""
     ch = CHROME[ctx.lang]
     rows = [[inline(a["name"], ctx), inline(a["meaning"], ctx), inline(a["biostat"], ctx)] for a in t["assumptions"]]
     body = _table(ch["assumptions_head"], rows) + f'    <p class="src">{inline(t["sources"]["assumptions"], ctx)}</p>\n'
@@ -362,10 +373,18 @@ def pager(mid: str, entry_group: str, data: dict, ctx: Ctx) -> str:
     return f'  <div class="pager">{"".join(links)}</div>\n' if links else ""
 
 
-def toc(mid: str, ctx: Ctx) -> str:
+def toc_entries(t: dict) -> list[tuple[str, str]]:
+    """Пункты оглавления — только разделы, которые есть на странице."""
+    present = {"symbols": bool(t.get("symbols")), "pros-cons": bool(t.get("pros")),
+               "assumptions": bool(t.get("assumptions"))}
+    rename = {"model": "example"} if light(t) else {}
+    return [(sid, rename.get(sid, key)) for sid, key in TOC if present.get(sid, True)]
+
+
+def toc(mid: str, ctx: Ctx, t: dict) -> str:
     ch = CHROME[ctx.lang]
     back = sp.page_path("methods", ctx.lang) + "#" + mid
-    items = "".join(f'  <a href="#{sid}">{html.escape(ch[key])}</a>\n' for sid, key in TOC)
+    items = "".join(f'  <a href="#{sid}">{html.escape(ch[key])}</a>\n' for sid, key in toc_entries(t))
     items += f'  <a href="{calculator_href(mid, ctx.lang)}">{html.escape(ch["cta"])}</a>\n'
     return (f'<aside class="toc" aria-label="{html.escape(ch["toc_aria"])}">\n  <b>{html.escape(ch["toc"])}</b>\n'
             f'{items}  <a class="toc-back" href="{back}">{html.escape(ch["to_list"])}</a>\n</aside>\n'
@@ -411,7 +430,7 @@ def method_page(mid: str, c: dict, data: dict, math: Math, lang: str) -> str:
                + idea_section(c, t, ctx, values) + model_section(t, ctx) + pros_cons_section(t, ctx)
                + assumptions_section(t, ctx) + map_section(c, t, ctx, names) + sources_block(mid, entry, ctx)
                + pager(mid, entry["group"]["ru"], data, ctx))
-    body = f'<div class="wrap">\n<article>\n{article}</article>\n{toc(mid, ctx)}</div>\n'
+    body = f'<div class="wrap">\n<article>\n{article}</article>\n{toc(mid, ctx, t)}</div>\n'
     head = CSS + (JS if c.get("widget", {}).get("type") in WIDGETS else "")
     page_t = {"title": f'{entry["name"][lang]} — BioStat', "description": t["description"],
               "back": sp.PRIVACY[lang]["back"]}
@@ -452,7 +471,7 @@ def pages(data: dict) -> dict[Path, str]:
         for lang in (code for code in LANGS if code in c):
             out[page_file(f"methods/{mid}", lang)] = method_page(mid, c, data, math, lang)
             name = next(m["name"][lang] for m in data["methods"] if m["id"] == mid)
-            for key in c[lang]["symbols"]:
+            for key in c[lang].get("symbols", []):
                 by_key.setdefault((lang, key), []).append((mid, name))
     for lang in (code for code in LANGS if available(code)):
         keyed = {k: v for (code, k), v in by_key.items() if code == lang}

@@ -142,7 +142,7 @@ def test_symbols_are_defined_in_three_languages() -> None:
     assert all(set(v) == {"tex", "ru", "en", "pt"} and all(v.values()) for v in symbols.values())
     for c in CONTENTS.values():
         for lang in (code for code in mp.LANGS if code in c):
-            assert set(c[lang]["symbols"]) <= set(symbols)
+            assert set(c[lang].get("symbols", [])) <= set(symbols)
 
 
 @pytest.mark.parametrize("mid,lang", WRITTEN)
@@ -395,7 +395,9 @@ DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 # сигнал на данных примера не должен уводить к соседу.
 CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
                   "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
-                  "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction"}
+                  "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction",
+                  "regression_diagnostics", "regression_cross_validation", "pearson_correlation",
+                  "spearman_correlation"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -563,6 +565,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_wheat", {"урожай": ("tests.test_welham_ch2", "WHEAT_COMMERCIAL")}),
     ("welham_triticum", {c: ("tests.book_ch12_data", "triticum_columns") for c in ("длина", "масса")}),
     ("welham_airtemp", {c: ("tests.book_ch12_data", "airtemp_columns") for c in ("ртутный", "термистор")}),
+    ("welham_willow", {"длина": ("tests.test_correlation", "LENGTH"), "ширина": ("tests.test_correlation", "WIDTH")}),
+    ("witte_cards", {"отправлено": ("tests.witte_data", "CARDS_SENT"), "получено": ("tests.witte_data", "CARDS_RECEIVED")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""
@@ -773,3 +777,37 @@ def test_no_hyphen_minus_before_numbers_in_page_text() -> None:
         if hits:
             bad[str(page.relative_to(WEB))] = hits
     assert not bad
+
+
+LIGHT = sorted(m for m, c in CONTENTS.items() if not c["ru"].get("formulas"))
+
+
+def test_light_format_pages_exist_for_listed_methods_only() -> None:
+    """Облегчённый формат (решение владельца 29.11) — только у служебных методов."""
+    allowed = {"describe_all", "describe_by_group", "frequency_table", "regression_cross_validation",
+               "model_cross_validation", "regression_subsets", "stepwise_selection", "sampling_scheme_power"}
+    assert LIGHT and set(LIGHT) <= allowed
+
+
+@pytest.mark.parametrize("mid", LIGHT)
+def test_light_page_has_example_map_and_sources_without_empty_sections(mid: str) -> None:
+    """Без формул: раздел «На примере» вместо модели; нет пустых разделов и их пунктов в оглавлении."""
+    page, ch = _html(mid), mp.CHROME["ru"]
+    t = CONTENTS[mid]["ru"]
+    assert f'<section id="model">\n    <h2>{ch["example"]}</h2>' in page and ch["model"] not in page
+    for sid, key in (("pros-cons", "pros"), ("assumptions", "assumptions"), ("symbols", "symbols")):
+        if not t.get(key):
+            assert f'id="{sid}"' not in page and f'href="#{sid}"' not in page
+    toc = re.search(r'<aside class="toc".*?</aside>', page, re.S).group(0)
+    assert re.findall(r'href="#([^"]+)"', toc) == [sid for sid, _ in mp.toc_entries(t)]
+    assert ['idea', 'model', 'map', 'sources'] == [sid for sid, _ in mp.toc_entries(t)]
+
+
+@pytest.mark.parametrize("mid", sorted(m for m, c in CONTENTS.items() if "example" in c))
+def test_value_named_p_is_a_probability(mid: str) -> None:
+    """⟦p⟧ без формата выводится как P («< 0.001» или три знака): ключ p — только для P.
+    У диагностики число параметров p = 2 печаталось как «2.000»."""
+    import method_examples as me
+
+    values = me.example_values(mid, CONTENTS[mid]["example"])
+    assert "p" not in values or 0 <= values["p"] <= 1

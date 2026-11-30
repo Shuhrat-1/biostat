@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 import warnings
 from pathlib import Path
@@ -504,6 +505,72 @@ def _inverse(cfg: dict) -> dict:
     return out
 
 
+def _diagnostics(cfg: dict) -> dict:
+    """regression_diagnostics: пороги книги, отмеченные точки, перерасчёт без влиятельных."""
+    from core.stats.regression_checks import regression_diagnostics
+
+    x, y = _xy_columns(cfg)
+    result = regression_diagnostics(x, y)
+    obs, refit = result.parameters["observations"], result.parameters["refit_without_influential"]
+    worst = max(obs, key=lambda o: abs(o["deletion_residual"]))
+    change = {f"{r['parameter']}_change": r["change"] for r in refit["parameters"]}
+    full = {f"{r['parameter']}_full": r["full"] for r in refit["parameters"]}
+    return (_scalars(result.statistics) | change | full
+            | {f"lim_{k}": v for k, v in result.parameters["thresholds"].items()}
+            | {"n": result.n, "n_params": result.parameters["p"], "n_omitted": refit["n_omitted"],
+               "worst_row": worst["row"], "worst_fitted": worst["fitted"],
+               "worst_r": worst["deletion_residual"],
+               "influential_rows": ", ".join(str(o["row"]) for o in obs if o["influential"])})
+
+
+def _cross_validation(cfg: dict) -> dict:
+    """regression_cross_validation: разбиение пополам (seed) и leave-1-out для сравнения."""
+    from core.stats.regression_checks import regression_cross_validation
+
+    x, y = _xy_columns(cfg)
+    split = regression_cross_validation(x, y, scheme="split", train_fraction=0.5, seed=cfg["seed"])
+    loo = regression_cross_validation(x, y, scheme="loo")
+    train = split.parameters["training"]
+    slope = train["parameters"][-1]
+    return (_scalars(split.statistics) | {f"loo_{k}": v for k, v in _scalars(loo.statistics).items()}
+            | {"n": split.n, "seed": cfg["seed"], "train_n": train["n"], "train_s": train["s"],
+               "train_adj_r2": train["adj_r_squared"], "train_slope": slope["estimate"],
+               "train_intercept": train["parameters"][0]["estimate"],
+               "s_full": split.statistics["ms_resid_full"] ** 0.5})
+
+
+def _pearson(cfg: dict) -> dict:
+    """pearson_correlation: r, t, ДИ Фишера; SD и ковариация — для формулы; ρ Спирмена рядом."""
+    from core.stats.correlation import pearson_correlation, spearman_correlation
+
+    x, y = _xy_columns(cfg)
+    result = pearson_correlation(x, y)
+    rho = spearman_correlation(x, y).statistics["rho"]
+    row = cfg["check_row"] - 1  # строка, которую отмечает карта: r без неё — для сравнения
+    without = pearson_correlation(x[:row] + x[row + 1:], y[:row] + y[row + 1:]).statistics["r"]
+    marked = {"r_without": without, "check_row": cfg["check_row"], "x_row": x[row], "y_row": y[row]}
+    return (_scalars(result.statistics) | _estimates(result) | marked
+            | {"n": result.n, "p": result.p_value, "sx": float(np.std(x, ddof=1)),
+               "sy": float(np.std(y, ddof=1)), "rho": rho})
+
+
+def _spearman(cfg: dict) -> dict:
+    """spearman_correlation (при n ≤ 9 P точный); t-приближение scipy и r Пирсона — для сравнения."""
+    from scipy import stats
+
+    from core.stats.correlation import pearson_correlation, spearman_correlation
+
+    x, y = _xy_columns(cfg)
+    result = spearman_correlation(x, y)
+    pear = pearson_correlation(x, y)
+    return (_scalars(result.statistics) | {
+        "n": result.n, "p": result.p_value, "p_exact": result.parameters.get("p_method") == "exact",
+        "p_t": float(stats.spearmanr(x, y).pvalue), "n_perm": math.factorial(result.n),
+        "n_extreme": round(result.p_value * math.factorial(result.n)),
+        "r": pear.statistics["r"], "p_r": pear.p_value, "rx": _num_list(result.parameters["x"]),
+        "ry": _num_list(result.parameters["y"]), "xs": _num_list(x), "ys": _num_list(y)})
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -513,7 +580,9 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "one_sample_wilcoxon": _one_sample_w, "mean_ci": _mean_ci,
            "one_proportion": _one_prop, "two_proportions": _two_prop, "mcnemar_test": _mcnemar,
            "simple_linear_regression": _slr, "regression_details": _details,
-           "inverse_prediction": _inverse}
+           "inverse_prediction": _inverse, "regression_diagnostics": _diagnostics,
+           "regression_cross_validation": _cross_validation, "pearson_correlation": _pearson,
+           "spearman_correlation": _spearman}
 
 
 def example_values(method: str, cfg: dict) -> dict:
