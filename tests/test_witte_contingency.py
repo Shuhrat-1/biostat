@@ -22,6 +22,11 @@ def _run(table: dict[tuple[str, str], int], **kwargs):
 LETTERS = {("no", "campus"): 19, ("no", "downtown"): 21, ("no", "suburbia"): 40,
            ("yes", "campus"): 51, ("yes", "downtown"): 39, ("yes", "suburbia"): 30}
 
+# Progress Check 19.4 (стр. 376): сыпь от ядовитого дуба по цвету волос, n = 300.
+POISON_OAK = {("no rash", "black"): 40, ("no rash", "blond"): 30, ("no rash", "brown"): 30,
+              ("no rash", "red"): 20, ("rash", "black"): 80, ("rash", "blond"): 30,
+              ("rash", "brown"): 60, ("rash", "red"): 10}
+
 # Review 19.14 (стр. 384): Титаник; первый столбец (событие) — «lived» < «perished».
 TITANIC = {("cabin", "lived"): 299, ("cabin", "perished"): 280,
            ("steerage", "lived"): 186, ("steerage", "perished"): 526}
@@ -50,10 +55,7 @@ def test_lost_letters_phi_c_squared_formula_19_6():
 def test_poison_oak_progress_checks_19_4_19_5():
     """Witte, стр. 376 (Progress Check 19.4), ответы стр. 452–453: χ² = 15.28, df 3 > 11.34 (α = .01);
     19.5: φ²c = 15.28 / (300 · 1) = .05."""
-    table = {("no rash", "black"): 40, ("no rash", "blond"): 30, ("no rash", "brown"): 30,
-             ("no rash", "red"): 20, ("rash", "black"): 80, ("rash", "blond"): 30,
-             ("rash", "brown"): 60, ("rash", "red"): 10}
-    st = _run(table).statistics
+    st = _run(POISON_OAK).statistics
     assert st["chi2"] == pytest.approx(15.278, abs=1e-3)
     assert st["p"] < 0.01
     assert round(st["cramers_v_squared"], 2) == 0.05

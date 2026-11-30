@@ -179,6 +179,45 @@ def _fill(note: str, params: dict[str, Any]) -> str:
     return _HOLE.sub(put, note)
 
 
+# Развернуть таблицу частот в строки наблюдений — не больше стольких строк [BioStat].
+MAX_EXPANDED_ROWS = 50_000
+
+
+def _weights(table: Any, column: str) -> list[float] | None:
+    """Частоты строк: целые неотрицательные, в сумме не больше MAX_EXPANDED_ROWS; иначе None."""
+    counts = [parse_number(v, table.dialect.decimal) for v in table.column_values(column)]
+    if any(c is None or c < 0 or c != int(c) for c in counts) or sum(counts) > MAX_EXPANDED_ROWS:
+        return None
+    return counts
+
+
+def expand_counts(table: Any, roles: dict[str, str] | None) -> tuple[Any, dict[str, str] | None]:
+    """Роль ``count`` (χ² согласия, доли, частоты, сопряжённость) — частота строки, не отклик.
+
+    Строки сведённой таблицы повторяются по частоте, колонка частот и роль убираются:
+    правила видят те же наблюдения, что метод. Без этого частоты выглядели числовым
+    откликом (B2.1 → факториальный ANOVA, R2.2 → счёты), а R2.5 молчал. Частоты не
+    целые, отрицательные или слишком большие в сумме — роль просто снимается.
+    """
+    from dataclasses import replace
+
+    col = (roles or {}).get("count")
+    if not col or col not in table.header:
+        return table, roles
+    rest = {k: v for k, v in roles.items() if k != "count"}
+    counts = _weights(table, col)
+    if counts is None:
+        return table, rest
+    i = table.header.index(col)
+    header = [h for h in table.header if h != col]
+    rows = [[v for j, v in enumerate(r) if j != i]
+            for r, c in zip(table._rows, counts) for _ in range(int(c))]
+    # Типы колонок от повторения строк не меняются — профили прежние, без колонки частот.
+    profiles = [pr for pr in table.profiles if pr.name != col]
+    return replace(table, header=header, _rows=rows, profiles=profiles, n_rows=len(rows),
+                   preview_rows=rows[:len(table.preview_rows)]), rest
+
+
 def recognize(table: Any, roles: dict[str, str] | None = None,
               cls: str | None = None, method: str | None = None) -> dict[str, Any]:
     """Прогнать реализованные распознаватели (``cls`` — только этого класса).
@@ -195,6 +234,7 @@ def recognize(table: Any, roles: dict[str, str] | None = None,
     """
     from core.validation import recognizers  # noqa: F401  регистрирует правила
 
+    table, roles = expand_counts(table, roles)
     ctx = Context(table, roles, method)
     fired, errors = [], []
     for rec in REGISTRY:

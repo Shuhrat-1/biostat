@@ -608,3 +608,23 @@ def test_r2_5_single_label_column_points_to_goodness_of_fit_not_ordinal():
     assert TARGETS["ordinal_or_contingency#single"] == ["R2.gof", "D.frequency"]
     with_factor = _run({"кровь": blood, "группа": ["a", "b"] * 50}, {"response": "кровь", "group": "группа"})
     assert with_factor["R2.5"]["message"]["params"]["variant"] == "response"
+
+
+def test_count_role_is_a_row_frequency_not_a_response():
+    """Сведённая таблица в форме сопряжённости (Witte, Progress Check 19.4: сыпь × цвет волос,
+    роль count — частота строки). Раньше частоты считались числовым откликом: B2.1 вёл на
+    факториальный ANOVA, R2.2 — на счёты, а R2.5 молчал. Теперь строки разворачиваются по
+    частоте — правила видят те же 300 наблюдений, что метод."""
+    from tests.test_witte_contingency import POISON_OAK
+
+    rows = {"реакция": [a for a, _ in POISON_OAK], "волосы": [b for _, b in POISON_OAK],
+            "частота": list(POISON_OAK.values())}
+    fired = _run(rows, {"factor_a": "реакция", "factor_b": "волосы", "count": "частота"})
+    assert fired["R2.5"]["message"]["params"]["variant"] == "file" and fired["R2.5"]["strength"] == STRONG
+    assert not {"B2.1", "R2.2"} & set(fired)
+
+
+def test_count_role_with_fractional_weights_is_dropped_not_expanded():
+    """Нецелые частоты развернуть нельзя: роль снимается, отклика-частоты нет."""
+    fired = _run({"кровь": ["O", "A", "B"], "частота": [1.5, 2.0, 3.0]}, {"response": "кровь", "count": "частота"})
+    assert "R2.2" not in fired

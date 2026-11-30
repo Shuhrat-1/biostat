@@ -353,6 +353,16 @@ BIOSTAT_RULES = [
           "(mid-ranks for ties); from 10 pairs — the t approximation.",
           "Correlação de Spearman com 9 ou menos pares: P exato sobre todas as n! permutações dos postos "
           "(postos médios nos empates); a partir de 10 pares — a aproximação t."),
+    _rule(["не больше стольких строк [BioStat]"],
+          "Колонка частот в форме (χ² согласия, доли, таблица частот, сопряжённость): карта "
+          "разворачивает строки по частоте, если частоты целые и в сумме не больше 50 000; иначе "
+          "роль частоты снимается.",
+          "Frequency column in the form (χ² goodness of fit, proportions, frequency table, "
+          "contingency): the map expands the rows by frequency if the frequencies are whole numbers "
+          "summing to at most 50,000; otherwise the frequency role is dropped.",
+          "Coluna de frequências no formulário (χ² de ajustamento, proporções, tabela de frequências, "
+          "contingência): o mapa expande as linhas pela frequência se as frequências forem inteiras e "
+          "somarem no máximo 50 000; caso contrário, o papel de frequência é retirado."),
     _rule(["[BioStat] Признаки разделения категорий"],
           "Разделение категорий в порядковой регрессии: полное — log L > −10⁻⁶·n; частичное — |β| > 10 "
           "при SE > 100.",
