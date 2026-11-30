@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>χ² согласия одной классификации — BioStat</title>
-    <meta name="description" content="Согласуются ли частоты категорий с заданными долями (или равными): χ², G², φ²c, остатки." />
+    <meta name="description" content="χ²-тест согласия: распределение одной категориальной переменной против заданных долей — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/chi2_goodness_of_fit/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/chi2_goodness_of_fit/" />
@@ -22,30 +22,103 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-descriptive">Описательная статистика</a> › χ² согласия одной классификации</nav>
   <h1>χ² согласия одной классификации</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Согласуются ли частоты категорий с заданными долями (или равными): χ², G², φ²c, остатки.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Колонка категорий</li>
-      <li>Частота строки (если строки — уже сведённые классы; необязательно)</li>
+  <p class="lead">Совпадает ли распределение одной категориальной переменной с заданными долями — теоретическим расщеплением, долями в популяции или равными? χ²-тест согласия сравнивает наблюдённые частоты с ожидаемыми.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Доли каждой категории при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> задаются до опыта: из теории, прошлых данных или просто равные (в форме — «уровень=доля», можно отношениями вида 9 : 3 : 3 : 1). Ожидаемая частота категории — её доля, умноженная на n; χ² складывает квадраты расхождений наблюдённых и ожидаемых частот, делённые на ожидаемые: чем больше расхождения, тем больше χ² (Witte, стр. 366–369).</p>
+    <p>Пример Witte: группы крови 100 человек против долей в населении 44, 41, 10 и 5 %. Ожидалось 44, 41, 10 и 5 человек, наблюдалось 38, 38, 20 и 4. χ² = 11.24 на 3 df, P = 0.011: выборка не похожа на население, и почти весь χ² — вклад группы B (10.00 из 11.24): её вдвое больше ожидаемого (Witte, стр. 369, 371).</p>
+    <p>Тест ненаправленный: значимый χ² говорит, что распределение отличается, но не где — это показывают вклады и остатки категорий. Ожидаемые частоты должны быть не меньше 5; иначе категории объединяют по смыслу или берут больше наблюдений (Witte, стр. 380, 385, Review 19.16).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>o</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">f_{o,j},\ f_{e,j}</annotation></semantics></math></span></td><td>наблюдённая и ожидаемая (при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span>) частота категории <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mn>0</mn><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">p_{0j},\ c,\ n</annotation></semantics></math></span></td><td>доля категории <i>j</i> при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span>, число категорий и общее число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\chi^2</annotation></semantics></math></span></td><td>статистика хи-квадрат: сумма квадратов расхождений наблюдённых и ожидаемых частот, делённых на ожидаемые</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r_j</annotation></semantics></math></span></td><td>стандартизованный остаток категории <i>j</i>: расхождение частот в единицах <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{f_{e,j}}</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><mi>V</mi></mrow><annotation encoding="application/x-tex">\varphi_c^2,\ V</annotation></semantics></math></span></td><td>квадрат φ Крамера — размер эффекта от 0 до 1; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><msub><mi>φ</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">V = \varphi_c</annotation></semantics></math></span> (V Крамера)</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Проверяемая гипотеза — доли категорий равны заданным:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mi>P</mi><mo stretchy="false">(</mo><mtext>категория </mtext><mi>j</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>p</mi><mrow><mn>0</mn><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>c</mi></mrow><annotation encoding="application/x-tex">H_0:\ P(\text{категория } j) = p_{0j},\qquad j = 1,\dots,c</annotation></semantics></math></span></div>
+    <h3>Статистика χ²</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>p</mi><mrow><mn>0</mn><mi>j</mi></mrow></msub><mtext> </mtext><mi>n</mi><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>c</mi></munderover><mfrac><mrow><mo stretchy="false">(</mo><msub><mi>f</mi><mrow><mi>o</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub></mfrac><mo>=</mo><mn>0.82</mn><mo>+</mo><mn>0.22</mn><mo>+</mo><mn>10.00</mn><mo>+</mo><mn>0.20</mn><mo>=</mo><mn>11.24</mn></mrow><annotation encoding="application/x-tex">f_{e,j} = p_{0j}\,n,\qquad \chi^2 = \sum_{j=1}^{c}\frac{(f_{o,j} - f_{e,j})^2}{f_{e,j}} = 0.82 + 0.22 + 10.00 + 0.20 = 11.24</annotation></semantics></math></span></div>
+    <p>Книга: .82 + .22 + 10.00 + .20 = 11.24 (Witte, Table 19.2, стр. 369).</p>
+    <h3>Степени свободы и P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>df</mtext><mo>=</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>3</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.0105</mn><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>χ</mi><mrow><mn>0.95</mn><mo separator="true">;</mo><mtext> </mtext><mn>3</mn></mrow><mn>2</mn></msubsup><mo>=</mo><mn>7.81</mn></mrow><annotation encoding="application/x-tex">\text{df} = c - 1 = 3,\qquad P = 0.0105,\qquad \chi^2_{0.95;\,3} = 7.81</annotation></semantics></math></span></div>
+    <p>P — верхний хвост χ²: большие расхождения в любую сторону дают большой χ². Книга сравнивает с критическим значением 7.81 (Witte, стр. 369).</p>
+    <h3>Где расхождение и насколько оно велико</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>f</mi><mrow><mi>o</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub></mrow><msqrt><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub></msqrt></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>r</mi><mi>B</mi></msub><mo>=</mo><mfrac><mrow><mn>20</mn><mo>−</mo><mn>10</mn></mrow><msqrt><mn>10</mn></msqrt></mfrac><mo>=</mo><mn>3.16</mn><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><msup><mi>χ</mi><mn>2</mn></msup><mrow><mi>n</mi><mtext> </mtext><mo stretchy="false">(</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mo>=</mo><mn>0.037</mn></mrow><annotation encoding="application/x-tex">r_j = \frac{f_{o,j} - f_{e,j}}{\sqrt{f_{e,j}}},\qquad r_B = \frac{20 - 10}{\sqrt{10}} = 3.16,\qquad \varphi_c^2 = \frac{\chi^2}{n\,(c-1)} = 0.037</annotation></semantics></math></span></div>
+    <p>Стандартизованный остаток <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r_j</annotation></semantics></math></span> показывает, какая категория даёт расхождение [предл.: Agresti 2007]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\varphi_c^2</annotation></semantics></math></span> — размер эффекта, как в ответе Witte к Review 19.10c (стр. 454). Метод даёт также G² = 9.02 (отношение правдоподобия) и w Коэна = 0.34 [предл.: Cohen 1988].</p>
+    <h3>На примере</h3>
+    <p class="note">Witte, Tables 19.1–19.2 (стр. 368–369): группы крови O, A, B, AB у 100 человек — 38, 38, 20, 4; доли <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> .44, .41, .10, .05. χ² = 11.238 (книга: 11.24), df = 3, P = 0.0105; G² = 9.02, P = 0.029.</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 366–371 (Tables 19.1–19.2), 454; остатки — [предл.: Agresti 2007]; w — [предл.: Cohen 1988].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Любые доли <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span>:</b> равные, из теории или прошлых данных; отношения нормируются сами [BioStat].</li>
+      <li><b>Вклады и остатки категорий</b> показывают, где расхождение (Witte, стр. 371; [предл.: Agresti 2007]).</li>
+      <li><b>Простой и наглядный расчёт</b> по таблице частот (Witte, стр. 366–369).</li>
+      <li><b>При двух категориях</b> метод даёт и точный биномиальный P [предл.].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Доли H0: уровень=доля; … (пусто — все равны)</li>
-      <li>Уровень значимости α (ДИ долей)</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нужны ожидаемые частоты не меньше 5</b> — иначе χ² ненадёжен (Witte, стр. 380).</li>
+      <li><b>Ненаправленный:</b> значимый χ² не говорит, какие категории отличаются (Witte, стр. 371).</li>
+      <li><b>При большом n значимым становится и пустяковое отклонение:</b> те же доли при n в 10 раз больше дают χ² в 10 раз больше (Witte, стр. 385, Review 19.17–19.18).</li>
+      <li><b>Доли <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> должны быть заданы до опыта,</b> а не подобраны по тем же данным (Witte, стр. 366–368).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 366–371, 380, 385; [предл.: Agresti 2007]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимость</td><td>Каждый объект даёт одно наблюдение и попадает в одну категорию.</td><td>Не проверяется расчётом — это свойство сбора данных (Witte, стр. 380).</td></tr>
+<tr><td>Ожидаемые частоты</td><td>Все ожидаемые частоты не меньше 5.</td><td>Метод предупреждает и называет категории с ожидаемой частотой меньше 5 (Witte, стр. 380).</td></tr>
+<tr><td>Доли заданы заранее</td><td>Доли <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> взяты из теории или других данных.</td><td>Не проверяется — это решение исследователя.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 380.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span class="here">Одна классификация против заданных долей</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист ветки «Анализ отклика» для категориального отклика: одна классификация против заданных долей. Если в файле одна колонка меток (и, возможно, колонка частот), карта подсказывает этот лист вместе с таблицей частот (<span class="sig">R2.5</span>): проверить доли или описать распределение — решает задача.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/contingency_test/" title="Открыть описание метода">Таблица сопряжённости: χ² и точный тест Фишера</a></td><td>ветка «Анализ отклика»: две классификации одних объектов — связаны ли они</td><td>Проверяет связь, а не доли одной переменной</td><td>Нужны две колонки меток</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/one_proportion/" title="Открыть описание метода">Одна доля: ДИ и тест H0: p = p₀</a></td><td>ветка «Доля»: категорий две, нужна доля «успеха» с интервалом</td><td>ДИ доли и точный биномиальный тест</td><td>Только две категории</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/ordinal_regression/" title="Открыть описание метода">Порядковая регрессия (пропорциональные шансы)</a></td><td><span class="sig">R2.5</span> категории упорядочены и есть объясняющие факторы</td><td>Использует порядок категорий и влияние факторов</td><td>Сложнее модель; нужна объясняющая колонка</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/ordinal_regression/" title="Открыть описание метода">Порядковая регрессия (пропорциональные шансы)</a></li>
-      <li><a class="mlink" href="/ru/methods/contingency_test/" title="Открыть описание метода">Таблица сопряжённости: χ² и точный тест Фишера</a></li>
+      <li><span class="sig">R2.5</span> (подсказка) На примере: одна колонка групп крови с колонкой частот — подсказка на этот лист и на <a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">таблицу частот</a>.</li>
+      <li><span class="sig">R2.11</span> (подсказка) Если категории записаны числами (1, 2, 3), карта подсказывает считать их метками.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — наблюдённые и ожидаемые частоты, χ², df, P и вклад категорий (Witte, стр. 369, 371). Описать распределение без гипотезы — <a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">таблица частот</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -56,10 +129,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=chi2_goodness_of_fit&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#chi2_goodness_of_fit">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/describe_by_group/"><small>← Предыдущий</small>Описательная статистика по группам</a><a class="next" href="/ru/methods/frequency_table/"><small>Следующий →</small>Таблица частот одной колонки</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=chi2_goodness_of_fit&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#chi2_goodness_of_fit">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#chi2_goodness_of_fit" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

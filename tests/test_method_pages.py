@@ -398,7 +398,7 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction",
                   "regression_diagnostics", "regression_cross_validation", "pearson_correlation",
                   "spearman_correlation", "describe_all", "describe_by_group", "frequency_table",
-                  "normality_test"}
+                  "normality_test", "chi2_goodness_of_fit", "anova_residuals"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -428,7 +428,7 @@ def _example_signals(cfg: dict) -> list[dict]:
 
     example = me.load_example(cfg["data"])
     if "count" in cfg:  # таблица частот: строки наблюдений; роли — как в форме метода
-        slots = [k for k in ("response", "group", "first", "second") if k in cfg]
+        slots = [k for k in ("response", "group", "first", "second", "factor_a", "factor_b") if k in cfg]
         names = [cfg[k] for k in slots]
         rows = [tuple(r) for r in me.expanded(cfg, names)]
         roles = {{"response": "value"}.get(k, k): cfg[k] for k in slots}
@@ -817,3 +817,18 @@ def test_value_named_p_is_a_probability(mid: str) -> None:
 
     values = me.example_values(mid, CONTENTS[mid]["example"])
     assert "p" not in values or 0 <= values["p"] <= 1
+
+
+@pytest.mark.parametrize("name, module, attr, rows", [
+    ("witte_blood", "tests.test_goodness_of_fit", "_BLOOD", lambda d: list(zip(*d))),
+    ("witte_poison_oak", "tests.test_witte_contingency", "POISON_OAK",
+     lambda d: [(a, b, n) for (a, b), n in d.items()]),
+])
+def test_count_tables_of_chapter_19_are_copies(name: str, module: str, attr: str, rows) -> None:
+    """Таблицы частот χ² (Witte, гл. 19) — те же строки, что в book-тестах."""
+    import importlib
+
+    import method_examples as me
+
+    expected = [[str(v) for v in r] for r in rows(getattr(importlib.import_module(module), attr))]
+    assert me.load_example(name)["rows"] == expected

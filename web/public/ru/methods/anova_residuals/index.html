@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Остатки ANOVA и выбросы — BioStat</title>
-    <meta name="description" content="Стандартизованные остатки, графики допущений и кандидаты в выбросы." />
+    <meta name="description" content="Остатки однофакторного ANOVA: простые и стандартизованные остатки, графики для проверки допущений и кандидаты в выбросы — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/anova_residuals/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/anova_residuals/" />
@@ -22,24 +22,96 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-assumptions">Проверка допущений</a> › Остатки ANOVA и выбросы</nav>
   <h1>Остатки ANOVA и выбросы</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Стандартизованные остатки, графики допущений и кандидаты в выбросы.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка групп</li>
+  <p class="lead">Выполнены ли допущения ANOVA и нет ли странных наблюдений? Остатки — отклонения наблюдений от средних своих групп; по ним проверяют однородность дисперсий, нормальность и ищут выбросы.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Допущения ANOVA касаются отклонений модели, а их оценки — остатки: наблюдение минус среднее его группы. Внутри группы остатки в сумме дают 0. Стандартизованный остаток делит простой на его стандартную ошибку — у всех стандартизованных остатков одна дисперсия, равная 1, и большинство лежит в пределах ±2 (Welham, стр. 93–96).</p>
+    <p>По ним строят графики: остатки против подогнанных значений (разброс не должен расти со средним), модули остатков, гистограмму и нормальный график — точки должны лечь на прямую (Welham, стр. 96–101). Формальные тесты распределения для остатков Welham не рекомендует: остатки не независимы (стр. 102).</p>
+    <p>Пример книги — горшечный опыт с кальцием (4 концентрации по 5 горшков): у горшка с длиной корней 49 в группе C (среднее 67.2) стандартизованный остаток −2.33 — наибольший по модулю. Книга советует проверить его записи, но на графиках он не выбивается из остальных; без найденной ошибки удалять его не за что (Welham, стр. 110).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ \bar y_{j\cdot},\ n_j</annotation></semantics></math></span></td><td>наблюдение <i>k</i> в группе <i>j</i>, среднее группы <i>j</i> и число наблюдений в ней</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\hat e_{jk}</annotation></semantics></math></span></td><td>простой остаток: наблюдение минус среднее его группы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math></span></td><td>стандартизованный остаток: простой, делённый на свою стандартную ошибку</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>остаточная дисперсия однофакторной модели с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> степенями свободы (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — всего наблюдений, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — групп)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\Phi^{-1},\ r_{(i)}</annotation></semantics></math></span></td><td>квантиль стандартного нормального распределения и <i>i</i>-й по величине остаток</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Простой остаток</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>j</mi></msub></munderover><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\hat e_{jk} = y_{jk} - \bar y_{j\cdot},\qquad \sum_{k=1}^{n_j}\hat e_{jk} = 0</annotation></semantics></math></span></div>
+    <p>Здесь <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{jk}</annotation></semantics></math></span> — наблюдение <i>k</i> в группе <i>j</i>. Для горшка из примера: 49 − 67.2 = −18.2 (Welham, стр. 94–95).</p>
+    <h3>Стандартизованный остаток</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>n</mi><mi>j</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>j</mi></msub></mrow></msqrt></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>18.2</mn></mrow><msqrt><mrow><mn>76.35</mn><mo>⋅</mo><mo stretchy="false">(</mo><mn>5</mn><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>5</mn></mrow></msqrt></mfrac><mo>=</mo><mo>−</mo><mn>2.33</mn></mrow><annotation encoding="application/x-tex">r_{jk} = \frac{\hat e_{jk}}{\sqrt{s^2\,(n_j - 1)/n_j}} = \frac{-18.2}{\sqrt{76.35\cdot(5-1)/5}} = -2.33</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = ResMS на 16 df. Книга: −2.33 (Welham, стр. 96, 110). У стандартизованных остатков одинаковая дисперсия и при неравных <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> — поэтому графики строят по ним.</p>
+    <h3>Нормальный график</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>i</mi><mo>−</mo><mn>0.375</mn></mrow><mrow><mi>N</mi><mo>+</mo><mn>0.25</mn></mrow></mfrac></mstyle><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\big(\Phi^{-1}\big(\tfrac{i - 0.375}{N + 0.25}\big),\ r_{(i)}\big),\qquad i = 1,\dots,N</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span>-й наименьший остаток против квантиля нормального распределения; при нормальности точки ложатся на прямую 1 : 1 (Welham, стр. 101).</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Table 4.1 и Examples 5.1A–F: длина корней (см) в 4 вариантах кальция по 5 горшков, ResMS = 76.35 на 16 df. |r| &gt; 2 — у 1 наблюдения из 20: горшок 49 в группе C, r = −2.33 (книга: −2.33).</p>
+    <p class="src">Welham et al. (2015), стр. 93–101, 108–110 (Examples 5.1A–F, Table 4.1).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Проверяет допущения там, где они сформулированы,</b> — на отклонениях модели, а не на сырых данных (Welham, стр. 93, 101).</li>
+      <li><b>Графики показывают и вид проблемы:</b> веер — рост дисперсии, дуга на нормальном графике — асимметрия (Welham, стр. 96–101).</li>
+      <li><b>Стандартизованные остатки сравнимы между группами</b> и при неравном числе наблюдений (Welham, стр. 95–96).</li>
+      <li><b>Кандидаты в выбросы — с номерами строк</b>, чтобы проверить записи (Welham, стр. 108–110).</li>
     </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Остатки не независимы</b> (в каждой группе их сумма 0) — формальные тесты распределения к ним неприменимы (Welham, стр. 95, 102).</li>
+      <li><b>Граница ±2 — ориентир, а не тест:</b> из 20 наблюдений одно за ней — обычное дело (Welham, стр. 95).</li>
+      <li><b>Только однофакторная модель без блоков:</b> для опытов с блоками или несколькими факторами метод не подходит.</li>
+      <li><b>Не решает, что делать с выбросом:</b> удалять можно только найденную ошибку, решение сообщают в отчёте (Welham, стр. 109–110).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 93–102, 108–110.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Модель верна</td><td>Группы различаются только средними; иначе остатки несут систематическую часть.</td><td>Не проверяется отдельно — это видно на графиках остатков.</td></tr>
+<tr><td>Независимость</td><td>Отклонения разных единиц не связаны.</td><td>Не проверяется расчётом; если порядок строк — время или место, карта проверяет серийную корреляцию (<span class="sig">DIAG.2</span>).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 96–101.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Диагностика модели</span>›<span class="here">Остатки и выбросы</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист шага «Диагностика модели»: его выбирают после ANOVA, чтобы проверить допущения. Сигнала за лист нет; те же проверки карта делает сама по остаткам модели вариантов — сигналы <span class="sig">B4.1</span> (нормальность), <span class="sig">B4.2</span>–<span class="sig">B4.6</span> (дисперсии) и <span class="sig">DIAG.1</span> (выбросы).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/bartlett_test/" title="Открыть описание метода">Тест Бартлетта (равенство дисперсий)</a></td><td>шаг «Диагностика модели»: нужен формальный тест равенства дисперсий групп</td><td>Число вместо впечатления от графика</td><td>Чувствителен к ненормальности</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/bartlett_test/" title="Открыть описание метода">Тест Бартлетта (равенство дисперсий)</a></li>
+      <li><span class="sig">DIAG.1</span> На примере молчит: одно |r| &gt; 2 из 20 и без выхода за порог Бонферрони — как и вывод книги.</li>
+      <li><span class="sig">B4.1</span> Ненормальность остатков модели вариантов — сигнал карты до выбора метода; здесь её видно на нормальном графике.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — какие графики смотрели и что видно; кандидаты в выбросы с решением по каждому (Welham, стр. 109–110). Если дисперсия растёт со средним — <a class="mlink" href="/ru/methods/transformed_means/" title="Открыть описание метода">трансформация отклика</a>; если отклонения далеки от нормальных — <a class="mlink" href="/ru/methods/anova_permutation_test/" title="Открыть описание метода">перестановочный тест</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -50,10 +122,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=anova_residuals&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#anova_residuals">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/bartlett_test/"><small>← Предыдущий</small>Тест Бартлетта (равенство дисперсий)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=anova_residuals&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#anova_residuals">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#anova_residuals" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

@@ -619,6 +619,55 @@ def _normality(cfg: dict) -> dict:
             | {"c_p": second.p_value, "c_n": second.n})
 
 
+def _gof(cfg: dict) -> dict:
+    """chi2_goodness_of_fit по таблице частот; f_o, f_e и остатки категорий как <кат>_obs/_exp/_res."""
+    from scipy import stats
+
+    from core.stats.goodness_of_fit import chi2_goodness_of_fit
+
+    example = load_example(cfg["data"])
+    result = chi2_goodness_of_fit(column(example, cfg["response"]), numbers(column(example, cfg["count"])),
+                                  proportions=cfg["proportions"])
+    out = _scalars(result.statistics) | {"n": result.n}
+    for c in result.parameters["cells"]:
+        k = c["category"]
+        out |= {f"{k}_obs": c["observed"], f"{k}_exp": c["expected"], f"{k}_p0": c["p_h0"],
+                f"{k}_res": c["std_residual"], f"{k}_part": (c["observed"] - c["expected"]) ** 2 / c["expected"]}
+    return out | {"chi2_crit": float(stats.chi2.ppf(0.95, result.statistics["df"]))}
+
+
+def _contingency(cfg: dict) -> dict:
+    """contingency_test по таблице частот: χ², G², V Крамера, ячейка с наибольшим |остатком|."""
+    from core.stats.categorical import contingency_test
+
+    example = load_example(cfg["data"])
+    result = contingency_test(column(example, cfg["factor_a"]), column(example, cfg["factor_b"]),
+                              count=numbers(column(example, cfg["count"])))
+    cells = result.parameters["cells"]
+    top = max(cells, key=lambda c: abs(c["adjusted_residual"]))
+    return (_scalars(result.statistics) | {"n": result.n, "min_expected": min(c["expected"] for c in cells),
+                                           "top_row": top["row"], "top_col": top["column"],
+                                           "top_obs": top["observed"], "top_exp": top["expected"],
+                                           "top_res": top["adjusted_residual"],
+                                           "rows_k": len(result.parameters["table"]["rows"]),
+                                           "cols_k": len(result.parameters["table"]["columns"])})
+
+
+def _residuals(cfg: dict) -> dict:
+    """anova_residuals: ResMS, наибольший |r| и отмеченное наблюдение (группа, значение, среднее)."""
+    from core.stats.anova_checks import anova_residuals
+
+    groups = groups_of(load_example(cfg["data"]), cfg["response"], cfg["factor"])
+    result = anova_residuals(*[g for _, g in groups], labels=[k for k, _ in groups])
+    rows = result.parameters["residuals"]
+    top = max(rows, key=lambda r: abs(r["std_residual"]))
+    n_j = sum(1 for r in rows if r["group"] == top["group"])
+    return (_scalars(result.statistics) | {"n": result.n, "t": len(groups), "n_j": n_j,
+                                           "top_group": top["group"], "top_value": top["value"],
+                                           "top_fitted": top["fitted"], "top_resid": top["residual"],
+                                           "top_r": top["std_residual"]})
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -631,7 +680,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "inverse_prediction": _inverse, "regression_diagnostics": _diagnostics,
            "regression_cross_validation": _cross_validation, "pearson_correlation": _pearson,
            "spearman_correlation": _spearman, "describe_all": _describe_all,
-           "describe_by_group": _by_group, "frequency_table": _frequency, "normality_test": _normality}
+           "describe_by_group": _by_group, "frequency_table": _frequency, "normality_test": _normality,
+           "chi2_goodness_of_fit": _gof, "contingency_test": _contingency, "anova_residuals": _residuals}
 
 
 def example_values(method: str, cfg: dict) -> dict:
