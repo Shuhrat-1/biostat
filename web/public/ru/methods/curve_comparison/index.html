@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Кривая: сравнение моделей — BioStat</title>
-    <meta name="description" content="ResMS, R²adj, AIC и SBC преобразований, полиномов и нелинейных кривых." />
+    <meta name="description" content="Сравнение кривых: ResMS, adj R², AIC и SBC преобразований x, полиномов и нелинейных моделей на одних данных — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/curve_comparison/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/curve_comparison/" />
@@ -22,34 +22,95 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Кривая: сравнение моделей</nav>
   <h1>Кривая: сравнение моделей</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>ResMS, R²adj, AIC и SBC преобразований, полиномов и нелинейных кривых.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>X (объясняющая)</li>
-      <li>Y (отклик)</li>
+  <p class="lead">Какая из нескольких кривых лучше описывает одни и те же данные? Метод подгоняет всех кандидатов и сводит в одну таблицу остаточную дисперсию, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и информационные критерии.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Кривые с разным числом параметров сравнивают с поправкой на сложность: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> штрафует слабо, AIC — сильнее, SBC — ещё сильнее (при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≥</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">N \ge 8</annotation></semantics></math></span> штраф <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\ln N</annotation></semantics></math></span> больше 2). Сравнивать можно только модели одного и того же отклика — с той же трансформацией (Welham, стр. 305, 365–366).</p>
+    <p>Пример книги — урожай ячменя и Olsen P (Table 17.12): по adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и AIC лучше всех полином 8-го порядка (0.863 и 15.4), но книга отвергает его — он переподогнан. SBC среди шести моделей книги выбирает нелинейные кривые: обратная линейная 18.9, экспоненциальная 19.4 (Welham, стр. 475–476).</p>
+    <p>BioStat добавляет к ним прямые по x и 1/x. Прямая по 1/x с двумя параметрами даёт SBC = 17.4 — меньше, чем у нелинейных: у неё тоже горизонтальная асимптота, а параметров меньше. Критерии сужают выбор, но не делают его: решают график остатков, форма за краем данных и смысл параметров (Welham, стр. 455–456, 475).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>доля общей вариации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>, описанная моделью; adjusted — с поправкой на число параметров</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{AIC},\ \mathrm{SBC}</annotation></semantics></math></span></td><td>информационные критерии Акаике и Шварца: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">N\,\ln\,\mathrm{ResSS}</annotation></semantics></math></span> плюс штраф за число параметров <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">p\,\ln N</annotation></semantics></math></span>); меньше — лучше</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>остаточная дисперсия модели с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> параметрами</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Критерии</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mn>2</mn><mi>p</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">R^2_{adj} = 1 - \frac{\mathrm{ResMS}}{\mathrm{TotMS}},\qquad \mathrm{AIC} = N\,\ln\,\mathrm{ResSS} + 2p,\qquad \mathrm{SBC} = N\,\ln\,\mathrm{ResSS} + p\,\ln N</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> — число параметров модели. Больший adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и меньшие AIC и SBC — лучше; AIC и SBC имеют смысл только в сравнении моделей одного отклика (Welham, стр. 305, 365–366, Table 14.11).</p>
+    <h3>Таблица на примере</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right right right right" columnspacing="1em" rowlines="solid none none none none none none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>модель</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>p</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>прямая</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.2336</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.601</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>32.7</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>34.7</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>прямая по log x</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.1191</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.797</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>21.2</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>прямая по 1/x</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0984</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.832</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>15.4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>17.4</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>полином 2</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.1126</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.808</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>22.0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>полином 3</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.1114</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.810</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.6</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>23.5</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>полином 8</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>9</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0799</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.863</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>15.4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>24.4</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>экспоненциальная</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0991</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.831</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>16.4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.4</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>обратная линейная</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0965</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.835</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>15.9</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>18.9</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrrrrr} \text{модель} &amp; p &amp; \mathrm{ResMS} &amp; R^2_{adj} &amp; \mathrm{AIC} &amp; \mathrm{SBC} \\ \hline \text{прямая} &amp; 2 &amp; 0.2336 &amp; 0.601 &amp; 32.7 &amp; 34.7 \\ \text{прямая по log x} &amp; 2 &amp; 0.1191 &amp; 0.797 &amp; 19.2 &amp; 21.2 \\ \text{прямая по 1/x} &amp; 2 &amp; 0.0984 &amp; 0.832 &amp; 15.4 &amp; 17.4 \\ \text{полином 2} &amp; 3 &amp; 0.1126 &amp; 0.808 &amp; 19.0 &amp; 22.0 \\ \text{полином 3} &amp; 4 &amp; 0.1114 &amp; 0.810 &amp; 19.6 &amp; 23.5 \\ \text{полином 8} &amp; 9 &amp; 0.0799 &amp; 0.863 &amp; 15.4 &amp; 24.4 \\ \text{экспоненциальная} &amp; 3 &amp; 0.0991 &amp; 0.831 &amp; 16.4 &amp; 19.4 \\ \text{обратная линейная} &amp; 3 &amp; 0.0965 &amp; 0.835 &amp; 15.9 &amp; 18.9 \end{array}</annotation></semantics></math></span></div>
+    <p>Шесть моделей книги — как в Table 17.12 (Welham, стр. 476). Лучшее по adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и AIC — полином 8, по SBC — прямая по 1/x.</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Table 17.1 и Table 17.12: урожай ячменя и Olsen P, 20 делянок, x от 1.5 до 13.8. Полиномы считаются в ортогональном базисе — подгонка та же, что в простых степенях; нелинейные кривые подогнаны с автоматическими начальными значениями.</p>
+    <p class="src">Welham et al. (2015), стр. 305, 365–366 (Table 14.11), 475–476 (Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Все кандидаты на одних данных в одной таблице</b> — как Table 17.12 (Welham, стр. 476).</li>
+      <li><b>Поправка на сложность:</b> adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC и SBC штрафуют лишние параметры по-разному (Welham, стр. 365–366).</li>
+      <li><b>Любой набор моделей:</b> преобразования x, полиномы любого порядка, нелинейные кривые [BioStat].</li>
+      <li><b>Кривые всех моделей на одном графике</b> с точками данных [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Модели (через запятую: linear, log10, poly2, exponential…)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Критерии не видят формы:</b> полином 8 лучший по adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и AIC, но нелеп между точками (Welham, стр. 459, 475).</li>
+      <li><b>Нет теста различия</b> между невложенными моделями: малая разница в AIC или SBC — не довод (Welham, стр. 475).</li>
+      <li><b>Только один отклик и одна шкала:</b> модели с трансформированным и исходным откликом так не сравнивают (Welham, стр. 365–366).</li>
+      <li><b>Нелинейные кривые могут не сойтись</b> на автоматических начальных значениях — такие модели помечаются [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 365–366, 459, 475–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Один отклик</td><td>Все модели — для одной и той же переменной в одной шкале.</td><td>Обеспечено: одна трансформация отклика на все модели.</td></tr>
+<tr><td>Допущения каждой модели</td><td>Независимые отклонения с одной дисперсией — у каждого кандидата.</td><td>Не проверяются в сводке — остатки выбранной модели смотрят в её собственном методе.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 365–366.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Одна x</span>›<span>Кривая</span>›<span class="here">Сравнить кривые</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Кривая» в узле «Одна x: форма связи». Сюда ведут сильные сигналы <span class="sig">A2.3</span> — остатки прямой изогнуты дугой — и <span class="sig">A2.2</span> — неадекватность прямой значима при повторах x; оба — если кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.05 и больше, иначе это только подсказки (Welham, стр. 312, 326; порог [BioStat]).</p>
+    <p>Лист «Сравнить кривые» выбирают, когда кандидатов несколько и нужен общий счёт. Окончательную модель затем подгоняют её собственным методом — с остатками, ДИ и предсказаниями.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></td><td>развилка «Кривая»: кривая выбрана — нужны её параметры, SE и предсказания</td><td>Полный анализ одной кривой</td><td>Одна модель за раз</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></td><td>развилка «Кривая»: выбрать порядок полинома</td><td>Последовательная ANOVA и тест старшего члена</td><td>Только полиномы</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></td><td>развилка «Кривая»: выбрать преобразование x</td><td>Сравнение шести преобразований и подробная прямая</td><td>Только преобразования x</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></td><td>развилка «Кривая»: проверить, не навязывает ли формула лишнего</td><td>Кривая без заданной формы</td><td>Нет параметров</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></li>
-      <li><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></li>
+      <li><span class="sig">A2.3</span> На примере квадратичный член к прямой значим (P ≈ 0.0003), кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.21 — сильный сигнал на развилку «Кривая».</li>
+      <li><span class="sig">A2.1</span> Значение x повторяется лишь однажды: неадекватность проверяется на 1 df чистой ошибки — почти без силы.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — таблица кандидатов с числом параметров и критериями, выбранная модель и почему (критерии, график, смысл) (Welham, стр. 475–476). Дальше — выбранная модель её методом: <a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">нелинейная регрессия</a>, <a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">полином</a> или <a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">преобразование x</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -60,10 +121,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=curve_comparison&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#curve_comparison">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/smooth_curve/"><small>← Предыдущий</small>Кривая: сплайны и loess</a><a class="next" href="/ru/methods/contingency_test/"><small>Следующий →</small>Таблица сопряжённости: χ² и точный тест Фишера</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=curve_comparison&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#curve_comparison">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#curve_comparison" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

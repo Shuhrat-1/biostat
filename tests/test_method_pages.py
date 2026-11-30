@@ -393,13 +393,15 @@ DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 # Листья, которые пользователь выбирает сам — шаг «После ANOVA» (B5), цель «доказать
 # отсутствие различий» (B6), диагностика (DIAG): сигнал за них не обязателен, но ни один
 # сигнал на данных примера не должен уводить к соседу.
+MONTHS = list(range(1, 13))  # месяцы 1–12 примера температуры (Welham, Table 17.5)
 CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
                   "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
                   "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction",
                   "regression_diagnostics", "regression_cross_validation", "pearson_correlation",
                   "spearman_correlation", "describe_all", "describe_by_group", "frequency_table",
                   "normality_test", "chi2_goodness_of_fit", "anova_residuals",
-                  "x_transform_regression", "polynomial_regression", "smooth_curve"}
+                  "x_transform_regression", "polynomial_regression", "smooth_curve",
+                  "nonlinear_regression", "curve_comparison"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -575,6 +577,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("witte_cards", {"отправлено": ("tests.witte_data", "CARDS_SENT"), "получено": ("tests.witte_data", "CARDS_RECEIVED")}),
     ("witte_weights", {"вес": ("tests.witte_data", "WEIGHTS")}),
     ("welham_olsen", {"Olsen P": ("tests.book_ch17_data", "OLSEN_P"), "урожай": ("tests.book_ch17_data", "YIELD")}),
+    ("welham_temperature", {"месяц": ("tests.test_method_pages", "MONTHS"),
+                            "температура": ("tests.book_ch17_data", "TEMPERATURE")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

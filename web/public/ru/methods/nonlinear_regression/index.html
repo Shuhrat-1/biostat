@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Кривая: нелинейная регрессия — BioStat</title>
-    <meta name="description" content="Экспоненциальная, обратная линейная, логистическая, Гомперца: асимптоты, приближённые SE." />
+    <meta name="description" content="Нелинейная регрессия: экспоненциальная, обратная линейная, логистическая, Гомперца и степенная кривые с асимптотами и параметрами, имеющими смысл, — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/nonlinear_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nonlinear_regression/" />
@@ -22,36 +22,117 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Кривая: нелинейная регрессия</nav>
   <h1>Кривая: нелинейная регрессия</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Экспоненциальная, обратная линейная, логистическая, Гомперца: асимптоты, приближённые SE.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>X (объясняющая)</li>
-      <li>Y (отклик)</li>
+  <p class="lead">Отклик растёт и выходит на плато или идёт S-образно, и нужны параметры со смыслом — асимптота, скорость, точка перегиба? Нелинейная регрессия подгоняет такую кривую напрямую.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>В нелинейной модели параметр входит в формулу не множителем: в <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\alpha + \beta e^{-\gamma x}</annotation></semantics></math></span> параметр <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> стоит в показателе. Такую модель нельзя решить формулами, как линейную: МНК-оценки ищут итерациями от начальных значений, и плохой старт может дать расхождение или локальный минимум. Поэтому начальные значения берут из прошлых работ или перебирают по сетке; BioStat делает сетку по нелинейным параметрам, а затем уточняет решение (Welham, стр. 472–473).</p>
+    <p>Пример книги — урожай ячменя и Olsen P: экспоненциальная кривая 4.405 −4.412·exp(−0.359x) растёт к асимптоте <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> = 4.405 т/га — урожаю, к которому подходят при обильном фосфоре; adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.831. Обратная линейная кривая подходит почти так же (adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.835), но с асимптотой 4.96 и плохо определёнными параметрами: SE <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>β</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\beta</annotation></semantics></math></span> = 6.2 (Welham, стр. 474–475).</p>
+    <p>Асимптота делает кривую разумной и за краем данных: при x = 20 экспонента даёт 4.40 т/га, а квадратичный полином — 2.00. Но и это экстраполяция, и метод о ней предупреждает. S-кривой эти данные не держат: у логистической кривой точка перегиба уходит далеко влево, в отрицательные x, — нижней части S в данных нет, и асимптоты не оцениваются (Welham, стр. 475–476).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>отклик и объясняющая переменная у наблюдения <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">;</mo><mtext> </mtext><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(x;\,\boldsymbol\theta)</annotation></semantics></math></span></td><td>нелинейная функция x; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">θ</mi></mrow><annotation encoding="application/x-tex">\boldsymbol\theta</annotation></semantics></math></span> — все её параметры</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi><mo separator="true">,</mo><mtext> </mtext><mi>γ</mi><mo separator="true">,</mo><mtext> </mtext><mi>δ</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta,\ \gamma,\ \delta</annotation></semantics></math></span></td><td>параметры кривой: уровень (асимптота), масштаб, кривизна, положение точки перегиба</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>отклонение наблюдения <i>i</i> от кривой (по вертикали)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi></mrow><annotation encoding="application/x-tex">J</annotation></semantics></math></span></td><td>матрица производных подогнанных значений по параметрам в точке оценки (якобиан)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>остаточная дисперсия модели с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> параметрами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>доля общей вариации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>, описанная моделью; adjusted — с поправкой на число параметров</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{AIC},\ \mathrm{SBC}</annotation></semantics></math></span></td><td>информационные критерии Акаике и Шварца: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">N\,\ln\,\mathrm{ResSS}</annotation></semantics></math></span> плюс штраф за число параметров <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">p\,\ln N</annotation></semantics></math></span>); меньше — лучше</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Модель и критерий подгонки:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">;</mo><mtext> </mtext><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi mathvariant="bold-italic">θ</mi><mo>^</mo></mover><mo>=</mo><mi>arg</mi><mo>⁡</mo><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi mathvariant="bold-italic">θ</mi></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">;</mo><mtext> </mtext><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">y_i = f(x_i;\,\boldsymbol\theta) + e_i,\qquad \hat{\boldsymbol\theta} = \arg\min_{\boldsymbol\theta}\ \sum_i \big(y_i - f(x_i;\,\boldsymbol\theta)\big)^2</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">θ</mi></mrow><annotation encoding="application/x-tex">\boldsymbol\theta</annotation></semantics></math></span> — все параметры кривой; минимум ResSS ищется итерациями (Welham, стр. 472–473).</p>
+    <h3>Стандартные кривые</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left right left" columnspacing="0em 1em 0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>экспоненциальная:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mi>x</mi></mrow></msup></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>обратная линейная:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>γ</mi><mi>x</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>логистическая:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mi mathvariant="normal">/</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow></msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>Гомперца:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow></msup></mrow></msup></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>степенная:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>x</mi><mi>θ</mi></msup></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned} &amp;\text{экспоненциальная:} &amp;&amp; \alpha + \beta\,e^{-\gamma x} \\ &amp;\text{обратная линейная:} &amp;&amp; \alpha + \beta/(1 + \gamma x) \\ &amp;\text{логистическая:} &amp;&amp; \alpha + \beta/\big(1 + e^{-\gamma (x - \delta)}\big) \\ &amp;\text{Гомперца:} &amp;&amp; \alpha + \beta\,e^{-e^{-\gamma (x - \delta)}} \\ &amp;\text{степенная:} &amp;&amp; \alpha + \beta\,x^{\theta} \end{aligned}</annotation></semantics></math></span></div>
+    <p>У первых двух одна асимптота <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>; при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &lt; 0</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\gamma &gt; 0</annotation></semantics></math></span> кривая растёт к ней справа. У S-кривых две асимптоты, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha + \beta</annotation></semantics></math></span>, и точка перегиба <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>; логистическая симметрична относительно <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>, кривая Гомперца — нет (Welham, стр. 472–474, Fig. 17.13).</p>
+    <h3>Экспоненциальная кривая на примере</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>4.405</mn><mo>−</mo><mn>4.412</mn><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mn>0.359</mn><mtext> </mtext><mi>x</mi></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>:</mo><mtext> </mtext><mn>0.164</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.727</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.0838</mn><mo separator="true">,</mo><mspace width="2em"/><mi>φ</mi><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mrow></msup><mo>=</mo><mn>0.698</mn></mrow><annotation encoding="application/x-tex">\hat\mu(x) = 4.405 -4.412\,e^{-0.359\,x},\qquad \mathrm{SE}:\ 0.164,\ 0.727,\ 0.0838,\qquad \varphi = e^{-\hat\gamma} = 0.698</annotation></semantics></math></span></div>
+    <p>Книга: 4.405, −4.412, 0.359; adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.831 (Welham, стр. 474–475). Ту же кривую можно записать как <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi><msup><mi>φ</mi><mi>x</mi></msup></mrow><annotation encoding="application/x-tex">\alpha + \beta\varphi^{x}</annotation></semantics></math></span> — другая параметризация иногда помогает сходимости или толкованию (Welham, стр. 476).</p>
+    <h3>Приближённая инференция</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi></mrow><mo stretchy="true">^</mo></mover><mo stretchy="false">(</mo><mover accent="true"><mi mathvariant="bold-italic">θ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>≈</mo><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">(</mo><msup><mi>J</mi><mi mathvariant="normal">⊤</mi></msup><mi>J</mi><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>7.095</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.061</mn><mtext>  </mtext><mo stretchy="false">(</mo><mn>3.888</mn><mo separator="true">;</mo><mtext> </mtext><mn>4.233</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\widehat{\mathrm{Cov}}(\hat{\boldsymbol\theta}) \approx s^2\,(J^{\top}J)^{-1},\qquad \hat\mu(7.095) = 4.061\ \ (3.888;\ 4.233)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi></mrow><annotation encoding="application/x-tex">J</annotation></semantics></math></span> — производные подогнанных значений по параметрам в точке оценки. SE, t, F и ДИ предсказаний — приближённые (линеаризация, дельта-метод), поэтому разные программы дают немного разные числа (Welham, стр. 476).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Регрессия</td><td>2</td><td>9.436</td><td>4.718</td><td>47.59</td><td>&lt; 0.001</td></tr>
+<tr><td>Остаток</td><td>17</td><td>1.6853</td><td>0.0991</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>19</td><td>11.1213</td><td>0.5853</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 17.1 и Example 17.1C: урожай ячменя и Olsen P, 20 делянок, x от 1.5 до 13.8. Экспоненциальная: ResMS = 0.0991, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.831, AIC = 16.4, SBC = 19.4; обратная линейная: 4.961 −9.080/(1 + 1.209x), ResMS = 0.0965, AIC = 15.9, SBC = 18.9 (книга: 4.962, −9.073, 1.208; Table 17.12). F приближённый.</p>
+    <p class="src">Welham et al. (2015), стр. 472–476 (Example 17.1C, Fig. 17.13, Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Параметры со смыслом:</b> асимптота — предельный урожай, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> — скорость подхода к нему, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> — точка перегиба (Welham, стр. 472, 474).</li>
+      <li><b>Разумная форма за краем данных</b> у кривых с асимптотой — в отличие от полинома (Welham, стр. 475).</li>
+      <li><b>Мало параметров:</b> три–четыре вместо высокого порядка полинома; на примере SBC предпочитает их полиномам (Welham, стр. 475–476, Table 17.12).</li>
+      <li><b>Автоматические начальные значения:</b> сетка по нелинейным параметрам, затем уточнение; можно задать свои [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Кривая</li>
-      <li>Начальные значения (alpha=…; beta=…; пусто — авто)</li>
-      <li>Точки предсказания x (через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Итерации могут не сойтись</b> или найти локальный минимум — нужны хорошие начальные значения и график кривой с точками (Welham, стр. 473).</li>
+      <li><b>SE и тесты приближённые</b> (Welham, стр. 476).</li>
+      <li><b>Нужны данные на всех участках кривой:</b> для асимптоты — точки у плато, для S-кривой — между асимптотами; иначе параметры не определяются (Welham, стр. 475–476).</li>
+      <li><b>Кривые одного вида похожи в данных, но расходятся за ними:</b> экспоненциальная и обратная линейная на примере — по-разному ниже самого малого Olsen P (Welham, стр. 475).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 472–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Форма кривой</td><td>Выбранная функция описывает средний отклик.</td><td>Видно на графике кривой с ДИ и на остатках; сравнить кандидатов — <a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">сравнение кривых</a> (Welham, стр. 473).</td></tr>
+<tr><td>Отклонения</td><td>Независимы, нормальны, с одной дисперсией — как в линейной регрессии.</td><td>Графики остатков (Welham, стр. 473); при росте разброса — «Трансформация отклика».</td></tr>
+<tr><td>Параметры определимы</td><td>Данные покрывают нужные участки кривой.</td><td>Предупреждение, если точка перегиба S-кривой вне данных; ошибка, если итерации не сошлись.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 473, 475–476.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Одна x</span>›<span>Кривая</span>›<span class="here">Нелинейная модель</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Кривая» в узле «Одна x: форма связи». Сюда ведут сильные сигналы <span class="sig">A2.3</span> — остатки прямой изогнуты дугой — и <span class="sig">A2.2</span> — неадекватность прямой значима при повторах x; оба — если кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.05 и больше, иначе это только подсказки (Welham, стр. 312, 326; порог [BioStat]).</p>
+    <p>Нелинейную модель выбирают, когда известен вид связи: насыщение, рост к пределу, S-образный рост. Лист выбирает пользователь — карта видит изгиб, но не биологию.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></td><td>развилка «Кривая»: связь выпрямляется одной функцией x</td><td>Обычная регрессия, без итераций</td><td>Нет параметров вроде асимптоты</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></td><td>развилка «Кривая»: нужна гибкая описательная кривая в пределах данных</td><td>Линейная модель, точные SE</td><td>Нелепая форма за краем данных</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></td><td>развилка «Кривая»: выбрать между нелинейными кривыми и линейными кандидатами</td><td>ResMS, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC в одной таблице</td><td>Критерии не заменяют графика</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></td><td>развилка «Кривая»: вид связи неизвестен</td><td>Не навязывает формулы</td><td>Нет толкуемых параметров</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></li>
-      <li><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></li>
-      <li><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></li>
+      <li><span class="sig">A2.3</span> На примере квадратичный член к прямой значим (P ≈ 0.0003), кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.21 — сильный сигнал на развилку «Кривая».</li>
+      <li><span class="sig">A2.1</span> Значение x повторяется лишь однажды: неадекватность проверяется на 1 df чистой ошибки — почти без силы.</li>
+      <li><span class="sig">DIAG.4</span> Строка 18 (Olsen P = 13.8) — крайний x с большим рычагом для прямой; у кривой с асимптотой такие точки определяют высоту плато.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — какая кривая и почему (вид связи, график, критерии), оценки параметров с приближёнными SE, асимптота с единицами, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и диапазон x (Welham, стр. 475–476). Сравнить кандидатов — <a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">сравнение кривых</a>; та же кривая с блоками опыта — <a class="mlink" href="/ru/methods/nonlinear_in_blocks/" title="Открыть описание метода">нелинейная кривая в блоках</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -62,10 +143,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nonlinear_regression&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#nonlinear_regression">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/trigonometric_regression/"><small>← Предыдущий</small>Кривая: периодическая (тригонометрическая) регрессия</a><a class="next" href="/ru/methods/smooth_curve/"><small>Следующий →</small>Кривая: сплайны и loess</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=nonlinear_regression&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#nonlinear_regression">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#nonlinear_regression" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

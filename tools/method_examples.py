@@ -733,6 +733,67 @@ def _smooth(cfg: dict) -> dict:
     return out
 
 
+def _nonlinear(cfg: dict) -> dict:
+    """nonlinear_regression: кривая cfg["model"] и обратная линейная рядом (Example 17.1C);
+    логистическая — проверка вырождения; квадратичный полином — для сравнения за краем x."""
+    from core.stats.curves import polynomial_regression
+    from core.stats.nonlinear import nonlinear_regression
+
+    x, y = _xy_columns(cfg)
+    res = nonlinear_regression(x, y, cfg["model"], x_predict=cfg["x_predict"])
+    inv = nonlinear_regression(x, y, "inverse_linear")
+    logi = nonlinear_regression(x, y, "logistic")
+    far = float(cfg["x_predict"].split(";")[-1])
+    quad = polynomial_regression(x, y, 2, x_predict=str(far))
+    preds = {f"pr{i}_{k}": v for i, r in enumerate(res.parameters["predictions"], 1)
+             for k, v in r.items()}
+    derived = {r["quantity"]: r for r in res.parameters["derived"]}
+    return (_scalars(res.statistics) | _rows_by_term(res.parameters["parameter_tests"], "b") | preds
+            | {f"il_{k}": v for k, v in _scalars(inv.statistics).items()}
+            | _rows_by_term(inv.parameters["parameter_tests"], "il")
+            | {"n": res.n, "p": res.p_value, "x_min": min(x), "x_max": max(x),
+               "phi": derived["phi"]["estimate"], "y0": derived["value_at_0"]["estimate"],
+               "lo_degenerate": float(any(w.code == "nonlinear_degenerate" for w in logi.warnings)),
+               "quad_far": quad.parameters["predictions"][0]["fitted"],
+               "anova_table": res.parameters["anova_table"]})
+
+
+def _comparison(cfg: dict) -> dict:
+    """curve_comparison: ResMS, R²adj, AIC, SBC и число параметров каждой модели (Table 17.12)."""
+    from core.stats.nonlinear import curve_comparison
+
+    x, y = _xy_columns(cfg)
+    res = curve_comparison(x, y, cfg["models"])
+    out = {"n": res.n, "x_min": min(x), "x_max": max(x)}
+    for row in res.parameters["models_table"]:
+        out |= {f"{row['model']}_{'k' if k == 'p' else k}": v for k, v in row.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)}  # p — число параметров
+    return out
+
+
+def _trigonometric(cfg: dict) -> dict:
+    """trigonometric_regression: одна гармоника (Example 17.2), вторая гармоника, свободный период."""
+    from core.stats.curves import trigonometric_regression
+
+    x, y = _xy_columns(cfg)
+    one = trigonometric_regression(x, y, cfg["period"])
+    two = trigonometric_regression(x, y, cfg["period"], harmonics=2)
+    free1 = trigonometric_regression(x, y, cfg["period"], estimate_period="yes")
+    free2 = trigonometric_regression(x, y, cfg["period"], harmonics=2, estimate_period="yes")
+    harm = one.parameters["harmonics_table"][0]
+    h2 = two.parameters["anova_table"][1]
+    return (_scalars(one.statistics) | _rows_by_term(one.parameters["parameter_tests"], "b")
+            | {f"h_{k}": v for k, v in harm.items()}
+            | {f"ext_{k}": v for k, v in one.parameters["extremes"].items() if v is not None}
+            | {f"ext2_{k}": v for k, v in two.parameters["extremes"].items() if v is not None}
+            | {f"t2_{k}": v for k, v in _scalars(two.statistics).items()}
+            | {"h2_F": h2["F"], "h2_p": h2["p"], "h2_amplitude": two.parameters["harmonics_table"][1]["amplitude"]}
+            | {f"w1_{k}": v for k, v in free1.parameters["period_estimate"].items()}
+            | {f"w2_{k}": v for k, v in free2.parameters["period_estimate"].items()}
+            | {"n": one.n, "p": one.p_value, "period": cfg["period"],
+               "anova_table": one.parameters["anova_table"]})
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -748,7 +809,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "describe_by_group": _by_group, "frequency_table": _frequency, "normality_test": _normality,
            "chi2_goodness_of_fit": _gof, "contingency_test": _contingency, "anova_residuals": _residuals,
            "x_transform_regression": _x_transform, "polynomial_regression": _polynomial,
-           "smooth_curve": _smooth}
+           "smooth_curve": _smooth, "nonlinear_regression": _nonlinear,
+           "curve_comparison": _comparison, "trigonometric_regression": _trigonometric}
 
 
 def example_values(method: str, cfg: dict) -> dict:
