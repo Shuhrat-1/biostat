@@ -571,6 +571,54 @@ def _spearman(cfg: dict) -> dict:
         "ry": _num_list(result.parameters["y"]), "xs": _num_list(x), "ys": _num_list(y)})
 
 
+def _describe_all(cfg: dict) -> dict:
+    """describe_all по колонкам cfg["columns"] {ключ: колонка}: метрики как <ключ>_<метрика>."""
+    from core.stats.descriptive import describe_all
+
+    example = load_example(cfg["data"])
+    cols = {name: numbers(column(example, name)) for name in cfg["columns"].values()}
+    summary = describe_all(cols).parameters["summary"]
+    return {f"{key}_{m}": v for key, name in cfg["columns"].items() for m, v in summary[name].items()}
+
+
+def _by_group(cfg: dict) -> dict:
+    """describe_by_group: метрики групп и «Итого» как <группа>_<метрика>, all_<метрика>."""
+    from core.stats.group_summary import describe_by_group
+
+    example = load_example(cfg["data"])
+    result = describe_by_group(numbers(column(example, cfg["response"])), column(example, cfg["factor"]))
+    p = result.parameters
+    out = {f"{g}_{m}": v for g in p["groups"] for m, v in p["summary"][g].items()}
+    out |= {f"all_{m}": v for m, v in p["summary"][p["total_label"]].items()}
+    return out | {"n": result.n, "k": len(p["groups"])}
+
+
+def _frequency(cfg: dict) -> dict:
+    """frequency_table одной колонки: классы, частоты, мода, медианный класс."""
+    from core.stats.frequency import frequency_table
+
+    result = frequency_table(column(load_example(cfg["data"]), cfg["column"]))
+    p, rows = result.parameters, result.parameters["table"]
+    peak = max(rows, key=lambda r: r["f"])
+    return {"n": result.n, "width": p["class_width"], "unit": p["unit"], "n_classes": len(rows),
+            "first": rows[0]["class"], "last": rows[-1]["class"], "f_list": ", ".join(f"{r['f']:g}" for r in rows),
+            "mode": ", ".join(p["mode"]), "mode_f": p["mode_f"], "mode_pct": peak["percent"],
+            "median_class": p["median_class"], "empty": sum(r["f"] == 0 for r in rows),
+            "real_lower": rows[1]["real_lower"], "real_upper": rows[1]["real_upper"], "class2": rows[1]["class"]}
+
+
+def _normality(cfg: dict) -> dict:
+    """normality_test колонки примера и, для сравнения, колонки cfg["contrast"] другого набора."""
+    from core.stats.diagnostics import normality_test
+
+    y = _sample(cfg)
+    other = numbers(column(load_example(cfg["contrast"]["data"]), cfg["contrast"]["column"]))
+    result, second = normality_test(y), normality_test(other)
+    return (_scalars(result.statistics) | {"p": result.p_value, "n": result.n}
+            | {f"c_{k}": v for k, v in _scalars(second.statistics).items()}
+            | {"c_p": second.p_value, "c_n": second.n})
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -582,7 +630,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "simple_linear_regression": _slr, "regression_details": _details,
            "inverse_prediction": _inverse, "regression_diagnostics": _diagnostics,
            "regression_cross_validation": _cross_validation, "pearson_correlation": _pearson,
-           "spearman_correlation": _spearman}
+           "spearman_correlation": _spearman, "describe_all": _describe_all,
+           "describe_by_group": _by_group, "frequency_table": _frequency, "normality_test": _normality}
 
 
 def example_values(method: str, cfg: dict) -> dict:

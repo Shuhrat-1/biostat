@@ -74,15 +74,16 @@ def test_method_without_slots_says_what_it_reads() -> None:
 
     describe_all говорил «Данные не нужны», хотя без файла считать нечего.
     """
-    no_slots = {m.method: m for m in CATALOG if not m.slot_labels and (m.method, "ru") in SHORT}
-    assert "describe_all" in no_slots
-    for mid, spec in no_slots.items():
-        page = _html(mid, "ru")
+    specs = {m.method: m for m in CATALOG if not m.slot_labels}
+    pages = [(mid, lang) for mid, lang in SHORT if mid in specs]  # ru describe_all — полная с A4
+    assert ("describe_all", "en") in pages
+    for mid, lang in pages:
+        page, texts = _html(mid, lang), ms.TEXTS[lang]
         if mid in ms.WHOLE_FILE:
-            assert ms.TEXTS["ru"]["all_numeric"] in page and ms.TEXTS["ru"]["no_data"] not in page
+            assert texts["all_numeric"] in page and texts["no_data"] not in page
         else:
-            assert spec.params, mid  # «значения в форме» — у метода должны быть параметры
-            assert ms.TEXTS["ru"]["no_data"] in page
+            assert specs[mid].params, mid  # «значения в форме» — у метода должны быть параметры
+            assert texts["no_data"] in page
 
 
 def test_siblings_exclude_the_method_itself() -> None:

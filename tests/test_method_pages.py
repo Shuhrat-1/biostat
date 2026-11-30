@@ -397,7 +397,8 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
                   "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction",
                   "regression_diagnostics", "regression_cross_validation", "pearson_correlation",
-                  "spearman_correlation"}
+                  "spearman_correlation", "describe_all", "describe_by_group", "frequency_table",
+                  "normality_test"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -434,6 +435,9 @@ def _example_signals(cfg: dict) -> list[dict]:
     elif "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
         names, roles = [cfg["column"]], {"value": cfg["column"]}
         rows = [(repr(v),) for v in me.numbers(me.column(example, cfg["column"]))]
+    elif "columns" in cfg:  # весь файл (describe_all): колонки без ролей
+        names, roles = list(cfg["columns"].values()), {}
+        rows = list(zip(*[[repr(v) for v in me.numbers(me.column(example, n))] for n in names]))
     elif "x" in cfg:  # регрессия: x и y — роли формы методов регрессии
         names, roles = [cfg["x"], cfg["y"]], {"x": cfg["x"], "y": cfg["y"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
@@ -526,7 +530,8 @@ def test_training_sets_are_copies_of_map_scenarios(sid: str) -> None:
 
 @pytest.mark.parametrize("name, module, attr", [("welham_calcium", "tests.test_treatment_means", "CALCIUM"),
                                                 ("welham_lupin", "tests.test_multcomp", "_lupin"),
-                                                ("welham_biomass", "tests.test_power", "BIOMASS")])
+                                                ("welham_biomass", "tests.test_power", "BIOMASS"),
+                                                ("witte_spread", "tests.witte_data", "SPREAD")])
 def test_book_sets_are_copies_of_book_tests(name: str, module: str, attr: str) -> None:
     """Книжные наборы примеров — те же числа, что в book-тестах ядра."""
     import importlib
@@ -567,6 +572,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_airtemp", {c: ("tests.book_ch12_data", "airtemp_columns") for c in ("ртутный", "термистор")}),
     ("welham_willow", {"длина": ("tests.test_correlation", "LENGTH"), "ширина": ("tests.test_correlation", "WIDTH")}),
     ("witte_cards", {"отправлено": ("tests.witte_data", "CARDS_SENT"), "получено": ("tests.witte_data", "CARDS_RECEIVED")}),
+    ("witte_weights", {"вес": ("tests.witte_data", "WEIGHTS")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

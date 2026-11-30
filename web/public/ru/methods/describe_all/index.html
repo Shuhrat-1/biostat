@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Сводная описательная статистика — BioStat</title>
-    <meta name="description" content="Все метрики по всем числовым колонкам в одной таблице." />
+    <meta name="description" content="Сводная статистика: центр, разброс, форма и подозрительные значения всех числовых колонок файла — идея, пример и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/describe_all/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/describe_all/" />
@@ -22,40 +22,61 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-descriptive">Описательная статистика</a> › Сводная описательная статистика</nav>
   <h1>Сводная описательная статистика</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Все метрики по всем числовым колонкам в одной таблице.</p>
-    <h3>Что нужно в данных</h3>
-    <p>Все числовые колонки файла: выбирать колонки в форме не нужно.</p>
+  <p class="lead">Первый взгляд на файл: для каждой числовой колонки — центр, разброс, форма распределения и значения, которые стоит проверить, в одной таблице.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Сводка описывает выборку и ничего не проверяет. Центр — среднее и медиана; разброс — SD и дисперсия (делитель <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>), квартили, IQR и размах (Welham, стр. 13–16); форма — асимметрия и эксцесс с поправкой на N [предл.: Joanes &amp; Gill 1998]; что проверить — пропуски, нули и значения дальше 1.5·IQR от квартилей [предл.: Tukey 1977]. Метод берёт все числовые колонки файла, роли назначать не нужно.</p>
+    <p>Пример книги — жуки с ивы (Welham, Example 2.3A): длина от 4.1 до 4.95 мм, среднее 4.551, медиана 4.55, SD 0.1611 (дисперсия 0.0260), квартили 4.45 и 4.65; IQR 0.20 чуть больше SD — так и в книге. Ширина: среднее 1.585, SD 0.0659 мм.</p>
+    <p>Среднее и медиана почти совпадают, асимметрия длины −0.41 — распределение близко к симметричному. Дальше 1.5·IQR — 1 жук по длине и 1 по ширине: это повод сверить записи, а не удалять — удалять можно только найденную ошибку (Welham, стр. 109–110).</p>
+  </section>
+  <section id="model">
+    <h2>На примере</h2>
+    <p class="note">Welham, Table 2.1 и Example 2.3A: длина и ширина (мм) 50 жуков <i>Phratora vulgatissima</i>. Длина: среднее 4.551, дисперсия 0.0260, SD 0.1611, медиана 4.55, квартили 4.45 и 4.65 (книга: 4.552, 0.0260, 0.1611, 4.55, 4.45 и 4.65). Ширина: 1.4…1.725 мм, среднее 1.585, SD 0.0659.</p>
+    <p class="src">Welham et al. (2015), стр. 13–16, 23 (Example 2.3A), 109–110; асимметрия и эксцесс — [предл.: Joanes &amp; Gill 1998]; 1.5·IQR — [предл.: Tukey 1977].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Описать данные</span>›<span class="here">Сводная статистика</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист ветки «Описать данные»: её выбирают, когда цель — посмотреть на данные, а не проверить гипотезу. Сигнала за лист нет; метод берёт все числовые колонки файла без назначения ролей.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></td><td>ветка «Описать данные»: те же метрики отдельно по группам</td><td>Видно, чем группы различаются по центру и разбросу</td><td>Нужны роли отклика и группы</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">Таблица частот одной колонки</a></td><td>ветка «Описать данные»: сколько раз встречается каждое значение или класс</td><td>Распределение целиком, мода и медианный класс; годится и для категорий</td><td>Одна колонка за раз</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/normality_test/" title="Открыть описание метода">Проверка нормальности (Шапиро-Уилк)</a></td><td>ветка «Описать данные»: проверить, похожа ли колонка на нормальную</td><td>Тест Шапиро–Уилка с P</td><td>Только одна выборка без структуры</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></li>
-      <li><a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">Таблица частот одной колонки</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">Доверительный интервал среднего</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_t/" title="Открыть описание метода">Одновыборочный t-тест</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></li>
-      <li><a class="mlink" href="/ru/methods/normality_test/" title="Открыть описание метода">Проверка нормальности (Шапиро-Уилк)</a></li>
+      <li> Без ролей правила карты почти молчат: на файле жуков с ивы — ни одного сигнала.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>Дальше — вопрос к данным: сравнить группы, оценить связь или среднее с ДИ (<a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">ДИ среднего</a>). Значения за 1.5·IQR сверяют с первичными записями; решение оставить или убрать их сообщают в отчёте (Welham, стр. 110).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
     <ul>
-      <li>Тестов, вызывающих метод: 18</li>
-      <li>Ссылок на книги в тестах нет</li>
+      <li>Тестов, вызывающих метод: 19</li>
+      <li>Welham — сверяют тесты: Example 2.3A</li>
       <li>Независимая сверка (аудит 2): SD, квартили, SEM, CV — numpy и scipy</li>
     </ul>
   </details>
   <p><a class="cta" href="/?method=describe_all&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#describe_all">↑ К списку методов</a></p>
+  <div class="pager"><a class="next" href="/ru/methods/describe_by_group/"><small>Следующий →</small>Описательная статистика по группам</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">На примере</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=describe_all&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#describe_all">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#describe_all" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

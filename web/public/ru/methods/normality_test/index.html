@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Проверка нормальности (Шапиро-Уилк) — BioStat</title>
-    <meta name="description" content="Проверяет, согласуются ли данные с нормальным распределением." />
+    <meta name="description" content="Тест нормальности Шапиро–Уилка для одной выборки, асимметрия и эксцесс — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/normality_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/normality_test/" />
@@ -22,28 +22,99 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-assumptions">Проверка допущений</a> › Проверка нормальности (Шапиро-Уилк)</nav>
   <h1>Проверка нормальности (Шапиро-Уилк)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Проверяет, согласуются ли данные с нормальным распределением.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
+  <p class="lead">Похожа ли выборка на нормальное распределение? Тест Шапиро–Уилка сравнивает упорядоченные значения с тем, какими они были бы у нормальной выборки того же размера; рядом — асимметрия и эксцесс, которые показывают, в чём отклонение.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Нормальность нужна не самим данным, а отклонениям модели: на ней стоят t, F и доверительные интервалы, но не оценки, а ANOVA к умеренным отклонениям устойчива (Welham, стр. 101). Поэтому, если в данных есть группы или x, проверяют остатки модели — например, <a class="mlink" href="/ru/methods/anova_residuals/" title="Открыть описание метода">остатки ANOVA</a>, — а не всю колонку сразу: смесь нормальных групп с разными средними нормальной не будет.</p>
+    <p>Этот метод — для одной выборки без структуры, например перед <a class="mlink" href="/ru/methods/one_sample_t/" title="Открыть описание метода">одновыборочным t-тестом</a>. Длина 50 жуков с ивы: W = 0.975, P = 0.38 — отклонения не видно; книга по гистограмме тоже считает распределение совместимым с нормальным (Welham, стр. 39). Веса 53 студентов Witte с длинным правым хвостом: W = 0.885, P &lt; 0.001, асимметрия 1.32.</p>
+    <p>Незначимый тест не доказывает нормальности: на малых выборках он слаб. На больших, наоборот, значимым становится и практически неважное отклонение — поэтому в других методах BioStat Шапиро при N больше 30 учитывается только вместе с асимметрией больше 0.5 [BioStat]. Вид отклонения показывает график квантилей: дуга — асимметрия, загибы на концах — тяжёлые или лёгкие хвосты (Welham, стр. 101).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_k,\ k = 1,\dots,N</annotation></semantics></math></span></td><td>значение отклика у наблюдения <i>k</i> одной выборки, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msub><mo>≤</mo><mo>⋯</mo><mo>≤</mo><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(1)} \le \dots \le y_{(N)}</annotation></semantics></math></span></td><td>значения выборки по возрастанию (порядковые статистики)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span></td><td>веса Шапиро–Уилка из ожидаемых порядковых статистик нормальной выборки размера <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span></td><td>среднее выборки</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span></td><td>статистика Шапиро–Уилка: от 0 до 1, у нормальной выборки близка к 1</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>g</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">g_1,\ g_2,\ G_1,\ G_2</annotation></semantics></math></span></td><td>асимметрия и избыточный эксцесс: моментные оценки и они же с поправкой на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>нулевая гипотеза; её вид — в формуле на странице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Проверяемая гипотеза:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> выборка взята из нормального распределения</mtext></mrow><annotation encoding="application/x-tex">H_0:\ \text{выборка взята из нормального распределения}</annotation></semantics></math></span></div>
+    <h3>Статистика W</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>W</mi><mo>=</mo><mfrac><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>a</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mn>0.9754</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.379</mn></mrow><annotation encoding="application/x-tex">W = \frac{\big(\sum_{i=1}^{N} a_i\,y_{(i)}\big)^2}{\sum_{i=1}^{N}(y_i - \bar y)^2} = 0.9754,\qquad P = 0.379</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(i)}</annotation></semantics></math></span> — значения по возрастанию, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span> — веса из ожидаемых порядковых статистик нормальной выборки. W близок к 1, когда упорядоченные значения ложатся на прямую против нормальных квантилей; чем меньше W, тем сильнее отклонение [предл.: Shapiro &amp; Wilk 1965]. P — по приближению Ройстона, как в scipy; метод считает его при N от 3 до 5000 [предл.: Royston 1995].</p>
+    <h3>Асимметрия и эксцесс</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><mfrac><msqrt><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msqrt><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow></mfrac><mtext> </mtext><msub><mi>g</mi><mn>1</mn></msub><mo>=</mo><mo>−</mo><mn>0.41</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow></mfrac><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>g</mi><mn>2</mn></msub><mo>+</mo><mn>6</mn><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>=</mo><mn>0.57</mn></mrow><annotation encoding="application/x-tex">G_1 = \frac{\sqrt{N(N-1)}}{N-2}\,g_1 = -0.41,\qquad G_2 = \frac{N-1}{(N-2)(N-3)}\big((N+1)\,g_2 + 6\big) = 0.57</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">g_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">g_2</annotation></semantics></math></span> — моментные оценки без поправки; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> — с поправкой на N, как в Excel, SPSS и GenStat [предл.: Joanes &amp; Gill 1998]. У нормального распределения оба около 0; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_1 &gt; 0</annotation></semantics></math></span> — хвост вправо, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_2 &gt; 0</annotation></semantics></math></span> — хвосты тяжелее нормальных.</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Table 2.1: длина 50 жуков с ивы — W = 0.9754, P = 0.379, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span> = −0.41, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> = 0.57. Witte, Table 1.1: веса 53 студентов — W = 0.8854, P &lt; 0.001, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span> = 1.32, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> = 1.85. Книги этот тест не считают: W и P — расчёт ядра (scipy).</p>
+    <p class="src">Welham et al. (2015), стр. 101–102; W — [предл.: Shapiro &amp; Wilk 1965; Royston 1995]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> — [предл.: Joanes &amp; Gill 1998].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Один из самых мощных общих тестов нормальности</b> при малых и средних N [предл.: Razali &amp; Wah 2011].</li>
+      <li><b>Асимметрия и эксцесс рядом</b> говорят, в чём отклонение и поможет ли трансформация [предл.: Joanes &amp; Gill 1998].</li>
+      <li><b>Объективная добавка к графику:</b> одно число вместо впечатления от гистограммы (Welham, стр. 101).</li>
     </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Проверяет колонку, а не отклонения модели:</b> при группах или x нужны остатки (Welham, стр. 101).</li>
+      <li><b>Незначимый тест не доказывает нормальности:</b> на малых N он слаб [предл.: Razali &amp; Wah 2011].</li>
+      <li><b>На больших N значимо и неважное отклонение,</b> а сами t и F к умеренной ненормальности устойчивы (Welham, стр. 101).</li>
+      <li><b>Для остатков формальные тесты распределения Welham не рекомендует</b> (Колмогоров–Смирнов, Андерсон–Дарлинг): остатки не независимы (стр. 102).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 101–102; [предл.: Razali &amp; Wah 2011; Joanes &amp; Gill 1998].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимость</td><td>Значения — отдельные единицы одной совокупности.</td><td>Не проверяется расчётом — это свойство плана.</td></tr>
+<tr><td>Одна совокупность</td><td>В колонке нет групп или зависимости от x — иначе проверяется не то.</td><td>Не проверяется; для данных с группами — <a class="mlink" href="/ru/methods/anova_residuals/" title="Открыть описание метода">остатки ANOVA</a>.</td></tr>
+<tr><td>Размер выборки</td><td>Тест определён при N от 3 до 5000.</td><td>Вне этих пределов и для постоянной колонки — ошибка с пояснением.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 101.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Описать данные</span>›<span class="here">Нормальность колонки</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист ветки «Описать данные»: проверка формы одной колонки. Сигнала за лист нет; в методах сравнения нормальность проверяется сама, по остаткам, и карта сообщает о ней сигналами <span class="sig">B4.1</span> и <span class="sig">B0.6</span>.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/one_sample_t/" title="Открыть описание метода">Одновыборочный t-тест</a></td><td>ветка «Описать данные»: выборка похожа на нормальную, нужно сравнить среднее с эталоном</td><td>Тест и ДИ среднего</td><td>Опирается на нормальность</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></td><td>ветка «Описать данные»: выборка далека от нормальной, эталон задан</td><td>Не требует нормальности</td><td>Нужна симметрия; оценка — псевдомедиана</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/describe_all/" title="Открыть описание метода">Сводная описательная статистика</a></td><td>ветка «Описать данные»: нужна вся сводка, а не только форма</td><td>Все числовые колонки, асимметрия и эксцесс каждой</td><td>Без теста</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/describe_all/" title="Открыть описание метода">Сводная описательная статистика</a></li>
-      <li><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></li>
-      <li><a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">Таблица частот одной колонки</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">Доверительный интервал среднего</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_t/" title="Открыть описание метода">Одновыборочный t-тест</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></li>
+      <li><span class="sig">R2.7</span> (подсказка) Своих сигналов у листа нет. Если у колонки роль отклика и она скошена вправо, карта подсказывает логарифм (<span class="sig">R2.7</span>) — так на весах Witte.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — W, P, N и асимметрия; при нарушении — что сделано: трансформация, ранговый метод или другая модель распределения (Welham, стр. 102). Для данных с группами — <a class="mlink" href="/ru/methods/anova_residuals/" title="Открыть описание метода">остатки ANOVA</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -54,10 +125,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=normality_test&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#normality_test">↑ К списку методов</a></p>
+  <div class="pager"><a class="next" href="/ru/methods/bartlett_test/"><small>Следующий →</small>Тест Бартлетта (равенство дисперсий)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=normality_test&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#normality_test">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#normality_test" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

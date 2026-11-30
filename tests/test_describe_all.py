@@ -104,3 +104,16 @@ def test_serializable():
     parsed = json.loads(r.to_json())
     assert parsed["method"] == "describe_all"
     assert "summary" in parsed["parameters"]
+
+
+def test_willow_beetle_length_example_2_3a():
+    """Welham Example 2.3A (стр. 23): длина 50 жуков 4.10–4.95 мм, среднее 4.552, дисперсия
+    0.0260, SD 0.1611, медиана 4.55, квартили 4.45 и 4.65, IQR 0.20."""
+    from tests.test_correlation import LENGTH
+
+    m = describe_all({"L": LENGTH}).parameters["summary"]["L"]
+    assert (m["min"], m["max"], m["median"]) == (4.10, 4.95, 4.55)
+    assert m["mean"] == pytest.approx(4.552, abs=5e-4)
+    assert m["variance"] == pytest.approx(0.0260, abs=5e-5)
+    assert m["std"] == pytest.approx(0.1611, abs=5e-5)
+    assert (m["q1"], m["q3"]) == pytest.approx((4.45, 4.65)) and m["iqr"] == pytest.approx(0.20)

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Описательная статистика по группам — BioStat</title>
-    <meta name="description" content="n, среднее и медиана, SD, SE, квартили, IQR, размах, CV по каждой группе и в целом." />
+    <meta name="description" content="Сводка по группам: n, среднее, медиана, SD, SE, квартили и размах каждой группы и всех данных вместе — идея, пример и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/describe_by_group/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/describe_by_group/" />
@@ -22,29 +22,38 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-descriptive">Описательная статистика</a> › Описательная статистика по группам</nav>
   <h1>Описательная статистика по группам</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>n, среднее и медиана, SD, SE, квартили, IQR, размах, CV по каждой группе и в целом.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка групп</li>
-    </ul>
+  <p class="lead">Чем группы различаются ещё до всякого теста? Сводка по группам даёт для каждой группы и для всех данных вместе те же метрики, что сводная статистика, плюс сумму квадратов.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Для каждой группы — n, среднее и медиана, SD и дисперсия (делитель <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span>), SE среднего, квартили, IQR, размах, коэффициент вариации и асимметрия; сумма квадратов SS — основа дисперсии (Witte, стр. 61–72). Мода — только если значения повторяются: у непрерывных измерений, где все значения разные, она бессмысленна (Witte, стр. 48, 55). Среднее и медиана стоят рядом без вердикта: при асимметрии Witte советует сообщать обе (стр. 53).</p>
+    <p>Пример Witte (Fig. 4.1): три распределения по 7 значений с одним средним 10 и разным разбросом. Размах 0, 2 и 6; SS 0, 2 и 22; SD 0.00, 0.58 и 1.91. Одинаковые средние ничего не говорят о разбросе — его надо смотреть отдельно (Witte, стр. 61–63).</p>
+    <p>Witte для этого примера считает σ с делителем N (0, 0.53 и 1.77); метод, как и Welham (стр. 15), считает выборочное SD с делителем <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span> — отсюда 0.58 и 1.91. SS совпадает: у C — 22 (Witte, стр. 69).</p>
+  </section>
+  <section id="model">
+    <h2>На примере</h2>
+    <p class="note">Witte, Fig. 4.1 и Table 4.1 (стр. 61–63): A — семь раз 10; B — от 9 до 11; C — от 7 до 13. Средние и медианы всех трёх — 10; IQR у C — 2 (Witte, Table 4.6, стр. 77). Все 21 значений вместе: SD 1.10.</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 48–55, 61–72, 77 (Fig. 4.1, Tables 4.1, 4.6); Welham et al. (2015), стр. 15.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Описать данные</span>›<span class="here">Сводка по группам</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист ветки «Описать данные». Сигнала за лист нет: описать группы или сравнить их тестом — решает пользователь.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/describe_all/" title="Открыть описание метода">Сводная описательная статистика</a></td><td>ветка «Описать данные»: групп нет, нужны все числовые колонки</td><td>Ролей не нужно</td><td>Не разделяет данные по группам</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">Таблица частот одной колонки</a></td><td>ветка «Описать данные»: распределение одной колонки по классам</td><td>Видна форма распределения целиком</td><td>Без разбивки по группам</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">Доверительный интервал среднего</a></td><td>ветка «Описать данные»: среднее одной выборки с доверительным интервалом</td><td>Интервал вместо одного числа</td><td>Одна выборка</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/describe_all/" title="Открыть описание метода">Сводная описательная статистика</a></li>
-      <li><a class="mlink" href="/ru/methods/frequency_table/" title="Открыть описание метода">Таблица частот одной колонки</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_ci/" title="Открыть описание метода">Доверительный интервал среднего</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_t/" title="Открыть описание метода">Одновыборочный t-тест</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></li>
-      <li><a class="mlink" href="/ru/methods/normality_test/" title="Открыть описание метода">Проверка нормальности (Шапиро-Уилк)</a></li>
+      <li><span class="sig">B3.1</span> / <span class="sig">B4.1</span> / <span class="sig">DIAG.1</span> С ролями отклика и группы включаются правила сравнения групп — они подсказывают, каким тестом сравнивать. На примере Witte группа A постоянна (все 10), поэтому остатки «ненормальны» (<span class="sig">B4.1</span>), а крайнее значение C выглядит выбросом (<span class="sig">DIAG.1</span>): для учебного набора это не ошибка данных.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>Если различия групп нужно проверить, а не описать, — ветка сравнения групп: <a class="mlink" href="/ru/methods/one_way_anova/" title="Открыть описание метода">однофакторный ANOVA</a> или ранговый <a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Краскел–Уоллис</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -55,10 +64,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=describe_by_group&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#describe_by_group">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/describe_all/"><small>← Предыдущий</small>Сводная описательная статистика</a><a class="next" href="/ru/methods/frequency_table/"><small>Следующий →</small>Таблица частот одной колонки</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">На примере</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=describe_by_group&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#describe_by_group">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#describe_by_group" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
