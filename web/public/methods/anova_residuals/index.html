@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ANOVA residuals and outliers — BioStat</title>
-    <meta name="description" content="Standardized residuals, assumption plots and outlier candidates." />
+    <meta name="description" content="One-way ANOVA residuals: simple and standardized residuals, plots for checking the assumptions, and outlier candidates — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/anova_residuals/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/anova_residuals/" />
@@ -22,24 +22,96 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-assumptions">Assumption checks</a> › ANOVA residuals and outliers</nav>
   <h1>ANOVA residuals and outliers</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Standardized residuals, assumption plots and outlier candidates.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Grouping column</li>
+  <p class="lead">Do the ANOVA assumptions hold, and are there any strange observations? Residuals are the deviations of the observations from the means of their groups; they are used to check homogeneity of variances and normality and to look for outliers.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The ANOVA assumptions concern the model deviations, and their estimates are the residuals: an observation minus the mean of its group. Within a group the residuals sum to 0. A standardized residual divides the simple one by its standard error — all standardized residuals have the same variance, equal to 1, and most lie within ±2 (Welham, p. 93–96).</p>
+    <p>They are used for plots: residuals against fitted values (the spread should not grow with the mean), absolute residuals, a histogram and a normal plot — the points should lie on a straight line (Welham, p. 96–101). Welham does not recommend formal distribution tests for residuals: the residuals are not independent (p. 102).</p>
+    <p>The book&#x27;s example is a pot trial with calcium (4 concentrations with 5 pots each): the pot with a root length of 49 in group C (mean 67.2) has a standardized residual of −2.33 — the largest in absolute value. The book advises checking its records, but on the plots it does not stand out from the rest; without an error found there is no reason to remove it (Welham, p. 110).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ \bar y_{j\cdot},\ n_j</annotation></semantics></math></span></td><td>observation <i>k</i> in group <i>j</i>, mean of group <i>j</i> and its number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\hat e_{jk}</annotation></semantics></math></span></td><td>simple residual: observation minus the mean of its group</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math></span></td><td>standardized residual: the simple residual divided by its standard error</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>residual variance of the one-way model with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> degrees of freedom (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> observations, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> groups)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\Phi^{-1},\ r_{(i)}</annotation></semantics></math></span></td><td>quantile of the standard normal distribution and the <i>i</i>-th smallest residual</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Simple residual</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>j</mi></msub></munderover><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\hat e_{jk} = y_{jk} - \bar y_{j\cdot},\qquad \sum_{k=1}^{n_j}\hat e_{jk} = 0</annotation></semantics></math></span></div>
+    <p>Here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{jk}</annotation></semantics></math></span> is observation <i>k</i> in group <i>j</i>. For the pot in the example: 49 − 67.2 = −18.2 (Welham, p. 94–95).</p>
+    <h3>Standardized residual</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>n</mi><mi>j</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>j</mi></msub></mrow></msqrt></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>18.2</mn></mrow><msqrt><mrow><mn>76.35</mn><mo>⋅</mo><mo stretchy="false">(</mo><mn>5</mn><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>5</mn></mrow></msqrt></mfrac><mo>=</mo><mo>−</mo><mn>2.33</mn></mrow><annotation encoding="application/x-tex">r_{jk} = \frac{\hat e_{jk}}{\sqrt{s^2\,(n_j - 1)/n_j}} = \frac{-18.2}{\sqrt{76.35\cdot(5-1)/5}} = -2.33</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = ResMS (residual mean square) on 16 df. The book: −2.33 (Welham, p. 96, 110). Standardized residuals have the same variance even with unequal <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> — which is why the plots use them.</p>
+    <h3>Normal plot</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>i</mi><mo>−</mo><mn>0.375</mn></mrow><mrow><mi>N</mi><mo>+</mo><mn>0.25</mn></mrow></mfrac></mstyle><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\big(\Phi^{-1}\big(\tfrac{i - 0.375}{N + 0.25}\big),\ r_{(i)}\big),\qquad i = 1,\dots,N</annotation></semantics></math></span></div>
+    <p>The <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span>-th smallest residual against a quantile of the normal distribution; under normality the points lie on the 1 : 1 line (Welham, p. 101).</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Table 4.1 and Examples 5.1A–F: root length (cm) under 4 calcium treatments with 5 pots each, ResMS = 76.35 on 16 df. |r| &gt; 2 for 1 observation of 20: the pot 49 in group C, r = −2.33 (book: −2.33).</p>
+    <p class="src">Welham et al. (2015), p. 93–101, 108–110 (Examples 5.1A–F, Table 4.1).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Checks the assumptions where they are stated</b> — on the model deviations, not on the raw data (Welham, p. 93, 101).</li>
+      <li><b>The plots also show the kind of problem:</b> a fan means growing variance, an arc on the normal plot means skewness (Welham, p. 96–101).</li>
+      <li><b>Standardized residuals are comparable across groups</b> even with unequal numbers of observations (Welham, p. 95–96).</li>
+      <li><b>Outlier candidates come with row numbers</b>, so that the records can be checked (Welham, p. 108–110).</li>
     </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The residuals are not independent</b> (in each group they sum to 0) — formal distribution tests do not apply to them (Welham, p. 95, 102).</li>
+      <li><b>The ±2 limit is a guide, not a test:</b> one observation out of 20 beyond it is quite usual (Welham, p. 95).</li>
+      <li><b>Only a one-way model without blocks:</b> the method does not suit experiments with blocks or several factors.</li>
+      <li><b>Does not decide what to do with an outlier:</b> only an error that has been found may be removed, and the decision is stated in the report (Welham, p. 109–110).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 93–102, 108–110.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The model is right</td><td>The groups differ only in their means; otherwise the residuals carry a systematic part.</td><td>Not checked separately — it shows on the residual plots.</td></tr>
+<tr><td>Independence</td><td>The deviations of different units are not related.</td><td>Not checked by computation; if the row order is time or position, the map checks serial correlation (<span class="sig">DIAG.2</span>).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 96–101.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Model diagnostics</span>›<span class="here">Residuals and outliers</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the “Model diagnostics” step: it is chosen after an ANOVA to check the assumptions. There is no signal for the leaf; the map runs the same checks itself on the residuals of the treatment model — signals <span class="sig">B4.1</span> (normality), <span class="sig">B4.2</span>–<span class="sig">B4.6</span> (variances) and <span class="sig">DIAG.1</span> (outliers).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/bartlett_test/" title="Open the method description">Bartlett&#x27;s test (equal variances)</a></td><td>“Model diagnostics” step: a formal test of equal group variances is needed</td><td>A number instead of an impression from a plot</td><td>Sensitive to non-normality</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/bartlett_test/" title="Open the method description">Bartlett&#x27;s test (equal variances)</a></li>
+      <li><span class="sig">DIAG.1</span> Silent on the example: one |r| &gt; 2 out of 20 and nothing beyond the Bonferroni threshold — the same conclusion as the book.</li>
+      <li><span class="sig">B4.1</span> Non-normal residuals of the treatment model are a map signal before a method is chosen; here they show on the normal plot.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report which plots were examined and what they show; outlier candidates with the decision on each (Welham, p. 109–110). If the variance grows with the mean — a <a class="mlink" href="/methods/transformed_means/" title="Open the method description">transformation of the response</a>; if the deviations are far from normal — a <a class="mlink" href="/methods/anova_permutation_test/" title="Open the method description">permutation test</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -50,10 +122,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=anova_residuals&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#anova_residuals">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/bartlett_test/"><small>← Previous</small>Bartlett&#x27;s test (equal variances)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=anova_residuals&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#anova_residuals">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#anova_residuals" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

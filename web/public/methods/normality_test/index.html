@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Normality test (Shapiro-Wilk) — BioStat</title>
-    <meta name="description" content="Tests whether data are consistent with a normal distribution." />
+    <meta name="description" content="Shapiro–Wilk normality test for one sample, skewness and kurtosis — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/normality_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/normality_test/" />
@@ -22,28 +22,99 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-assumptions">Assumption checks</a> › Normality test (Shapiro-Wilk)</nav>
   <h1>Normality test (Shapiro-Wilk)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Tests whether data are consistent with a normal distribution.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
+  <p class="lead">Does a sample look like a normal distribution? The Shapiro–Wilk test compares the ordered values with what they would be in a normal sample of the same size; alongside are the skewness and kurtosis, which show what the departure is.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Normality is required not of the data themselves but of the model deviations: t, F and confidence intervals rest on it, though the estimates do not, and ANOVA is robust to moderate departures (Welham, p. 101). So if the data contain groups or an x, the residuals of the model are checked — for example, the <a class="mlink" href="/methods/anova_residuals/" title="Open the method description">ANOVA residuals</a> — rather than the whole column at once: a mixture of normal groups with different means is not normal.</p>
+    <p>This method is for one sample without structure, for example before a <a class="mlink" href="/methods/one_sample_t/" title="Open the method description">one-sample t-test</a>. The length of 50 willow beetles: W = 0.975, P = 0.38 — no departure is seen; from the histogram the book also judges the distribution compatible with the normal (Welham, p. 39). The weights of Witte&#x27;s 53 students, with a long right tail: W = 0.885, P &lt; 0.001, skewness 1.32.</p>
+    <p>A non-significant test does not prove normality: with small samples it is weak. With large ones, on the contrary, even a practically unimportant departure becomes significant — so in other BioStat methods Shapiro with N above 30 counts only together with skewness above 0.5 [BioStat]. The kind of departure is shown by the quantile plot: an arc means skewness, bends at the ends mean heavy or light tails (Welham, p. 101).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_k,\ k = 1,\dots,N</annotation></semantics></math></span></td><td>response value of observation <i>k</i> in a single sample, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msub><mo>≤</mo><mo>⋯</mo><mo>≤</mo><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(1)} \le \dots \le y_{(N)}</annotation></semantics></math></span></td><td>sample values in ascending order (order statistics)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span></td><td>Shapiro–Wilk weights from the expected order statistics of a normal sample of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span></td><td>sample mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span></td><td>Shapiro–Wilk statistic: from 0 to 1, close to 1 for a normal sample</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>g</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">g_1,\ g_2,\ G_1,\ G_2</annotation></semantics></math></span></td><td>skewness and excess kurtosis: moment estimates and the same corrected for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis; its form is given in the formula on the page</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>The hypothesis tested:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> the sample comes from a normal distribution</mtext></mrow><annotation encoding="application/x-tex">H_0:\ \text{the sample comes from a normal distribution}</annotation></semantics></math></span></div>
+    <h3>The W statistic</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>W</mi><mo>=</mo><mfrac><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>a</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mn>0.9754</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.379</mn></mrow><annotation encoding="application/x-tex">W = \frac{\big(\sum_{i=1}^{N} a_i\,y_{(i)}\big)^2}{\sum_{i=1}^{N}(y_i - \bar y)^2} = 0.9754,\qquad P = 0.379</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(i)}</annotation></semantics></math></span> are the values in increasing order, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span> are weights from the expected order statistics of a normal sample. W is close to 1 when the ordered values lie on a straight line against the normal quantiles; the smaller W, the stronger the departure [proposed: Shapiro &amp; Wilk 1965]. P is from Royston&#x27;s approximation, as in scipy; the method computes it for N from 3 to 5000 [proposed: Royston 1995].</p>
+    <h3>Skewness and kurtosis</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><mfrac><msqrt><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msqrt><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow></mfrac><mtext> </mtext><msub><mi>g</mi><mn>1</mn></msub><mo>=</mo><mo>−</mo><mn>0.41</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow></mfrac><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>g</mi><mn>2</mn></msub><mo>+</mo><mn>6</mn><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>=</mo><mn>0.57</mn></mrow><annotation encoding="application/x-tex">G_1 = \frac{\sqrt{N(N-1)}}{N-2}\,g_1 = -0.41,\qquad G_2 = \frac{N-1}{(N-2)(N-3)}\big((N+1)\,g_2 + 6\big) = 0.57</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">g_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">g_2</annotation></semantics></math></span> are moment estimates without correction; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> are corrected for N, as in Excel, SPSS and GenStat [proposed: Joanes &amp; Gill 1998]. For a normal distribution both are about 0; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_1 &gt; 0</annotation></semantics></math></span> — a tail to the right, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_2 &gt; 0</annotation></semantics></math></span> — tails heavier than normal.</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Table 2.1: length of 50 willow beetles — W = 0.9754, P = 0.379, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span> = −0.41, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> = 0.57. Witte, Table 1.1: weights of 53 students — W = 0.8854, P &lt; 0.001, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span> = 1.32, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> = 1.85. The books do not compute this test: W and P are computed by the core (scipy).</p>
+    <p class="src">Welham et al. (2015), p. 101–102; W — [proposed: Shapiro &amp; Wilk 1965; Royston 1995]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> — [proposed: Joanes &amp; Gill 1998].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>One of the most powerful general normality tests</b> for small and medium N [proposed: Razali &amp; Wah 2011].</li>
+      <li><b>Skewness and kurtosis alongside</b> show what the departure is and whether a transformation will help [proposed: Joanes &amp; Gill 1998].</li>
+      <li><b>An objective addition to the plot:</b> one number instead of an impression from a histogram (Welham, p. 101).</li>
     </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Checks a column, not the model deviations:</b> with groups or an x the residuals are needed (Welham, p. 101).</li>
+      <li><b>A non-significant test does not prove normality:</b> with small N it is weak [proposed: Razali &amp; Wah 2011].</li>
+      <li><b>With large N even an unimportant departure is significant,</b> while t and F themselves are robust to moderate non-normality (Welham, p. 101).</li>
+      <li><b>For residuals Welham does not recommend formal distribution tests</b> (Kolmogorov–Smirnov, Anderson–Darling): the residuals are not independent (p. 102).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 101–102; [proposed: Razali &amp; Wah 2011; Joanes &amp; Gill 1998].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Independence</td><td>The values are separate units of one population.</td><td>Not checked by computation — it is a property of the design.</td></tr>
+<tr><td>One population</td><td>The column has no groups or dependence on x — otherwise the wrong thing is checked.</td><td>Not checked; for data with groups — the <a class="mlink" href="/methods/anova_residuals/" title="Open the method description">ANOVA residuals</a>.</td></tr>
+<tr><td>Sample size</td><td>The test is defined for N from 3 to 5000.</td><td>Outside these limits and for a constant column — an error with an explanation.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 101.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Describe the data</span>›<span class="here">Normality of a column</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the “Describe the data” branch: checking the shape of one column. There is no signal for the leaf; in comparison methods normality is checked automatically, on the residuals, and the map reports it with signals <span class="sig">B4.1</span> and <span class="sig">B0.6</span>.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/one_sample_t/" title="Open the method description">One-sample t-test</a></td><td>“Describe the data” branch: the sample looks normal, the mean must be compared with a reference</td><td>Test and CI of the mean</td><td>Relies on normality</td></tr>
+<tr><td><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></td><td>“Describe the data” branch: the sample is far from normal, a reference is given</td><td>Does not need normality</td><td>Needs symmetry; the estimate is the pseudomedian</td></tr>
+<tr><td><a class="mlink" href="/methods/describe_all/" title="Open the method description">Summary descriptive statistics</a></td><td>“Describe the data” branch: the whole summary is needed, not only the shape</td><td>All numeric columns, with the skewness and kurtosis of each</td><td>No test</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/describe_all/" title="Open the method description">Summary descriptive statistics</a></li>
-      <li><a class="mlink" href="/methods/describe_by_group/" title="Open the method description">Descriptive statistics by group</a></li>
-      <li><a class="mlink" href="/methods/frequency_table/" title="Open the method description">Frequency table of one column</a></li>
-      <li><a class="mlink" href="/methods/mean_ci/" title="Open the method description">Confidence interval of the mean</a></li>
-      <li><a class="mlink" href="/methods/one_sample_t/" title="Open the method description">One-sample t-test</a></li>
-      <li><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></li>
+      <li><span class="sig">R2.7</span> (hint) The leaf has no signals of its own. If a column has the response role and is skewed to the right, the map suggests a log (<span class="sig">R2.7</span>) — as on Witte&#x27;s weights.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report W, P, N and the skewness; if normality is violated — what was done: a transformation, a rank method or another distributional model (Welham, p. 102). For data with groups — the <a class="mlink" href="/methods/anova_residuals/" title="Open the method description">ANOVA residuals</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -54,10 +125,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=normality_test&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#normality_test">↑ Back to the method list</a></p>
+  <div class="pager"><a class="next" href="/methods/bartlett_test/"><small>Next →</small>Bartlett&#x27;s test (equal variances)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=normality_test&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#normality_test">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#normality_test" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

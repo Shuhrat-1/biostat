@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Resíduos da ANOVA e valores atípicos — BioStat</title>
-    <meta name="description" content="Resíduos estandardizados, gráficos de pressupostos e candidatos a valores atípicos." />
+    <meta name="description" content="Resíduos da ANOVA a um fator: resíduos simples e estandardizados, gráficos para verificar os pressupostos e candidatas a observações atípicas — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/anova_residuals/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/anova_residuals/" />
@@ -22,24 +22,96 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-assumptions">Verificação de pressupostos</a> › Resíduos da ANOVA e valores atípicos</nav>
   <h1>Resíduos da ANOVA e valores atípicos</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Resíduos estandardizados, gráficos de pressupostos e candidatos a valores atípicos.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de grupos</li>
+  <p class="lead">Os pressupostos da ANOVA cumprem-se, e há observações estranhas? Os resíduos são os desvios das observações em relação às médias dos seus grupos; com eles verificam-se a homogeneidade de variâncias e a normalidade e procuram-se observações atípicas.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Os pressupostos da ANOVA dizem respeito aos desvios do modelo, e as suas estimativas são os resíduos: uma observação menos a média do seu grupo. Dentro de um grupo, os resíduos somam 0. O resíduo estandardizado divide o simples pelo seu erro padrão — todos os resíduos estandardizados têm a mesma variância, igual a 1, e a maioria fica dentro de ±2 (Welham, p. 93–96).</p>
+    <p>Com eles constroem-se gráficos: resíduos contra valores ajustados (a dispersão não deve crescer com a média), valores absolutos dos resíduos, um histograma e um gráfico normal — os pontos devem alinhar-se numa reta (Welham, p. 96–101). Welham não recomenda testes formais de distribuição para os resíduos: os resíduos não são independentes (p. 102).</p>
+    <p>O exemplo do livro é um ensaio em vasos com cálcio (4 concentrações com 5 vasos cada): o vaso com comprimento de raízes 49 no grupo C (média 67.2) tem resíduo estandardizado −2.33 — o maior em valor absoluto. O livro aconselha verificar os seus registos, mas nos gráficos não se destaca dos restantes; sem um erro encontrado não há razão para o remover (Welham, p. 110).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ \bar y_{j\cdot},\ n_j</annotation></semantics></math></span></td><td>observação <i>k</i> no grupo <i>j</i>, média do grupo <i>j</i> e o seu número de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\hat e_{jk}</annotation></semantics></math></span></td><td>resíduo simples: observação menos a média do seu grupo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math></span></td><td>resíduo padronizado: o resíduo simples dividido pelo seu erro padrão</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>variância residual do modelo com um fator com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> graus de liberdade (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> observações, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> grupos)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\Phi^{-1},\ r_{(i)}</annotation></semantics></math></span></td><td>quantil da distribuição normal padrão e o <i>i</i>-ésimo menor resíduo</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Resíduo simples</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>j</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>j</mi></msub></munderover><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\hat e_{jk} = y_{jk} - \bar y_{j\cdot},\qquad \sum_{k=1}^{n_j}\hat e_{jk} = 0</annotation></semantics></math></span></div>
+    <p>Aqui <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{jk}</annotation></semantics></math></span> é a observação <i>k</i> do grupo <i>j</i>. Para o vaso do exemplo: 49 − 67.2 = −18.2 (Welham, p. 94–95).</p>
+    <h3>Resíduo estandardizado</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mfrac><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>n</mi><mi>j</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>j</mi></msub></mrow></msqrt></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>18.2</mn></mrow><msqrt><mrow><mn>76.35</mn><mo>⋅</mo><mo stretchy="false">(</mo><mn>5</mn><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>5</mn></mrow></msqrt></mfrac><mo>=</mo><mo>−</mo><mn>2.33</mn></mrow><annotation encoding="application/x-tex">r_{jk} = \frac{\hat e_{jk}}{\sqrt{s^2\,(n_j - 1)/n_j}} = \frac{-18.2}{\sqrt{76.35\cdot(5-1)/5}} = -2.33</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = quadrado médio residual (QMRE) com 16 gl. O livro: −2.33 (Welham, p. 96, 110). Os resíduos estandardizados têm a mesma variância mesmo com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> desiguais — por isso os gráficos usam-nos.</p>
+    <h3>Gráfico normal</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msup><mi mathvariant="normal">Φ</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>i</mi><mo>−</mo><mn>0.375</mn></mrow><mrow><mi>N</mi><mo>+</mo><mn>0.25</mn></mrow></mfrac></mstyle><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\big(\Phi^{-1}\big(\tfrac{i - 0.375}{N + 0.25}\big),\ r_{(i)}\big),\qquad i = 1,\dots,N</annotation></semantics></math></span></div>
+    <p>O <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span>-ésimo menor resíduo contra um quantil da distribuição normal; sob normalidade os pontos alinham-se na reta 1 : 1 (Welham, p. 101).</p>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Table 4.1 e Examples 5.1A–F: comprimento das raízes (cm) em 4 tratamentos de cálcio com 5 vasos cada, QMRE = 76.35 com 16 gl. |r| &gt; 2 em 1 observação de 20: o vaso 49 no grupo C, r = −2.33 (livro: −2.33).</p>
+    <p class="src">Welham et al. (2015), p. 93–101, 108–110 (Examples 5.1A–F, Table 4.1).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Verifica os pressupostos onde eles são formulados</b> — nos desvios do modelo, e não nos dados brutos (Welham, p. 93, 101).</li>
+      <li><b>Os gráficos mostram também o tipo de problema:</b> um leque indica variância crescente, um arco no gráfico normal indica assimetria (Welham, p. 96–101).</li>
+      <li><b>Os resíduos estandardizados são comparáveis entre grupos</b> mesmo com números de observações desiguais (Welham, p. 95–96).</li>
+      <li><b>As candidatas a observações atípicas vêm com o número da linha</b>, para se poderem verificar os registos (Welham, p. 108–110).</li>
     </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Os resíduos não são independentes</b> (em cada grupo somam 0) — os testes formais de distribuição não se lhes aplicam (Welham, p. 95, 102).</li>
+      <li><b>O limite ±2 é uma referência, não um teste:</b> uma observação em 20 para lá dele é perfeitamente habitual (Welham, p. 95).</li>
+      <li><b>Só o modelo a um fator, sem blocos:</b> o método não serve para ensaios com blocos ou vários fatores.</li>
+      <li><b>Não decide o que fazer com uma observação atípica:</b> só se pode remover um erro encontrado, e a decisão indica-se no relatório (Welham, p. 109–110).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 93–102, 108–110.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>O modelo está certo</td><td>Os grupos diferem só nas médias; caso contrário os resíduos contêm uma parte sistemática.</td><td>Não se verifica à parte — vê-se nos gráficos dos resíduos.</td></tr>
+<tr><td>Independência</td><td>Os desvios de unidades diferentes não estão relacionados.</td><td>Não se verifica por cálculo; se a ordem das linhas é tempo ou posição, o mapa verifica a correlação serial (<span class="sig">DIAG.2</span>).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 96–101.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diagnóstico do modelo</span>›<span class="here">Resíduos e valores atípicos</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha do passo «Diagnóstico do modelo»: escolhe-se depois de uma ANOVA para verificar os pressupostos. Não há sinal a favor da folha; o mapa faz ele próprio as mesmas verificações nos resíduos do modelo dos tratamentos — sinais <span class="sig">B4.1</span> (normalidade), <span class="sig">B4.2</span>–<span class="sig">B4.6</span> (variâncias) e <span class="sig">DIAG.1</span> (observações atípicas).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/bartlett_test/" title="Abrir a descrição do método">Teste de Bartlett (igualdade de variâncias)</a></td><td>passo «Diagnóstico do modelo»: é preciso um teste formal de igualdade das variâncias dos grupos</td><td>Um número em vez de uma impressão de um gráfico</td><td>Sensível à não normalidade</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/bartlett_test/" title="Abrir a descrição do método">Teste de Bartlett (igualdade de variâncias)</a></li>
+      <li><span class="sig">DIAG.1</span> Fica em silêncio no exemplo: um |r| &gt; 2 em 20 e nada para lá do limiar de Bonferroni — a mesma conclusão do livro.</li>
+      <li><span class="sig">B4.1</span> A não normalidade dos resíduos do modelo dos tratamentos é um sinal do mapa antes de escolher o método; aqui vê-se no gráfico normal.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — que gráficos foram vistos e o que mostram; as candidatas a observações atípicas com a decisão sobre cada uma (Welham, p. 109–110). Se a variância cresce com a média — uma <a class="mlink" href="/pt/methods/transformed_means/" title="Abrir a descrição do método">transformação da resposta</a>; se os desvios estão longe da normalidade — um <a class="mlink" href="/pt/methods/anova_permutation_test/" title="Abrir a descrição do método">teste de permutação</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -50,10 +122,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=anova_residuals&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#anova_residuals">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/bartlett_test/"><small>← Anterior</small>Teste de Bartlett (igualdade de variâncias)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=anova_residuals&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#anova_residuals">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#anova_residuals" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

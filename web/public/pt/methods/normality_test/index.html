@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Teste de normalidade (Shapiro-Wilk) — BioStat</title>
-    <meta name="description" content="Verifica se os dados são consistentes com uma distribuição normal." />
+    <meta name="description" content="Teste de normalidade de Shapiro–Wilk para uma amostra, assimetria e curtose — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/normality_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/normality_test/" />
@@ -22,28 +22,99 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-assumptions">Verificação de pressupostos</a> › Teste de normalidade (Shapiro-Wilk)</nav>
   <h1>Teste de normalidade (Shapiro-Wilk)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Verifica se os dados são consistentes com uma distribuição normal.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
+  <p class="lead">A amostra parece uma distribuição normal? O teste de Shapiro–Wilk compara os valores ordenados com o que seriam numa amostra normal da mesma dimensão; ao lado, a assimetria e a curtose mostram em que consiste o desvio.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>A normalidade não é exigida aos próprios dados, mas aos desvios do modelo: nela assentam t, F e os intervalos de confiança, mas não as estimativas, e a ANOVA é robusta a desvios moderados (Welham, p. 101). Por isso, se os dados têm grupos ou um x, verificam-se os resíduos do modelo — por exemplo, os <a class="mlink" href="/pt/methods/anova_residuals/" title="Abrir a descrição do método">resíduos da ANOVA</a> — e não a coluna inteira de uma vez: uma mistura de grupos normais com médias diferentes não é normal.</p>
+    <p>Este método é para uma amostra sem estrutura, por exemplo antes de um <a class="mlink" href="/pt/methods/one_sample_t/" title="Abrir a descrição do método">teste t para uma amostra</a>. O comprimento de 50 escaravelhos do salgueiro: W = 0.975, P (valor de prova) = 0.38 — não se vê desvio; pelo histograma, o livro também considera a distribuição compatível com a normal (Welham, p. 39). Os pesos de 53 estudantes de Witte, com cauda longa à direita: W = 0.885, P &lt; 0.001, assimetria 1.32.</p>
+    <p>Um teste não significativo não prova a normalidade: com amostras pequenas é fraco. Com amostras grandes, pelo contrário, até um desvio sem importância prática se torna significativo — por isso, noutros métodos do BioStat, o Shapiro com N acima de 30 só conta em conjunto com assimetria acima de 0.5 [BioStat]. O tipo de desvio mostra-o o gráfico de quantis: um arco indica assimetria, curvas nas pontas indicam caudas pesadas ou leves (Welham, p. 101).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_k,\ k = 1,\dots,N</annotation></semantics></math></span></td><td>valor da resposta da observação <i>k</i> de uma amostra, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — número de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msub><mo>≤</mo><mo>⋯</mo><mo>≤</mo><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(1)} \le \dots \le y_{(N)}</annotation></semantics></math></span></td><td>valores da amostra por ordem crescente (estatísticas de ordem)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span></td><td>pesos de Shapiro–Wilk a partir das estatísticas de ordem esperadas de uma amostra normal de dimensão <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span></td><td>média da amostra</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span></td><td>estatística de Shapiro–Wilk: de 0 a 1, próxima de 1 numa amostra normal</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>g</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">g_1,\ g_2,\ G_1,\ G_2</annotation></semantics></math></span></td><td>assimetria e curtose excedente: estimativas por momentos e as mesmas corrigidas para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>hipótese nula; a sua forma é dada na fórmula da página</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Hipótese testada:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mrow><mtext>a amostra prov</mtext><mover accent="true"><mtext>e</mtext><mo>ˊ</mo></mover><mtext>m de uma distribui</mtext><mover accent="true"><mtext>c</mtext><mo>¸</mo></mover><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o normal</mtext></mrow></mrow><annotation encoding="application/x-tex">H_0:\ \text{a amostra provém de uma distribuição normal}</annotation></semantics></math></span></div>
+    <h3>Estatística W</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>W</mi><mo>=</mo><mfrac><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>a</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mn>0.9754</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.379</mn></mrow><annotation encoding="application/x-tex">W = \frac{\big(\sum_{i=1}^{N} a_i\,y_{(i)}\big)^2}{\sum_{i=1}^{N}(y_i - \bar y)^2} = 0.9754,\qquad P = 0.379</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(i)}</annotation></semantics></math></span> são os valores por ordem crescente, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i</annotation></semantics></math></span> são pesos obtidos das estatísticas de ordem esperadas de uma amostra normal. W fica perto de 1 quando os valores ordenados se alinham numa reta contra os quantis normais; quanto menor W, mais forte o desvio [proposta: Shapiro &amp; Wilk 1965]. P vem da aproximação de Royston, como no scipy; o método calcula-o para N de 3 a 5000 [proposta: Royston 1995].</p>
+    <h3>Assimetria e curtose</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><mfrac><msqrt><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msqrt><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow></mfrac><mtext> </mtext><msub><mi>g</mi><mn>1</mn></msub><mo>=</mo><mo>−</mo><mn>0.41</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><mfrac><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow></mfrac><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>g</mi><mn>2</mn></msub><mo>+</mo><mn>6</mn><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>=</mo><mn>0.57</mn></mrow><annotation encoding="application/x-tex">G_1 = \frac{\sqrt{N(N-1)}}{N-2}\,g_1 = -0.41,\qquad G_2 = \frac{N-1}{(N-2)(N-3)}\big((N+1)\,g_2 + 6\big) = 0.57</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">g_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">g_2</annotation></semantics></math></span> são estimativas de momentos sem correção; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> têm correção para N, como no Excel, SPSS e GenStat [proposta: Joanes &amp; Gill 1998]. Numa distribuição normal ambas ficam perto de 0; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_1 &gt; 0</annotation></semantics></math></span> — cauda à direita, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G_2 &gt; 0</annotation></semantics></math></span> — caudas mais pesadas do que as normais.</p>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Table 2.1: comprimento de 50 escaravelhos do salgueiro — W = 0.9754, P = 0.379, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span> = −0.41, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> = 0.57. Witte, Table 1.1: pesos de 53 estudantes — W = 0.8854, P &lt; 0.001, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span> = 1.32, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> = 1.85. Os livros não calculam este teste: W e P são calculados pelo núcleo (scipy).</p>
+    <p class="src">Welham et al. (2015), p. 101–102; W — [proposta: Shapiro &amp; Wilk 1965; Royston 1995]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">G_1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">G_2</annotation></semantics></math></span> — [proposta: Joanes &amp; Gill 1998].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Um dos testes gerais de normalidade mais potentes</b> para N pequeno e médio [proposta: Razali &amp; Wah 2011].</li>
+      <li><b>A assimetria e a curtose ao lado</b> mostram em que consiste o desvio e se uma transformação vai ajudar [proposta: Joanes &amp; Gill 1998].</li>
+      <li><b>Um complemento objetivo ao gráfico:</b> um número em vez de uma impressão do histograma (Welham, p. 101).</li>
     </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Verifica uma coluna, não os desvios do modelo:</b> com grupos ou um x são precisos os resíduos (Welham, p. 101).</li>
+      <li><b>Um teste não significativo não prova a normalidade:</b> com N pequeno é fraco [proposta: Razali &amp; Wah 2011].</li>
+      <li><b>Com N grande até um desvio sem importância é significativo,</b> e os próprios t e F são robustos a uma não normalidade moderada (Welham, p. 101).</li>
+      <li><b>Para resíduos, Welham não recomenda testes formais de distribuição</b> (Kolmogorov–Smirnov, Anderson–Darling): os resíduos não são independentes (p. 102).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 101–102; [proposta: Razali &amp; Wah 2011; Joanes &amp; Gill 1998].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Independência</td><td>Os valores são unidades separadas de uma mesma população.</td><td>Não se verifica por cálculo — é uma propriedade do delineamento.</td></tr>
+<tr><td>Uma só população</td><td>A coluna não tem grupos nem dependência de x — caso contrário verifica-se a coisa errada.</td><td>Não se verifica; para dados com grupos — os <a class="mlink" href="/pt/methods/anova_residuals/" title="Abrir a descrição do método">resíduos da ANOVA</a>.</td></tr>
+<tr><td>Dimensão da amostra</td><td>O teste está definido para N de 3 a 5000.</td><td>Fora destes limites e para uma coluna constante — erro com explicação.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 101.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Descrever os dados</span>›<span class="here">Normalidade de uma coluna</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha do ramo «Descrever os dados»: verificação da forma de uma coluna. Não há sinal a favor da folha; nos métodos de comparação a normalidade verifica-se automaticamente, nos resíduos, e o mapa indica-a com os sinais <span class="sig">B4.1</span> e <span class="sig">B0.6</span>.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/one_sample_t/" title="Abrir a descrição do método">Teste t para uma amostra</a></td><td>ramo «Descrever os dados»: a amostra parece normal, é preciso comparar a média com uma referência</td><td>Teste e IC da média</td><td>Assenta na normalidade</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/one_sample_wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon para uma amostra (não paramétrico)</a></td><td>ramo «Descrever os dados»: a amostra está longe da normal, há uma referência</td><td>Não exige normalidade</td><td>Exige simetria; a estimativa é a pseudomediana</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/describe_all/" title="Abrir a descrição do método">Estatística descritiva resumida</a></td><td>ramo «Descrever os dados»: é preciso o resumo completo, não só a forma</td><td>Todas as colunas numéricas, com a assimetria e a curtose de cada uma</td><td>Sem teste</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/describe_all/" title="Abrir a descrição do método">Estatística descritiva resumida</a></li>
-      <li><a class="mlink" href="/pt/methods/describe_by_group/" title="Abrir a descrição do método">Estatística descritiva por grupo</a></li>
-      <li><a class="mlink" href="/pt/methods/frequency_table/" title="Abrir a descrição do método">Tabela de frequências de uma coluna</a></li>
-      <li><a class="mlink" href="/pt/methods/mean_ci/" title="Abrir a descrição do método">Intervalo de confiança da média</a></li>
-      <li><a class="mlink" href="/pt/methods/one_sample_t/" title="Abrir a descrição do método">Teste t para uma amostra</a></li>
-      <li><a class="mlink" href="/pt/methods/one_sample_wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon para uma amostra (não paramétrico)</a></li>
+      <li><span class="sig">R2.7</span> (sugestão) A folha não tem sinais próprios. Se uma coluna tem o papel de resposta e é assimétrica à direita, o mapa sugere o logaritmo (<span class="sig">R2.7</span>) — como nos pesos de Witte.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — W, P, N e a assimetria; se a normalidade for violada — o que foi feito: transformação, método de postos ou outro modelo de distribuição (Welham, p. 102). Para dados com grupos — os <a class="mlink" href="/pt/methods/anova_residuals/" title="Abrir a descrição do método">resíduos da ANOVA</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -54,10 +125,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=normality_test&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#normality_test">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a class="next" href="/pt/methods/bartlett_test/"><small>Seguinte →</small>Teste de Bartlett (igualdade de variâncias)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=normality_test&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#normality_test">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#normality_test" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

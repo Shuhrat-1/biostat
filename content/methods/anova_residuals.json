@@ -97,5 +97,189 @@
    "s2_res_anova",
    "qq_pos"
   ]
+ },
+ "en": {
+  "description": "One-way ANOVA residuals: simple and standardized residuals, plots for checking the assumptions, and outlier candidates — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Do the ANOVA assumptions hold, and are there any strange observations? Residuals are the deviations of the observations from the means of their groups; they are used to check homogeneity of variances and normality and to look for outliers.",
+  "idea": [
+   "The ANOVA assumptions concern the model deviations, and their estimates are the residuals: an observation minus the mean of its group. Within a group the residuals sum to 0. A standardized residual divides the simple one by its standard error — all standardized residuals have the same variance, equal to 1, and most lie within ±2 (Welham, p. 93–96).",
+   "They are used for plots: residuals against fitted values (the spread should not grow with the mean), absolute residuals, a histogram and a normal plot — the points should lie on a straight line (Welham, p. 96–101). Welham does not recommend formal distribution tests for residuals: the residuals are not independent (p. 102).",
+   "The book's example is a pot trial with calcium (⟦t⟧ concentrations with ⟦n_j⟧ pots each): the pot with a root length of ⟦top_value:g⟧ in group ⟦top_group⟧ (mean ⟦top_fitted:g⟧) has a standardized residual of ⟦top_r:.2f⟧ — the largest in absolute value. The book advises checking its records, but on the plots it does not stand out from the rest; without an error found there is no reason to remove it (Welham, p. 110)."
+  ],
+  "formulas": [
+   {
+    "title": "Simple residual",
+    "tex": "\\hat e_{jk} = y_{jk} - \\bar y_{j\\cdot},\\qquad \\sum_{k=1}^{n_j}\\hat e_{jk} = 0",
+    "text_after": "Here $y_{jk}$ is observation *k* in group *j*. For the pot in the example: ⟦top_value:g⟧ − ⟦top_fitted:g⟧ = ⟦top_resid:.1f⟧ (Welham, p. 94–95)."
+   },
+   {
+    "title": "Standardized residual",
+    "tex": "r_{jk} = \\frac{\\hat e_{jk}}{\\sqrt{s^2\\,(n_j - 1)/n_j}} = \\frac{⟦top_resid:.1f⟧}{\\sqrt{⟦residual_ms:.2f⟧\\cdot(⟦n_j⟧-1)/⟦n_j⟧}} = ⟦top_r:.2f⟧",
+    "text_after": "$s^2$ = ResMS (residual mean square) on ⟦df_resid⟧ df. The book: −2.33 (Welham, p. 96, 110). Standardized residuals have the same variance even with unequal $n_j$ — which is why the plots use them."
+   },
+   {
+    "title": "Normal plot",
+    "tex": "\\big(\\Phi^{-1}\\big(\\tfrac{i - 0.375}{N + 0.25}\\big),\\ r_{(i)}\\big),\\qquad i = 1,\\dots,N",
+    "text_after": "The $i$-th smallest residual against a quantile of the normal distribution; under normality the points lie on the 1 : 1 line (Welham, p. 101)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 4.1 and Examples 5.1A–F: root length (cm) under ⟦t⟧ calcium treatments with ⟦n_j⟧ pots each, ResMS = ⟦residual_ms:.2f⟧ on ⟦df_resid⟧ df. |r| > 2 for ⟦n_abs_std_residual_gt_2⟧ observation of ⟦n⟧: the pot ⟦top_value:g⟧ in group ⟦top_group⟧, r = ⟦top_r:.2f⟧ (book: −2.33)."
+  },
+  "pros": [
+   "**Checks the assumptions where they are stated** — on the model deviations, not on the raw data (Welham, p. 93, 101).",
+   "**The plots also show the kind of problem:** a fan means growing variance, an arc on the normal plot means skewness (Welham, p. 96–101).",
+   "**Standardized residuals are comparable across groups** even with unequal numbers of observations (Welham, p. 95–96).",
+   "**Outlier candidates come with row numbers**, so that the records can be checked (Welham, p. 108–110)."
+  ],
+  "cons": [
+   "**The residuals are not independent** (in each group they sum to 0) — formal distribution tests do not apply to them (Welham, p. 95, 102).",
+   "**The ±2 limit is a guide, not a test:** one observation out of 20 beyond it is quite usual (Welham, p. 95).",
+   "**Only a one-way model without blocks:** the method does not suit experiments with blocks or several factors.",
+   "**Does not decide what to do with an outlier:** only an error that has been found may be removed, and the decision is stated in the report (Welham, p. 109–110)."
+  ],
+  "assumptions": [
+   {
+    "name": "The model is right",
+    "meaning": "The groups differ only in their means; otherwise the residuals carry a systematic part.",
+    "biostat": "Not checked separately — it shows on the residual plots."
+   },
+   {
+    "name": "Independence",
+    "meaning": "The deviations of different units are not related.",
+    "biostat": "Not checked by computation; if the row order is time or position, the map checks serial correlation (`DIAG.2`)."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the “Model diagnostics” step: it is chosen after an ANOVA to check the assumptions. There is no signal for the leaf; the map runs the same checks itself on the residuals of the treatment model — signals `B4.1` (normality), `B4.2`–`B4.6` (variances) and `DIAG.1` (outliers)."
+  ],
+  "neighbours": [
+   {
+    "method": "bartlett_test",
+    "signals": [],
+    "when": "“Model diagnostics” step: a formal test of equal group variances is needed",
+    "advantage": "A number instead of an impression from a plot",
+    "cost": "Sensitive to non-normality"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Silent on the example: one |r| > 2 out of 20 and nothing beyond the Bonferroni threshold — the same conclusion as the book."
+   },
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "Non-normal residuals of the treatment model are a map signal before a method is chosen; here they show on the normal plot."
+   }
+  ],
+  "next": "Report which plots were examined and what they show; outlier candidates with the decision on each (Welham, p. 109–110). If the variance grows with the mean — a [transformation of the response](method:transformed_means); if the deviations are far from normal — a [permutation test](method:anova_permutation_test).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 93–101, 108–110 (Examples 5.1A–F, Table 4.1).",
+   "pros_cons": "Welham et al. (2015), p. 93–102, 108–110.",
+   "assumptions": "Welham et al. (2015), p. 96–101."
+  },
+  "symbols": [
+   "y_jk_res",
+   "e_hat_jk",
+   "r_jk",
+   "s2_res_anova",
+   "qq_pos"
+  ]
+ },
+ "pt": {
+  "description": "Resíduos da ANOVA a um fator: resíduos simples e estandardizados, gráficos para verificar os pressupostos e candidatas a observações atípicas — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Os pressupostos da ANOVA cumprem-se, e há observações estranhas? Os resíduos são os desvios das observações em relação às médias dos seus grupos; com eles verificam-se a homogeneidade de variâncias e a normalidade e procuram-se observações atípicas.",
+  "idea": [
+   "Os pressupostos da ANOVA dizem respeito aos desvios do modelo, e as suas estimativas são os resíduos: uma observação menos a média do seu grupo. Dentro de um grupo, os resíduos somam 0. O resíduo estandardizado divide o simples pelo seu erro padrão — todos os resíduos estandardizados têm a mesma variância, igual a 1, e a maioria fica dentro de ±2 (Welham, p. 93–96).",
+   "Com eles constroem-se gráficos: resíduos contra valores ajustados (a dispersão não deve crescer com a média), valores absolutos dos resíduos, um histograma e um gráfico normal — os pontos devem alinhar-se numa reta (Welham, p. 96–101). Welham não recomenda testes formais de distribuição para os resíduos: os resíduos não são independentes (p. 102).",
+   "O exemplo do livro é um ensaio em vasos com cálcio (⟦t⟧ concentrações com ⟦n_j⟧ vasos cada): o vaso com comprimento de raízes ⟦top_value:g⟧ no grupo ⟦top_group⟧ (média ⟦top_fitted:g⟧) tem resíduo estandardizado ⟦top_r:.2f⟧ — o maior em valor absoluto. O livro aconselha verificar os seus registos, mas nos gráficos não se destaca dos restantes; sem um erro encontrado não há razão para o remover (Welham, p. 110)."
+  ],
+  "formulas": [
+   {
+    "title": "Resíduo simples",
+    "tex": "\\hat e_{jk} = y_{jk} - \\bar y_{j\\cdot},\\qquad \\sum_{k=1}^{n_j}\\hat e_{jk} = 0",
+    "text_after": "Aqui $y_{jk}$ é a observação *k* do grupo *j*. Para o vaso do exemplo: ⟦top_value:g⟧ − ⟦top_fitted:g⟧ = ⟦top_resid:.1f⟧ (Welham, p. 94–95)."
+   },
+   {
+    "title": "Resíduo estandardizado",
+    "tex": "r_{jk} = \\frac{\\hat e_{jk}}{\\sqrt{s^2\\,(n_j - 1)/n_j}} = \\frac{⟦top_resid:.1f⟧}{\\sqrt{⟦residual_ms:.2f⟧\\cdot(⟦n_j⟧-1)/⟦n_j⟧}} = ⟦top_r:.2f⟧",
+    "text_after": "$s^2$ = quadrado médio residual (QMRE) com ⟦df_resid⟧ gl. O livro: −2.33 (Welham, p. 96, 110). Os resíduos estandardizados têm a mesma variância mesmo com $n_j$ desiguais — por isso os gráficos usam-nos."
+   },
+   {
+    "title": "Gráfico normal",
+    "tex": "\\big(\\Phi^{-1}\\big(\\tfrac{i - 0.375}{N + 0.25}\\big),\\ r_{(i)}\\big),\\qquad i = 1,\\dots,N",
+    "text_after": "O $i$-ésimo menor resíduo contra um quantil da distribuição normal; sob normalidade os pontos alinham-se na reta 1 : 1 (Welham, p. 101)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 4.1 e Examples 5.1A–F: comprimento das raízes (cm) em ⟦t⟧ tratamentos de cálcio com ⟦n_j⟧ vasos cada, QMRE = ⟦residual_ms:.2f⟧ com ⟦df_resid⟧ gl. |r| > 2 em ⟦n_abs_std_residual_gt_2⟧ observação de ⟦n⟧: o vaso ⟦top_value:g⟧ no grupo ⟦top_group⟧, r = ⟦top_r:.2f⟧ (livro: −2.33)."
+  },
+  "pros": [
+   "**Verifica os pressupostos onde eles são formulados** — nos desvios do modelo, e não nos dados brutos (Welham, p. 93, 101).",
+   "**Os gráficos mostram também o tipo de problema:** um leque indica variância crescente, um arco no gráfico normal indica assimetria (Welham, p. 96–101).",
+   "**Os resíduos estandardizados são comparáveis entre grupos** mesmo com números de observações desiguais (Welham, p. 95–96).",
+   "**As candidatas a observações atípicas vêm com o número da linha**, para se poderem verificar os registos (Welham, p. 108–110)."
+  ],
+  "cons": [
+   "**Os resíduos não são independentes** (em cada grupo somam 0) — os testes formais de distribuição não se lhes aplicam (Welham, p. 95, 102).",
+   "**O limite ±2 é uma referência, não um teste:** uma observação em 20 para lá dele é perfeitamente habitual (Welham, p. 95).",
+   "**Só o modelo a um fator, sem blocos:** o método não serve para ensaios com blocos ou vários fatores.",
+   "**Não decide o que fazer com uma observação atípica:** só se pode remover um erro encontrado, e a decisão indica-se no relatório (Welham, p. 109–110)."
+  ],
+  "assumptions": [
+   {
+    "name": "O modelo está certo",
+    "meaning": "Os grupos diferem só nas médias; caso contrário os resíduos contêm uma parte sistemática.",
+    "biostat": "Não se verifica à parte — vê-se nos gráficos dos resíduos."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Os desvios de unidades diferentes não estão relacionados.",
+    "biostat": "Não se verifica por cálculo; se a ordem das linhas é tempo ou posição, o mapa verifica a correlação serial (`DIAG.2`)."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha do passo «Diagnóstico do modelo»: escolhe-se depois de uma ANOVA para verificar os pressupostos. Não há sinal a favor da folha; o mapa faz ele próprio as mesmas verificações nos resíduos do modelo dos tratamentos — sinais `B4.1` (normalidade), `B4.2`–`B4.6` (variâncias) e `DIAG.1` (observações atípicas)."
+  ],
+  "neighbours": [
+   {
+    "method": "bartlett_test",
+    "signals": [],
+    "when": "passo «Diagnóstico do modelo»: é preciso um teste formal de igualdade das variâncias dos grupos",
+    "advantage": "Um número em vez de uma impressão de um gráfico",
+    "cost": "Sensível à não normalidade"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Fica em silêncio no exemplo: um |r| > 2 em 20 e nada para lá do limiar de Bonferroni — a mesma conclusão do livro."
+   },
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "A não normalidade dos resíduos do modelo dos tratamentos é um sinal do mapa antes de escolher o método; aqui vê-se no gráfico normal."
+   }
+  ],
+  "next": "No relatório — que gráficos foram vistos e o que mostram; as candidatas a observações atípicas com a decisão sobre cada uma (Welham, p. 109–110). Se a variância cresce com a média — uma [transformação da resposta](method:transformed_means); se os desvios estão longe da normalidade — um [teste de permutação](method:anova_permutation_test).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 93–101, 108–110 (Examples 5.1A–F, Table 4.1).",
+   "pros_cons": "Welham et al. (2015), p. 93–102, 108–110.",
+   "assumptions": "Welham et al. (2015), p. 96–101."
+  },
+  "symbols": [
+   "y_jk_res",
+   "e_hat_jk",
+   "r_jk",
+   "s2_res_anova",
+   "qq_pos"
+  ]
  }
 }

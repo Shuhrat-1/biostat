@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tabela de contingência: χ² e teste exato de Fisher — BioStat</title>
-    <meta name="description" content="Associação de duas classificações: χ² de Pearson, G², Fisher para 2 × 2, V de Cramér, resíduos." />
+    <meta name="description" content="Tabela de contingência e teste χ² de independência de duas classificações: G², teste exato de Fisher para 2 × 2, V de Cramér — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/contingency_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/contingency_test/" />
@@ -22,31 +22,101 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Tabela de contingência: χ² e teste exato de Fisher</nav>
   <h1>Tabela de contingência: χ² e teste exato de Fisher</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Associação de duas classificações: χ² de Pearson, G², Fisher para 2 × 2, V de Cramér, resíduos.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Classificação das linhas</li>
-      <li>Classificação das colunas</li>
-      <li>Frequência (se as linhas forem células da tabela; opcional)</li>
+  <p class="lead">Duas classificações das mesmas unidades estão associadas — por exemplo, a reação a uma planta e a cor do cabelo? O teste χ² de independência compara a tabela de frequências com a que se esperaria sem associação.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Se as classificações são independentes, as proporções das colunas são iguais em todas as linhas, e a frequência esperada de uma célula é (total da linha × total da coluna)/n. O χ² soma os quadrados das diferenças entre frequências observadas e esperadas, divididos pelas esperadas; gl = (r − 1)(c − 1) (Witte, p. 372–375). Para duas classificações é o teste de Pearson habitual; para três ou mais, Welham recomenda um GLM de Poisson log-linear (p. 513).</p>
+    <p>O exemplo de Witte: erupção cutânea causada pelo carvalho venenoso em 300 pessoas, por cor do cabelo. χ² = 15.28 com 3 gl, P (valor de prova) = 0.0016 — a frequência da erupção depende da cor do cabelo (Witte, Progress Check 19.4). A célula que mais se afasta da independência é «sem erupção, ruivos»: 20 pessoas contra 12 esperadas (resíduo ajustado 3.14) — os ruivos têm erupção menos vezes.</p>
+    <p>A associação é significativa mas não forte: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\varphi_c^2</annotation></semantics></math></span> = 0.05, entre as referências de Cohen para um efeito pequeno (.01) e médio (.09) em tabelas com duas linhas (Witte, p. 377–378).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>o</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">f_{o,ij},\ f_{e,ij}</annotation></semantics></math></span></td><td>frequência observada e esperada (sob independência) de uma célula: linha <i>i</i>, coluna <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>r</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">n_{i\cdot},\ n_{\cdot j},\ n,\ r,\ c,\ k</annotation></semantics></math></span></td><td>total da linha <i>i</i>, total da coluna <i>j</i>, total de observações; número de linhas, colunas e o menor dos dois</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>hipótese nula; a sua forma é dada na fórmula da página</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\chi^2</annotation></semantics></math></span></td><td>estatística qui-quadrado: soma dos quadrados das diferenças entre frequências observadas e esperadas, divididos pelas esperadas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math></span></td><td>resíduo ajustado de uma célula: aproximadamente N(0, 1) sob independência</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><mi>V</mi></mrow><annotation encoding="application/x-tex">\varphi_c^2,\ V</annotation></semantics></math></span></td><td>φ de Cramér ao quadrado — tamanho do efeito de 0 a 1; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><msub><mi>φ</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">V = \varphi_c</annotation></semantics></math></span> (V de Cramér)</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Hipótese testada:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mrow><mtext>as classifica</mtext><mover accent="true"><mtext>c</mtext><mo>¸</mo></mover><mover accent="true"><mtext>o</mtext><mo>˜</mo></mover><mtext>es s</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o independentes</mtext></mrow></mrow><annotation encoding="application/x-tex">H_0:\ \text{as classificações são independentes}</annotation></semantics></math></span></div>
+    <h3>Frequências esperadas e χ²</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>n</mi><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mtext> </mtext><msub><mi>n</mi><mrow><mo>⋅</mo><mi>j</mi></mrow></msub></mrow><mi>n</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo separator="true">,</mo><mi>j</mi></mrow></munder><mfrac><mrow><mo stretchy="false">(</mo><msub><mi>f</mi><mrow><mi>o</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo>=</mo><mn>15.28</mn><mo separator="true">,</mo><mspace width="2em"/><mtext>df</mtext><mo>=</mo><mo stretchy="false">(</mo><mi>r</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>3</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.0016</mn></mrow><annotation encoding="application/x-tex">f_{e,ij} = \frac{n_{i\cdot}\,n_{\cdot j}}{n},\qquad \chi^2 = \sum_{i,j}\frac{(f_{o,ij} - f_{e,ij})^2}{f_{e,ij}} = 15.28,\qquad \text{df} = (r-1)(c-1) = 3,\qquad P = 0.0016</annotation></semantics></math></span></div>
+    <p>O livro: χ² = 15.28 com 3 gl, acima do valor crítico 11.34 para α = .01 (Witte, p. 376, resposta p. 452–453). Por omissão não há correção de Yates — como nos dois livros (Welham, p. 513; Witte, p. 384, Review 19.14); para 2 × 2 aparecem ao lado o χ² com correção e o teste exato de Fisher.</p>
+    <h3>Onde está a associação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>f</mi><mrow><mi>o</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub></mrow><msqrt><mrow><msub><mi>f</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>i</mi><mi>j</mi></mrow></msub><mtext> </mtext><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>n</mi><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mi mathvariant="normal">/</mi><mi>n</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>n</mi><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mi mathvariant="normal">/</mi><mi>n</mi><mo stretchy="false">)</mo></mrow></msqrt></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>r</mi><mrow><mtext>sem erup</mtext><mover accent="true"><mtext>c</mtext><mo>¸</mo></mover><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o, ruivos</mtext></mrow></msub><mo>=</mo><mn>3.14</mn></mrow><annotation encoding="application/x-tex">r_{ij} = \frac{f_{o,ij} - f_{e,ij}}{\sqrt{f_{e,ij}\,(1 - n_{i\cdot}/n)(1 - n_{\cdot j}/n)}},\qquad r_{\text{sem erupção, ruivos}} = 3.14</annotation></semantics></math></span></div>
+    <p>Sob independência, o resíduo ajustado de uma célula tem distribuição aproximadamente normal: |r| &gt; 2 assinala uma célula onde a associação se vê [proposta: Agresti 2007].</p>
+    <h3>Força da associação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><msup><mi>χ</mi><mn>2</mn></msup><mrow><mi>n</mi><mtext> </mtext><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mo>=</mo><mfrac><mn>15.28</mn><mrow><mn>300</mn><mo>⋅</mo><mn>1</mn></mrow></mfrac><mo>=</mo><mn>0.051</mn><mo separator="true">,</mo><mspace width="2em"/><mi>V</mi><mo>=</mo><msub><mi>φ</mi><mi>c</mi></msub><mo>=</mo><mn>0.226</mn></mrow><annotation encoding="application/x-tex">\varphi_c^2 = \frac{\chi^2}{n\,(k-1)} = \frac{15.28}{300\cdot 1} = 0.051,\qquad V = \varphi_c = 0.226</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> é o menor entre o número de linhas e de colunas (Witte, p. 377–378; livro: .05). O SAS e outros programas apresentam V = <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>φ</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">\varphi_c</annotation></semantics></math></span> — é preciso elevá-lo ao quadrado (Witte, Progress Check 19.8c). O método dá também G² = 15.10 — a estatística da razão de verosimilhanças; é igual à desviância do GLM de Poisson de independência [proposta: Agresti 2007].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Witte, Progress Check 19.4 (p. 376), respostas p. 452–453: erupção (rash / no rash) em 300 pessoas com cabelo black, blond, brown, red — tabela 2 × 4. χ² = 15.278, gl = 3, P = 0.0016; G² = 15.10; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\varphi_c^2</annotation></semantics></math></span> = 0.051. A menor frequência esperada é 12.</p>
+    <p class="src">Witte &amp; Witte (2017), p. 372–378, 452–453 (Progress Check 19.4); Welham et al. (2015), p. 513; resíduos e G² — [proposta: Agresti 2007].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Qualquer tabela r × c</b> (Witte, p. 372–375).</li>
+      <li><b>Os resíduos das células</b> mostram onde está a associação [proposta: Agresti 2007].</li>
+      <li><b>Para 2 × 2 — teste exato de Fisher, razão de chances e risco relativo com IC</b> [proposta: Woolf 1955; Katz 1978].</li>
+      <li><b>O tamanho do efeito</b> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\varphi_c^2</annotation></semantics></math></span> junto de P (Witte, p. 377–378).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Correção de Yates (só 2 × 2)</li>
-      <li>Nível de significância α</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Frequências esperadas pequenas:</b> o BioStat emite um aviso pela regra de Cochran — mais de 20 % das células abaixo de 5 ou alguma abaixo de 1 [proposta: Cochran 1954]; Witte é mais estrito: todas pelo menos 5 (p. 380).</li>
+      <li><b>Cada unidade cai exatamente numa célula.</b> Um rótulo duas vezes nas mesmas unidades (antes e depois) é o <a class="mlink" href="/pt/methods/mcnemar_test/" title="Abrir a descrição do método">teste de McNemar</a> (Witte, p. 380).</li>
+      <li><b>Com n grande até uma associação insignificante é significativa</b> (Witte, p. 385, Review 19.17–19.18).</li>
+      <li><b>Só duas classificações, e a ordem dos níveis é ignorada;</b> três ou mais classificações — um GLM log-linear (Welham, p. 513).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 372–385; Welham et al. (2015), p. 513; [proposta: Cochran 1954; Woolf 1955; Katz 1978; Agresti 2007].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Independência</td><td>Cada unidade é classificada uma vez e cai numa só célula.</td><td>Não se verifica por cálculo — é uma propriedade da recolha dos dados.</td></tr>
+<tr><td>Frequências esperadas</td><td>As frequências esperadas não são demasiado pequenas.</td><td>Aviso pela regra de Cochran; para 2 × 2 — o teste exato de Fisher ao lado.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 380; [proposta: Cochran 1954].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span class="here">Duas classificações (frequências)</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha do ramo «Analisar a resposta» para rótulos: se o ficheiro tem só colunas de rótulos (e possivelmente frequências), o sinal fiável <span class="sig">R2.5</span> conduz a esta folha. O mapa expande a coluna de frequências em linhas de observações. Duas colunas com os mesmos dois rótulos dão só uma sugestão: podem ser também um par «antes/depois» (McNemar).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/mcnemar_test/" title="Abrir a descrição do método">McNemar: resultados binários emparelhados</a></td><td><span class="sig">R2.5</span> (sugestão) duas colunas com os mesmos dois rótulos nas mesmas unidades — antes e depois</td><td>Tem em conta o emparelhamento</td><td>Só 2 × 2</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/two_proportions/" title="Abrir a descrição do método">Duas proporções: diferença com IC</a></td><td>ramo «Proporção»: uma tabela 2 × 2 como comparação das proporções de «sucesso» em dois grupos</td><td>Diferença de proporções com IC</td><td>Só dois grupos e dois resultados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/ordinal_regression/" title="Abrir a descrição do método">Regressão ordinal (chances proporcionais)</a></td><td><span class="sig">R2.5</span> uma classificação é uma resposta ordenada, a outra um fator</td><td>Usa a ordem das categorias</td><td>Modelo mais complexo; precisa do papel de resposta</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/ordinal_regression/" title="Abrir a descrição do método">Regressão ordinal (chances proporcionais)</a></li>
-      <li><a class="mlink" href="/pt/methods/chi2_goodness_of_fit/" title="Abrir a descrição do método">χ² de ajustamento de uma classificação</a></li>
+      <li><span class="sig">R2.5</span> No exemplo, as colunas «reação» e «cabelo» com uma coluna de frequências: o mapa expande a tabela em 300 observações e conduz a esta folha.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela de frequências, χ², gl, P e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>φ</mi><mi>c</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\varphi_c^2</annotation></semantics></math></span>, e com associação significativa — as células com resíduos grandes (Witte, p. 375–378). Uma tabela 2 × 2 como diferença de proporções — <a class="mlink" href="/pt/methods/two_proportions/" title="Abrir a descrição do método">duas proporções</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -59,10 +129,21 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=contingency_test&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#contingency_test">↑ Voltar à lista de métodos</a></p>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=contingency_test&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#contingency_test">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#contingency_test" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

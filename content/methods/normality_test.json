@@ -114,5 +114,217 @@
    "H0",
    "P"
   ]
+ },
+ "en": {
+  "description": "Shapiro–Wilk normality test for one sample, skewness and kurtosis — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Does a sample look like a normal distribution? The Shapiro–Wilk test compares the ordered values with what they would be in a normal sample of the same size; alongside are the skewness and kurtosis, which show what the departure is.",
+  "idea": [
+   "Normality is required not of the data themselves but of the model deviations: t, F and confidence intervals rest on it, though the estimates do not, and ANOVA is robust to moderate departures (Welham, p. 101). So if the data contain groups or an x, the residuals of the model are checked — for example, the [ANOVA residuals](method:anova_residuals) — rather than the whole column at once: a mixture of normal groups with different means is not normal.",
+   "This method is for one sample without structure, for example before a [one-sample t-test](method:one_sample_t). The length of ⟦n⟧ willow beetles: W = ⟦W:.3f⟧, P = ⟦p:.2f⟧ — no departure is seen; from the histogram the book also judges the distribution compatible with the normal (Welham, p. 39). The weights of Witte's ⟦c_n⟧ students, with a long right tail: W = ⟦c_W:.3f⟧, P ⟦c_p:rel⟧, skewness ⟦c_skewness:.2f⟧.",
+   "A non-significant test does not prove normality: with small samples it is weak. With large ones, on the contrary, even a practically unimportant departure becomes significant — so in other BioStat methods Shapiro with N above 30 counts only together with skewness above 0.5 [BioStat]. The kind of departure is shown by the quantile plot: an arc means skewness, bends at the ends mean heavy or light tails (Welham, p. 101)."
+  ],
+  "formulas": [
+   {
+    "text_before": "The hypothesis tested:",
+    "tex": "H_0:\\ \\text{the sample comes from a normal distribution}"
+   },
+   {
+    "title": "The W statistic",
+    "tex": "W = \\frac{\\big(\\sum_{i=1}^{N} a_i\\,y_{(i)}\\big)^2}{\\sum_{i=1}^{N}(y_i - \\bar y)^2} = ⟦W:.4f⟧,\\qquad P = ⟦p:.3f⟧",
+    "text_after": "$y_{(i)}$ are the values in increasing order, $a_i$ are weights from the expected order statistics of a normal sample. W is close to 1 when the ordered values lie on a straight line against the normal quantiles; the smaller W, the stronger the departure [proposed: Shapiro & Wilk 1965]. P is from Royston's approximation, as in scipy; the method computes it for N from 3 to 5000 [proposed: Royston 1995]."
+   },
+   {
+    "title": "Skewness and kurtosis",
+    "tex": "G_1 = \\frac{\\sqrt{N(N-1)}}{N-2}\\,g_1 = ⟦skewness:.2f⟧,\\qquad G_2 = \\frac{N-1}{(N-2)(N-3)}\\big((N+1)\\,g_2 + 6\\big) = ⟦kurtosis:.2f⟧",
+    "text_after": "$g_1$, $g_2$ are moment estimates without correction; $G_1$, $G_2$ are corrected for N, as in Excel, SPSS and GenStat [proposed: Joanes & Gill 1998]. For a normal distribution both are about 0; $G_1 > 0$ — a tail to the right, $G_2 > 0$ — tails heavier than normal."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 2.1: length of ⟦n⟧ willow beetles — W = ⟦W:.4f⟧, P = ⟦p:.3f⟧, $G_1$ = ⟦skewness:.2f⟧, $G_2$ = ⟦kurtosis:.2f⟧. Witte, Table 1.1: weights of ⟦c_n⟧ students — W = ⟦c_W:.4f⟧, P ⟦c_p:rel⟧, $G_1$ = ⟦c_skewness:.2f⟧, $G_2$ = ⟦c_kurtosis:.2f⟧. The books do not compute this test: W and P are computed by the core (scipy)."
+  },
+  "pros": [
+   "**One of the most powerful general normality tests** for small and medium N [proposed: Razali & Wah 2011].",
+   "**Skewness and kurtosis alongside** show what the departure is and whether a transformation will help [proposed: Joanes & Gill 1998].",
+   "**An objective addition to the plot:** one number instead of an impression from a histogram (Welham, p. 101)."
+  ],
+  "cons": [
+   "**Checks a column, not the model deviations:** with groups or an x the residuals are needed (Welham, p. 101).",
+   "**A non-significant test does not prove normality:** with small N it is weak [proposed: Razali & Wah 2011].",
+   "**With large N even an unimportant departure is significant,** while t and F themselves are robust to moderate non-normality (Welham, p. 101).",
+   "**For residuals Welham does not recommend formal distribution tests** (Kolmogorov–Smirnov, Anderson–Darling): the residuals are not independent (p. 102)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independence",
+    "meaning": "The values are separate units of one population.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "One population",
+    "meaning": "The column has no groups or dependence on x — otherwise the wrong thing is checked.",
+    "biostat": "Not checked; for data with groups — the [ANOVA residuals](method:anova_residuals)."
+   },
+   {
+    "name": "Sample size",
+    "meaning": "The test is defined for N from 3 to 5000.",
+    "biostat": "Outside these limits and for a constant column — an error with an explanation."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the “Describe the data” branch: checking the shape of one column. There is no signal for the leaf; in comparison methods normality is checked automatically, on the residuals, and the map reports it with signals `B4.1` and `B0.6`."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_t",
+    "signals": [],
+    "when": "“Describe the data” branch: the sample looks normal, the mean must be compared with a reference",
+    "advantage": "Test and CI of the mean",
+    "cost": "Relies on normality"
+   },
+   {
+    "method": "one_sample_wilcoxon",
+    "signals": [],
+    "when": "“Describe the data” branch: the sample is far from normal, a reference is given",
+    "advantage": "Does not need normality",
+    "cost": "Needs symmetry; the estimate is the pseudomedian"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "“Describe the data” branch: the whole summary is needed, not only the shape",
+    "advantage": "All numeric columns, with the skewness and kurtosis of each",
+    "cost": "No test"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.7"
+    ],
+    "text": "The leaf has no signals of its own. If a column has the response role and is skewed to the right, the map suggests a log (`R2.7`) — as on Witte's weights."
+   }
+  ],
+  "next": "Report W, P, N and the skewness; if normality is violated — what was done: a transformation, a rank method or another distributional model (Welham, p. 102). For data with groups — the [ANOVA residuals](method:anova_residuals).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 101–102; W — [proposed: Shapiro & Wilk 1965; Royston 1995]; $G_1$, $G_2$ — [proposed: Joanes & Gill 1998].",
+   "pros_cons": "Welham et al. (2015), p. 101–102; [proposed: Razali & Wah 2011; Joanes & Gill 1998].",
+   "assumptions": "Welham et al. (2015), p. 101."
+  },
+  "symbols": [
+   "y_k",
+   "y_order",
+   "a_sw",
+   "ybar_1",
+   "W_sw",
+   "g_G",
+   "H0",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Teste de normalidade de Shapiro–Wilk para uma amostra, assimetria e curtose — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A amostra parece uma distribuição normal? O teste de Shapiro–Wilk compara os valores ordenados com o que seriam numa amostra normal da mesma dimensão; ao lado, a assimetria e a curtose mostram em que consiste o desvio.",
+  "idea": [
+   "A normalidade não é exigida aos próprios dados, mas aos desvios do modelo: nela assentam t, F e os intervalos de confiança, mas não as estimativas, e a ANOVA é robusta a desvios moderados (Welham, p. 101). Por isso, se os dados têm grupos ou um x, verificam-se os resíduos do modelo — por exemplo, os [resíduos da ANOVA](method:anova_residuals) — e não a coluna inteira de uma vez: uma mistura de grupos normais com médias diferentes não é normal.",
+   "Este método é para uma amostra sem estrutura, por exemplo antes de um [teste t para uma amostra](method:one_sample_t). O comprimento de ⟦n⟧ escaravelhos do salgueiro: W = ⟦W:.3f⟧, P (valor de prova) = ⟦p:.2f⟧ — não se vê desvio; pelo histograma, o livro também considera a distribuição compatível com a normal (Welham, p. 39). Os pesos de ⟦c_n⟧ estudantes de Witte, com cauda longa à direita: W = ⟦c_W:.3f⟧, P ⟦c_p:rel⟧, assimetria ⟦c_skewness:.2f⟧.",
+   "Um teste não significativo não prova a normalidade: com amostras pequenas é fraco. Com amostras grandes, pelo contrário, até um desvio sem importância prática se torna significativo — por isso, noutros métodos do BioStat, o Shapiro com N acima de 30 só conta em conjunto com assimetria acima de 0.5 [BioStat]. O tipo de desvio mostra-o o gráfico de quantis: um arco indica assimetria, curvas nas pontas indicam caudas pesadas ou leves (Welham, p. 101)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Hipótese testada:",
+    "tex": "H_0:\\ \\text{a amostra provém de uma distribuição normal}"
+   },
+   {
+    "title": "Estatística W",
+    "tex": "W = \\frac{\\big(\\sum_{i=1}^{N} a_i\\,y_{(i)}\\big)^2}{\\sum_{i=1}^{N}(y_i - \\bar y)^2} = ⟦W:.4f⟧,\\qquad P = ⟦p:.3f⟧",
+    "text_after": "$y_{(i)}$ são os valores por ordem crescente, $a_i$ são pesos obtidos das estatísticas de ordem esperadas de uma amostra normal. W fica perto de 1 quando os valores ordenados se alinham numa reta contra os quantis normais; quanto menor W, mais forte o desvio [proposta: Shapiro & Wilk 1965]. P vem da aproximação de Royston, como no scipy; o método calcula-o para N de 3 a 5000 [proposta: Royston 1995]."
+   },
+   {
+    "title": "Assimetria e curtose",
+    "tex": "G_1 = \\frac{\\sqrt{N(N-1)}}{N-2}\\,g_1 = ⟦skewness:.2f⟧,\\qquad G_2 = \\frac{N-1}{(N-2)(N-3)}\\big((N+1)\\,g_2 + 6\\big) = ⟦kurtosis:.2f⟧",
+    "text_after": "$g_1$, $g_2$ são estimativas de momentos sem correção; $G_1$, $G_2$ têm correção para N, como no Excel, SPSS e GenStat [proposta: Joanes & Gill 1998]. Numa distribuição normal ambas ficam perto de 0; $G_1 > 0$ — cauda à direita, $G_2 > 0$ — caudas mais pesadas do que as normais."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 2.1: comprimento de ⟦n⟧ escaravelhos do salgueiro — W = ⟦W:.4f⟧, P = ⟦p:.3f⟧, $G_1$ = ⟦skewness:.2f⟧, $G_2$ = ⟦kurtosis:.2f⟧. Witte, Table 1.1: pesos de ⟦c_n⟧ estudantes — W = ⟦c_W:.4f⟧, P ⟦c_p:rel⟧, $G_1$ = ⟦c_skewness:.2f⟧, $G_2$ = ⟦c_kurtosis:.2f⟧. Os livros não calculam este teste: W e P são calculados pelo núcleo (scipy)."
+  },
+  "pros": [
+   "**Um dos testes gerais de normalidade mais potentes** para N pequeno e médio [proposta: Razali & Wah 2011].",
+   "**A assimetria e a curtose ao lado** mostram em que consiste o desvio e se uma transformação vai ajudar [proposta: Joanes & Gill 1998].",
+   "**Um complemento objetivo ao gráfico:** um número em vez de uma impressão do histograma (Welham, p. 101)."
+  ],
+  "cons": [
+   "**Verifica uma coluna, não os desvios do modelo:** com grupos ou um x são precisos os resíduos (Welham, p. 101).",
+   "**Um teste não significativo não prova a normalidade:** com N pequeno é fraco [proposta: Razali & Wah 2011].",
+   "**Com N grande até um desvio sem importância é significativo,** e os próprios t e F são robustos a uma não normalidade moderada (Welham, p. 101).",
+   "**Para resíduos, Welham não recomenda testes formais de distribuição** (Kolmogorov–Smirnov, Anderson–Darling): os resíduos não são independentes (p. 102)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independência",
+    "meaning": "Os valores são unidades separadas de uma mesma população.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Uma só população",
+    "meaning": "A coluna não tem grupos nem dependência de x — caso contrário verifica-se a coisa errada.",
+    "biostat": "Não se verifica; para dados com grupos — os [resíduos da ANOVA](method:anova_residuals)."
+   },
+   {
+    "name": "Dimensão da amostra",
+    "meaning": "O teste está definido para N de 3 a 5000.",
+    "biostat": "Fora destes limites e para uma coluna constante — erro com explicação."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha do ramo «Descrever os dados»: verificação da forma de uma coluna. Não há sinal a favor da folha; nos métodos de comparação a normalidade verifica-se automaticamente, nos resíduos, e o mapa indica-a com os sinais `B4.1` e `B0.6`."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_t",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: a amostra parece normal, é preciso comparar a média com uma referência",
+    "advantage": "Teste e IC da média",
+    "cost": "Assenta na normalidade"
+   },
+   {
+    "method": "one_sample_wilcoxon",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: a amostra está longe da normal, há uma referência",
+    "advantage": "Não exige normalidade",
+    "cost": "Exige simetria; a estimativa é a pseudomediana"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: é preciso o resumo completo, não só a forma",
+    "advantage": "Todas as colunas numéricas, com a assimetria e a curtose de cada uma",
+    "cost": "Sem teste"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.7"
+    ],
+    "text": "A folha não tem sinais próprios. Se uma coluna tem o papel de resposta e é assimétrica à direita, o mapa sugere o logaritmo (`R2.7`) — como nos pesos de Witte."
+   }
+  ],
+  "next": "No relatório — W, P, N e a assimetria; se a normalidade for violada — o que foi feito: transformação, método de postos ou outro modelo de distribuição (Welham, p. 102). Para dados com grupos — os [resíduos da ANOVA](method:anova_residuals).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 101–102; W — [proposta: Shapiro & Wilk 1965; Royston 1995]; $G_1$, $G_2$ — [proposta: Joanes & Gill 1998].",
+   "pros_cons": "Welham et al. (2015), p. 101–102; [proposta: Razali & Wah 2011; Joanes & Gill 1998].",
+   "assumptions": "Welham et al. (2015), p. 101."
+  },
+  "symbols": [
+   "y_k",
+   "y_order",
+   "a_sw",
+   "ybar_1",
+   "W_sw",
+   "g_G",
+   "H0",
+   "P"
+  ]
  }
 }

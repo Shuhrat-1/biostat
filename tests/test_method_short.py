@@ -75,8 +75,12 @@ def test_method_without_slots_says_what_it_reads() -> None:
     describe_all говорил «Данные не нужны», хотя без файла считать нечего.
     """
     specs = {m.method: m for m in CATALOG if not m.slot_labels}
-    pages = [(mid, lang) for mid, lang in SHORT if mid in specs]  # ru describe_all — полная с A4
-    assert ("describe_all", "en") in pages
+    for mid in ms.WHOLE_FILE:  # полные страницы на всех языках (A-tr) — раздел проверяется сам
+        assert mid in specs
+        for lang in mp.LANGS:
+            section = ms.what_section(mid, lang)
+            assert ms.TEXTS[lang]["all_numeric"] in section and ms.TEXTS[lang]["no_data"] not in section
+    pages = [(mid, lang) for mid, lang in SHORT if mid in specs]
     for mid, lang in pages:
         page, texts = _html(mid, lang), ms.TEXTS[lang]
         if mid in ms.WHOLE_FILE:
