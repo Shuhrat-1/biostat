@@ -32,6 +32,7 @@ from core.validation.recognizers import (
 )
 
 _ALPHA = 0.05
+_CURVE_GAIN = 0.05  # прибавка adj R² от кривой; меньше — кривизна мала [кн. стр. 326; порог BioStat]
 _RCBD_LEAF = "B4b.rcbd"  # лист ANOVA с блоками: советы B4 при полном RCBD [кн. стр. 58]
 _SHAPIRO_MAX = 5000  # предел scipy.stats.shapiro
 
@@ -573,6 +574,31 @@ def collinear_x(ctx: Context) -> Signal | None:
                   " ненадёжен.", {"c": res[0], "v": round(res[1], 1)})
 
 
+def _quadratic_fit(ctx: Context) -> Fit | None:
+    """y ~ x + (x − x̄)²; при трёх уровнях x совпадает с моделью средних по x."""
+    data = _xy(ctx)
+    if data is None or np.unique(data[0]).size < 3:
+        return None
+    x, y, rows = data
+    fit = _ols(y, np.column_stack([np.ones_like(x), x, (x - x.mean()) ** 2]), rows)
+    return fit if fit is not None and fit.X.shape[1] == 3 else None
+
+
+def curve_gain(ctx: Context) -> float | None:
+    """Прибавка adj R² от квадратичной кривой: (s²прямой − s²кривой) / (TotSS/(N − 1))
+    [кн. стр. 305–306]. Меньше _CURVE_GAIN — кривизна мала, прямая годится [кн. стр. 326]."""
+    line, curve = line_fit(ctx), ctx.memo("quadratic_fit", lambda: _quadratic_fit(ctx))
+    if line is None or curve is None:
+        return None
+    total = float(((line.y - line.y.mean()) ** 2).sum()) / (line.y.size - 1)
+    return (line.s2 - curve.s2) / total if total > 0 else 0.0
+
+
+def _small_curve(ctx: Context) -> bool:
+    gain = curve_gain(ctx)
+    return gain is not None and gain < _CURVE_GAIN
+
+
 def _lack_of_fit(ctx: Context) -> tuple[float, float] | None:
     """F и p неадекватности прямой по повторам x [кн. стр. 308–312]."""
     data, fit = _xy(ctx), line_fit(ctx)
@@ -594,22 +620,25 @@ def lack_of_fit(ctx: Context) -> Signal | None:
     res = _lack_of_fit(ctx)
     if res is None or res[1] >= _ALPHA:
         return None
+    f, p = round(res[0], 2), round(res[1], 4)
+    if _small_curve(ctx):  # кривизна мала: прямая годится как описание [кн. стр. 326]
+        return Signal("Неадекватность прямой значима (F = {f}, p = {p}), но кривая добавляет к"
+                      " adj R² лишь {g}: прямая годится как простое описание; для точных"
+                      " предсказаний на краях x — кривая.",
+                      {"f": f, "p": p, "g": round(curve_gain(ctx), 3), "variant": "small"},
+                      strength=HINT)
     return Signal("Неадекватность прямой значима (F = {f}, p = {p}): связь не прямая.",
-                  {"f": round(res[0], 2), "p": round(res[1], 4)})
+                  {"f": f, "p": p})
 
 
 def _quadratic_p(ctx: Context) -> float | None:
     """p квадратичного члена в y ~ x + (x − x̄)² [BioStat: критерий дуги]."""
     data = _xy(ctx)
-    if data is None or np.unique(data[0]).size < 4:
-        return None
-    x, y, rows = data
-    xc = x - x.mean()
-    fit = _ols(y, np.column_stack([np.ones_like(x), x, xc ** 2]), rows)
-    if fit is None or fit.X.shape[1] < 3:
+    fit = ctx.memo("quadratic_fit", lambda: _quadratic_fit(ctx))
+    if data is None or fit is None or np.unique(data[0]).size < 4:
         return None
     cov = np.linalg.pinv(fit.X.T @ fit.X) * fit.s2
-    beta = np.linalg.lstsq(fit.X, y, rcond=None)[0]
+    beta = np.linalg.lstsq(fit.X, fit.y, rcond=None)[0]
     t = beta[2] / np.sqrt(cov[2, 2])
     return float(2 * stats.t.sf(abs(t), fit.df))
 
@@ -619,6 +648,12 @@ def curved_residuals(ctx: Context) -> Signal | None:
     p = _quadratic_p(ctx)
     if p is None or p >= _ALPHA:
         return None
+    if _small_curve(ctx):  # кривизна мала: прямая годится как описание [кн. стр. 326]
+        return Signal("Остатки прямой изогнуты дугой (квадратичный член p = {p}), но кривая"
+                      " добавляет к adj R² лишь {g}: прямая годится как простое описание; для"
+                      " точных предсказаний на краях x — кривая.",
+                      {"p": round(p, 4), "g": round(curve_gain(ctx), 3), "variant": "small"},
+                      strength=HINT)
     return Signal("Остатки прямой изогнуты дугой (квадратичный член p = {p}): кривая.",
                   {"p": round(p, 4)})
 

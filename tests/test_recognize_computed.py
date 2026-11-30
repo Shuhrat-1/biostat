@@ -15,7 +15,7 @@ import pytest
 from scipy import stats
 
 from core.validation.recognize import COMPUTED, STRUCTURAL, recognize
-from tests.book_ch12_data import TRANSECT
+from tests.book_ch12_data import AIRTEMP, TRANSECT, TRITICUM
 from tests.book_ch17_data import TEMPERATURE
 from tests.test_recognize import APHIDS, CALCIUM, _potato, _table
 from tests.test_regression_checks import ELISA_ABS, ELISA_CONC
@@ -217,6 +217,37 @@ def test_lack_of_fit_matches_table_12_7():
     fired = _computed({"dist": list(x), "lc": list(np.log10(counts))}, x="dist", y="lc")
     assert _params(fired, "A2.2")["f"] == pytest.approx(4.32, abs=0.01)
     assert _params(fired, "A2.2")["p"] == pytest.approx(0.013, abs=5e-4)
+
+
+@pytest.mark.parametrize("data, xi, yi", [(TRITICUM, 2, 1), (AIRTEMP, 1, 2)])
+def test_small_curvature_is_a_hint_not_a_branch(data, xi, yi):
+    """Welham Examples 12.1 и 12.3: кривизна значима (N = 190 и 100), но мала — книга считает
+    прямую приемлемым простым описанием (стр. 326, 330). Кривая добавляет к adj R² меньше 0.05
+    [BioStat] → подсказка «small», а не сильный уход на ветку кривых."""
+    fired = _computed({"x": [r[xi] for r in data], "y": [r[yi] for r in data]}, x="x", y="y")
+    for rid in ("A2.2", "A2.3"):
+        assert fired[rid]["strength"] == "hint" and _params(fired, rid)["variant"] == "small"
+        assert 0 < _params(fired, rid)["g"] < 0.05
+    assert _params(fired, "A2.3")["g"] == pytest.approx(0.015 if data is TRITICUM else 0.005, abs=1e-3)
+
+
+@pytest.mark.parametrize("c, strength", [(0.08, "hint"), (0.12, "strong")])
+def test_curve_gain_threshold_is_0_05(c, strength):
+    """Порог владельца 0.05 (30.11): прибавка adj R² 0.036 — подсказка, больше 0.05 — сильный."""
+    x = np.repeat(np.arange(1.0, 11.0), 4)
+    y = x + c * (x - x.mean()) ** 2 + np.tile([-1.0, -0.3, 0.3, 1.0], 10)
+    fired = _computed({"x": list(x), "y": list(np.round(y, 4))}, x="x", y="y")
+    assert fired["A2.2"]["strength"] == fired["A2.3"]["strength"] == strength
+    if strength == "hint":
+        assert 0.02 < _params(fired, "A2.3")["g"] < 0.05
+
+
+def test_large_curvature_stays_strong():
+    """Жуки по трансекте (Table 12.7): средние по x добавляют к adj R² 0.599 − 0.357 = 0.24."""
+    x, counts = np.array(TRANSECT, float).T
+    fired = _computed({"dist": list(x), "lc": list(np.log10(counts))}, x="dist", y="lc")
+    assert fired["A2.2"]["strength"] == fired["A2.3"]["strength"] == "strong"
+    assert "variant" not in _params(fired, "A2.2")
 
 
 def test_straight_line_has_no_curve_signals():

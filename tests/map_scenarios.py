@@ -311,9 +311,9 @@ def build() -> list[dict]:
     # --- Регрессия ------------------------------------------------------------------------------
     xy = lambda x, y: {"xy": {"x": x, "y": y}}  # noqa: E731
     s.append(scenario(
-        "S26", "Прямая: длина и масса семян, n = 190 (Welham)",
+        "S26", "Прямая: масса семян от длины, n = 190 (Welham)",
         {"weight": [r[1] for r in TRITICUM], "length": [r[2] for r in TRITICUM]},
-        xy("weight", "length"), ["A3.slr", "A3.details"],
+        xy("length", "weight"), ["A3.slr", "A3.details"],
         "Welham Example 12.1, стр. 289–300: простая линейная регрессия"))
     s.append(scenario(
         "S27", "Неадекватность прямой: жуки по трансекте (Welham)",

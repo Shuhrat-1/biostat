@@ -306,6 +306,13 @@ BIOSTAT_RULES = [
           "distinct x.",
           "Curvatura da reta (A2.3): o termo quadrático é significativo (p < 0,05) com 4 ou mais x "
           "distintos."),
+    _rule(["_CURVE_GAIN = 0.05"],
+          "Малая кривизна (A2.2, A2.3): если квадратичная кривая добавляет к adj R² меньше 0.05, сигнал — "
+          "подсказка: прямая годится как простое описание (Welham, стр. 326).",
+          "Small curvature (A2.2, A2.3): if a quadratic curve adds less than 0.05 to adj R², the signal is a "
+          "hint: the line will do as a simple description (Welham, p. 326).",
+          "Curvatura pequena (A2.2, A2.3): se uma curva quadrática acrescenta menos de 0,05 ao R² ajustado, o "
+          "sinal é uma sugestão: a reta serve como descrição simples (Welham, p. 326)."),
     _rule(['@rule("A2.4"'],
           "Разброс растёт с подогнанным значением (A2.4): ρ Спирмена > 0.5 и p < 0.05, от 10 точек.",
           "Spread grows with the fitted value (A2.4): Spearman ρ > 0.5 and p < 0.05, from 10 points.",

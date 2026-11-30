@@ -89,6 +89,15 @@ def test_01_04_repeated_x_is_a_note_not_a_branch():
     assert fired["A2.2"]["strength"] == STRONG and TARGETS["curves"] == ["A2.curve"]
 
 
+def test_s26_book_roles_keep_the_line():
+    """S26: роли как в Welham Example 12.1 — масса (y) от длины (x). Кривизна мала (стр. 326):
+    A2.2 и A2.3 — подсказки, сильного сигнала с ветки прямой нет. Раньше x и y были переставлены."""
+    assert BY_ID["S26"]["stages"]["xy"] == {"x": "length", "y": "weight"}
+    fired = _stage("S26", "xy")
+    assert {fired[r]["strength"] for r in ("A2.2", "A2.3")} == {HINT}
+    assert not any(f["strength"] == STRONG and f["suggests"] == "curves" for f in fired.values())
+
+
 def test_01_04_assigned_block_and_group_are_strong():
     """S31 (Table 15.11) и S30 (Table 15.1): назначенные блок и группа — структура опыта."""
     assert _stage("S31", "full")["A1.3"]["strength"] == STRONG
