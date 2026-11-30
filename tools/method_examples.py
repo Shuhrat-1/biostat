@@ -668,6 +668,71 @@ def _residuals(cfg: dict) -> dict:
                                            "top_r": top["std_residual"]})
 
 
+def _rows_by_term(rows: list[dict], prefix: str) -> dict:
+    """Таблица параметров: {prefix}{i}_{estimate|se|t|...} по порядку строк."""
+    return {f"{prefix}{i}_{k}": v for i, r in enumerate(rows) for k, v in r.items()
+            if isinstance(v, (int, float))}
+
+
+def _x_transform(cfg: dict) -> dict:
+    """x_transform_regression: прямая по f(x), предсказание, сравнение преобразований (Example 17.1A)."""
+    from core.stats.curves import x_transform_regression
+
+    x, y = _xy_columns(cfg)
+    result = x_transform_regression(x, y, cfg["x_transform_kind"], x_predict=cfg["x_predict"])
+    (pred,) = result.parameters["predictions"]
+    alt = {f"{r['x_transform']}_{k}": r[k] for r in result.parameters["alternatives"]
+           for k in ("adj_r_squared", "aic", "sbc")}
+    lof = result.parameters["lack_of_fit"]
+    return (_scalars(result.statistics) | _rows_by_term(result.parameters["parameter_tests"], "b")
+            | alt | {f"pr_{k}": v for k, v in pred.items()} | {"n": result.n, "p": result.p_value,
+            "w_pred": float(np.log10(pred["x"])), "pe_df": lof["pure_error_df"],
+            "x_min": min(x), "x_max": max(x)})
+
+
+def _polynomial(cfg: dict) -> dict:
+    """polynomial_regression: кубическая последовательная ANOVA, квадратичная модель, порядок 8
+    (Example 17.1B, Tables 17.3, 17.4, 17.12); предсказания квадратичной в cfg["x_predict"]."""
+    from core.stats.curves import polynomial_regression
+
+    x, y = _xy_columns(cfg)
+    cubic = polynomial_regression(x, y, 3)
+    quad = polynomial_regression(x, y, 2, x_predict=cfg["x_predict"])
+    eighth = polynomial_regression(x, y, 8, "orthogonal")
+    seq = {f"{name}_{k}": r[k] for name, r in zip(("lin", "quad", "cub", "res", "tot"),
+                                                     cubic.parameters["anova_table"])
+           for k in ("df", "ss", "ms", "F", "p") if r.get(k) is not None}
+    preds = {f"pr{i}_{k}": v for i, r in enumerate(quad.parameters["predictions"], 1)
+             for k, v in r.items()}
+    return (seq | preds | _rows_by_term(quad.parameters["raw_parameters"], "q")
+            | {f"c_{k}": v for k, v in _scalars(cubic.statistics).items()}
+            | {f"o8_{k}": v for k, v in _scalars(eighth.statistics).items()}
+            | _scalars(quad.statistics) | {"n": quad.n, "p": seq["cub_p"],
+            "vif_quad": quad.parameters["vif"][0]["vif"],
+            "vif_cubic_min": min(v["vif"] for v in cubic.parameters["vif"]),
+            "x_max": max(x), "x_min": min(x), "anova_table": cubic.parameters["anova_table"]})
+
+
+def _smooth(cfg: dict) -> dict:
+    """smooth_curve: B-сплайн (F против прямой), сглаживающий сплайн (GCV), loess; рядом log-прямая."""
+    from core.stats.curves import x_transform_regression
+    from core.stats.smoothing import bspline_knots, smooth_curve
+
+    x, y = _xy_columns(cfg)
+    at = cfg["x_predict"]
+    fits = {m: smooth_curve(x, y, m, n_knots=cfg["n_knots"], x_predict=at)
+            for m in ("bspline", "smoothing_spline", "loess")}
+    log = x_transform_regression(x, y, "log10", x_predict=at)
+    out = {"n": fits["bspline"].n, "p": fits["bspline"].statistics["p_vs_line"],
+           "n_knots": cfg["n_knots"], "log_adj_r_squared": log.statistics["adj_r_squared"],
+           "log_aic": log.statistics["aic"], "log_pred": log.parameters["predictions"][0]["fitted"],
+           "knots": _num_list([round(k, 2) for k in bspline_knots(np.asarray(x), cfg["n_knots"], 3)[4:-4]])}
+    for tag, res in zip(("bs", "ss", "lo"), fits.values()):
+        out |= {f"{tag}_{k}": v for k, v in _scalars(res.statistics).items()}
+        out |= {f"{tag}_pred_{k}": v for k, v in res.parameters["predictions"][0].items()}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -681,7 +746,9 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_cross_validation": _cross_validation, "pearson_correlation": _pearson,
            "spearman_correlation": _spearman, "describe_all": _describe_all,
            "describe_by_group": _by_group, "frequency_table": _frequency, "normality_test": _normality,
-           "chi2_goodness_of_fit": _gof, "contingency_test": _contingency, "anova_residuals": _residuals}
+           "chi2_goodness_of_fit": _gof, "contingency_test": _contingency, "anova_residuals": _residuals,
+           "x_transform_regression": _x_transform, "polynomial_regression": _polynomial,
+           "smooth_curve": _smooth}
 
 
 def example_values(method: str, cfg: dict) -> dict:

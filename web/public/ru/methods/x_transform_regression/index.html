@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Кривая: регрессия по преобразованному x — BioStat</title>
-    <meta name="description" content="Прямая по log x, √x, x², exp x или 1/x: кривая на исходной шкале и сравнение преобразований." />
+    <meta name="description" content="Регрессия по преобразованному x: прямая по log x, √x, x², exp x или 1/x, кривая на исходной шкале и сравнение преобразований — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/x_transform_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/x_transform_regression/" />
@@ -22,36 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Кривая: регрессия по преобразованному x</nav>
   <h1>Кривая: регрессия по преобразованному x</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Прямая по log x, √x, x², exp x или 1/x: кривая на исходной шкале и сравнение преобразований.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>X (объясняющая)</li>
-      <li>Y (отклик)</li>
+  <p class="lead">Связь изогнута, но, может быть, станет прямой, если заменить x его логарифмом, корнем или обратной величиной? Метод подгоняет прямую по преобразованному x и показывает её как кривую на исходной шкале.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Преобразование x меняет только форму связи, а преобразование отклика — ещё и свойства отклонений (однородность дисперсии). Поэтому x преобразуют, чтобы выпрямить связь, а отклик — чтобы выполнить допущения (Welham, стр. 451). Шаги такие: найти шкалу <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">w = f(x)</annotation></semantics></math></span>, на которой точки ложатся на прямую, подогнать по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span> обычную простую регрессию и проверить остатки (Welham, стр. 451–452).</p>
+    <p>Пример книги — урожай ячменя на 20 делянках при разном запасе фосфора в почве (Olsen P): урожай быстро растёт при малом фосфоре и почти не меняется при большом. Против <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span> Olsen P точки ложатся на прямую: наклон 2.644 значит, что десятикратный рост Olsen P прибавляет 2.64 т/га, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.797 против 0.601 у прямой по самому x (Welham, стр. 453–454).</p>
+    <p>Удачная шкала — не обязательно лучшая по числам. BioStat подгоняет все допустимые преобразования: здесь 1/x даёт adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.832 — кривую с горизонтальной асимптотой, как обратная линейная модель книги (Welham, стр. 476, Table 17.12). Книга выбирает log по графику; выбор — по графику остатков, смыслу и критериям вместе (Welham, стр. 455–456).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>отклик и объясняющая переменная у наблюдения <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">w = f(x + c)</annotation></semantics></math></span></td><td>преобразованная объясняющая переменная: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> — log, √, x², exp или 1/x; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> — сдвиг, если в x есть нули</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta</annotation></semantics></math></span></td><td>свободный член (значение прямой при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x = 0</annotation></semantics></math></span>) и наклон (изменение <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> при росте <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> на единицу)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>отклонение наблюдения <i>i</i> от прямой (по вертикали)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>β</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha,\ \hat\beta</annotation></semantics></math></span></td><td>оценки свободного члена и наклона методом наименьших квадратов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>остаточная дисперсия — оценка <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2</annotation></semantics></math></span> с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N-2</annotation></semantics></math></span> степенями свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x_0)</annotation></semantics></math></span></td><td>оценка среднего отклика в точке <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>доля общей вариации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>, описанная прямой; adjusted — с поправкой на число параметров</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{AIC},\ \mathrm{SBC}</annotation></semantics></math></span></td><td>информационные критерии Акаике и Шварца: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>ln</mi><mo>⁡</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">N\ln\mathrm{ResSS}</annotation></semantics></math></span> плюс штраф за число параметров <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">p\ln N</annotation></semantics></math></span>); меньше — лучше</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Объясняющую переменную заменяют её функцией <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span>, по которой связь прямая:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msub><mi>w</mi><mi>i</mi></msub><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>f</mi><mo>∈</mo><mo stretchy="false">{</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mo separator="true">,</mo><mtext> </mtext><msqrt><mtext> </mtext></msqrt><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msup><mi>e</mi><mi>x</mi></msup><mo separator="true">,</mo><mtext> </mtext><mn>1</mn><mi mathvariant="normal">/</mi><mi>x</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">w_i = f(x_i + c),\qquad y_i = \alpha + \beta\,w_i + e_i,\qquad f \in \{\log_{10},\ \ln,\ \sqrt{\ },\ x^2,\ e^{x},\ 1/x\}</annotation></semantics></math></span></div>
+    <p>log и 1/x требуют <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c &gt; 0</annotation></semantics></math></span>, корень — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c \ge 0</annotation></semantics></math></span>; сдвиг <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> нужен, если в x есть нули, и меняет форму кривой — его проверяют графиком и критериями (Welham, стр. 453). Дальше — обычная простая регрессия по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span> (Welham, гл. 12).</p>
+    <h3>Модель на исходной шкале</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi><mo>=</mo><mn>1.674</mn><mo>+</mo><mn>2.644</mn><mtext> </mtext><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mn>18</mn></mrow></msub><mo>=</mo><mn>75.41</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>&lt;</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">\hat\mu(x) = \hat\alpha + \hat\beta\log_{10}x = 1.674 + 2.644\,\log_{10}x,\qquad F_{1,\,18} = 75.41,\qquad P &lt; 0.001</annotation></semantics></math></span></div>
+    <p>SE: 0.2518 и 0.3044; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.1191 (книга: 1.674 и 2.644, SE 0.2518 и 0.3044, F = 75.410, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.1191; Welham, стр. 454–455, Table 17.2). Наклон — прирост урожая на единицу <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi></mrow><annotation encoding="application/x-tex">\log_{10}x</annotation></semantics></math></span>, то есть на десятикратный рост Olsen P; свободный член — урожай при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x = 1</annotation></semantics></math></span>.</p>
+    <h3>Предсказание</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>7.095</mn><mo stretchy="false">)</mo><mo>=</mo><mn>1.674</mn><mo>+</mo><mn>2.644</mn><mo>×</mo><mn>0.8510</mn><mo>=</mo><mn>3.923</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> ДИ </mtext><mo stretchy="false">(</mo><mn>3.756</mn><mo separator="true">;</mo><mtext> </mtext><mn>4.090</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(7.095) = 1.674 + 2.644 \times 0.8510 = 3.923,\qquad 95\ \%\ \text{ДИ}\ (3.756;\ 4.090)</annotation></semantics></math></span></div>
+    <p>Предсказание, его SE и ДИ считаются по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span>, как в простой регрессии, и без изменений переносятся на шкалу x: на графике по x прямая становится кривой, а ширина ДИ в соответствующих точках та же (Welham, стр. 453, 455). Книга: 3.923, ДИ (3.756, 4.090).</p>
+    <h3>Сравнение преобразований</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mn>2</mn><mi>p</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">R^2_{adj} = 1 - \frac{\mathrm{ResMS}}{\mathrm{TotMS}},\qquad \mathrm{AIC} = N\,\ln\,\mathrm{ResSS} + 2p,\qquad \mathrm{SBC} = N\,\ln\,\mathrm{ResSS} + p\,\ln N</annotation></semantics></math></span></div>
+    <p>У всех преобразований <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">p = 2</annotation></semantics></math></span>, поэтому порядок по трём критериям один; меньший AIC и SBC — лучше (Welham, стр. 305, 365–366, Table 14.11). На примере adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>: x — 0.601, √x — 0.707, log x — 0.797, 1/x — 0.832, x² — 0.413, exp x — 0.020; AIC у log x — 19.2 (книга: 19.2; Welham, стр. 476).</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Table 17.1 и Example 17.1A: урожай ярового ячменя (т/га) и Olsen P на 20 делянках, Rothamsted, 1986; x от 1.5 до 13.8. Прямая по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi></mrow><annotation encoding="application/x-tex">\log_{10}x</annotation></semantics></math></span>: 1.674 + 2.644·log x, F = 75.41 на 1 и 18 df, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.797, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.1191, AIC = 19.2, SBC = 21.2. В x = 7.095: 3.923 (95 % ДИ 3.756…4.090). Неадекватность по единственному повтору x: P = 0.47 на 1 df чистой ошибки — проверка почти без силы.</p>
+    <p class="src">Welham et al. (2015), стр. 451–456 (Example 17.1A, Tables 17.1–17.2), 305, 365–366 (Table 14.11), 476 (Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Остаётся простой регрессией:</b> оценки, SE, тесты и интервалы — как у прямой, без итераций (Welham, стр. 451–453).</li>
+      <li><b>Два параметра</b> — меньше, чем у полинома или нелинейной модели с асимптотой (Welham, стр. 476, Table 17.12).</li>
+      <li><b>Простое толкование, если у преобразования есть смысл:</b> log — эффект относительного роста x (Welham, стр. 454, 456).</li>
+      <li><b>Сравнение всех преобразований сразу</b> по adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC и SBC [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Преобразование x</li>
-      <li>Сдвиг c для x</li>
-      <li>Точки предсказания x (через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Подходящей шкалы может не быть:</b> одна функция x передаёт не любой изгиб, например не рост со спадом (Welham, стр. 455–456).</li>
+      <li><b>Критерии не заменяют графика остатков:</b> на примере log-прямая проходит выше наблюдений на обоих краях диапазона — признак неверной формы (Welham, стр. 455).</li>
+      <li><b>Вне диапазона x модель не проверена:</b> форма кривой за краями данных — допущение, а не результат (Welham, стр. 454).</li>
+      <li><b>Сдвиг <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> меняет форму кривой</b> — его нужно обосновать графиком и критериями (Welham, стр. 453).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 451–456, 476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Прямая по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span></td><td>После преобразования x связь — прямая.</td><td>Видно на графиках остатков против x и подогнанных значений; при повторах x — тест неадекватности (Welham, стр. 455, 308–312).</td></tr>
+<tr><td>Отклонения</td><td>Независимы, нормальны, с одной дисперсией — как в простой регрессии.</td><td>Графики остатков; если разброс растёт со средним, отклик преобразуют параметром «Трансформация отклика» (Welham, стр. 451).</td></tr>
+<tr><td>Область преобразования</td><td>log и 1/x — только для <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c &gt; 0</annotation></semantics></math></span>, корень — для <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c \ge 0</annotation></semantics></math></span>.</td><td>Проверяется: вне области — ошибка с пояснением; в сравнении участвуют только допустимые преобразования.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 308–312, 451–455.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Одна x</span>›<span>Кривая</span>›<span class="here">Преобразование x</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Кривая» в узле «Одна x: форма связи». Сюда ведут сильные сигналы <span class="sig">A2.3</span> — остатки прямой изогнуты дугой — и <span class="sig">A2.2</span> — неадекватность прямой значима при повторах x; оба — если кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.05 и больше, иначе это только подсказки (Welham, стр. 312, 326; порог [BioStat]).</p>
+    <p>На развилке пять листьев: преобразование x, полином, нелинейная модель, сглаживание и сравнение кривых. Какую форму взять, по данным не решить — выбирает пользователь; если подходящая функция x известна или видна на графике, начинают с этого листа (Welham, стр. 451–452).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></td><td>развилка «Кривая»: одной функции x не хватает — связь растёт и затем падает или изгибается сложнее</td><td>Гибкая форма, в том числе немонотонная</td><td>Больше параметров; вне диапазона x ещё опаснее</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></td><td>развилка «Кривая»: у связи есть известная форма с асимптотой, насыщением или точкой перегиба</td><td>Параметры с биологическим смыслом (асимптота, скорость)</td><td>Итеративная подгонка, приближённые SE</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></td><td>развилка «Кривая»: форма неизвестна, нужно только описать ход кривой</td><td>Не навязывает формулу</td><td>Нет уравнения с толкуемыми параметрами</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/simple_linear_regression/" title="Открыть описание метода">Простая линейная регрессия</a></td><td>узел «Одна x: форма связи»: признаков кривой нет — развилка «Прямая»</td><td>Самая простая модель</td><td>Не годится при изгибе</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></li>
-      <li><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></li>
+      <li><span class="sig">A2.3</span> На примере: квадратичный член к прямой по x значим (P ≈ 0.0003), кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.21 — сильный сигнал на развилку «Кривая».</li>
+      <li><span class="sig">A2.1</span> Значение x повторяется лишь однажды (6.1): тест неадекватности формально есть, но с 1 df чистой ошибки почти ничего не различает.</li>
+      <li><span class="sig">DIAG.4</span> Строка 18 (Olsen P = 13.8, крайний x) — большой рычаг для прямой по x; после преобразования рычаги другие. Разбор рычагов и влияния — <a class="mlink" href="/ru/methods/regression_diagnostics/" title="Открыть описание метода">диагностика регрессии</a> (Welham, стр. 332–338).</li>
+      <li><span class="sig">B0.2</span> (подсказка) Средние Olsen P и урожая случайно близки, и обе колонки растут вместе — карта подсказывает «повторные измерения». Здесь это разные величины, подсказку можно отклонить.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — какое преобразование и почему (график, критерии, смысл), уравнение на исходной шкале, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, диапазон x и графики остатков (Welham, стр. 454–456). Если log-прямая заметно промахивается на краях — <a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">полином</a> или <a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">нелинейная модель с асимптотой</a>; сравнить кандидатов — <a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">сравнение кривых</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -62,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=x_transform_regression&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#x_transform_regression">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/regression_cross_validation/"><small>← Предыдущий</small>Регрессия: кросс-валидация</a><a class="next" href="/ru/methods/polynomial_regression/"><small>Следующий →</small>Кривая: полиномиальная регрессия</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=x_transform_regression&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#x_transform_regression">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#x_transform_regression" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

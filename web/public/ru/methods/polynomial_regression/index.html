@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Кривая: полиномиальная регрессия — BioStat</title>
-    <meta name="description" content="Последовательная ANOVA по степеням x, тест старшего члена, VIF, неадекватность." />
+    <meta name="description" content="Полиномиальная регрессия: кривая из степеней x, последовательная ANOVA и тест старшего члена, коллинеарность и ортогональные полиномы — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/polynomial_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/polynomial_regression/" />
@@ -22,36 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Кривая: полиномиальная регрессия</nav>
   <h1>Кривая: полиномиальная регрессия</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Последовательная ANOVA по степеням x, тест старшего члена, VIF, неадекватность.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>X (объясняющая)</li>
-      <li>Y (отклик)</li>
+  <p class="lead">Изогнутую связь можно описать суммой степеней x: прямая, квадрат, куб. Полиномиальная регрессия добавляет степени по одной и проверяет, нужна ли каждая следующая.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Полином порядка q — это множественная регрессия, где объясняющие переменные — x, x², …, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">x^q</annotation></semantics></math></span> (Welham, стр. 456). Он гибок: описывает и рост, и рост со спадом. Цена — переподгонка: при большом q кривая гоняется за случайным шумом, и между точками ей нельзя верить; за пределами данных нельзя верить даже квадратичной (Welham, стр. 456, 459).</p>
+    <p>Степени добавляют по возрастанию, и последовательная ANOVA показывает прирост от каждой. Порядок выбирают по старшему члену: если он незначим, хватает порядка на 1 ниже; младшие степени остаются в модели, даже если сами незначимы (Welham, стр. 459). На урожае ячменя: линейный и квадратичный члены значимы, кубический — нет (P = 0.293), поэтому берут квадратичную кривую: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.808 (Welham, стр. 457).</p>
+    <p>Квадратичная кривая растёт до максимума и затем спадает — к краю данных и за ним. В пределах данных это едва заметно (4.16 т/га при x = 13.8), но при x = 16 она уже предсказывает 3.64 т/га — спад, которого в данных нет; книга видит этот изгиб и на краю диапазона (Welham, стр. 457, 459).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>отклик и объясняющая переменная у наблюдения <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>β</mi><mi>q</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>q</mi></mrow><annotation encoding="application/x-tex">\beta_1,\dots,\beta_q,\ q</annotation></semantics></math></span></td><td>коэффициенты при степенях x и порядок полинома — старшая степень</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>отклонение наблюдения <i>i</i> от кривой (по вертикали)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\Delta\mathrm{SS}_k</annotation></semantics></math></span></td><td>прирост объяснённой суммы квадратов от добавления <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">x^k</annotation></semantics></math></span> к младшим степеням (последовательная ANOVA)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>остаточная дисперсия модели с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> параметрами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>=</mo><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{VIF}_j = 1/(1 - R_j^2)</annotation></semantics></math></span></td><td>фактор инфляции дисперсии: во сколько раз дисперсия оценки <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span> больше, чем при некоррелированных объясняющих переменных; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R_j^2</annotation></semantics></math></span> — доля вариации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span>-й переменной, описанная остальными</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>доля общей вариации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>, описанная прямой; adjusted — с поправкой на число параметров</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Полином порядка q — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">q + 1</annotation></semantics></math></span> параметров:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><mo>⋯</mo><mo>+</mo><msub><mi>β</mi><mi>q</mi></msub><msubsup><mi>x</mi><mi>i</mi><mi>q</mi></msubsup><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i = \alpha + \beta_1 x_i + \beta_2 x_i^2 + \dots + \beta_q x_i^q + e_i</annotation></semantics></math></span></div>
+    <h3>Последовательная ANOVA и выбор порядка</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>k</mi></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>:</mo><mspace width="2em"/><msub><mi>F</mi><mi>x</mi></msub><mo>=</mo><mn>62.06</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mi>F</mi><msup><mi>x</mi><mn>2</mn></msup></msub><mo>=</mo><mn>20.56</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mi>F</mi><msup><mi>x</mi><mn>3</mn></msup></msub><mo>=</mo><mn>1.183</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>P</mi><mo>=</mo><mn>0.293</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mfrac><mn>1.7829</mn><mn>16</mn></mfrac><mo>=</mo><mn>0.1114</mn></mrow><annotation encoding="application/x-tex">F_k = \frac{\Delta\mathrm{SS}_k}{s^2}:\qquad F_{x} = 62.06,\quad F_{x^2} = 20.56,\quad F_{x^3} = 1.183\ (P = 0.293),\qquad s^2 = \frac{1.7829}{16} = 0.1114</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\Delta\mathrm{SS}_k</annotation></semantics></math></span> — прирост объяснённой суммы квадратов от добавления <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">x^k</annotation></semantics></math></span> к младшим степеням: 6.9157, 2.2909, 0.1318 (книга: 6.9157, 2.2909, 0.1318; Table 17.3). Старший член добавлен последним, поэтому его последовательный F — и маргинальный: можно ли его убрать (Welham, стр. 457).</p>
+    <h3>Квадратичная модель</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1.283</mn><mo>+</mo><mn>0.593</mn><mtext> </mtext><mi>x</mi><mo>−</mo><mn>0.0279</mn><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mn>0.00618</mn><mo separator="true">,</mo><mspace width="2em"/><mi>t</mi><mo>=</mo><mo>−</mo><mn>4.51</mn></mrow><annotation encoding="application/x-tex">\hat\mu(x) = 1.283 + 0.593\,x -0.0279\,x^2,\qquad \mathrm{SE}(\hat\beta_2) = 0.00618,\qquad t = -4.51</annotation></semantics></math></span></div>
+    <p>Книга: 1.283, 0.593, −0.0279; SE 0.3290, 0.0964, 0.00618 (Welham, стр. 458, Table 17.4). Отдельные коэффициенты почти не толкуют: полином — описательная модель (Welham, стр. 459).</p>
+    <h3>Коллинеарность степеней</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac><mo>:</mo><mspace width="2em"/><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>19.8</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>min</mi><mo>⁡</mo><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>163</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>3</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{VIF}_j = \frac{1}{1 - R_j^2}:\qquad \mathrm{VIF} = 19.8\ (x,\ x^2),\qquad \min\mathrm{VIF} = 163\ (x,\ x^2,\ x^3)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R_j^2</annotation></semantics></math></span> — доля вариации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span>-й степени, описанная остальными. x, x² и x³ сильно коррелируют, и при кубе VIF больше 100 (Welham, стр. 457, 362). Подгонку это не портит, но делает оценки неустойчивыми; помогают центрирование x и ортогональные полиномы — параметр «Базис степеней»: кривая та же, VIF меньше (Welham, стр. 458–459).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ x</td><td>1</td><td>6.9157</td><td>6.9157</td><td>62.063</td><td>&lt; 0.001</td></tr>
+<tr><td>+ x²</td><td>1</td><td>2.2909</td><td>2.2909</td><td>20.559</td><td>&lt; 0.001</td></tr>
+<tr><td>+ x³</td><td>1</td><td>0.1318</td><td>0.1318</td><td>1.183</td><td>0.293</td></tr>
+<tr><td>Остаток</td><td>16</td><td>1.7829</td><td>0.1114</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>19</td><td>11.1213</td><td>0.5853</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 17.3 и Example 17.1B: урожай ячменя (т/га) и Olsen P, 20 делянок. Последовательная ANOVA кубического полинома — как в книге; adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>: куб 0.810, квадрат 0.808 (книга: 0.810 и 0.808), порядок 8 — 0.863 (AIC 15.4, SBC 24.4 против 19.0 и 22.0 у квадрата; Welham, стр. 476, Table 17.12). Квадратичная: 4.16 при x = 13.8 (край данных), 3.64 (95 % ДИ 2.76…4.52) при x = 16 — за пределами данных.</p>
+    <p class="src">Welham et al. (2015), стр. 456–459 (Example 17.1B, Tables 17.3–17.4), 362, 476 (Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Остаётся линейной моделью:</b> оценки, SE, ДИ и тесты — как в множественной регрессии, без итераций (Welham, стр. 456–457).</li>
+      <li><b>Гибкость:</b> описывает и монотонный изгиб, и рост со спадом (Welham, стр. 456).</li>
+      <li><b>Порядок выбирается тестом:</b> последовательная ANOVA и маргинальный F старшего члена (Welham, стр. 457, 459).</li>
+      <li><b>Неадекватность при повторах x</b> проверяется на каждом шаге (Welham, стр. 459).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Порядок полинома q</li>
-      <li>Базис степеней</li>
-      <li>Точки предсказания x (через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Переподгонка при высоком порядке:</b> полином порядка k − 1 проходит через средние при каждом из k значений x; на примере порядок 8 даёт adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.86, но нереальную форму между точками (Welham, стр. 459, Fig. 17.7).</li>
+      <li><b>Экстраполировать нельзя</b> — вне диапазона x форма ничем не ограничена (Welham, стр. 459).</li>
+      <li><b>Коэффициенты трудно толковать,</b> а при ортогональном базисе они вовсе не относятся к отдельным степеням; модель описательная (Welham, стр. 458–459).</li>
+      <li><b>Коллинеарность степеней</b> — VIF &gt; 100 у куба; лечится центрированием или ортогональными полиномами (Welham, стр. 457–459).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 456–459, 476 (Fig. 17.7, Table 17.12).</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Форма — полином низкого порядка</td><td>Связь описывается немногими степенями x.</td><td>Последовательная ANOVA, тест старшего члена; при повторах x — неадекватность; кривая с ДИ на плотной сетке — чтобы увидеть переподгонку (Welham, стр. 459).</td></tr>
+<tr><td>Отклонения</td><td>Независимы, нормальны, с одной дисперсией.</td><td>Графики стандартизованных остатков против x; на примере у самых малых Olsen P есть признаки неверной формы и у квадрата, и у куба (Welham, стр. 457).</td></tr>
+<tr><td>Различных x больше порядка</td><td>Для порядка q нужно не меньше q + 1 разных значений x.</td><td>Проверяется: иначе — ошибка; при q = k − 1 — предупреждение о переподгонке.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 457, 459.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Одна x</span>›<span>Кривая</span>›<span class="here">Полином</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Кривая» в узле «Одна x: форма связи». Сюда ведут сильные сигналы <span class="sig">A2.3</span> — остатки прямой изогнуты дугой — и <span class="sig">A2.2</span> — неадекватность прямой значима при повторах x; оба — если кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.05 и больше, иначе это только подсказки (Welham, стр. 312, 326; порог [BioStat]).</p>
+    <p>Признак <span class="sig">A2.3</span> — сам квадратичный член, добавленный к прямой, поэтому квадратичный полином — самый прямой ответ на него. Но лист на развилке выбирает пользователь: по данным не решить, нужна ли формула с асимптотой, одна функция x или описательная кривая.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></td><td>развилка «Кривая»: связь выпрямляется одной функцией x (log, √, 1/x)</td><td>Два параметра; простое толкование</td><td>Подходит не к любому изгибу</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></td><td>развилка «Кривая»: связь выходит на плато — нужна асимптота</td><td>Параметры с биологическим смыслом; не спадает за краем данных</td><td>Итеративная подгонка, приближённые SE</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></td><td>развилка «Кривая»: форма неизвестна, полином низкого порядка не следует за данными</td><td>Гибкость без переподгонки: штраф за шероховатость</td><td>Нет уравнения с толкуемыми параметрами</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></td><td>развилка «Кривая»: выбрать между полиномом, log x и нелинейной моделью</td><td>Одна таблица ResMS, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC (Table 17.12)</td><td>Критерии не заменяют график остатков</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/trigonometric_regression/" title="Открыть описание метода">Кривая: периодическая (тригонометрическая) регрессия</a></td><td><span class="sig">A2.5</span> (подсказка) x — время, а остатки прямой идут волнами</td><td>Период, амплитуда и фаза вместо многих степеней</td><td>Нужен известный период</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></li>
-      <li><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></li>
-      <li><a class="mlink" href="/ru/methods/smooth_curve/" title="Открыть описание метода">Кривая: сплайны и loess</a></li>
+      <li><span class="sig">A2.3</span> На примере квадратичный член к прямой значим (P ≈ 0.0003), кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.21 — сильный сигнал на развилку «Кривая».</li>
+      <li><span class="sig">A2.1</span> Значение x повторяется лишь однажды: неадекватность проверяется на 1 df чистой ошибки — почти без силы.</li>
+      <li><span class="sig">DIAG.4</span> Строка 18 (Olsen P = 13.8) — крайний x с большим рычагом; у полинома именно края определяют загиб кривой.</li>
+      <li><span class="sig">B0.2</span> (подсказка) Средние двух колонок случайно близки — подсказку «повторные измерения» можно отклонить: Olsen P и урожай — разные величины.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — порядок и почему он выбран (последовательная ANOVA, тест старшего члена), уравнение в простых степенях, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, график кривой с ДИ и диапазон x, вне которого модель не применяют (Welham, стр. 457–459). Если кривая должна выйти на плато, честнее <a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">нелинейная модель с асимптотой</a>; сравнить кандидатов — <a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">сравнение кривых</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -62,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=polynomial_regression&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#polynomial_regression">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/x_transform_regression/"><small>← Предыдущий</small>Кривая: регрессия по преобразованному x</a><a class="next" href="/ru/methods/smooth_curve/"><small>Следующий →</small>Кривая: сплайны и loess</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=polynomial_regression&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#polynomial_regression">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#polynomial_regression" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

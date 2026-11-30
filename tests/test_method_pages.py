@@ -398,7 +398,8 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction",
                   "regression_diagnostics", "regression_cross_validation", "pearson_correlation",
                   "spearman_correlation", "describe_all", "describe_by_group", "frequency_table",
-                  "normality_test", "chi2_goodness_of_fit", "anova_residuals"}
+                  "normality_test", "chi2_goodness_of_fit", "anova_residuals",
+                  "x_transform_regression", "polynomial_regression", "smooth_curve"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -573,6 +574,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_willow", {"длина": ("tests.test_correlation", "LENGTH"), "ширина": ("tests.test_correlation", "WIDTH")}),
     ("witte_cards", {"отправлено": ("tests.witte_data", "CARDS_SENT"), "получено": ("tests.witte_data", "CARDS_RECEIVED")}),
     ("witte_weights", {"вес": ("tests.witte_data", "WEIGHTS")}),
+    ("welham_olsen", {"Olsen P": ("tests.book_ch17_data", "OLSEN_P"), "урожай": ("tests.book_ch17_data", "YIELD")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Кривая: сплайны и loess — BioStat</title>
-    <meta name="description" content="Гибкая кривая без переподгонки: B-сплайн с F против прямой, сглаживающий сплайн (GCV), loess." />
+    <meta name="description" content="Сглаживание: регрессионный B-сплайн, сглаживающий сплайн и loess — гибкая кривая без заданной формулы и без переподгонки; идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/smooth_curve/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/smooth_curve/" />
@@ -22,40 +22,103 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Кривая: сплайны и loess</nav>
   <h1>Кривая: сплайны и loess</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Гибкая кривая без переподгонки: B-сплайн с F против прямой, сглаживающий сплайн (GCV), loess.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>X (объясняющая)</li>
-      <li>Y (отклик)</li>
+  <p class="lead">Нужна кривая, которая следует за данными, но не формула с параметрами? Сглаживатели строят гибкую кривую и ограничивают её шероховатость, чтобы она не гонялась за шумом.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Welham называет сглаживание альтернативой полиномам: кривая гибко следует за связью, а ограничение «шероховатости» почти снимает переподгонку. Сама книга этих методов не разбирает и отсылает к Ruppert et al. (Welham, стр. 460) — расчёты здесь [предл.: Ruppert et al. 2003].</p>
+    <p>BioStat даёт три сглаживателя. <b>Регрессионный B-сплайн</b> — кусочные кубические полиномы, гладко сшитые в нескольких узлах; это обычная множественная регрессия с ДИ и F-тестом против прямой. <b>Сглаживающий сплайн</b> — узел в каждом x, но со штрафом за кривизну; силу штрафа подбирает обобщённая кросс-валидация [предл.: Craven &amp; Wahba 1979]. <b>Loess</b> — в каждой точке своя прямая по ближайшим соседям с весами; кривая только описательная, без SE и тестов [предл.: Cleveland 1979].</p>
+    <p>На урожае ячменя B-сплайн с 3 узлами (4.55, 6.6, 9.65) значимо лучше прямой: F = 6.12 на 5 и 13 df, P = 0.004. Его adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.835 и AIC = 18.5 близки к прямой по log x (0.797 и 19.2), а в среднем x = 7.095 все три сглаживателя и log-прямая предсказывают одно и то же: 3.94, 3.99, 3.95 и 3.92 т/га. Сглаживание здесь подтверждает изгиб и его форму, не навязывая формулы.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>отклик и объясняющая переменная у наблюдения <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — число наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>K</mi><mo separator="true">,</mo><mtext> </mtext><mi>d</mi></mrow><annotation encoding="application/x-tex">B_j(x),\ \gamma_j,\ K,\ d</annotation></semantics></math></span></td><td>B-сплайны — кусочные полиномы степени <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>, гладко сшитые в <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> внутренних узлах, и их коэффициенты</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>отклонение наблюдения <i>i</i> от кривой (по вертикали)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>остаточная дисперсия модели с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> параметрами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mrow><annotation encoding="application/x-tex">\lambda,\ \mathrm{edf}</annotation></semantics></math></span></td><td>штраф за кривизну сглаживающего сплайна и эффективное число параметров (след матрицы сглаживания)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false">(</mo><mi>λ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{GCV}(\lambda)</annotation></semantics></math></span></td><td>обобщённая кросс-валидация: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>⋅</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N\cdot\mathrm{ResSS}/(N - \mathrm{edf})^2</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> выбирают по её минимуму</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Регрессионный B-сплайн</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>K</mi><mo>+</mo><mi>d</mi><mo>+</mo><mn>1</mn></mrow></munderover><msub><mi>γ</mi><mi>j</mi></msub><msub><mi>B</mi><mi>j</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>l</mi><mi>i</mi><mi>n</mi><mi>e</mi></mrow></msub><mo>−</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>K</mi><mo>+</mo><mi>d</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>6.12</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.004</mn></mrow><annotation encoding="application/x-tex">y_i = \sum_{j=1}^{K+d+1}\gamma_j B_j(x_i) + e_i,\qquad F = \frac{(\mathrm{ResSS}_{line} - \mathrm{ResSS})/(K+d-1)}{s^2} = 6.12,\qquad P = 0.004</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">B_j</annotation></semantics></math></span> — B-сплайны степени <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">d = 3</annotation></semantics></math></span> с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> = 3 внутренними узлами по квантилям различных x [BioStat]; всего 7 параметров, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.0965 на 13 df. При <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K = 0</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d = 1</annotation></semantics></math></span> сплайн — прямая, поэтому F сравнивает вложенные модели [предл.: Ruppert et al. 2003].</p>
+    <h3>Сглаживающий сплайн</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi>f</mi></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup><mo>+</mo><mi>λ</mi><mo>∫</mo><msup><mi>f</mi><mrow><mo mathvariant="normal">′</mo><mo mathvariant="normal">′</mo></mrow></msup><mo stretchy="false">(</mo><mi>x</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mtext> </mtext><mi>d</mi><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false">(</mo><mi>λ</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>N</mi><mo>⋅</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\min_f\ \sum_i \big(y_i - f(x_i)\big)^2 + \lambda\int f&#x27;&#x27;(x)^2\,dx,\qquad \mathrm{GCV}(\lambda) = \frac{N\cdot\mathrm{ResSS}}{(N - \mathrm{edf})^2}</annotation></semantics></math></span></div>
+    <p>Штраф <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> сглаживает: при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mi mathvariant="normal">∞</mi></mrow><annotation encoding="application/x-tex">\lambda \to \infty</annotation></semantics></math></span> кривая становится прямой, при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda \to 0</annotation></semantics></math></span> проходит через точки. BioStat выбирает <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> по минимуму GCV: здесь <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> = 0.280, эффективных параметров edf = 7.56, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.916 [предл.: Craven &amp; Wahba 1979; Ruppert et al. 2003].</p>
+    <h3>Loess</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>:</mo><mspace width="1em"/><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mi>a</mi><mo separator="true">,</mo><mtext> </mtext><mi>b</mi></mrow></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mtext> </mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>a</mi><mo>−</mo><mi>b</mi><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>1</mn><mo>−</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∣</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub></mrow><mrow><mi>h</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow></mfrac></mstyle><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∣</mo><mn>3</mn></msup><msup><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\hat f(x_0):\quad \min_{a,\,b}\ \sum_i w_i(x_0)\,\big(y_i - a - b\,(x_i - x_0)\big)^2,\qquad w_i(x_0) = \Big(1 - \big|\tfrac{x_i - x_0}{h(x_0)}\big|^3\Big)^3</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h(x_0)</annotation></semantics></math></span> — расстояние до самого дальнего из доли 0.667 ближайших точек; робастные итерации (3) снижают вес больших остатков. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.787; SE и тесты не считаются [предл.: Cleveland 1979].</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Table 17.1: урожай ячменя (т/га) и Olsen P на 20 делянках — тот же набор, что у <a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">преобразования x</a> и <a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">полинома</a>; числового примера сглаживания в книге нет. B-сплайн, 3 узла: F против прямой = 6.12, P = 0.004, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.835, AIC = 18.5, в x = 7.095 — 3.941 (95 % ДИ 3.58…4.30). Сглаживающий сплайн: edf = 7.56, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.916. Loess (доля 0.667): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.787.</p>
+    <p class="src">Welham et al. (2015), стр. 460; [предл.: Ruppert et al. 2003; Craven &amp; Wahba 1979; Cleveland 1979]; узлы по квантилям — [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Не нужна формула:</b> кривая следует за данными, а не за выбранной функцией (Welham, стр. 460).</li>
+      <li><b>Без переподгонки полиномов:</b> штраф или немногие узлы ограничивают шероховатость (Welham, стр. 460; [предл.: Ruppert et al. 2003]).</li>
+      <li><b>B-сплайн — обычная регрессия:</b> ДИ кривой, F против прямой, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> и AIC для сравнения с другими кривыми [предл.: Ruppert et al. 2003].</li>
+      <li><b>Loess устойчив к выбросам</b> благодаря робастным итерациям [предл.: Cleveland 1979].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Сглаживатель</li>
-      <li>Внутренних узлов (B-сплайн)</li>
-      <li>Степень B-сплайна</li>
-      <li>Штраф λ сглаживающего сплайна (0 — по GCV)</li>
-      <li>Доля точек в окне loess</li>
-      <li>Робастных итераций loess</li>
-      <li>Точки предсказания x (через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нет параметров с биологическим смыслом:</b> асимптоту или скорость из сглаживателя не взять — для этого <a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">нелинейная модель</a>.</li>
+      <li><b>Результат зависит от настроек:</b> числа узлов, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> или доли окна loess; GCV выбирает <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> автоматически, остальное — пользователь [предл.: Ruppert et al. 2003].</li>
+      <li><b>Не экстраполирует:</b> за краями x кривая прижимается к значению на границе [BioStat].</li>
+      <li><b>Loess только описательный:</b> SE, ДИ и тестов нет [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 460; [BioStat]; [предл.: Ruppert et al. 2003; Cleveland 1979].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Гладкая связь</td><td>Средний отклик меняется с x плавно, без скачков.</td><td>Не проверяется; видно на графике кривой с точками.</td></tr>
+<tr><td>Отклонения (B-сплайн, сглаживающий сплайн)</td><td>Независимы, с одной дисперсией; для ДИ и F — нормальны.</td><td>Графики остатков; при росте разброса со средним — «Трансформация отклика».</td></tr>
+<tr><td>Достаточно точек</td><td>Для B-сплайна — больше, чем K + d + 1 параметров; для сглаживающего сплайна — не меньше 5 различных x.</td><td>Проверяется: иначе — ошибка с пояснением.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Ruppert et al. 2003]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Одна x</span>›<span>Кривая</span>›<span class="here">Сглаживание без формы</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Кривая» в узле «Одна x: форма связи». Сюда ведут сильные сигналы <span class="sig">A2.3</span> — остатки прямой изогнуты дугой — и <span class="sig">A2.2</span> — неадекватность прямой значима при повторах x; оба — если кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.05 и больше, иначе это только подсказки (Welham, стр. 312, 326; порог [BioStat]).</p>
+    <p>Лист «Сглаживание без формы» выбирает пользователь: когда формула кривой неизвестна и нужна не модель с параметрами, а ход связи — или чтобы проверить, не навязывает ли выбранная формула лишнего.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></td><td>развилка «Кривая»: изгиб простой, хватает квадрата или куба</td><td>Уравнение, последовательная ANOVA</td><td>Переподгонка при высоком порядке; спадает за краем данных</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></td><td>развилка «Кривая»: связь выпрямляется одной функцией x</td><td>Два параметра, простое толкование</td><td>Подходит не к любому изгибу</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></td><td>развилка «Кривая»: форма известна — насыщение, рост с асимптотой</td><td>Параметры с биологическим смыслом</td><td>Итеративная подгонка, приближённые SE</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></td><td>развилка «Кривая»: выбрать между кривыми по одному набору критериев</td><td>ResMS, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC в одной таблице</td><td>Критерии не заменяют графика остатков</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/x_transform_regression/" title="Открыть описание метода">Кривая: регрессия по преобразованному x</a></li>
-      <li><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></li>
-      <li><a class="mlink" href="/ru/methods/curve_comparison/" title="Открыть описание метода">Кривая: сравнение моделей</a></li>
+      <li><span class="sig">A2.3</span> На примере квадратичный член к прямой значим (P ≈ 0.0003), кривая прибавляет к adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> 0.21 — сильный сигнал на развилку «Кривая».</li>
+      <li><span class="sig">A2.1</span> Значение x повторяется лишь однажды: неадекватность у B-сплайна считается, но на 1 df чистой ошибки почти без силы.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — какой сглаживатель и с какими настройками (узлы, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> или доля окна), график кривой с ДИ и точками, для B-сплайна — F против прямой (Welham, стр. 460; [предл.: Ruppert et al. 2003]). Если нужна формула с толкуемыми параметрами — <a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">нелинейная модель</a> или <a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">полином</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -66,10 +129,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=smooth_curve&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#smooth_curve">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/polynomial_regression/"><small>← Предыдущий</small>Кривая: полиномиальная регрессия</a><a class="next" href="/ru/methods/contingency_test/"><small>Следующий →</small>Таблица сопряжённости: χ² и точный тест Фишера</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=smooth_curve&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#smooth_curve">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#smooth_curve" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
