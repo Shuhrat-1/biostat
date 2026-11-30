@@ -133,3 +133,15 @@ def test_mcnemar_has_no_welham_refs():
     """В тестах mcnemar_test ссылок на Welham нет — только Agresti и Witte."""
     row = next(m for m in methods_page.methods_data()["methods"] if m["id"] == "mcnemar_test")
     assert row["book_refs"]["welham"] == []
+
+
+def test_ref_belongs_to_the_book_named_before_it():
+    """«Witte 7.3, стр. 132 … расхождение с Welham (стр. 301–305)»: 132 — Witte, 301–305 — Welham.
+
+    Раньше весь контекст доставался одной книге, и у regression_details в «Witte — сверяют
+    тесты» стояла Welham стр. 301–305.
+    """
+    ctx = "Witte 7.3, стр. 132: прогноз. Расхождение с Welham (стр. 301–305): SE; Witte, стр. 134."
+    assert methods_page._book_refs(ctx, "") == {"witte": {"стр. 132", "стр. 134"}, "welham": {"стр. 301–305"}}
+    row = next(m for m in methods_page.methods_data()["methods"] if m["id"] == "regression_details")
+    assert "стр. 301–305" not in row["book_refs"]["witte"] and "стр. 301–305" in row["book_refs"]["welham"]

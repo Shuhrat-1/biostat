@@ -93,10 +93,25 @@ def _book_refs(context: str, module_doc: str) -> dict[str, set[str]]:
         if book:
             found[book] |= _refs(part)
     rest = PROPOSED.sub(" ", context)
-    book = _book(rest, module_doc)
-    if book:
-        found[book] |= _refs(rest)
+    for book, part in _book_segments(rest, module_doc):
+        if book:
+            found[book] |= _refs(part)
     return found
+
+
+def _book_segments(context: str, module_doc: str) -> list[tuple[str | None, str]]:
+    """Куски контекста с их книгой: ссылка относится к книге, названной перед ней.
+
+    «Witte 7.3, стр. 132 … расхождение с Welham (стр. 301–305)» — 132 у Witte, 301–305 у Welham.
+    Кусок до первого названия — книге контекста, если он называет одну книгу, иначе докстрингу модуля.
+    """
+    marks = sorted([(m.start(), "witte") for m in WITTE.finditer(context)]
+                   + [(m.start(), "welham") for m in WELHAM.finditer(context)])
+    named = {book for _, book in marks}
+    lead = named.pop() if len(named) == 1 else _book("", module_doc)
+    bounds = [(0, lead)] + marks
+    return [(book, context[start:(bounds[i + 1][0] if i + 1 < len(bounds) else len(context))])
+            for i, (start, book) in enumerate(bounds)]
 
 
 def _test_functions(path: Path):
