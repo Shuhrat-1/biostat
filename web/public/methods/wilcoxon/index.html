@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Wilcoxon test (nonparametric) — BioStat</title>
-    <meta name="description" content="Paired comparison without assuming normality of differences." />
+    <meta name="description" content="Wilcoxon signed-rank test: comparing two measurements of the same units by the ranks of their differences — idea, formulas, assumptions, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/wilcoxon/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/wilcoxon/" />
@@ -22,29 +22,108 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-paired">Paired measurements</a> › Wilcoxon test (nonparametric)</nav>
   <h1>Wilcoxon test (nonparametric)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Paired comparison without assuming normality of differences.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Before column</li>
-      <li>After column</li>
+  <p class="lead">Has a measurement changed on the same units when the differences are far from normal or the measurements are scores? The Wilcoxon test ranks the differences by absolute value and compares the rank sums of the positive and negative differences.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>As in the <a class="mlink" href="/methods/paired_t/" title="Open the method description">paired t-test</a>, the difference within each pair is computed. Zero differences are dropped, the rest are ordered by absolute value: the smallest gets rank 1, equal absolute values get the average rank. Then the ranks are summed separately for the positive (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span>) and the negative (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^-</annotation></semantics></math></span>) differences (Witte, p. 392–396).</p>
+    <p>If there is no change, the sign of each difference is like a coin toss, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^-</annotation></semantics></math></span> are close. The more one sum outweighs the other, the smaller P. The size of the differences enters only through the ranks, so one huge difference weighs no more than simply the largest one.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">k = 1,\dots,n</annotation></semantics></math></span></td><td>pair index (a subject with two measurements), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — number of pairs</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2}</annotation></semantics></math></span></td><td>difference for pair <i>k</i>: first measurement minus second (in BioStat, “before” minus “after”)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis; its form is given in the formula on the page</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">n&#x27;</annotation></semantics></math></span></td><td>number of non-zero paired differences or deviations from the reference (the test drops zeros)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup><mo separator="true">,</mo><mtext> </mtext><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^+,\ R^-</annotation></semantics></math></span></td><td>sums of the ranks of the absolute positive and negative differences (deviations from the reference)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msup><mi>R</mi><mo>+</mo></msup><mo separator="true">,</mo><msup><mi>R</mi><mo>−</mo></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">T = \min(R^+, R^-)</annotation></semantics></math></span></td><td>Wilcoxon signed-rank statistic: the smaller of the two rank sums</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span></td><td>Hodges–Lehmann estimate: median of the pairwise differences between two groups, or of the Walsh averages <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(D_k + D_l)/2</annotation></semantics></math></span> of paired differences</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Difference of pair <i>k</i> (in BioStat — “before” minus “after”); the hypothesis tested is:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> the distribution of the differences is symmetric about zero</mtext></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2},\qquad H_0:\ \text{the distribution of the differences is symmetric about zero}</annotation></semantics></math></span></div>
+    <h3>Rank sums and the T statistic</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup><mo>=</mo><munder><mo>∑</mo><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>&gt;</mo><mn>0</mn></mrow></munder><mi mathvariant="normal">rank</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>D</mi><mi>k</mi></msub><mi mathvariant="normal">∣</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="2em"/><msup><mi>R</mi><mo>−</mo></msup><mo>=</mo><munder><mo>∑</mo><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>&lt;</mo><mn>0</mn></mrow></munder><mi mathvariant="normal">rank</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>D</mi><mi>k</mi></msub><mi mathvariant="normal">∣</mi><mo>=</mo><mn>136</mn><mo separator="true">,</mo><mspace width="2em"/><mi>T</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msup><mi>R</mi><mo>+</mo></msup><mo separator="true">,</mo><msup><mi>R</mi><mo>−</mo></msup><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">R^+ = \sum_{D_k&gt;0} \operatorname{rank}|D_k| = 0,\qquad R^- = \sum_{D_k&lt;0} \operatorname{rank}|D_k| = 136,\qquad T = \min(R^+, R^-) = 0</annotation></semantics></math></span></div>
+    <p>Check of the arithmetic: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup><mo>+</mo><msup><mi>R</mi><mo>−</mo></msup><mo>=</mo><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo stretchy="false">(</mo><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">R^+ + R^- = n&#x27;(n&#x27;+1)/2</annotation></semantics></math></span>, where <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">n&#x27;</annotation></semantics></math></span> is the number of non-zero differences (Witte, p. 393–395). Here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">n&#x27;</annotation></semantics></math></span> = 16.</p>
+    <h3>P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mn>3.1</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">P = 3.1\cdot10^{-5}</annotation></semantics></math></span></div>
+    <p>BioStat computes the exact P — over all sign assignments to the ranks, taking ties into account, as long as there are at most 200 non-zero differences; beyond that, the normal approximation [BioStat: audit 02-02]. The book compares T with a critical value from a table (Witte, p. 395).</p>
+    <h3>Estimate of the change: Hodges–Lehmann</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover><mo>=</mo><mi mathvariant="normal">med</mi><mo>⁡</mo><mrow><mo fence="true">{</mo><mfrac><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub></mrow><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>≤</mo><mi>l</mi><mo fence="true">}</mo></mrow><mo>=</mo><mo>−</mo><mn>1.32</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> CI </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>2.68</mn><mo separator="true">;</mo><mtext> </mtext><mo>−</mo><mn>0.62</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\Delta = \operatorname{med}\left\{\frac{D_k + D_l}{2},\ k \le l\right\} = -1.32,\qquad 95\ \%\ \text{CI}\ (-2.68;\ -0.62)</annotation></semantics></math></span></div>
+    <p>The median of the Walsh averages estimates the center of the differences; the CI comes from the distribution of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span>: exact if there are no ties or zeros and at most 50 pairs (BioStat then reports the actual coverage, here 0.956), approximate otherwise [proposed: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999]. Zero differences are included in the estimate.</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat illustrative data set: skewed differences (rule <span class="sig">B0.6</span>), 16 before/after pairs; in 16 of them “after” is larger than “before”, an increase with a long right tail. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">R^+</annotation></semantics></math></span> = 0, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">R^-</annotation></semantics></math></span> = 136, T = 0, P = 3.1·10⁻⁵ (exact); median of the differences −1.01, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> = −1.32 (95 % CI −2.68…−0.62). The paired t on the same pairs: t = −3.15, P = 0.0066, but Shapiro–Wilk on the differences gives P = 0.0002 — the t assumption is violated, and the method says so. On the book&#x27;s pairs (Witte, Table 20.3) the differences are close to normal (Shapiro–Wilk P ≈ 0.99), <span class="sig">B0.6</span> stays silent, and the map stays on the paired t-test — as it should: ranks are needed when the normality of the differences is violated.</p>
+    <p class="src">Witte &amp; Witte (2017), p. 392–396, 400; exact P — [BioStat: audit 02-02]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> and CI — [proposed: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Does not need normality of the differences</b> — it works with their ranks (Witte, p. 386–387, 392).</li>
+      <li><b>Suits scores</b> in before/after pairs (Witte, p. 405; Welham, p. 127).</li>
+      <li><b>One extreme difference is just the extreme rank:</b> an outlier affects T less than <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span> [proposed: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Exact P</b> by enumeration with at most 200 non-zero differences, taking ties into account [BioStat: audit 02-02].</li>
+      <li><b>Gives an estimate of the change with a CI</b> — the Hodges–Lehmann shift [proposed: Hodges &amp; Lehmann 1963].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Alternative</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Less powerful than the paired t if the differences are normal</b> (Witte, p. 387).</li>
+      <li><b>Zero differences are dropped</b> — with many zeros (scores) the test relies on a small part of the pairs (Witte, p. 393).</li>
+      <li><b>Needs symmetric differences</b> to read the result as a shift of the center; with strong skewness a rejected <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> only says that the differences are not symmetric about zero [proposed: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Ranks the absolute differences:</b> the differences must be comparable in size — for scores this is an assumption, not a given [proposed: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Only two measurements.</b> For three or more conditions with scores — the <a class="mlink" href="/methods/friedman/" title="Open the method description">Friedman test</a> (Witte, p. 405).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 386–387, 392–393, 405; Welham et al. (2015), p. 127; [BioStat: audit 02-02]; [proposed: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Pairs</td><td>The two measurements in a row belong to one unit (or to a matched pair).</td><td>Not checked by computation — it is a property of the design. The map gives a hint (<span class="sig">B0.1</span>, <span class="sig">B0.2</span>) if the columns look like “before/after” or are strongly correlated.</td></tr>
+<tr><td>Independence of pairs</td><td>The difference of one pair does not depend on the others.</td><td>Not checked — a property of the design.</td></tr>
+<tr><td>Symmetry of the differences</td><td>The distribution of the differences is symmetric about its center; then <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> and the CI are about the center.</td><td>Not checked.</td></tr>
+<tr><td>Few ties and zeros</td><td>The test is derived for continuous differences (Witte, p. 400).</td><td>Ties get the average rank, and the exact P takes them into account; with ties or zeros the Hodges–Lehmann CI is approximate.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 392–396, 400; [proposed: Hollander &amp; Wolfe 1999].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Two measurements per subject</span>›<span class="here">Wilcoxon (rank)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here from the branch point “Two measurements per subject” with the reliable signal <span class="sig">B0.6</span>: the differences “after” − “before” failed the normality rule — Shapiro–Wilk with at least 6 pairs, and with more than 30 pairs only together with skewness &gt; 0.5 [BioStat]. If normality is broken by one pair while the other differences are normal, <span class="sig">B0.6</span> is only a hint “check the record in row N first”.</p>
+    <p>Hint <span class="sig">B0.4</span>: both measurements take only a few integer values in a narrow range and look like scores [BioStat]. Both signals are computed when the roles “before” and “after” are assigned in the form.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></td><td>the differences are close to normal — the default method at the branch point “Two measurements per subject”</td><td>Mean difference with a CI; more powerful with normal differences</td><td>Sensitive to non-normal differences when there are few pairs</td></tr>
+<tr><td><a class="mlink" href="/methods/mcnemar_test/" title="Open the method description">McNemar: paired binary outcomes</a></td><td>branch point “Two measurements per subject”: both measurements are “yes/no”</td><td>Compares the proportions of “yes” before and after</td><td>Only for a binary outcome</td></tr>
+<tr><td><a class="mlink" href="/methods/friedman/" title="Open the method description">Friedman test (ranks, repeated measures)</a></td><td><span class="sig">B0.5</span> (hint) each unit is measured in each of three or more conditions, the response is a score</td><td>Rank analysis of all conditions at once; pairs by Wilcoxon with the Holm adjustment</td><td>Ranks within a unit: the sizes of differences between units are not used</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></li>
-      <li><a class="mlink" href="/methods/mcnemar_test/" title="Open the method description">McNemar: paired binary outcomes</a></li>
+      <li><span class="sig">B0.6</span> Normality of the differences: Shapiro–Wilk with at least 6 pairs; with more than 30 pairs — only together with skewness &gt; 0.5 [BioStat].</li>
+      <li><span class="sig">B0.6</span> (hint) Normality is broken by one pair: a hint “check the record in row N first” (Welham, p. 109–110).</li>
+      <li><span class="sig">B0.4</span> (hint) Both measurements look like scores: 3 to 10 distinct integer values, range at most 10 [BioStat].</li>
     </ul>
+    <h3>What next</h3>
+    <p>A significant T says that the differences are shifted away from zero; the size of the change is shown by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> with its CI — these are what to report next to T and n (Witte, p. 455–456; [proposed: Hodges &amp; Lehmann 1963]). If the pairs turned out to be unnecessary — measurements of different units — this is <a class="mlink" href="/methods/mann_whitney/" title="Open the method description">Mann–Whitney</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -55,10 +134,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=wilcoxon&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#wilcoxon">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/paired_t/"><small>← Previous</small>Paired t-test</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=wilcoxon&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#wilcoxon">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#wilcoxon" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

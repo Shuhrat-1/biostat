@@ -144,5 +144,283 @@
    "P",
    "d_z"
   ]
+ },
+ "en": {
+  "description": "Paired t-test: comparing two measurements of the same units through their differences — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Has a measurement changed on the same units — before and after a treatment, on two leaves of one plant, on two plants of one pair? The paired t-test takes the difference within each pair and tests whether the mean difference differs from zero.",
+  "idea": [
+   "Units differ a lot from one another: one patient has high endurance both with the drug and without it, another has low endurance in both cases. If the two columns are compared as independent groups, these differences between units go into the error and hide the effect. The difference within a pair removes them: only the change remains, and the task becomes a one-sample t-test of the differences against zero (Welham, p. 41; Witte, p. 274–281).",
+   "In the book's example — 6 patients, endurance with and without EPO — a mean difference of ⟦mean_diff:.1f⟧ min with an SD of the differences of ⟦sd_diff:.2f⟧ gives t = ⟦t:.2f⟧ on ⟦df⟧ df, P ⟦p:rel⟧. The same 12 numbers treated as two independent groups give t = ⟦t_indep:.2f⟧ and P = ⟦p_indep:.3f⟧: the difference is the same, but its error is ⟦se_ratio:.1f⟧ times larger, because the differences between patients went into it."
+  ],
+  "formulas": [
+   {
+    "text_before": "For each pair *k* the difference is computed (in BioStat — the “before” column minus the “after” column):",
+    "tex": "D_k = y_{k1} - y_{k2},\\qquad H_0:\\ \\mu_D = 0"
+   },
+   {
+    "title": "Mean difference and its standard error",
+    "tex": "\\bar D = \\frac{1}{n}\\sum_k D_k = ⟦mean_diff:.2f⟧,\\qquad s_{\\bar D} = \\frac{s_D}{\\sqrt n} = \\frac{⟦sd_diff:.3f⟧}{\\sqrt{⟦n⟧}} = ⟦se_diff:.3f⟧",
+    "text_after": "$s_D$ is the usual sample SD of the differences (divisor $n-1$); $n$ is the number of pairs, not of measurements (Witte, p. 278–279)."
+   },
+   {
+    "title": "The t statistic",
+    "tex": "t = \\frac{\\bar D}{s_{\\bar D}} = \\frac{⟦mean_diff:.2f⟧}{⟦se_diff:.3f⟧} = ⟦t:.2f⟧,\\qquad n-1 = ⟦df⟧\\ \\text{df},\\qquad P ⟦p:rel⟧",
+    "text_after": "If $H_0$ is true and the differences are normal, t follows the t distribution with $n-1$ degrees of freedom (Witte, p. 278–280). The book rounds $s_{\\bar D}$ to 0.68 and gets t = 7.35; without rounding — ⟦t:.2f⟧."
+   },
+   {
+    "title": "Confidence interval and effect size",
+    "tex": "\\bar D \\pm t_{0.975;\\,n-1}\\,s_{\\bar D} = (⟦ci_lower:.2f⟧;\\ ⟦ci_upper:.2f⟧),\\qquad d_z = \\frac{\\bar D}{s_D} = ⟦cohens_dz:.2f⟧",
+    "text_after": "$d_z$ is the difference in SDs of the differences (Witte, p. 283); it is not comparable with the $d$ of independent samples [proposed: Cohen 1988]."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 15.2: endurance (min) of ⟦n⟧ patients with EPO (mean ⟦mean_a:.1f⟧) and without it (⟦mean_b:.1f⟧). Differences ⟦diffs⟧: $\\bar D$ = ⟦mean_diff:.1f⟧, $s_D$ = ⟦sd_diff:.2f⟧, t = ⟦t:.2f⟧ on ⟦df⟧ df, P ⟦p:rel⟧; 95 % CI ⟦ci_lower:.2f⟧…⟦ci_upper:.2f⟧, $d_z$ = ⟦cohens_dz:.2f⟧. As independent groups: t = ⟦t_indep:.2f⟧ on ⟦df_indep:.0f⟧ df, P = ⟦p_indep:.3f⟧, CI ⟦lo_indep:.2f⟧…⟦hi_indep:.2f⟧. Shapiro–Wilk on the differences: P = ⟦shapiro_p_differences:.2f⟧."
+  },
+  "pros": [
+   "**Removes the differences between units from the error.** So on the same data it is much more sensitive than the t-test for independent groups (Witte, p. 274–281).",
+   "**Gives the size of the change:** the mean difference with its 95 % CI and $d_z$ (Witte, p. 281–283).",
+   "**Simple computation:** it is a one-sample t-test of the differences against zero (Welham, p. 41).",
+   "**Has a directional version:** a one-sided test, if the direction of the change is set before the experiment (Witte, p. 195–202).",
+   "**Robust with more than ~10 pairs:** moderate non-normality of the differences then has little effect (Witte, p. 283)."
+  ],
+  "cons": [
+   "**Needs complete pairs.** A row missing one of the two measurements is dropped entirely [BioStat].",
+   "**Normality of the differences with few pairs.** With clearly non-normal differences the [Wilcoxon signed-rank test](method:wilcoxon) is more reliable (Witte, p. 283).",
+   "**Only two measurements.** For three or more conditions on the same units — [repeated-measures ANOVA](method:rm_anova) (Witte, p. 323–332).",
+   "**Carry-over.** If the first condition affects the second, the difference mixes the effect of the condition with that of the order; a break between conditions and a different order for different units help (Witte, p. 276–277).",
+   "**$d_z$ is not comparable with the $d$ of independent samples:** when the two measurements of a pair are strongly related, $s_D$ is small and $d_z$ exceeds $d$ for the same difference of means [proposed: Cohen 1988]."
+  ],
+  "assumptions": [
+   {
+    "name": "Pairs",
+    "meaning": "The two measurements in a row belong to one unit (or to a pair of units matched in advance).",
+    "biostat": "Not checked by computation — it is a property of the design. The map gives a hint (`B0.1`, `B0.2`) if the columns look like “before/after” or are strongly correlated."
+   },
+   {
+    "name": "Independence of pairs",
+    "meaning": "The difference of one pair does not depend on the differences of others.",
+    "biostat": "Not checked — a property of the design."
+   },
+   {
+    "name": "Normality of the differences",
+    "meaning": "The differences (not the measurements themselves) are normally distributed.",
+    "biostat": "Map — Shapiro–Wilk on the differences with at least 6 pairs; with more than 30 pairs — only together with skewness > 0.5 [BioStat] (`B0.6`). The method checks the same by the same rule and warns."
+   },
+   {
+    "name": "No gross recording errors",
+    "meaning": "One pair with a typo does not distort the mean difference and $s_D$.",
+    "biostat": "If normality is broken by one pair and the differences are normal without it, `B0.6` becomes a hint “check the record in row N first” (Welham, p. 109–110)."
+   }
+  ],
+  "map_intro": [
+   "The map leads to the branch point “Two measurements per subject” when “two measurements per subject” is chosen at the question “Linked measurements?”. Hints come from signal `B0.1` — the columns are named like “before” and “after” (if the pair is assigned in the form with the roles “before” and “after”, the signal is reliable) — and from `B0.2`: two numeric columns on the same scale (ratio of means from 0.5 to 2) with correlation r > 0.7 [BioStat].",
+   "The paired t-test is the **default method** at this branch point: there is no positive signal for it. Only `B0.6` (the differences are non-normal) and the hint `B0.4` (both measurements are scores) move you off it: both lead to Wilcoxon. Both signals are computed when the roles “before” and “after” are assigned in the form."
+  ],
+  "neighbours": [
+   {
+    "method": "wilcoxon",
+    "signals": [
+     "B0.6",
+     "B0.4"
+    ],
+    "when": "the differences are non-normal (Shapiro–Wilk) or both measurements take only a few integer values (scores)",
+    "advantage": "Does not need normality of the differences; works with scores",
+    "cost": "Zero differences are dropped; the estimate is the Hodges–Lehmann shift, not the mean difference"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [],
+    "when": "branch point “Two measurements per subject”: both measurements are “yes/no”",
+    "advantage": "Compares the proportions of “yes” before and after using the discordant pairs",
+    "cost": "Only for a binary outcome"
+   },
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "each unit is measured exactly once in each of three or more conditions (roles “subject” and “condition”)",
+    "advantage": "All conditions in one analysis with one error",
+    "cost": "Needs sphericity (or the GG/HF correction); with two conditions F = t² of the paired test"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.6"
+    ],
+    "text": "Normality of the differences “after” − “before”: Shapiro–Wilk with at least 6 pairs; with more than 30 pairs — only together with skewness > 0.5 [BioStat]. Leads to Wilcoxon."
+   },
+   {
+    "signals": [
+     "B0.6#outlier"
+    ],
+    "text": "Normality is broken by one pair while the other differences are normal: a hint “check the record in row N first”, not a rank test (Welham, p. 109–110)."
+   },
+   {
+    "signals": [
+     "B0.4"
+    ],
+    "text": "Both measurements take only a few integer values in a narrow range (3 to 10 distinct values, range at most 10) and look like scores [BioStat]."
+   }
+  ],
+  "next": "A significant t says that the mean difference is not zero; the size of the change is shown by $\\bar D$ and its 95 % CI — these are what to report, stating that the measurements are paired (Witte, p. 278, 281–283). If the aim is to show that there is no change, that is a different task: a non-significant t does not prove the absence of an effect (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 41; Witte & Witte (2017), p. 274–283; $d_z$ — [proposed: Cohen 1988].",
+   "pros_cons": "Welham et al. (2015), p. 41; Witte & Witte (2017), p. 195–202, 274–283, 323–332; [BioStat]; [proposed: Cohen 1988].",
+   "assumptions": "Witte & Witte (2017), p. 274, 283; Welham et al. (2015), p. 109–110; threshold — [BioStat]."
+  },
+  "symbols": [
+   "k_pair",
+   "D_k",
+   "H0",
+   "mu_D",
+   "D_bar",
+   "s_D",
+   "se_D_bar",
+   "t_stat",
+   "t_quant_pair",
+   "P",
+   "d_z"
+  ]
+ },
+ "pt": {
+  "description": "Teste t emparelhado: comparação de duas medições das mesmas unidades através das diferenças — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A medição mudou nas mesmas unidades — antes e depois de um tratamento, em duas folhas da mesma planta, em duas plantas do mesmo par? O teste t emparelhado calcula a diferença dentro de cada par e testa se a diferença média difere de zero.",
+  "idea": [
+   "As unidades diferem muito entre si: um doente tem resistência alta com o fármaco e sem ele, outro tem-na baixa nos dois casos. Se as duas colunas forem comparadas como grupos independentes, estas diferenças entre unidades entram no erro e escondem o efeito. A diferença dentro do par elimina-as: fica só a mudança, e o problema reduz-se a um teste t para uma amostra das diferenças contra zero (Welham, p. 41; Witte, p. 274–281).",
+   "No exemplo do livro — 6 doentes, resistência com e sem EPO — uma diferença média de ⟦mean_diff:.1f⟧ min com desvio padrão das diferenças ⟦sd_diff:.2f⟧ dá t = ⟦t:.2f⟧ com ⟦df⟧ gl, P (valor de prova) ⟦p:rel⟧. Os mesmos 12 números tratados como dois grupos independentes dão t = ⟦t_indep:.2f⟧ e P = ⟦p_indep:.3f⟧: a diferença é a mesma, mas o seu erro é ⟦se_ratio:.1f⟧ vezes maior, porque nele entraram as diferenças entre doentes."
+  ],
+  "formulas": [
+   {
+    "text_before": "Para cada par *k* calcula-se a diferença (no BioStat — a coluna «antes» menos a coluna «depois»):",
+    "tex": "D_k = y_{k1} - y_{k2},\\qquad H_0:\\ \\mu_D = 0"
+   },
+   {
+    "title": "Diferença média e o seu erro padrão",
+    "tex": "\\bar D = \\frac{1}{n}\\sum_k D_k = ⟦mean_diff:.2f⟧,\\qquad s_{\\bar D} = \\frac{s_D}{\\sqrt n} = \\frac{⟦sd_diff:.3f⟧}{\\sqrt{⟦n⟧}} = ⟦se_diff:.3f⟧",
+    "text_after": "$s_D$ é o desvio padrão amostral habitual das diferenças (divisor $n-1$); $n$ é o número de pares, não de medições (Witte, p. 278–279)."
+   },
+   {
+    "title": "Estatística t",
+    "tex": "t = \\frac{\\bar D}{s_{\\bar D}} = \\frac{⟦mean_diff:.2f⟧}{⟦se_diff:.3f⟧} = ⟦t:.2f⟧,\\qquad n-1 = ⟦df⟧\\ \\text{df},\\qquad P ⟦p:rel⟧",
+    "text_after": "Com $H_0$ verdadeira e diferenças normais, t segue a distribuição t com $n-1$ graus de liberdade (Witte, p. 278–280). O livro arredonda $s_{\\bar D}$ para 0.68 e obtém t = 7.35; sem arredondamento — ⟦t:.2f⟧."
+   },
+   {
+    "title": "Intervalo de confiança e tamanho do efeito",
+    "tex": "\\bar D \\pm t_{0.975;\\,n-1}\\,s_{\\bar D} = (⟦ci_lower:.2f⟧;\\ ⟦ci_upper:.2f⟧),\\qquad d_z = \\frac{\\bar D}{s_D} = ⟦cohens_dz:.2f⟧",
+    "text_after": "$d_z$ é a diferença em desvios padrão das diferenças (Witte, p. 283); não é comparável com o $d$ de amostras independentes [proposta: Cohen 1988]."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 15.2: resistência (min) de ⟦n⟧ doentes com EPO (média ⟦mean_a:.1f⟧) e sem ele (⟦mean_b:.1f⟧). Diferenças ⟦diffs⟧: $\\bar D$ = ⟦mean_diff:.1f⟧, $s_D$ = ⟦sd_diff:.2f⟧, t = ⟦t:.2f⟧ com ⟦df⟧ gl, P ⟦p:rel⟧; IC 95 % ⟦ci_lower:.2f⟧…⟦ci_upper:.2f⟧, $d_z$ = ⟦cohens_dz:.2f⟧. Como grupos independentes: t = ⟦t_indep:.2f⟧ com ⟦df_indep:.0f⟧ gl, P = ⟦p_indep:.3f⟧, IC ⟦lo_indep:.2f⟧…⟦hi_indep:.2f⟧. Shapiro–Wilk das diferenças: P = ⟦shapiro_p_differences:.2f⟧."
+  },
+  "pros": [
+   "**Retira do erro as diferenças entre unidades.** Por isso, nos mesmos dados, é muito mais sensível do que o teste t para grupos independentes (Witte, p. 274–281).",
+   "**Dá a grandeza da mudança:** a diferença média com IC 95 % e $d_z$ (Witte, p. 281–283).",
+   "**Cálculo simples:** é um teste t para uma amostra das diferenças contra zero (Welham, p. 41).",
+   "**Tem versão direcional:** teste unilateral, se o sentido da mudança for fixado antes do ensaio (Witte, p. 195–202).",
+   "**Robusto com mais de ~10 pares:** uma não normalidade moderada das diferenças quase não pesa (Witte, p. 283)."
+  ],
+  "cons": [
+   "**Precisa de pares completos.** Uma linha sem uma das duas medições é descartada por inteiro [BioStat].",
+   "**Normalidade das diferenças com poucos pares.** Com diferenças claramente não normais, o [teste de Wilcoxon dos postos sinalizados](method:wilcoxon) é mais fiável (Witte, p. 283).",
+   "**Só duas medições.** Para três ou mais condições nas mesmas unidades — [ANOVA de medidas repetidas](method:rm_anova) (Witte, p. 323–332).",
+   "**Efeito de transporte.** Se a primeira condição influencia a segunda, a diferença mistura o efeito da condição com o da ordem; ajudam um intervalo entre condições e uma ordem diferente para unidades diferentes (Witte, p. 276–277).",
+   "**$d_z$ não é comparável com o $d$ de amostras independentes:** quando as medições do par estão fortemente ligadas, $s_D$ é pequeno e $d_z$ sai maior do que $d$ para a mesma diferença de médias [proposta: Cohen 1988]."
+  ],
+  "assumptions": [
+   {
+    "name": "Pares",
+    "meaning": "As duas medições numa linha pertencem à mesma unidade (ou a um par de unidades emparelhadas de antemão).",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento. O mapa dá uma sugestão (`B0.1`, `B0.2`) se as colunas parecem «antes/depois» ou estão fortemente correlacionadas."
+   },
+   {
+    "name": "Independência dos pares",
+    "meaning": "A diferença de um par não depende das diferenças dos outros.",
+    "biostat": "Não se verifica — propriedade do delineamento."
+   },
+   {
+    "name": "Normalidade das diferenças",
+    "meaning": "As diferenças (e não as próprias medições) têm distribuição normal.",
+    "biostat": "Mapa — Shapiro–Wilk das diferenças com pelo menos 6 pares; com mais de 30 pares — só em conjunto com assimetria > 0.5 [BioStat] (`B0.6`). O método verifica o mesmo pela mesma regra e emite um aviso."
+   },
+   {
+    "name": "Sem erros grosseiros de registo",
+    "meaning": "Um par com uma gralha não distorce a diferença média nem $s_D$.",
+    "biostat": "Se a normalidade é quebrada por um só par e sem ele as diferenças são normais, `B0.6` passa a sugestão «verifique primeiro o registo na linha N» (Welham, p. 109–110)."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz à bifurcação «Duas medições por sujeito» quando, na pergunta «Medições ligadas?», se escolhe «duas medições por sujeito». Dão sugestões o sinal `B0.1` — as colunas têm nomes como «antes» e «depois» (se o par estiver atribuído no formulário com os papéis «antes» e «depois», o sinal é fiável) — e `B0.2`: duas colunas numéricas na mesma escala (razão das médias entre 0.5 e 2) com correlação r > 0.7 [BioStat].",
+   "O teste t emparelhado é o **método por omissão** nesta bifurcação: não há sinal positivo a seu favor. Só `B0.6` (diferenças não normais) e a sugestão `B0.4` (ambas as medições são pontuações) tiram dele: ambos levam a Wilcoxon. Os dois sinais calculam-se quando os papéis «antes» e «depois» estão atribuídos no formulário."
+  ],
+  "neighbours": [
+   {
+    "method": "wilcoxon",
+    "signals": [
+     "B0.6",
+     "B0.4"
+    ],
+    "when": "diferenças não normais (Shapiro–Wilk) ou ambas as medições têm poucos valores inteiros (pontuações)",
+    "advantage": "Não exige normalidade das diferenças; trabalha com pontuações",
+    "cost": "As diferenças nulas são descartadas; a estimativa é o deslocamento de Hodges–Lehmann, não a diferença média"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [],
+    "when": "bifurcação «Duas medições por sujeito»: ambas as medições são «sim/não»",
+    "advantage": "Compara as proporções de «sim» antes e depois pelos pares discordantes",
+    "cost": "Só para resultado binário"
+   },
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "cada unidade é medida exatamente uma vez em cada uma de três ou mais condições (papéis «sujeito» e «condição»)",
+    "advantage": "Todas as condições numa só análise com um só erro",
+    "cost": "Exige esfericidade (ou a correção GG/HF); com duas condições F = t² do teste emparelhado"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.6"
+    ],
+    "text": "Normalidade das diferenças «depois» − «antes»: Shapiro–Wilk com pelo menos 6 pares; com mais de 30 pares — só em conjunto com assimetria > 0.5 [BioStat]. Leva a Wilcoxon."
+   },
+   {
+    "signals": [
+     "B0.6#outlier"
+    ],
+    "text": "A normalidade é quebrada por um só par e as restantes diferenças são normais: sugestão «verifique primeiro o registo na linha N», e não um teste de postos (Welham, p. 109–110)."
+   },
+   {
+    "signals": [
+     "B0.4"
+    ],
+    "text": "Ambas as medições têm poucos valores inteiros numa gama estreita (de 3 a 10 valores distintos, amplitude no máximo 10) e parecem pontuações [BioStat]."
+   }
+  ],
+  "next": "Um t significativo diz que a diferença média não é zero; a grandeza da mudança mostram-na $\\bar D$ e o seu IC 95 % — é isso que convém relatar, indicando que as medições são emparelhadas (Witte, p. 278, 281–283). Se o objetivo é mostrar que não há mudança, é outro problema: um t não significativo não prova a ausência de efeito (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 41; Witte & Witte (2017), p. 274–283; $d_z$ — [proposta: Cohen 1988].",
+   "pros_cons": "Welham et al. (2015), p. 41; Witte & Witte (2017), p. 195–202, 274–283, 323–332; [BioStat]; [proposta: Cohen 1988].",
+   "assumptions": "Witte & Witte (2017), p. 274, 283; Welham et al. (2015), p. 109–110; limiar — [BioStat]."
+  },
+  "symbols": [
+   "k_pair",
+   "D_k",
+   "H0",
+   "mu_D",
+   "D_bar",
+   "s_D",
+   "se_D_bar",
+   "t_stat",
+   "t_quant_pair",
+   "P",
+   "d_z"
+  ]
  }
 }

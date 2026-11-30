@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mann-Whitney test (nonparametric) — BioStat</title>
-    <meta name="description" content="Compares two groups without assuming normality." />
+    <meta name="description" content="Mann–Whitney test: comparing two independent groups by ranks — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/mann_whitney/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mann_whitney/" />
@@ -22,28 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-two-groups">Two-group comparison</a> › Mann-Whitney test (nonparametric)</nav>
   <h1>Mann-Whitney test (nonparametric)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Compares two groups without assuming normality.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Grouping column</li>
+  <p class="lead">Do two independent groups differ when the response is a score or its distribution is far from normal? The Mann–Whitney test replaces the values with ranks and compares the rank sums of the groups.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>All observations of both groups are ranked together: the smallest gets rank 1, the largest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_1+n_2</annotation></semantics></math></span>, equal values get the average of their ranks (Witte, p. 388–390). If the groups do not differ, the ranks are mixed and the rank sums are close to those expected from the group sizes; if one group is systematically higher, its ranks gather at the top.</p>
+    <p>An equivalent form: U counts how many pairs “value of the first group, value of the second” are ordered in favor of one of the groups. The means are not compared: a rejected <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> means “the distributions of the groups differ” (Witte, p. 387–392). One may speak of a shift (by how much one group is higher) if the shapes of the distributions are the same [proposed: Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>group (treatment) index, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — number of groups</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>response value of observation <i>j</i> in group <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">j = 1,\dots,n_i</annotation></semantics></math></span></td><td>observation index within a group, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> — size of group <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis; its form is given in the formula on the page</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">R_i</annotation></semantics></math></span></td><td>rank sum of group <i>i</i> (ranks over all observations together)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>U</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>U</mi></mrow><annotation encoding="application/x-tex">U_1,\ U_2,\ U</annotation></semantics></math></span></td><td>Mann–Whitney statistics: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>+</mo><msub><mi>U</mi><mn>2</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">U_1 + U_2 = n_1 n_2</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span> is the smaller</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span></td><td>Hodges–Lehmann estimate: median of the pairwise differences between two groups, or of the Walsh averages <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(D_k + D_l)/2</annotation></semantics></math></span> of paired differences</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>The hypothesis tested is:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> the distributions of the response in the two groups are the same</mtext></mrow><annotation encoding="application/x-tex">H_0:\ \text{the distributions of the response in the two groups are the same}</annotation></semantics></math></span></div>
+    <h3>Rank sums and U</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>+</mo><mfrac><mrow><msub><mi>n</mi><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mn>2</mn></mfrac><mo>−</mo><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>U</mi><mn>2</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>−</mo><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><mi>U</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>U</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">U_1 = n_1 n_2 + \frac{n_1(n_1+1)}{2} - R_1,\qquad U_2 = n_1 n_2 - U_1,\qquad U = \min(U_1, U_2) = 20</annotation></semantics></math></span></div>
+    <p>The book&#x27;s formula (Witte, p. 389–391): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_1</annotation></semantics></math></span> is the rank sum of the first group. In the example <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_1</annotation></semantics></math></span> = 72, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_2</annotation></semantics></math></span> = 48. BioStat reports both the smaller U, as in the book&#x27;s tables, and U = 36 — the number of pairs where the value of the first group is larger (a tie counts as half a pair), as in scipy.</p>
+    <h3>P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0.377</mn></mrow><annotation encoding="application/x-tex">P = 0.377</annotation></semantics></math></span></div>
+    <p>The exact P — over all splits of the ranks between the groups, taking ties into account, as long as the two groups together have at most 100 observations; beyond that, the normal approximation [BioStat: audit 02-02]. The book compares U with a critical value from a table (Witte, p. 390–391).</p>
+    <h3>Estimate of the shift: Hodges–Lehmann</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover><mo>=</mo><mi mathvariant="normal">med</mi><mo>⁡</mo><mo stretchy="false">{</mo><msub><mi>y</mi><mrow><mn>1</mn><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mn>2</mn><mi>l</mi></mrow></msub><mo stretchy="false">}</mo><mo>=</mo><mn>4</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> CI </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>31</mn><mo separator="true">;</mo><mtext> </mtext><mn>12</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\Delta = \operatorname{med}\{y_{1j} - y_{2l}\} = 4,\qquad 95\ \%\ \text{CI}\ (-31;\ 12)</annotation></semantics></math></span></div>
+    <p>The median of all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_1 n_2</annotation></semantics></math></span> = 56 pairwise differences; the CI comes from the distribution of U: exact if there are no ties and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>≤</mo><mn>2500</mn></mrow><annotation encoding="application/x-tex">n_1 n_2 \le 2500</annotation></semantics></math></span>, approximate otherwise [proposed: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+    <h3>On the example</h3>
+    <p class="note">Witte, Table 20.2: two groups of 8 and 7 observations, values with a long right tail. Rank sums 72 and 48, U = 20, P = 0.377 (exact) — a difference is not shown, as in the book. Medians 7.5 and 2; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> = 4, the CI −31…12 (approximate: there are ties) includes 0. On these data the map gives <span class="sig">B4.1</span> (non-normal residuals) and two more hints — <span class="sig">B4.4</span> (skewness, transformation) and <span class="sig">R2.2</span> (non-negative integers, look like counts); the choice between them depends on what the response means.</p>
+    <p class="src">Witte &amp; Witte (2017), p. 386–392, 400; exact P — [BioStat: audit 02-02]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> and CI — [proposed: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Does not need normality</b> — it works with ranks (Witte, p. 386–387).</li>
+      <li><b>Suits scores and ranks</b>, where the mean is poorly defined (Witte, p. 386; Welham, p. 127).</li>
+      <li><b>An extreme value is just the extreme rank:</b> an outlier affects U less than t [proposed: Hollander &amp; Wolfe 1999].</li>
+      <li><b>Exact P</b> with at most 100 observations, taking ties into account [BioStat: audit 02-02].</li>
+      <li><b>Gives an estimate of the shift with a CI</b> — Hodges–Lehmann [proposed: Hodges &amp; Lehmann 1963].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Alternative</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Less powerful than the t-test if the t assumptions hold</b> (Witte, p. 387).</li>
+      <li><b>Answers about distributions, not means:</b> there is no difference of means, SED or its CI (Witte, p. 387–392).</li>
+      <li><b>Not a cure for unequal variances:</b> if the spread of the groups differs, U can be significant even with equal medians; for unequal SDs with normality — the <a class="mlink" href="/methods/two_sample_t/" title="Open the method description">t-test in its Welch version</a> [proposed: Fagerland &amp; Sandvik 2009].</li>
+      <li><b>Wrong for linked measurements:</b> two measurements of one unit — the <a class="mlink" href="/methods/wilcoxon/" title="Open the method description">Wilcoxon test</a> (Witte, p. 392).</li>
+      <li><b>Only two groups.</b> For three or more — the <a class="mlink" href="/methods/kruskal_wallis/" title="Open the method description">Kruskal–Wallis test</a> (Witte, p. 396–399).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 386–392, 396–399; Welham et al. (2015), p. 127; [BioStat: audit 02-02]; [proposed: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999; Fagerland &amp; Sandvik 2009].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Independence</td><td>Each observation is a separate unit; the groups contain different units, with no pairs or repeated measurements.</td><td>Not checked by computation — it is a property of the design. The map asks about the structure before this step and gives a hint (<span class="sig">B0.2</span>) if two numeric columns look like two measurements of the same units.</td></tr>
+<tr><td>Ordinal scale of the response</td><td>The values can be ordered: scores, ranks, quantitative measurements.</td><td>Category labels without an order lead to frequency tables earlier (<span class="sig">R2.5</span>).</td></tr>
+<tr><td>Few ties</td><td>The test is derived for a continuous response without ties (Witte, p. 390, 400).</td><td>Ties get the average rank; the exact P takes them into account, the CI of the shift is approximate with ties.</td></tr>
+<tr><td>Same shape of distributions (for the shift estimate)</td><td>The groups differ only in location; then <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> is the shift of one relative to the other.</td><td>Not checked [proposed: Hollander &amp; Wolfe 1999].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 386–387, 390, 400; [proposed: Hollander &amp; Wolfe 1999].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span>No blocks or complete blocks</span>›<span>One factor</span>›<span>Two groups</span>›<span class="here">Mann–Whitney</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here in the “Two groups” branch with the reliable signal <span class="sig">B4.1</span>: the residuals of the two-group model failed the normality rule — Shapiro–Wilk, and if the smaller group has more than 30 observations, only together with residual skewness &gt; 0.5 [BioStat]. For a 0/1 response and for counts with excess zeros <span class="sig">B4.1</span> is not computed — those need the GLM branch. An outlier candidate does not weaken <span class="sig">B4.1</span>: if <span class="sig">DIAG.1</span> fired alongside, check the record first.</p>
+    <p>Hint <span class="sig">B4.8</span>: the response takes only a few integer values in a narrow range and looks like scores [BioStat]; with three or more groups the same hint leads to Kruskal–Wallis. With strong residual skewness, hint <span class="sig">B4.4</span> suggests a transformation alongside — for right skewness of a quantitative response the book recommends log (Welham, p. 115).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/two_sample_t/" title="Open the method description">Two-sample t-test</a></td><td>the residuals are close to normal — the default method in the “Two groups” branch</td><td>Difference of means with SED and CI; the Welch version for unequal SDs</td><td>Sensitive to non-normality with small groups</td></tr>
+<tr><td><a class="mlink" href="/methods/transformed_means/" title="Open the method description">ANOVA on a transformed response</a></td><td><span class="sig">B4.4</span> (hint) the residuals are strongly skewed (|g₁| &gt; 1)</td><td>Restores symmetry; the difference becomes a ratio (how many times)</td><td>The result is on the log scale; for scores a transformation helps little</td></tr>
+<tr><td><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></td><td><span class="sig">B0.2</span> (hint) two numeric columns on the same scale are strongly correlated — they look like two measurements of the same units</td><td>Removes the differences between units from the error</td><td>Needs pairs; with non-normal differences — the Wilcoxon test</td></tr>
+<tr><td><a class="mlink" href="/methods/kruskal_wallis/" title="Open the method description">Kruskal-Wallis test (nonparametric)</a></td><td>branch point “how many levels” = three or more</td><td>The same rank approach for three or more groups</td><td>No shift estimate or CI</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/two_sample_t/" title="Open the method description">Two-sample t-test</a></li>
+      <li><span class="sig">B4.1</span> Normality of the residuals of the two-group model; if the smaller group has more than 30 observations — only together with skewness &gt; 0.5 [BioStat].</li>
+      <li><span class="sig">B4.8</span> (hint) The response looks like scores: 3 to 10 distinct integer values, range at most 10 [BioStat].</li>
+      <li><span class="sig">B4.4</span> (hint) Strong skewness of the residuals (|g₁| &gt; 1) — a reason to consider a transformation instead of ranks.</li>
+      <li><span class="sig">R2.2</span> (hint) Non-negative integers also look like counts: if the response is a number of objects rather than a score, a count model (GLM) is needed.</li>
+      <li><span class="sig">DIAG.1</span> Outlier candidate: check the record first (Welham, p. 109–110); <span class="sig">B4.1</span> is not weakened by it.</li>
     </ul>
+    <h3>What next</h3>
+    <p>A significant U says that the distributions of the groups differ; the size of the difference is shown by the Hodges–Lehmann shift with its CI, and the medians help to describe the groups. Report U (with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">n_1</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_2</annotation></semantics></math></span>) and P (Witte, p. 455), with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> and its CI next to them [proposed: Hodges &amp; Lehmann 1963].</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -54,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mann_whitney&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#mann_whitney">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/two_sample_t/"><small>← Previous</small>Two-sample t-test</a><a class="next" href="/methods/two_proportions/"><small>Next →</small>Two proportions: difference with CI</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=mann_whitney&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#mann_whitney">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#mann_whitney" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

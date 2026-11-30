@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>One-sample t-test — BioStat</title>
-    <meta name="description" content="Compares the sample mean to a given value." />
+    <meta name="description" content="One-sample t-test: the sample mean against a given value — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/one_sample_t/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/one_sample_t/" />
@@ -22,37 +22,106 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-reference">Comparison to a reference</a> › One-sample t-test</nav>
   <h1>One-sample t-test</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Compares the sample mean to a given value.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
+  <p class="lead">Does the sample mean differ from a given value — a norm, a standard, a long-term level? The one-sample t-test compares the difference “mean minus reference” with its standard error.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The reference <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> is set from outside — from another population, a standard or a theory — and is not chosen from the same data (Witte, p. 188). The sample mean always differs from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span>; the question is whether this difference is larger than the usual random spread of means. The measure of that spread is the standard error <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mi mathvariant="normal">/</mi><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">s/\sqrt N</annotation></semantics></math></span>: it decreases as the sample grows (Welham, p. 31–32; Witte, p. 234–240).</p>
+    <p>The book&#x27;s example: according to historical data the yield on these plots is about 9 t/ha, while this year the mean over 7 plots is 7.57. The difference of −1.43 t/ha is −1.43 standard errors; with 6 df this is P = 0.20 — there are too few data to call the year atypical (Welham, p. 32). The interval 5.1…10.0 t/ha is wide: it shows how little is known about the mean.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_k,\ k = 1,\dots,N</annotation></semantics></math></span></td><td>response value of observation <i>k</i> in a single sample, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span></td><td>reference value of the mean (centre) set before the study — a norm, standard or long-term level</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis; its form is given in the formula on the page</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span></td><td>sample mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span></td><td>sample SD (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span></td><td>Student&#x27;s <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> statistic: the difference of means in units of its standard error (not the number of groups <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-1}</annotation></semantics></math></span></td><td>quantile of the t distribution: 2.5 % in the upper tail, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> degrees of freedom (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — sample size)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mo stretchy="false">(</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">d = (\bar y - \mu_0)/s</annotation></semantics></math></span></td><td>one-sample effect size: difference between the mean and the reference in units of the sample SD</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>The hypothesis concerns the mean of the population the sample is drawn from:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mi>μ</mi><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>μ</mi><mn>0</mn></msub><mo>=</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">H_0:\ \mu = \mu_0,\qquad \mu_0 = 9</annotation></semantics></math></span></div>
+    <h3>The t statistic</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><mrow><mi>s</mi><mi mathvariant="normal">/</mi><msqrt><mi>N</mi></msqrt></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>7.571</mn><mo>−</mo><mn>9</mn></mrow><mrow><mn>2.637</mn><mi mathvariant="normal">/</mi><msqrt><mn>7</mn></msqrt></mrow></mfrac><mo>=</mo><mfrac><mrow><mo>−</mo><mn>1.429</mn></mrow><mn>0.997</mn></mfrac><mo>=</mo><mo>−</mo><mn>1.433</mn><mo separator="true">,</mo><mspace width="2em"/><mi>N</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>6</mn><mtext> df</mtext><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.202</mn></mrow><annotation encoding="application/x-tex">t = \frac{\bar y - \mu_0}{s/\sqrt N} = \frac{7.571 - 9}{2.637/\sqrt{7}} = \frac{-1.429}{0.997} = -1.433,\qquad N-1 = 6\ \text{df},\qquad P = 0.202</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> is the sample SD with divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>. If <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true and the data are normal, t follows the t distribution with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> df; P is the probability of a |t| at least as large as the observed one (Welham, p. 31–32). The book: t = −1.433, critical value 2.447 (Welham, p. 32).</p>
+    <h3>Confidence interval of the mean</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>±</mo><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub><mtext> </mtext><mfrac><mi>s</mi><msqrt><mi>N</mi></msqrt></mfrac><mo>=</mo><mo stretchy="false">(</mo><mn>5.13</mn><mo separator="true">;</mo><mtext> </mtext><mn>10.01</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\bar y \pm t_{0.975;\,N-1}\,\frac{s}{\sqrt N} = (5.13;\ 10.01)</annotation></semantics></math></span></div>
+    <p>The interval and the test agree: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is not rejected at the 5 % level if and only if the 95 % CI contains <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> (Welham, p. 32). Here the CI contains 9.</p>
+    <h3>Effect size</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>d</mi><mo>=</mo><mfrac><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><mi>s</mi></mfrac><mo>=</mo><mo>−</mo><mn>0.54</mn></mrow><annotation encoding="application/x-tex">d = \frac{\bar y - \mu_0}{s} = -0.54</annotation></semantics></math></span></div>
+    <p>The difference from the reference in units of the sample SD [proposed: Cohen 1988]. Unlike t, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> does not grow with N.</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Example 2.1A–B: yield of a commercial wheat variety on 7 plots — 7, 9, 6, 12, 4, 6, 9 t/ha. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span> = 7.57, s = 2.64, SE = 0.997; against 9 t/ha: t = −1.43 on 6 df, P = 0.202; 95 % CI 5.13…10.01 (book: 5.1…10.0), d = −0.54. Shapiro–Wilk: P = 0.79. The yield is recorded in whole t/ha, so the map sees “counts” in it (<span class="sig">R2.2</span>); the hint does not apply here — the integers come from rounding the measurements (Witte, p. 11–12).</p>
+    <p class="src">Welham et al. (2015), p. 31–32 (Example 2.1B); Witte &amp; Witte (2017), p. 234–242; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> — [proposed: Cohen 1988].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>A direct answer to “does it differ from the norm”</b> when the reference is set before the experiment (Witte, p. 188, 234–240).</li>
+      <li><b>Gives the CI of the mean</b>, consistent with the test: what is compatible with the data is seen at once (Welham, p. 32; Witte, p. 240–242).</li>
+      <li><b>Robust to moderate non-normality</b> if the sample is not too small (Witte, p. 242).</li>
+      <li><b>Has a directional version:</b> a one-sided test, if the direction of the difference is set before the experiment (Witte, p. 195–202).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Reference mean μ</li>
-      <li>Alternative</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Rarely needed in experiments:</b> treatments are usually compared with each other, not with an external number (Welham, p. 41).</li>
+      <li><b>The result depends on the choice of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span>.</b> Without a justified reference it is better to estimate the mean with a CI than to test an arbitrary number (Witte, p. 188).</li>
+      <li><b>Small skewed samples.</b> With N &lt; ~10 and clear skewness t is unreliable — a larger sample is needed (Witte, p. 242) or a <a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">one-sample rank test</a>.</li>
+      <li><b>A non-significant t does not prove equality with the reference:</b> that is a question of equivalence (Welham, p. 253).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 32, 41, 253; Witte &amp; Witte (2017), p. 188, 195–202, 234–242.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Independence</td><td>The observations are separate units of one population, without grouping or repeats.</td><td>Not checked by computation — it is a property of the design.</td></tr>
+<tr><td>Normality</td><td>The values (more precisely, their mean) are normally distributed.</td><td>The method checks with Shapiro–Wilk: with N above 30 — only together with skewness &gt; 0.5 [BioStat]; if violated — a warning. There is no map signal on this leaf.</td></tr>
+<tr><td>Reference set in advance</td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu_0</annotation></semantics></math></span> is taken from a standard, past data or theory, not from this sample.</td><td>Not checked — it is the researcher&#x27;s decision.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 242; normality rule — [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
-    <h3>Paths to the method&#x27;s leaves</h3>
-    <div class="path" aria-label="Path on the map"><span>Describe the data</span>›<span class="here">Mean vs reference</span></div>
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span class="here">One sample vs reference (μ₀)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf chosen by the user: the map leads here when “one sample vs reference” is chosen in answer to the question “Linked measurements?”. The same method is in the “Describe the data” branch (“Mean vs reference”). There is no positive signal for the method: the map cannot know the reference number.</p>
+    <p>There are no signals leading off the leaf either. Non-normality of the sample is checked by the method itself; if the response is a score or the distribution is clearly asymmetric, the rank version is chosen at the same branch point.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></td><td>branch point “Linked measurements?”: one sample vs reference, ranks — the response looks like scores or is far from normal</td><td>Does not need normality; the estimate of the center is the pseudomedian with a CI</td><td>Needs a symmetric distribution; values equal to the reference are dropped</td></tr>
+<tr><td><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></td><td>branch point “Linked measurements?”: two measurements per subject</td><td>The same test on the differences against zero — no reference needed</td><td>Needs pairs</td></tr>
+<tr><td><a class="mlink" href="/methods/mean_ci/" title="Open the method description">Confidence interval of the mean</a></td><td>“Describe the data” branch: there is no reference, only an estimate is needed</td><td>The mean with a CI without an arbitrary hypothesis</td><td>No P — only the interval</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/describe_all/" title="Open the method description">Summary descriptive statistics</a></li>
-      <li><a class="mlink" href="/methods/describe_by_group/" title="Open the method description">Descriptive statistics by group</a></li>
-      <li><a class="mlink" href="/methods/frequency_table/" title="Open the method description">Frequency table of one column</a></li>
-      <li><a class="mlink" href="/methods/mean_ci/" title="Open the method description">Confidence interval of the mean</a></li>
-      <li><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></li>
-      <li><a class="mlink" href="/methods/normality_test/" title="Open the method description">Normality test (Shapiro-Wilk)</a></li>
-      <li><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></li>
-      <li><a class="mlink" href="/methods/rm_anova/" title="Open the method description">Repeated-measures ANOVA</a></li>
-      <li><a class="mlink" href="/methods/friedman/" title="Open the method description">Friedman test (ranks, repeated measures)</a></li>
+      <li> The leaf has no signals of its own; normality is checked by the method itself (Shapiro–Wilk), which warns.</li>
+      <li><span class="sig">R2.2</span> (hint) A general hint for the response: non-negative integers look like counts. If the response really is a number of objects rather than a rounded measurement, a normal model is crude for it — this is the counts branch (GLM).</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the mean with its 95 % CI, the reference, t, df and P (Welham, p. 32; Witte, p. 240–242). If the question is “does it differ from the norm by no more than an acceptable amount”, that is an equivalence task (Welham, p. 253). Comparing two treatments with each other — the <a class="mlink" href="/methods/two_sample_t/" title="Open the method description">two-sample t-test</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -64,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=one_sample_t&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#one_sample_t">↑ Back to the method list</a></p>
+  <div class="pager"><a class="next" href="/methods/one_proportion/"><small>Next →</small>One proportion: CI and test of H0: p = p₀</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=one_sample_t&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#one_sample_t">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#one_sample_t" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

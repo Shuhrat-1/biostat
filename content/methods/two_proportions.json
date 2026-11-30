@@ -119,5 +119,229 @@
    "z_prop",
    "P"
   ]
+ },
+ "en": {
+  "description": "Two proportions: the difference between the proportions of “successes” in two independent groups with a confidence interval, the z-test and Fisher's exact test — idea, formulas, assumptions, and how the BioStat map chooses this method.",
+  "lead": "Do the proportions of “successes” differ between two independent groups — germination under two treatments, survival in two fields? The method gives the difference of proportions with a confidence interval and tests whether the proportions are equal.",
+  "idea": [
+   "The proportion of each group is estimated separately, $\\hat p_i = x_i/n_i$, and their difference is compared. The answer “by how much the proportions differ” with a CI is more useful than a single P: it shows both the direction and the size of the difference [proposed: Newcombe 1998]. The order of the groups is natural (numbers by value, words alphabetically), and the difference is the second minus the first [BioStat].",
+   "The test of $H_0: p_1 = p_2$ is the same χ² of a 2 × 2 table without the Yates correction: $z^2 = \\chi^2$ (Witte, p. 379, 384). In the book's example — were lost letters returned, campus against the other districts — the proportions are ⟦p1:.3f⟧ and ⟦p2:.3f⟧, the difference ⟦diff:.3f⟧, χ² = ⟦chi2_equivalent:.2f⟧, as in the book, P = ⟦p:.4f⟧."
+  ],
+  "formulas": [
+   {
+    "title": "Difference of proportions",
+    "tex": "\\hat p_1 = \\frac{⟦x1:g⟧}{⟦n1:g⟧} = ⟦p1:.3f⟧,\\qquad \\hat p_2 = \\frac{⟦x2:g⟧}{⟦n2:g⟧} = ⟦p2:.3f⟧,\\qquad \\hat p_2 - \\hat p_1 = ⟦diff:.3f⟧",
+    "text_after": "The 95 % CI of the difference is Newcombe's, built from the Wilson intervals of both proportions: (⟦ci_lower:.3f⟧; ⟦ci_upper:.3f⟧). It never goes outside −1…1 and keeps its coverage with small n [proposed: Newcombe 1998]."
+   },
+   {
+    "title": "z-test with the pooled proportion",
+    "tex": "z = \\frac{\\hat p_2 - \\hat p_1}{\\sqrt{\\bar p(1-\\bar p)\\left(\\frac{1}{n_1}+\\frac{1}{n_2}\\right)}} = ⟦z:.3f⟧,\\qquad \\bar p = \\frac{x_1+x_2}{n_1+n_2},\\qquad P = ⟦p:.4f⟧",
+    "text_after": "$z^2$ = ⟦chi2_equivalent:.2f⟧ — this is Pearson's χ² for the 2 × 2 table (Witte, p. 379). Next to it BioStat gives Fisher's exact test (P = ⟦fisher_p:.4f⟧) and χ² with the Yates correction (P = ⟦p_yates:.4f⟧); if the expected count in any cell is below 5, the report suggests looking at Fisher [BioStat: audit 02-05]."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Progress Check 19.6: letters were returned in ⟦x1:g⟧ of ⟦n1:g⟧ cases on campus and ⟦x2:g⟧ of ⟦n2:g⟧ in other districts. Proportions ⟦p1:.3f⟧ and ⟦p2:.3f⟧, difference ⟦diff:.3f⟧ (95 % CI ⟦ci_lower:.3f⟧…⟦ci_upper:.3f⟧): in other districts letters are returned less often by ⟦abs_diff:.2f⟧. z = ⟦z:.2f⟧, χ² = ⟦chi2_equivalent:.2f⟧ (book: 7.42), P = ⟦p:.4f⟧; Fisher P = ⟦fisher_p:.4f⟧, Yates χ² = ⟦chi2_yates:.2f⟧. The smallest expected count is ⟦min_expected:g⟧ — the approximation is reliable."
+  },
+  "pros": [
+   "**The size of the difference with a CI**, not just “differ or not” [proposed: Newcombe 1998].",
+   "**Fisher's exact test alongside** — for small counts, where z and χ² are unreliable [BioStat: audit 02-05].",
+   "**The same P as the 2 × 2 χ²** without correction: the results of this method and of the [contingency table](method:contingency_test) on the same data coincide (Witte, p. 379, 384).",
+   "**Has a directional version:** a one-sided test, if the direction is set before the experiment (Witte, p. 195–202)."
+  ],
+  "cons": [
+   "**Only two groups.** For three or more — the [contingency table](method:contingency_test) or the [binomial GLM](method:glm_analysis) (Welham, p. 501, 513).",
+   "**The groups are independent.** The same units before and after are [McNemar](method:mcnemar_test), not two proportions [proposed: McNemar 1947].",
+   "**A difference, not a ratio.** The odds ratio and the risk ratio are in the [contingency table](method:contingency_test) (Witte, p. 378–379).",
+   "**No blocks or covariates.** If the groups also differ in something else (field, date), the [binomial GLM](method:glm_analysis) is needed (Welham, p. 501)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independent units",
+    "meaning": "Each unit is one trial, in one group, with no grouping inside.",
+    "biostat": "Not checked by computation — it is a property of the design (Witte, p. 380)."
+   },
+   {
+    "name": "Sufficient counts",
+    "meaning": "For z and χ² the expected counts of all cells are at least 5 (Witte, p. 380).",
+    "biostat": "Checked: with a smaller expected count — a warning and a pointer to Fisher's exact P."
+   },
+   {
+    "name": "Binary outcome",
+    "meaning": "Two outcome categories; which one is the “success” is set by a parameter.",
+    "biostat": "Without the “success” parameter — level 1 / yes / true, otherwise the first in order, noted in the report [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "The map leads to the “Proportion” branch with the reliable signal `R2.1`: the response is recorded as 0 and 1 or as two labels (“yes/no”, “alive/dead”), and with the signals about the number of trials (`R2.3`, `R2.9`, hints `R2.4`, `R2.12`) [BioStat]. Within the branch the user chooses the leaf “Two independent proportions”: there is no signal for it."
+  ],
+  "neighbours": [
+   {
+    "method": "one_proportion",
+    "signals": [],
+    "when": "“Proportion” branch: one group against a given proportion",
+    "advantage": "Exact binomial test and the CI of one proportion",
+    "cost": "Needs a justified $p_0$"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "“Proportion” branch: proportions by a factor with several levels, blocks or a covariate",
+    "advantage": "Any experimental design; a check for overdispersion",
+    "cost": "Differences on the logit scale; harder to read"
+   },
+   {
+    "method": "contingency_test",
+    "signals": [],
+    "when": "branch point “Analyze a response: what kind?”: two classifications (counts)",
+    "advantage": "Any r × c table; odds and risk ratios with CIs; Cramér's V",
+    "cost": "No CI of the difference of proportions"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.1"
+    ],
+    "text": "The response is only 0 and 1: binary data, the “Proportion” branch (Welham, p. 501)."
+   },
+   {
+    "signals": [
+     "R2.1#labels"
+    ],
+    "text": "The response is two labels (“yes/no”): the same binary data; which label is the “success” is set by a parameter."
+   },
+   {
+    "signals": [
+     "G.3"
+    ],
+    "text": "Binary data: the dispersion parameter φ cannot be estimated from them — if the units are grouped (plants in plots), proportions are better compared per experimental unit or in a [binomial GLM](method:glm_analysis) with blocks (Welham, p. 501)."
+   }
+  ],
+  "next": "Report both proportions with n, the difference with its 95 % CI and P; with small counts — Fisher's P (Witte, p. 380, 384; [proposed: Newcombe 1998]). With more than two groups, or when adjustments for blocks are needed — the [binomial GLM](method:glm_analysis).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 379, 384; CI of the difference — [proposed: Newcombe 1998]; Fisher and Yates alongside — [BioStat: audit 02-05].",
+   "pros_cons": "Witte & Witte (2017), p. 195–202, 378–379, 384; Welham et al. (2015), p. 501, 513; [BioStat: audit 02-05]; [proposed: Newcombe 1998; McNemar 1947].",
+   "assumptions": "Witte & Witte (2017), p. 380; [BioStat]."
+  },
+  "symbols": [
+   "x_i_n_i",
+   "p_hat_i",
+   "p_bar",
+   "H0",
+   "z_prop",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Duas proporções: a diferença entre as proporções de «sucessos» de dois grupos independentes com intervalo de confiança, teste z e teste exato de Fisher — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "As proporções de «sucessos» diferem entre dois grupos independentes — a germinação com dois tratamentos, a sobrevivência em dois campos? O método dá a diferença de proporções com intervalo de confiança e testa se as proporções são iguais.",
+  "idea": [
+   "A proporção de cada grupo estima-se separadamente, $\\hat p_i = x_i/n_i$, e compara-se a sua diferença. A resposta «quanto diferem as proporções» com IC é mais útil do que um P isolado: mostra tanto o sentido como a grandeza da diferença [proposta: Newcombe 1998]. A ordem dos grupos é a natural (números pelo valor, palavras por ordem alfabética), e a diferença é o segundo menos o primeiro [BioStat].",
+   "O teste de $H_0: p_1 = p_2$ é o mesmo χ² de uma tabela 2 × 2 sem a correção de Yates: $z^2 = \\chi^2$ (Witte, p. 379, 384). No exemplo do livro — se as cartas perdidas foram devolvidas, no campus contra os outros bairros — as proporções são ⟦p1:.3f⟧ e ⟦p2:.3f⟧, a diferença ⟦diff:.3f⟧, χ² = ⟦chi2_equivalent:.2f⟧, como no livro, P (valor de prova) = ⟦p:.4f⟧."
+  ],
+  "formulas": [
+   {
+    "title": "Diferença de proporções",
+    "tex": "\\hat p_1 = \\frac{⟦x1:g⟧}{⟦n1:g⟧} = ⟦p1:.3f⟧,\\qquad \\hat p_2 = \\frac{⟦x2:g⟧}{⟦n2:g⟧} = ⟦p2:.3f⟧,\\qquad \\hat p_2 - \\hat p_1 = ⟦diff:.3f⟧",
+    "text_after": "O IC 95 % da diferença é o de Newcombe, construído a partir dos intervalos de Wilson das duas proporções: (⟦ci_lower:.3f⟧; ⟦ci_upper:.3f⟧). Nunca sai de −1…1 e mantém a cobertura com n pequeno [proposta: Newcombe 1998]."
+   },
+   {
+    "title": "Teste z com a proporção combinada",
+    "tex": "z = \\frac{\\hat p_2 - \\hat p_1}{\\sqrt{\\bar p(1-\\bar p)\\left(\\frac{1}{n_1}+\\frac{1}{n_2}\\right)}} = ⟦z:.3f⟧,\\qquad \\bar p = \\frac{x_1+x_2}{n_1+n_2},\\qquad P = ⟦p:.4f⟧",
+    "text_after": "$z^2$ = ⟦chi2_equivalent:.2f⟧ — é o χ² de Pearson da tabela 2 × 2 (Witte, p. 379). Ao lado, o BioStat dá o teste exato de Fisher (P = ⟦fisher_p:.4f⟧) e o χ² com a correção de Yates (P = ⟦p_yates:.4f⟧); se a frequência esperada de alguma célula for menor do que 5, o relatório sugere olhar para o Fisher [BioStat: auditoria 02-05]."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Progress Check 19.6: as cartas foram devolvidas em ⟦x1:g⟧ de ⟦n1:g⟧ casos no campus e em ⟦x2:g⟧ de ⟦n2:g⟧ noutros bairros. Proporções ⟦p1:.3f⟧ e ⟦p2:.3f⟧, diferença ⟦diff:.3f⟧ (IC 95 % ⟦ci_lower:.3f⟧…⟦ci_upper:.3f⟧): noutros bairros as cartas são devolvidas menos vezes, em ⟦abs_diff:.2f⟧. z = ⟦z:.2f⟧, χ² = ⟦chi2_equivalent:.2f⟧ (livro: 7.42), P = ⟦p:.4f⟧; Fisher P = ⟦fisher_p:.4f⟧, Yates χ² = ⟦chi2_yates:.2f⟧. A menor frequência esperada é ⟦min_expected:g⟧ — a aproximação é fiável."
+  },
+  "pros": [
+   "**A grandeza da diferença com IC**, não só «diferem ou não» [proposta: Newcombe 1998].",
+   "**O teste exato de Fisher ao lado** — para frequências pequenas, em que z e χ² não são fiáveis [BioStat: auditoria 02-05].",
+   "**O mesmo P que o χ² 2 × 2** sem correção: os resultados deste método e da [tabela de contingência](method:contingency_test) nos mesmos dados coincidem (Witte, p. 379, 384).",
+   "**Tem versão direcional:** teste unilateral, se o sentido for fixado antes do ensaio (Witte, p. 195–202)."
+  ],
+  "cons": [
+   "**Só dois grupos.** Para três ou mais — a [tabela de contingência](method:contingency_test) ou o [GLM binomial](method:glm_analysis) (Welham, p. 501, 513).",
+   "**Os grupos são independentes.** As mesmas unidades antes e depois são o [McNemar](method:mcnemar_test), e não duas proporções [proposta: McNemar 1947].",
+   "**Uma diferença, não uma razão.** A razão de chances e o risco relativo estão na [tabela de contingência](method:contingency_test) (Witte, p. 378–379).",
+   "**Sem blocos nem covariáveis.** Se os grupos diferem também noutra coisa (campo, data), é preciso o [GLM binomial](method:glm_analysis) (Welham, p. 501)."
+  ],
+  "assumptions": [
+   {
+    "name": "Unidades independentes",
+    "meaning": "Cada unidade é uma prova, num só grupo, sem agrupamento interno.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento (Witte, p. 380)."
+   },
+   {
+    "name": "Frequências suficientes",
+    "meaning": "Para z e χ², as frequências esperadas de todas as células são pelo menos 5 (Witte, p. 380).",
+    "biostat": "Verifica-se: com uma frequência esperada menor — um aviso e a indicação do P exato de Fisher."
+   },
+   {
+    "name": "Resultado binário",
+    "meaning": "Duas categorias de resultado; qual delas é o «sucesso» define-o um parâmetro.",
+    "biostat": "Sem o parâmetro «sucesso» — o nível 1 / sim / yes, caso contrário o primeiro por ordem, com nota no relatório [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz ao ramo «Proporção» com o sinal fiável `R2.1`: a resposta está registada como 0 e 1 ou com dois rótulos («sim/não», «vivo/morto»), e com os sinais sobre o número de provas (`R2.3`, `R2.9`, sugestões `R2.4`, `R2.12`) [BioStat]. Dentro do ramo, a folha «Duas proporções independentes» escolhe-a o utilizador: não há sinal a seu favor."
+  ],
+  "neighbours": [
+   {
+    "method": "one_proportion",
+    "signals": [],
+    "when": "ramo «Proporção»: um grupo contra uma proporção dada",
+    "advantage": "Teste binomial exato e IC de uma proporção",
+    "cost": "Precisa de um $p_0$ fundamentado"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "ramo «Proporção»: proporções por um fator com vários níveis, blocos ou uma covariável",
+    "advantage": "Qualquer delineamento; verificação da sobredispersão",
+    "cost": "Diferenças na escala logit; mais difíceis de ler"
+   },
+   {
+    "method": "contingency_test",
+    "signals": [],
+    "when": "bifurcação «Analisar a resposta: de que tipo?»: duas classificações (frequências)",
+    "advantage": "Qualquer tabela r × c; razões de chances e riscos relativos com IC; V de Cramér",
+    "cost": "Sem IC da diferença de proporções"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.1"
+    ],
+    "text": "A resposta é só 0 e 1: dados binários, ramo «Proporção» (Welham, p. 501)."
+   },
+   {
+    "signals": [
+     "R2.1#labels"
+    ],
+    "text": "A resposta são dois rótulos («sim/não»): os mesmos dados binários; qual rótulo é o «sucesso» define-o um parâmetro."
+   },
+   {
+    "signals": [
+     "G.3"
+    ],
+    "text": "Dados binários: o parâmetro de dispersão φ não se estima a partir deles — se as unidades estão agrupadas (plantas em parcelas), é melhor comparar as proporções por unidade experimental ou num [GLM binomial](method:glm_analysis) com blocos (Welham, p. 501)."
+   }
+  ],
+  "next": "No relatório — as duas proporções com n, a diferença com IC 95 % e P; com frequências pequenas — o P de Fisher (Witte, p. 380, 384; [proposta: Newcombe 1998]). Com mais de dois grupos ou quando são precisos ajustamentos para blocos — o [GLM binomial](method:glm_analysis).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 379, 384; IC da diferença — [proposta: Newcombe 1998]; Fisher e Yates ao lado — [BioStat: auditoria 02-05].",
+   "pros_cons": "Witte & Witte (2017), p. 195–202, 378–379, 384; Welham et al. (2015), p. 501, 513; [BioStat: auditoria 02-05]; [proposta: Newcombe 1998; McNemar 1947].",
+   "assumptions": "Witte & Witte (2017), p. 380; [BioStat]."
+  },
+  "symbols": [
+   "x_i_n_i",
+   "p_hat_i",
+   "p_bar",
+   "H0",
+   "z_prop",
+   "P"
+  ]
  }
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>McNemar: paired binary outcomes — BioStat</title>
-    <meta name="description" content="Before/after on the same units (yes/no): exact P from discordant pairs, McNemar χ², difference of proportions with CI." />
+    <meta name="description" content="McNemar&#x27;s test: paired “yes/no” outcomes of the same units before and after — idea, formulas, assumptions, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/mcnemar_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mcnemar_test/" />
@@ -22,30 +22,99 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-two-groups">Two-group comparison</a> › McNemar: paired binary outcomes</nav>
   <h1>McNemar: paired binary outcomes</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Before/after on the same units (yes/no): exact P from discordant pairs, McNemar χ², difference of proportions with CI.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>First measurement (categories)</li>
-      <li>Second measurement (categories)</li>
+  <p class="lead">Has the proportion of “yes” changed on the same units — healthy before and after a treatment, infected at two assessments? McNemar&#x27;s test compares the two proportions using the units whose outcome changed.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The pairs are laid out in a 2 × 2 table: “yes–yes”, “yes–no”, “no–yes”, “no–no”. Units with the same outcome in both measurements say nothing about change; the information is carried only by the discordant pairs: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> changed “yes” to “no”, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> changed “no” to “yes” [proposed: McNemar 1947; Agresti 2002].</p>
+    <p>If the proportions of “yes” in the two measurements are equal, each discordant pair falls into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> with equal probability — like a coin. In the example — two polls of the same 1600 people — 1364 answered the same way, and the whole test rests on 236 discordant pairs: 150 against 86. Comparing the two polls as independent groups would be a mistake — these are the same people.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo separator="true">,</mo><mtext> </mtext><mi>b</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>d</mi></mrow><annotation encoding="application/x-tex">a,\ b,\ c,\ d</annotation></semantics></math></span></td><td>pair counts: “yes–yes”, “yes–no”, “no–yes”, “no–no” (first measurement — second)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\hat p_1,\ \hat p_2</annotation></semantics></math></span></td><td>proportions of “successes” in group 1 and 2 (for paired data, in the first and second measurement)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis; its form is given in the formula on the page</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false">(</mo><mi>b</mi><mo>−</mo><mi>c</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\chi^2 = (b-c)^2/(b+c)</annotation></semantics></math></span></td><td>McNemar χ² from the discordant pairs, 1 degree of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Table of pairs (rows — the first measurement, columns — the second):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtable rowspacing="0.16em" columnalign="center center center" columnlines="solid none" columnspacing="1em" rowlines="solid none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>yes</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>no</mtext></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>yes</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>a</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>b</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>no</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>c</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>d</mi></mstyle></mtd></mtr></mtable><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><msub><mi>p</mi><mn>2</mn></msub><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mi mathvariant="normal">E</mi><mtext> </mtext><mi>b</mi><mo>=</mo><mi mathvariant="normal">E</mi><mtext> </mtext><mi>c</mi></mrow><annotation encoding="application/x-tex">\begin{array}{c|cc} &amp; \text{yes} &amp; \text{no} \\ \hline \text{yes} &amp; a &amp; b \\ \text{no} &amp; c &amp; d \end{array},\qquad H_0:\ p_1 = p_2 \iff \mathrm{E}\,b = \mathrm{E}\,c</annotation></semantics></math></span></div>
+    <h3>Exact test and χ²</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><msub><mi>P</mi><mrow><mtext>Bin</mtext><mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mn>1</mn><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">)</mo></mrow></msub><mo stretchy="false">(</mo><mtext>at least as extreme as </mtext><mi>b</mi><mo>=</mo><mn>150</mn><mo stretchy="false">)</mo><mo>=</mo><mn>3.7</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>b</mi><mo>−</mo><mi>c</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mi>b</mi><mo>+</mo><mi>c</mi></mrow></mfrac><mo>=</mo><mn>17.36</mn></mrow><annotation encoding="application/x-tex">P = P_{\text{Bin}(b+c,\,1/2)}(\text{at least as extreme as}\ b = 150) = 3.7\cdot10^{-5},\qquad \chi^2 = \frac{(b-c)^2}{b+c} = 17.36</annotation></semantics></math></span></div>
+    <p>The main P in BioStat is the exact binomial one on the discordant pairs; McNemar&#x27;s χ² (1 df) and its version with the continuity correction <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">∣</mi><mi>b</mi><mo>−</mo><mi>c</mi><mi mathvariant="normal">∣</mi><mo>−</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(|b-c|-1)^2/(b+c)</annotation></semantics></math></span> = 16.82 are given alongside as approximations [proposed: McNemar 1947]. The numbers of concordant pairs <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> do not affect P.</p>
+    <h3>Change in the proportion</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>−</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mi>c</mi><mo>−</mo><mi>b</mi></mrow><mi>n</mi></mfrac><mo>=</mo><mo>−</mo><mn>0.040</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> CI </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>0.059</mn><mo separator="true">;</mo><mtext> </mtext><mo>−</mo><mn>0.021</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat p_2 - \hat p_1 = \frac{c - b}{n} = -0.040,\qquad 95\ \%\ \text{CI}\ (-0.059;\ -0.021)</annotation></semantics></math></span></div>
+    <p>The CI is the Wald interval with the standard error for dependent proportions, eq. 10.1 [proposed: Agresti 2002]. Proportions: first measurement 0.59, second 0.55.</p>
+    <h3>On the example</h3>
+    <p class="note">Agresti, Table 10.1 [proposed]: approval in two polls of the same 1600 people; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> = 794, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> = 150, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> = 86, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> = 570. Proportion of “yes” 0.59 → 0.55, change −0.040 (95 % CI −0.059…−0.021). χ² = 17.36 (as in Agresti), exact P = 3.7·10⁻⁵.</p>
+    <p class="src">[proposed: McNemar 1947; Agresti 2002] — Table 10.1, eq. 10.1.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Takes the pairing into account:</b> compares proportions on the same units, not as independent groups [proposed: McNemar 1947].</li>
+      <li><b>Exact P</b> from the discordant pairs — no approximation for any number of them [proposed: Agresti 2002].</li>
+      <li><b>Gives the size of the change in the proportion with a CI</b>, not just P [proposed: Agresti 2002].</li>
+      <li><b>Works with labels:</b> the outcome can be recorded in words; the “success” is set by a parameter [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Success level (empty — 1 / yes or the first)</li>
-      <li>Significance level α</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Power is set by the number of discordant pairs:</b> with 1600 units only 236 are informative. When the outcome hardly changes for anyone, the test is weak [proposed: Agresti 2002].</li>
+      <li><b>Only two measurements.</b> For three or more “yes/no” assessments of the same units — a <a class="mlink" href="/methods/glmm_analysis/" title="Open the method description">GLMM with a random effect of the unit</a> (Welham, p. 512–513).</li>
+      <li><b>Only a binary outcome.</b> More than two categories — error <span class="sig">mcnemar_levels</span>; for ordinal scores before/after — <a class="mlink" href="/methods/wilcoxon/" title="Open the method description">Wilcoxon</a> [BioStat].</li>
+      <li><b>The Wald CI</b> is imprecise with very few discordant pairs [proposed: Agresti 2002].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 512–513; [BioStat]; [proposed: McNemar 1947; Agresti 2002].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Pairs</td><td>Both outcomes in a row belong to one unit.</td><td>Not checked by computation — it is a property of the design.</td></tr>
+<tr><td>Independence of pairs</td><td>The outcomes of one unit do not depend on those of others.</td><td>Not checked — a property of the design.</td></tr>
+<tr><td>Binary outcome</td><td>Two categories (the same ones) in both measurements.</td><td>Checked: more than two levels — refusal with an explanation. Without the “success” parameter — level 1 / yes / true, otherwise the first in order [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[BioStat]; [proposed: McNemar 1947].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Two measurements per subject</span>›<span class="here">McNemar (yes/no before and after)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map suggests McNemar with the hint <span class="sig">B0.1</span>: two label columns with the same set of two labels and with names like “before” and “after”. If two measurements of the same units are assigned in the form (roles “before/after” or “first/second measurement”), <span class="sig">B0.1</span> becomes reliable and leads to the branch point “Two measurements per subject”; McNemar is chosen there for a “yes/no” outcome.</p>
+    <p>If the file has only two columns with the same set of two labels and the names say nothing, the hint <span class="sig">R2.5</span> names both options: the association of two traits of the same units — the contingency table; one label twice on the same units — McNemar. The data cannot tell them apart: “smokes” and “ill” also share the same set of labels.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></td><td>branch point “Two measurements per subject”: the response is a number, not “yes/no”</td><td>Mean difference with a CI</td><td>Needs a quantitative response</td></tr>
+<tr><td><a class="mlink" href="/methods/wilcoxon/" title="Open the method description">Wilcoxon test (nonparametric)</a></td><td>branch point “Two measurements per subject”: scores or non-normal differences</td><td>Uses the size of the change, not only its sign</td><td>Needs an ordered response with several levels</td></tr>
+<tr><td><a class="mlink" href="/methods/contingency_test/" title="Open the method description">Contingency table: χ² and Fisher&#x27;s exact test</a></td><td><span class="sig">R2.5</span> (hint) two label columns are two different traits of the same units, not one label twice</td><td>Association of traits: χ², odds and risk ratios, Cramér&#x27;s V</td><td>Does not answer whether the proportion changed; for before/after pairs it is the wrong question</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></li>
-      <li><a class="mlink" href="/methods/wilcoxon/" title="Open the method description">Wilcoxon test (nonparametric)</a></li>
+      <li><span class="sig">B0.1</span> (hint) The label columns are named like “before” and “after” and share one set of two labels — this looks like a before/after outcome on the same units.</li>
+      <li><span class="sig">B0.1</span> Two measurements are assigned in the form: the linkage is known, and the map leads to the branch point “Two measurements per subject”.</li>
+      <li><span class="sig">R2.5</span> (hint) Two columns of the same two labels with no hint in the names: association of traits or one label twice — the user decides.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the 2 × 2 table of pairs, the proportions before and after, the change with its CI and the exact P [proposed: Agresti 2002]. If there are many units but only a handful of discordant pairs, it is better to state plainly how many units changed their outcome in each direction.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -56,10 +125,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mcnemar_test&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#mcnemar_test">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/two_proportions/"><small>← Previous</small>Two proportions: difference with CI</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=mcnemar_test&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#mcnemar_test">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#mcnemar_test" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Confidence interval of the mean — BioStat</title>
-    <meta name="description" content="Interval estimate of the mean via the t-distribution." />
+    <meta name="description" content="Confidence interval of the mean from the t distribution: what it means, how it is computed, assumptions, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/mean_ci/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mean_ci/" />
@@ -22,32 +22,95 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-descriptive">Descriptive statistics</a> › Confidence interval of the mean</nav>
   <h1>Confidence interval of the mean</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Interval estimate of the mean via the t-distribution.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
+  <p class="lead">How precisely does a sample determine the population mean? A confidence interval gives the range of values of the mean that are compatible with the data — instead of a single number.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The sample mean is an estimate of the unknown population mean <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span>; another sample would give another number. The interval <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>±</mo></mrow><annotation encoding="application/x-tex">\bar y \pm</annotation></semantics></math></span> (quantile) × SE is built so that if the study were repeated many times, 95 % of such intervals would cover <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span>. No probability is attached to a single interval already computed: it either contains <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span> or it does not (Welham, p. 28–29).</p>
+    <p>The population SD is unknown and is replaced by the sample <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span>, so the quantile is taken from the t distribution with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> df rather than the normal 1.96 (Welham, p. 31–32; Witte, p. 240–242). For the book&#x27;s 7 plots it is 2.447: the interval is 5.13…10.01 t/ha, whereas 1.96 would give 5.62…9.52 — noticeably narrower than 7 values honestly allow.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_k,\ k = 1,\dots,N</annotation></semantics></math></span></td><td>response value of observation <i>k</i> in a single sample, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span></td><td>sample mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span></td><td>sample SD (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-1}</annotation></semantics></math></span></td><td>quantile of the t distribution: 2.5 % in the upper tail, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> degrees of freedom (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — sample size)</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Standard error of the mean</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><mfrac><mi>s</mi><msqrt><mi>N</mi></msqrt></mfrac><mo>=</mo><mfrac><mn>2.637</mn><msqrt><mn>7</mn></msqrt></mfrac><mo>=</mo><mn>0.997</mn></mrow><annotation encoding="application/x-tex">\mathrm{SE} = \frac{s}{\sqrt N} = \frac{2.637}{\sqrt{7}} = 0.997</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> is the sample SD with divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span> (Welham, p. 15). SE decreases as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt N</annotation></semantics></math></span>: to halve the interval, four times as many observations are needed (Witte, p. 168–181).</p>
+    <h3>Confidence interval</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo>±</mo><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><mn>7.571</mn><mo>±</mo><mn>2.447</mn><mo>×</mo><mn>0.997</mn><mo>=</mo><mo stretchy="false">(</mo><mn>5.13</mn><mo separator="true">;</mo><mtext> </mtext><mn>10.01</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\bar y \pm t_{0.975;\,N-1}\,\mathrm{SE} = 7.571 \pm 2.447 \times 0.997 = (5.13;\ 10.01)</annotation></semantics></math></span></div>
+    <p>The level is a parameter: the 99 % CI is wider — (3.88; 11.27) (Witte, p. 223–226). The interval agrees with the one-sample t-test: a value outside the 95 % CI is rejected by the t-test at the 5 % level (Welham, p. 32).</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Example 2.1A–B: wheat yield on 7 plots. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span> = 7.57 t/ha, s = 2.64, SE = 0.997, 6 df, quantile 2.447; 95 % CI 5.13…10.01 (book: 5.1…10.0), 99 % CI 3.88…11.27. The half-width of the 95 % CI is 2.44 t/ha, a third of the mean: seven plots do not give much precision.</p>
+    <p class="src">Welham et al. (2015), p. 15, 28–29, 31–32; Witte &amp; Witte (2017), p. 168–181, 223–226, 240–242.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Shows precision, not just “significant or not”:</b> the book advises always reporting CIs next to estimates (Welham, p. 32).</li>
+      <li><b>Needs no arbitrary hypothesis:</b> when there is no reference, an estimate with a CI is more appropriate than a test (Witte, p. 188, 228).</li>
+      <li><b>Honest for small samples:</b> the t quantile widens the interval while <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> is only roughly estimated (Welham, p. 31–32).</li>
+      <li><b>Robust to moderate non-normality</b> if the sample is not too small (Witte, p. 242).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Confidence level</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The interval is about the mean, not about individual values:</b> most new observations will fall outside it; a new value needs a wider prediction interval (Welham, p. 301–305).</li>
+      <li><b>Reflects only the random sampling error:</b> it does not account for selection or measurement bias (Witte, p. 228–230).</li>
+      <li><b>Needs independent observations.</b> If the values are grouped (several plants from one pot or plot), these are pseudo-replicates: SE is underestimated and the interval too narrow (Welham, p. 46–47).</li>
+      <li><b>Small skewed samples.</b> With N &lt; ~10 and clear skewness the coverage is worse than stated (Witte, p. 242); the method does not check normality.</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 31–32, 46–47, 301–305; Witte &amp; Witte (2017), p. 188, 228–230, 242.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Independence</td><td>The observations are separate units of one population.</td><td>Not checked by computation — it is a property of the design.</td></tr>
+<tr><td>Normality</td><td>The mean is normally distributed: the data are close to normal or the sample is large enough (Witte, p. 176, 242).</td><td>The method does not check it. It can be checked with the <a class="mlink" href="/methods/normality_test/" title="Open the method description">normality test</a> in the same branch.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 176, 242.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Describe the data</span>›<span class="here">CI of the mean</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf chosen by the user in the “Describe the data” branch: the user picks “CI of the mean” directly. The map has no signals leading here or away from here.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/one_sample_t/" title="Open the method description">One-sample t-test</a></td><td>“Describe the data” branch: there is a reference to compare the mean with</td><td>The same interval plus P for the hypothesis <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>=</mo><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\mu = \mu_0</annotation></semantics></math></span></td><td>Needs a justified reference</td></tr>
+<tr><td><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></td><td>“Describe the data” branch: the center without assuming normality</td><td>The pseudomedian with a CI — robust to outliers</td><td>Needs symmetry; does not estimate the mean</td></tr>
+<tr><td><a class="mlink" href="/methods/describe_by_group/" title="Open the method description">Descriptive statistics by group</a></td><td>“Describe the data” branch: the data are split into groups</td><td>n, mean, SD and SE for each group in one table</td><td>Does not give CIs by group</td></tr>
+<tr><td><a class="mlink" href="/methods/describe_all/" title="Open the method description">Summary descriptive statistics</a></td><td>“Describe the data” branch: a summary of all numeric columns is needed</td><td>Median, quartiles, skewness, outliers — the shape of the distribution</td><td>No interval estimate</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/describe_all/" title="Open the method description">Summary descriptive statistics</a></li>
-      <li><a class="mlink" href="/methods/describe_by_group/" title="Open the method description">Descriptive statistics by group</a></li>
-      <li><a class="mlink" href="/methods/frequency_table/" title="Open the method description">Frequency table of one column</a></li>
-      <li><a class="mlink" href="/methods/one_sample_t/" title="Open the method description">One-sample t-test</a></li>
-      <li><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></li>
-      <li><a class="mlink" href="/methods/normality_test/" title="Open the method description">Normality test (Shapiro-Wilk)</a></li>
+      <li> The map computes no signals on this leaf.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the interval next to the mean: “7.57 t/ha (95 % CI 5.13–10.01)” — stating the level (Welham, p. 32; Witte, p. 223–226). For several treatments of an experiment, intervals based on the pooled ANOVA variance are more precise than separate ones — these are the <a class="mlink" href="/methods/treatment_means/" title="Open the method description">treatment means with SED</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -58,10 +121,21 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mean_ci&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#mean_ci">↑ Back to the method list</a></p>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=mean_ci&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#mean_ci">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#mean_ci" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

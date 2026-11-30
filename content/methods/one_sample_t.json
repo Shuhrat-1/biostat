@@ -123,5 +123,241 @@
    "P",
    "d_one"
   ]
+ },
+ "en": {
+  "description": "One-sample t-test: the sample mean against a given value — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Does the sample mean differ from a given value — a norm, a standard, a long-term level? The one-sample t-test compares the difference “mean minus reference” with its standard error.",
+  "idea": [
+   "The reference $\\mu_0$ is set from outside — from another population, a standard or a theory — and is not chosen from the same data (Witte, p. 188). The sample mean always differs from $\\mu_0$; the question is whether this difference is larger than the usual random spread of means. The measure of that spread is the standard error $s/\\sqrt N$: it decreases as the sample grows (Welham, p. 31–32; Witte, p. 234–240).",
+   "The book's example: according to historical data the yield on these plots is about ⟦mu0:g⟧ t/ha, while this year the mean over ⟦n⟧ plots is ⟦mean:.2f⟧. The difference of ⟦mean_diff:.2f⟧ t/ha is ⟦t:.2f⟧ standard errors; with ⟦df⟧ df this is P = ⟦p:.2f⟧ — there are too few data to call the year atypical (Welham, p. 32). The interval ⟦ci_lower:.1f⟧…⟦ci_upper:.1f⟧ t/ha is wide: it shows how little is known about the mean."
+  ],
+  "formulas": [
+   {
+    "text_before": "The hypothesis concerns the mean of the population the sample is drawn from:",
+    "tex": "H_0:\\ \\mu = \\mu_0,\\qquad \\mu_0 = ⟦mu0:g⟧"
+   },
+   {
+    "title": "The t statistic",
+    "tex": "t = \\frac{\\bar y - \\mu_0}{s/\\sqrt N} = \\frac{⟦mean:.3f⟧ - ⟦mu0:g⟧}{⟦sd:.3f⟧/\\sqrt{⟦n⟧}} = \\frac{⟦mean_diff:.3f⟧}{⟦se_mean:.3f⟧} = ⟦t:.3f⟧,\\qquad N-1 = ⟦df⟧\\ \\text{df},\\qquad P = ⟦p:.3f⟧",
+    "text_after": "$s$ is the sample SD with divisor $N-1$. If $H_0$ is true and the data are normal, t follows the t distribution with $N-1$ df; P is the probability of a |t| at least as large as the observed one (Welham, p. 31–32). The book: t = −1.433, critical value 2.447 (Welham, p. 32)."
+   },
+   {
+    "title": "Confidence interval of the mean",
+    "tex": "\\bar y \\pm t_{0.975;\\,N-1}\\,\\frac{s}{\\sqrt N} = (⟦ci_lower:.2f⟧;\\ ⟦ci_upper:.2f⟧)",
+    "text_after": "The interval and the test agree: $H_0$ is not rejected at the 5 % level if and only if the 95 % CI contains $\\mu_0$ (Welham, p. 32). Here the CI contains ⟦mu0:g⟧."
+   },
+   {
+    "title": "Effect size",
+    "tex": "d = \\frac{\\bar y - \\mu_0}{s} = ⟦cohens_d:.2f⟧",
+    "text_after": "The difference from the reference in units of the sample SD [proposed: Cohen 1988]. Unlike t, $d$ does not grow with N."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 2.1A–B: yield of a commercial wheat variety on ⟦n⟧ plots — ⟦values⟧ t/ha. $\\bar y$ = ⟦mean:.2f⟧, s = ⟦sd:.2f⟧, SE = ⟦se_mean:.3f⟧; against ⟦mu0:g⟧ t/ha: t = ⟦t:.2f⟧ on ⟦df⟧ df, P = ⟦p:.3f⟧; 95 % CI ⟦ci_lower:.2f⟧…⟦ci_upper:.2f⟧ (book: 5.1…10.0), d = ⟦cohens_d:.2f⟧. Shapiro–Wilk: P = ⟦shapiro_p_sample:.2f⟧. The yield is recorded in whole t/ha, so the map sees “counts” in it (`R2.2`); the hint does not apply here — the integers come from rounding the measurements (Witte, p. 11–12)."
+  },
+  "pros": [
+   "**A direct answer to “does it differ from the norm”** when the reference is set before the experiment (Witte, p. 188, 234–240).",
+   "**Gives the CI of the mean**, consistent with the test: what is compatible with the data is seen at once (Welham, p. 32; Witte, p. 240–242).",
+   "**Robust to moderate non-normality** if the sample is not too small (Witte, p. 242).",
+   "**Has a directional version:** a one-sided test, if the direction of the difference is set before the experiment (Witte, p. 195–202)."
+  ],
+  "cons": [
+   "**Rarely needed in experiments:** treatments are usually compared with each other, not with an external number (Welham, p. 41).",
+   "**The result depends on the choice of $\\mu_0$.** Without a justified reference it is better to estimate the mean with a CI than to test an arbitrary number (Witte, p. 188).",
+   "**Small skewed samples.** With N < ~10 and clear skewness t is unreliable — a larger sample is needed (Witte, p. 242) or a [one-sample rank test](method:one_sample_wilcoxon).",
+   "**A non-significant t does not prove equality with the reference:** that is a question of equivalence (Welham, p. 253)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independence",
+    "meaning": "The observations are separate units of one population, without grouping or repeats.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "Normality",
+    "meaning": "The values (more precisely, their mean) are normally distributed.",
+    "biostat": "The method checks with Shapiro–Wilk: with N above 30 — only together with skewness > 0.5 [BioStat]; if violated — a warning. There is no map signal on this leaf."
+   },
+   {
+    "name": "Reference set in advance",
+    "meaning": "$\\mu_0$ is taken from a standard, past data or theory, not from this sample.",
+    "biostat": "Not checked — it is the researcher's decision."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user: the map leads here when “one sample vs reference” is chosen in answer to the question “Linked measurements?”. The same method is in the “Describe the data” branch (“Mean vs reference”). There is no positive signal for the method: the map cannot know the reference number.",
+   "There are no signals leading off the leaf either. Non-normality of the sample is checked by the method itself; if the response is a score or the distribution is clearly asymmetric, the rank version is chosen at the same branch point."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_wilcoxon",
+    "signals": [],
+    "when": "branch point “Linked measurements?”: one sample vs reference, ranks — the response looks like scores or is far from normal",
+    "advantage": "Does not need normality; the estimate of the center is the pseudomedian with a CI",
+    "cost": "Needs a symmetric distribution; values equal to the reference are dropped"
+   },
+   {
+    "method": "paired_t",
+    "signals": [],
+    "when": "branch point “Linked measurements?”: two measurements per subject",
+    "advantage": "The same test on the differences against zero — no reference needed",
+    "cost": "Needs pairs"
+   },
+   {
+    "method": "mean_ci",
+    "signals": [],
+    "when": "“Describe the data” branch: there is no reference, only an estimate is needed",
+    "advantage": "The mean with a CI without an arbitrary hypothesis",
+    "cost": "No P — only the interval"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "The leaf has no signals of its own; normality is checked by the method itself (Shapiro–Wilk), which warns."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "A general hint for the response: non-negative integers look like counts. If the response really is a number of objects rather than a rounded measurement, a normal model is crude for it — this is the counts branch (GLM)."
+   }
+  ],
+  "next": "Report the mean with its 95 % CI, the reference, t, df and P (Welham, p. 32; Witte, p. 240–242). If the question is “does it differ from the norm by no more than an acceptable amount”, that is an equivalence task (Welham, p. 253). Comparing two treatments with each other — the [two-sample t-test](method:two_sample_t).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 31–32 (Example 2.1B); Witte & Witte (2017), p. 234–242; $d$ — [proposed: Cohen 1988].",
+   "pros_cons": "Welham et al. (2015), p. 32, 41, 253; Witte & Witte (2017), p. 188, 195–202, 234–242.",
+   "assumptions": "Witte & Witte (2017), p. 242; normality rule — [BioStat]."
+  },
+  "symbols": [
+   "y_k",
+   "mu",
+   "mu0",
+   "H0",
+   "ybar_1",
+   "s_1",
+   "t_stat",
+   "t_quant_N1",
+   "P",
+   "d_one"
+  ]
+ },
+ "pt": {
+  "description": "Teste t para uma amostra: a média da amostra contra um valor dado — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A média da amostra difere de um valor dado — uma norma, um padrão, um nível plurianual? O teste t para uma amostra compara a diferença «média menos referência» com o seu erro padrão.",
+  "idea": [
+   "A referência $\\mu_0$ é fixada de fora — a partir de outra população, de um padrão ou de uma teoria — e não escolhida a partir dos mesmos dados (Witte, p. 188). A média amostral difere sempre de $\\mu_0$; a questão é se essa diferença é maior do que a dispersão aleatória habitual das médias. A medida dessa dispersão é o erro padrão $s/\\sqrt N$: diminui à medida que a amostra cresce (Welham, p. 31–32; Witte, p. 234–240).",
+   "O exemplo do livro: segundo dados históricos, o rendimento nestas parcelas é de cerca de ⟦mu0:g⟧ t/ha, e este ano a média de ⟦n⟧ parcelas é ⟦mean:.2f⟧. A diferença de ⟦mean_diff:.2f⟧ t/ha corresponde a ⟦t:.2f⟧ erros padrão; com ⟦df⟧ gl isto dá P (valor de prova) = ⟦p:.2f⟧ — há poucos dados para considerar o ano atípico (Welham, p. 32). O intervalo ⟦ci_lower:.1f⟧…⟦ci_upper:.1f⟧ t/ha é largo: mostra quão pouco se sabe sobre a média."
+  ],
+  "formulas": [
+   {
+    "text_before": "Testa-se a hipótese sobre a média da população de onde a amostra foi tirada:",
+    "tex": "H_0:\\ \\mu = \\mu_0,\\qquad \\mu_0 = ⟦mu0:g⟧"
+   },
+   {
+    "title": "Estatística t",
+    "tex": "t = \\frac{\\bar y - \\mu_0}{s/\\sqrt N} = \\frac{⟦mean:.3f⟧ - ⟦mu0:g⟧}{⟦sd:.3f⟧/\\sqrt{⟦n⟧}} = \\frac{⟦mean_diff:.3f⟧}{⟦se_mean:.3f⟧} = ⟦t:.3f⟧,\\qquad N-1 = ⟦df⟧\\ \\text{df},\\qquad P = ⟦p:.3f⟧",
+    "text_after": "$s$ é o desvio padrão amostral com divisor $N-1$. Com $H_0$ verdadeira e dados normais, t segue a distribuição t com $N-1$ gl; P é a probabilidade de um |t| pelo menos tão grande como o observado (Welham, p. 31–32). O livro: t = −1.433, valor crítico 2.447 (Welham, p. 32)."
+   },
+   {
+    "title": "Intervalo de confiança da média",
+    "tex": "\\bar y \\pm t_{0.975;\\,N-1}\\,\\frac{s}{\\sqrt N} = (⟦ci_lower:.2f⟧;\\ ⟦ci_upper:.2f⟧)",
+    "text_after": "O intervalo e o teste concordam: $H_0$ não é rejeitada ao nível de 5 % se e só se o IC 95 % contém $\\mu_0$ (Welham, p. 32). Aqui o IC contém ⟦mu0:g⟧."
+   },
+   {
+    "title": "Tamanho do efeito",
+    "tex": "d = \\frac{\\bar y - \\mu_0}{s} = ⟦cohens_d:.2f⟧",
+    "text_after": "A diferença em relação à referência em unidades do desvio padrão da amostra [proposta: Cohen 1988]. Ao contrário de t, $d$ não cresce com N."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 2.1A–B: rendimento de uma variedade comercial de trigo em ⟦n⟧ parcelas — ⟦values⟧ t/ha. $\\bar y$ = ⟦mean:.2f⟧, s = ⟦sd:.2f⟧, EP = ⟦se_mean:.3f⟧; contra ⟦mu0:g⟧ t/ha: t = ⟦t:.2f⟧ com ⟦df⟧ gl, P = ⟦p:.3f⟧; IC 95 % ⟦ci_lower:.2f⟧…⟦ci_upper:.2f⟧ (livro: 5.1…10.0), d = ⟦cohens_d:.2f⟧. Shapiro–Wilk: P = ⟦shapiro_p_sample:.2f⟧. O rendimento está registado em t/ha inteiras, por isso o mapa vê nele «contagens» (`R2.2`); aqui a sugestão não se aplica — os inteiros resultam do arredondamento das medições (Witte, p. 11–12)."
+  },
+  "pros": [
+   "**Resposta direta a «difere da norma?»** quando a referência é fixada antes do ensaio (Witte, p. 188, 234–240).",
+   "**Dá o IC da média**, coerente com o teste: vê-se logo o que é compatível com os dados (Welham, p. 32; Witte, p. 240–242).",
+   "**Robusto a uma não normalidade moderada**, se a amostra não for demasiado pequena (Witte, p. 242).",
+   "**Tem versão direcional:** teste unilateral, se o sentido da diferença for fixado antes do ensaio (Witte, p. 195–202)."
+  ],
+  "cons": [
+   "**Raramente necessário em ensaios:** normalmente comparam-se os tratamentos entre si, não com um número externo (Welham, p. 41).",
+   "**O resultado depende da escolha de $\\mu_0$.** Sem uma referência fundamentada, é melhor estimar a média com IC do que testar um número arbitrário (Witte, p. 188).",
+   "**Amostras pequenas e assimétricas.** Com N < ~10 e assimetria clara, o t não é fiável — é precisa uma amostra maior (Witte, p. 242) ou um [teste de postos para uma amostra](method:one_sample_wilcoxon).",
+   "**Um t não significativo não prova a igualdade à referência:** isso é uma questão de equivalência (Welham, p. 253)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independência",
+    "meaning": "As observações são unidades separadas de uma mesma população, sem agrupamento nem repetições.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Normalidade",
+    "meaning": "Os valores (mais exatamente, a sua média) têm distribuição normal.",
+    "biostat": "O método verifica com Shapiro–Wilk: com N acima de 30 — só em conjunto com assimetria > 0.5 [BioStat]; se violada — um aviso. Não há sinal do mapa nesta folha."
+   },
+   {
+    "name": "Referência fixada de antemão",
+    "meaning": "$\\mu_0$ vem de um padrão, de dados anteriores ou da teoria, não desta amostra.",
+    "biostat": "Não se verifica — é uma decisão do investigador."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha: o mapa conduz a esta folha quando, na pergunta «Medições ligadas?», se escolhe «uma amostra vs referência». O mesmo método está no ramo «Descrever os dados» («Média vs referência»). Não há sinal positivo a favor do método: o mapa não pode saber o número de referência.",
+   "Também não há sinais que tirem desta folha. A não normalidade da amostra é verificada pelo próprio método; se a resposta é uma pontuação ou a distribuição é claramente assimétrica, a versão por postos escolhe-se na mesma bifurcação."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_wilcoxon",
+    "signals": [],
+    "when": "bifurcação «Medições ligadas?»: uma amostra vs referência, postos — a resposta parece uma pontuação ou está longe da normal",
+    "advantage": "Não exige normalidade; a estimativa do centro é a pseudomediana com IC",
+    "cost": "Exige uma distribuição simétrica; os valores iguais à referência são descartados"
+   },
+   {
+    "method": "paired_t",
+    "signals": [],
+    "when": "bifurcação «Medições ligadas?»: duas medições por sujeito",
+    "advantage": "O mesmo teste nas diferenças contra zero — sem precisar de referência",
+    "cost": "Precisa de pares"
+   },
+   {
+    "method": "mean_ci",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: não há referência, basta uma estimativa",
+    "advantage": "A média com IC sem uma hipótese arbitrária",
+    "cost": "Sem P — só o intervalo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "A folha não tem sinais próprios; a normalidade é verificada pelo próprio método (Shapiro–Wilk), que emite um aviso."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Sugestão geral para a resposta: inteiros não negativos parecem contagens. Se a resposta é de facto um número de objetos e não uma medição arredondada, um modelo normal é grosseiro para ela — é o ramo das contagens (GLM)."
+   }
+  ],
+  "next": "No relatório — a média com IC 95 %, a referência, t, gl e P (Welham, p. 32; Witte, p. 240–242). Se a questão é «não difere da norma mais do que um valor admissível?», é um problema de equivalência (Welham, p. 253). Comparar dois tratamentos entre si — o [teste t para duas amostras](method:two_sample_t).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 31–32 (Example 2.1B); Witte & Witte (2017), p. 234–242; $d$ — [proposta: Cohen 1988].",
+   "pros_cons": "Welham et al. (2015), p. 32, 41, 253; Witte & Witte (2017), p. 188, 195–202, 234–242.",
+   "assumptions": "Witte & Witte (2017), p. 242; regra de normalidade — [BioStat]."
+  },
+  "symbols": [
+   "y_k",
+   "mu",
+   "mu0",
+   "H0",
+   "ybar_1",
+   "s_1",
+   "t_stat",
+   "t_quant_N1",
+   "P",
+   "d_one"
+  ]
  }
 }

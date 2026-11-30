@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Teste de Mann-Whitney (não paramétrico) — BioStat</title>
-    <meta name="description" content="Compara dois grupos sem assumir normalidade." />
+    <meta name="description" content="Teste de Mann–Whitney: comparação de dois grupos independentes por postos — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/mann_whitney/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mann_whitney/" />
@@ -22,28 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-two-groups">Comparação de dois grupos</a> › Teste de Mann-Whitney (não paramétrico)</nav>
   <h1>Teste de Mann-Whitney (não paramétrico)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Compara dois grupos sem assumir normalidade.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de grupos</li>
+  <p class="lead">Dois grupos independentes diferem, quando a resposta é uma pontuação ou a sua distribuição está longe da normal? O teste de Mann–Whitney substitui os valores por postos e compara as somas dos postos dos grupos.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Todas as observações dos dois grupos são ordenadas em conjunto: a menor recebe o posto 1, a maior <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_1+n_2</annotation></semantics></math></span>, valores iguais recebem a média dos seus postos (Witte, p. 388–390). Se os grupos não diferem, os postos estão misturados e as somas dos postos ficam próximas das esperadas pelas dimensões dos grupos; se um grupo é sistematicamente mais alto, os seus postos acumulam-se no topo.</p>
+    <p>Forma equivalente: U conta quantos pares «valor do primeiro grupo, valor do segundo» estão ordenados a favor de um dos grupos. Não se comparam médias: uma <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> rejeitada significa «as distribuições dos grupos diferem» (Witte, p. 387–392). Pode falar-se de deslocamento (quanto um grupo está acima do outro) se as formas das distribuições forem iguais [proposta: Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>índice do grupo (tratamento), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — número de grupos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>valor da resposta da observação <i>j</i> no grupo <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">j = 1,\dots,n_i</annotation></semantics></math></span></td><td>índice da observação no grupo, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> — dimensão do grupo <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>hipótese nula; a sua forma é dada na fórmula da página</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">R_i</annotation></semantics></math></span></td><td>soma dos postos do grupo <i>i</i> (postos sobre todas as observações em conjunto)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>U</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>U</mi></mrow><annotation encoding="application/x-tex">U_1,\ U_2,\ U</annotation></semantics></math></span></td><td>estatísticas de Mann–Whitney: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>+</mo><msub><mi>U</mi><mn>2</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">U_1 + U_2 = n_1 n_2</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span> é a menor</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span></td><td>estimativa de Hodges–Lehmann: mediana das diferenças entre os dois grupos, ou das médias de Walsh <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>D</mi><mi>k</mi></msub><mo>+</mo><msub><mi>D</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(D_k + D_l)/2</annotation></semantics></math></span> das diferenças emparelhadas</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Testa-se a hipótese:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mrow><mtext>as distribui</mtext><mover accent="true"><mtext>c</mtext><mo>¸</mo></mover><mover accent="true"><mtext>o</mtext><mo>˜</mo></mover><mtext>es da resposta nos dois grupos s</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o iguais</mtext></mrow></mrow><annotation encoding="application/x-tex">H_0:\ \text{as distribuições da resposta nos dois grupos são iguais}</annotation></semantics></math></span></div>
+    <h3>Somas dos postos e U</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>+</mo><mfrac><mrow><msub><mi>n</mi><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mn>2</mn></mfrac><mo>−</mo><msub><mi>R</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>U</mi><mn>2</mn></msub><mo>=</mo><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>−</mo><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><mspace width="2em"/><mi>U</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo separator="true">,</mo><msub><mi>U</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">U_1 = n_1 n_2 + \frac{n_1(n_1+1)}{2} - R_1,\qquad U_2 = n_1 n_2 - U_1,\qquad U = \min(U_1, U_2) = 20</annotation></semantics></math></span></div>
+    <p>Fórmula do livro (Witte, p. 389–391): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_1</annotation></semantics></math></span> é a soma dos postos do primeiro grupo. No exemplo <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">R_1</annotation></semantics></math></span> = 72, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">R_2</annotation></semantics></math></span> = 48. O BioStat indica tanto o U menor, como nas tabelas do livro, como U = 36 — o número de pares em que o valor do primeiro grupo é maior (um empate conta meio par), como no scipy.</p>
+    <h3>P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mn>0.377</mn></mrow><annotation encoding="application/x-tex">P = 0.377</annotation></semantics></math></span></div>
+    <p>P (valor de prova) exato — sobre todas as divisões dos postos entre os grupos, tendo em conta os empates, enquanto os dois grupos juntos tiverem no máximo 100 observações; acima disso, a aproximação normal [BioStat: auditoria 02-02]. O livro compara U com um valor crítico de uma tabela (Witte, p. 390–391).</p>
+    <h3>Estimativa do deslocamento: Hodges–Lehmann</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover><mo>=</mo><mi mathvariant="normal">med</mi><mo>⁡</mo><mo stretchy="false">{</mo><msub><mi>y</mi><mrow><mn>1</mn><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mn>2</mn><mi>l</mi></mrow></msub><mo stretchy="false">}</mo><mo>=</mo><mn>4</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> IC </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>31</mn><mo separator="true">;</mo><mtext> </mtext><mn>12</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\Delta = \operatorname{med}\{y_{1j} - y_{2l}\} = 4,\qquad 95\ \%\ \text{IC}\ (-31;\ 12)</annotation></semantics></math></span></div>
+    <p>A mediana de todas as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_1 n_2</annotation></semantics></math></span> = 56 diferenças par a par; o IC vem da distribuição de U: exato se não há empates e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mi>n</mi><mn>2</mn></msub><mo>≤</mo><mn>2500</mn></mrow><annotation encoding="application/x-tex">n_1 n_2 \le 2500</annotation></semantics></math></span>, aproximado nos outros casos [proposta: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Witte, Table 20.2: dois grupos com 8 e 7 observações, valores com cauda longa à direita. Somas dos postos 72 e 48, U = 20, P = 0.377 (exato) — a diferença não fica demonstrada, como no livro. Medianas 7.5 e 2; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> = 4, o IC −31…12 (aproximado: há empates) inclui 0. Nestes dados o mapa dá <span class="sig">B4.1</span> (resíduos não normais) e mais duas sugestões — <span class="sig">B4.4</span> (assimetria, transformação) e <span class="sig">R2.2</span> (inteiros não negativos, parecem contagens); a escolha entre elas depende do significado da resposta.</p>
+    <p class="src">Witte &amp; Witte (2017), p. 386–392, 400; P exato — [BioStat: auditoria 02-02]; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> e IC — [proposta: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Não exige normalidade</b> — trabalha com postos (Witte, p. 386–387).</li>
+      <li><b>Serve para pontuações e postos</b>, onde a média está mal definida (Witte, p. 386; Welham, p. 127).</li>
+      <li><b>Um valor extremo é só o posto extremo:</b> uma observação atípica influencia U menos do que t [proposta: Hollander &amp; Wolfe 1999].</li>
+      <li><b>P exato</b> com no máximo 100 observações, tendo em conta os empates [BioStat: auditoria 02-02].</li>
+      <li><b>Dá uma estimativa do deslocamento com IC</b> — Hodges–Lehmann [proposta: Hodges &amp; Lehmann 1963].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Hipótese</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Menos potente do que o teste t, se os pressupostos do t se cumprem</b> (Witte, p. 387).</li>
+      <li><b>Responde sobre distribuições, não sobre médias:</b> não há diferença de médias, EPD nem o seu IC (Witte, p. 387–392).</li>
+      <li><b>Não é remédio para variâncias desiguais:</b> se a dispersão dos grupos difere, U pode ser significativo mesmo com medianas iguais; para DP desiguais com normalidade — o <a class="mlink" href="/pt/methods/two_sample_t/" title="Abrir a descrição do método">teste t na variante de Welch</a> [proposta: Fagerland &amp; Sandvik 2009].</li>
+      <li><b>Errado para medições ligadas:</b> duas medições da mesma unidade — o <a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">teste de Wilcoxon</a> (Witte, p. 392).</li>
+      <li><b>Só dois grupos.</b> Para três ou mais — o <a class="mlink" href="/pt/methods/kruskal_wallis/" title="Abrir a descrição do método">teste de Kruskal–Wallis</a> (Witte, p. 396–399).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 386–392, 396–399; Welham et al. (2015), p. 127; [BioStat: auditoria 02-02]; [proposta: Hodges &amp; Lehmann 1963; Hollander &amp; Wolfe 1999; Fagerland &amp; Sandvik 2009].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Independência</td><td>Cada observação é uma unidade separada; os grupos têm unidades diferentes, sem pares nem medidas repetidas.</td><td>Não se verifica por cálculo — é uma propriedade do delineamento. O mapa pergunta pela estrutura antes deste passo e dá uma sugestão (<span class="sig">B0.2</span>) se duas colunas numéricas parecem duas medições das mesmas unidades.</td></tr>
+<tr><td>Escala ordinal da resposta</td><td>Os valores podem ser ordenados: pontuações, postos, medições quantitativas.</td><td>Rótulos de categorias sem ordem levam antes às tabelas de frequências (<span class="sig">R2.5</span>).</td></tr>
+<tr><td>Poucos empates</td><td>O teste foi deduzido para uma resposta contínua sem empates (Witte, p. 390, 400).</td><td>Os empates recebem o posto médio; o P exato tem-nos em conta, o IC do deslocamento com empates é aproximado.</td></tr>
+<tr><td>Mesma forma das distribuições (para a estimativa do deslocamento)</td><td>Os grupos diferem só na posição; então <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> é o deslocamento de um em relação ao outro.</td><td>Não se verifica [proposta: Hollander &amp; Wolfe 1999].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 386–387, 390, 400; [proposta: Hollander &amp; Wolfe 1999].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span>Um fator</span>›<span>Dois grupos</span>›<span class="here">Mann–Whitney</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha no ramo «Dois grupos» com o sinal fiável <span class="sig">B4.1</span>: os resíduos do modelo de dois grupos não passaram na regra de normalidade — Shapiro–Wilk e, se o grupo menor tiver mais de 30 observações, só em conjunto com assimetria dos resíduos &gt; 0.5 [BioStat]. Para uma resposta 0/1 e para contagens com excesso de zeros <span class="sig">B4.1</span> não se calcula — aí é preciso o ramo GLM. Uma candidata a observação atípica não enfraquece <span class="sig">B4.1</span>: se <span class="sig">DIAG.1</span> disparou ao lado, verifique primeiro o registo.</p>
+    <p>Sugestão <span class="sig">B4.8</span>: a resposta tem poucos valores inteiros numa gama estreita e parece uma pontuação [BioStat]; com três ou mais grupos a mesma sugestão leva a Kruskal–Wallis. Com forte assimetria dos resíduos, a sugestão <span class="sig">B4.4</span> propõe ao lado uma transformação — para assimetria à direita de uma resposta quantitativa o livro recomenda log (Welham, p. 115).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/two_sample_t/" title="Abrir a descrição do método">Teste t para duas amostras</a></td><td>os resíduos são quase normais — o método por omissão no ramo «Dois grupos»</td><td>Diferença de médias com EPD e IC; variante de Welch para DP desiguais</td><td>Sensível à não normalidade com grupos pequenos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/transformed_means/" title="Abrir a descrição do método">ANOVA com resposta transformada</a></td><td><span class="sig">B4.4</span> (sugestão) resíduos fortemente assimétricos (|g₁| &gt; 1)</td><td>Repõe a simetria; a diferença passa a razão (quantas vezes)</td><td>O resultado fica na escala log; para pontuações a transformação ajuda pouco</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/paired_t/" title="Abrir a descrição do método">Teste t emparelhado</a></td><td><span class="sig">B0.2</span> (sugestão) duas colunas numéricas na mesma escala estão fortemente correlacionadas — parecem duas medições das mesmas unidades</td><td>Retira do erro as diferenças entre unidades</td><td>Precisa de pares; com diferenças não normais — o teste de Wilcoxon</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/kruskal_wallis/" title="Abrir a descrição do método">Teste de Kruskal-Wallis (não paramétrico)</a></td><td>bifurcação «quantos níveis» = três ou mais</td><td>A mesma abordagem por postos para três ou mais grupos</td><td>Sem estimativa do deslocamento nem IC</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/two_sample_t/" title="Abrir a descrição do método">Teste t para duas amostras</a></li>
+      <li><span class="sig">B4.1</span> Normalidade dos resíduos do modelo de dois grupos; se o grupo menor tiver mais de 30 observações — só em conjunto com assimetria &gt; 0.5 [BioStat].</li>
+      <li><span class="sig">B4.8</span> (sugestão) A resposta parece uma pontuação: de 3 a 10 valores inteiros distintos, amplitude no máximo 10 [BioStat].</li>
+      <li><span class="sig">B4.4</span> (sugestão) Assimetria forte dos resíduos (|g₁| &gt; 1) — motivo para pensar numa transformação em vez de postos.</li>
+      <li><span class="sig">R2.2</span> (sugestão) Inteiros não negativos também parecem contagens: se a resposta é um número de objetos e não uma pontuação, é preciso um modelo de contagens (GLM).</li>
+      <li><span class="sig">DIAG.1</span> Candidata a observação atípica: verifique primeiro o registo (Welham, p. 109–110); <span class="sig">B4.1</span> não é enfraquecido por isso.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Um U significativo diz que as distribuições dos grupos diferem; a grandeza da diferença mostra-a o deslocamento de Hodges–Lehmann com o seu IC, e as medianas ajudam a descrever os grupos. No relatório — U (com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">n_1</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_2</annotation></semantics></math></span>) e P (Witte, p. 455), ao lado de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="normal">Δ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\Delta</annotation></semantics></math></span> com IC [proposta: Hodges &amp; Lehmann 1963].</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -54,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mann_whitney&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#mann_whitney">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/two_sample_t/"><small>← Anterior</small>Teste t para duas amostras</a><a class="next" href="/pt/methods/two_proportions/"><small>Seguinte →</small>Duas proporções: diferença com IC</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=mann_whitney&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#mann_whitney">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#mann_whitney" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

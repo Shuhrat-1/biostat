@@ -120,5 +120,231 @@
    "z_prop",
    "P"
   ]
+ },
+ "en": {
+  "description": "One proportion: the proportion of “successes” with a confidence interval and a test against a given proportion — idea, formulas, assumptions, and how the BioStat map chooses this method.",
+  "lead": "What proportion of units has a trait — germinated, survived, infected — and does it differ from the expected one? The method gives the proportion with a confidence interval and an exact test against a given proportion $p_0$.",
+  "idea": [
+   "Each unit gives the outcome “yes” or “no”; the proportion of “yes” in the sample $\\hat p = x/n$ estimates the proportion in the population. Its standard error depends on the proportion itself and on n: with n = 1500 and a proportion of 64 % the margin of error is about ±2.4 percentage points (the book rounds to ±3 %), with n = 100 — about ±10 (Witte, p. 228–229).",
+   "If there is an expected proportion $p_0$ — 3 : 1 in a segregation, 50 % for a coin, a germination standard — the number of “yes” under $H_0$ follows the binomial distribution, and the exact P is computed directly from it. In the book's example — ⟦successes:g⟧ heads in ⟦n⟧ tosses — the proportion ⟦proportion:.2f⟧ differs from 0.5, but the exact P = ⟦p:.3f⟧: for 50 tosses such a deviation is common (Witte, p. 383)."
+  ],
+  "formulas": [
+   {
+    "title": "Estimate and standard error",
+    "tex": "\\hat p = \\frac{x}{n} = \\frac{⟦successes:g⟧}{⟦n⟧} = ⟦proportion:.3f⟧,\\qquad \\mathrm{SE} = \\sqrt{\\frac{\\hat p(1-\\hat p)}{n}} = ⟦se:.4f⟧",
+    "text_after": "The simple interval $\\hat p \\pm 1.96\\,\\mathrm{SE}$ (Wald, Witte, p. 228) with small n or a proportion near the edge of the scale covers the true proportion less often than stated; so the main CI in BioStat is Wilson's, with the exact Clopper–Pearson CI next to it [proposed: Wilson 1927; Clopper & Pearson 1934; Agresti & Coull 1998]. In the example: Wilson (⟦ci_lower:.3f⟧; ⟦ci_upper:.3f⟧), Clopper–Pearson (⟦exact_ci_lower:.3f⟧; ⟦exact_ci_upper:.3f⟧)."
+   },
+   {
+    "title": "Test against a given proportion",
+    "tex": "H_0:\\ p = p_0 = ⟦p0:g⟧,\\qquad P = P_{\\text{Bin}(n,\\,p_0)}(\\text{outcome no more likely than observed}) = ⟦binomial_p:.3f⟧",
+    "text_after": "The main P is the exact binomial one [proposed: Clopper & Pearson 1934]. Next to it, the score test: $z = (\\hat p - p_0)/\\sqrt{p_0(1-p_0)/n}$ = ⟦z:.3f⟧, P = ⟦p_score:.3f⟧; $z^2$ = ⟦z2:.2f⟧ equals the χ² goodness of fit for two categories (Witte, p. 383)."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Review 19.11: ⟦successes:g⟧ heads and ⟦failures:g⟧ tails in ⟦n⟧ tosses, $p_0$ = ⟦p0:g⟧. $\\hat p$ = ⟦proportion:.2f⟧, SE = ⟦se:.3f⟧; the 95 % Wilson CI ⟦ci_lower:.3f⟧…⟦ci_upper:.3f⟧ contains 0.5. Exact P = ⟦binomial_p:.3f⟧, score test P = ⟦p_score:.3f⟧ (z = ⟦z:.2f⟧, $z^2$ = χ² = ⟦z2:.2f⟧ — as in the book). Wald margin of error ±⟦margin_of_error_wald:.3f⟧."
+  },
+  "pros": [
+   "**Exact P** from the binomial distribution — no approximation for any n [proposed: Clopper & Pearson 1934].",
+   "**A reliable CI** — Wilson's: the coverage is close to the stated one both for small n and near the edges of the scale; the exact CI is next to it [proposed: Wilson 1927; Agresti & Coull 1998].",
+   "**Works with a frequency table:** instead of a row per unit, categories and their counts can be given [BioStat].",
+   "**Has a directional version:** a one-sided test, if the direction is set before the experiment (Witte, p. 195–202)."
+  ],
+  "cons": [
+   "**One group without factors.** Proportions by treatment or by dose — the [binomial GLM](method:glm_analysis) (Welham, p. 501).",
+   "**Each unit is one independent trial.** Seeds from one dish or plants from one plot resemble each other; then the spread of the proportion is larger than binomial and the CI too narrow (Witte, p. 380; Welham, p. 489).",
+   "**Needs a justified $p_0$.** Without it only the CI is useful (Witte, p. 188).",
+   "**A non-significant test does not prove that the proportion equals $p_0$:** with 50 tosses the CI ⟦ci_lower:.2f⟧…⟦ci_upper:.2f⟧ is compatible with both a fair and a clearly biased coin (Welham, p. 253)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independent trials",
+    "meaning": "The outcome of one unit does not affect the others; the units are not grouped.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "One probability of “success”",
+    "meaning": "All units have the same probability; otherwise the spread is larger than binomial.",
+    "biostat": "Not checked — it cannot be seen from a single proportion."
+   },
+   {
+    "name": "Binary outcome",
+    "meaning": "Two categories; which one is the “success” is set by a parameter.",
+    "biostat": "Without the “success” parameter — level 1 / yes / true, otherwise the first in order, noted in the report [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "The map leads to the “Proportion” branch with the reliable signal `R2.1`: the response is recorded as 0 and 1 or as two labels (“yes/no”, “alive/dead”), and with the signals about the number of trials (`R2.3`, `R2.9`, hints `R2.4`, `R2.12`) [BioStat]. Within the branch the user chooses the leaf “One proportion against $p_0$”: there is no signal for it, as the map cannot know the expected proportion."
+  ],
+  "neighbours": [
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "“Proportion” branch: two independent groups",
+    "advantage": "Difference of proportions with the Newcombe CI and Fisher's exact test",
+    "cost": "Needs exactly two groups"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "“Proportion” branch: proportions by a factor or a covariate",
+    "advantage": "Any number of treatments, doses, blocks; overdispersion",
+    "cost": "A model on the logit scale; excessive for a single proportion"
+   },
+   {
+    "method": "chi2_goodness_of_fit",
+    "signals": [],
+    "when": "branch point “Analyze a response: what kind?”: more than two categories, the proportions are given (9 : 3 : 3 : 1)",
+    "advantage": "Any number of categories with expected proportions",
+    "cost": "For two categories — the same score test, without the exact P"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.1"
+    ],
+    "text": "The response is only 0 and 1: binary data, the “Proportion” branch (Welham, p. 501)."
+   },
+   {
+    "signals": [
+     "R2.1#labels"
+    ],
+    "text": "The response is two labels (“yes/no”): the same binary data; which label is the “success” is set by a parameter."
+   },
+   {
+    "signals": [
+     "G.3"
+    ],
+    "text": "Binary data: the dispersion parameter φ cannot be estimated from them — if the units are grouped, the proportion is better computed per experimental unit (Welham, p. 501)."
+   }
+  ],
+  "next": "Report the proportion with its 95 % CI and n, and with a test — $p_0$ and P (Witte, p. 228, 383). To compare the proportions of two groups — [two proportions](method:two_proportions); for proportions by treatment — the [binomial GLM](method:glm_analysis).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 228–229, 383; CI and exact test — [proposed: Wilson 1927; Clopper & Pearson 1934; Agresti & Coull 1998].",
+   "pros_cons": "Witte & Witte (2017), p. 188, 195–202, 380; Welham et al. (2015), p. 253, 489, 501; [BioStat]; [proposed: Wilson 1927; Clopper & Pearson 1934; Agresti & Coull 1998].",
+   "assumptions": "Witte & Witte (2017), p. 380; Welham et al. (2015), p. 489; [BioStat]."
+  },
+  "symbols": [
+   "x_n",
+   "p_hat",
+   "p_0",
+   "H0",
+   "SE",
+   "z_prop",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Uma proporção: estimativa da proporção de «sucessos» com intervalo de confiança e teste contra uma proporção dada — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "Que proporção das unidades tem uma característica — germinou, sobreviveu, foi infetada — e difere da esperada? O método dá a proporção com intervalo de confiança e um teste exato contra uma proporção dada $p_0$.",
+  "idea": [
+   "Cada unidade dá o resultado «sim» ou «não»; a proporção de «sim» na amostra $\\hat p = x/n$ estima a proporção na população. O seu erro padrão depende da própria proporção e de n: com n = 1500 e uma proporção de 64 %, a margem de erro é cerca de ±2.4 pontos percentuais (o livro arredonda para ±3 %), com n = 100 — cerca de ±10 (Witte, p. 228–229).",
+   "Se há uma proporção esperada $p_0$ — 3 : 1 numa segregação, 50 % para uma moeda, uma norma de germinação —, o número de «sim» sob $H_0$ segue a distribuição binomial, e o P (valor de prova) exato calcula-se diretamente a partir dela. No exemplo do livro — ⟦successes:g⟧ caras em ⟦n⟧ lançamentos — a proporção ⟦proportion:.2f⟧ difere de 0.5, mas o P exato = ⟦p:.3f⟧: em 50 lançamentos um desvio assim é comum (Witte, p. 383)."
+  ],
+  "formulas": [
+   {
+    "title": "Estimativa e erro padrão",
+    "tex": "\\hat p = \\frac{x}{n} = \\frac{⟦successes:g⟧}{⟦n⟧} = ⟦proportion:.3f⟧,\\qquad \\mathrm{SE} = \\sqrt{\\frac{\\hat p(1-\\hat p)}{n}} = ⟦se:.4f⟧",
+    "text_after": "O intervalo simples $\\hat p \\pm 1.96\\,\\mathrm{SE}$ (de Wald, Witte, p. 228), com n pequeno ou uma proporção junto ao extremo da escala, cobre a proporção verdadeira menos vezes do que o declarado; por isso o IC principal no BioStat é o de Wilson, com o IC exato de Clopper–Pearson ao lado [proposta: Wilson 1927; Clopper & Pearson 1934; Agresti & Coull 1998]. No exemplo: Wilson (⟦ci_lower:.3f⟧; ⟦ci_upper:.3f⟧), Clopper–Pearson (⟦exact_ci_lower:.3f⟧; ⟦exact_ci_upper:.3f⟧)."
+   },
+   {
+    "title": "Teste contra uma proporção dada",
+    "tex": "H_0:\\ p = p_0 = ⟦p0:g⟧,\\qquad P = P_{\\text{Bin}(n,\\,p_0)}(\\text{resultado não mais provável do que o observado}) = ⟦binomial_p:.3f⟧",
+    "text_after": "O P principal é o binomial exato [proposta: Clopper & Pearson 1934]. Ao lado, o teste score: $z = (\\hat p - p_0)/\\sqrt{p_0(1-p_0)/n}$ = ⟦z:.3f⟧, P = ⟦p_score:.3f⟧; $z^2$ = ⟦z2:.2f⟧ coincide com o χ² de ajustamento para duas categorias (Witte, p. 383)."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Review 19.11: ⟦successes:g⟧ caras e ⟦failures:g⟧ coroas em ⟦n⟧ lançamentos, $p_0$ = ⟦p0:g⟧. $\\hat p$ = ⟦proportion:.2f⟧, EP = ⟦se:.3f⟧; o IC 95 % de Wilson ⟦ci_lower:.3f⟧…⟦ci_upper:.3f⟧ contém 0.5. P exato = ⟦binomial_p:.3f⟧, teste score P = ⟦p_score:.3f⟧ (z = ⟦z:.2f⟧, $z^2$ = χ² = ⟦z2:.2f⟧ — como no livro). Margem de erro de Wald ±⟦margin_of_error_wald:.3f⟧."
+  },
+  "pros": [
+   "**P exato** pela distribuição binomial — sem aproximações para qualquer n [proposta: Clopper & Pearson 1934].",
+   "**Um IC fiável** — o de Wilson: a cobertura fica próxima da declarada tanto com n pequeno como junto aos extremos da escala; o IC exato vem ao lado [proposta: Wilson 1927; Agresti & Coull 1998].",
+   "**Trabalha com uma tabela de frequências:** em vez de uma linha por unidade, podem dar-se as categorias e as suas frequências [BioStat].",
+   "**Tem versão direcional:** teste unilateral, se o sentido for fixado antes do ensaio (Witte, p. 195–202)."
+  ],
+  "cons": [
+   "**Um só grupo, sem fatores.** Proporções por tratamento ou por dose — o [GLM binomial](method:glm_analysis) (Welham, p. 501).",
+   "**Cada unidade é uma prova independente.** Sementes da mesma caixa de Petri ou plantas da mesma parcela parecem-se entre si; então a dispersão da proporção é maior do que a binomial e o IC fica demasiado estreito (Witte, p. 380; Welham, p. 489).",
+   "**Precisa de um $p_0$ fundamentado.** Sem ele só o IC é útil (Witte, p. 188).",
+   "**Um teste não significativo não prova que a proporção seja igual a $p_0$:** em 50 lançamentos o IC ⟦ci_lower:.2f⟧…⟦ci_upper:.2f⟧ é compatível tanto com uma moeda honesta como com uma claramente viciada (Welham, p. 253)."
+  ],
+  "assumptions": [
+   {
+    "name": "Provas independentes",
+    "meaning": "O resultado de uma unidade não influencia as outras; as unidades não estão agrupadas.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Uma só probabilidade de «sucesso»",
+    "meaning": "Todas as unidades têm a mesma probabilidade; caso contrário, a dispersão é maior do que a binomial.",
+    "biostat": "Não se verifica — não se vê a partir de uma só proporção."
+   },
+   {
+    "name": "Resultado binário",
+    "meaning": "Duas categorias; qual delas é o «sucesso» define-o um parâmetro.",
+    "biostat": "Sem o parâmetro «sucesso» — o nível 1 / sim / yes, caso contrário o primeiro por ordem, com nota no relatório [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz ao ramo «Proporção» com o sinal fiável `R2.1`: a resposta está registada como 0 e 1 ou com dois rótulos («sim/não», «vivo/morto»), e com os sinais sobre o número de provas (`R2.3`, `R2.9`, sugestões `R2.4`, `R2.12`) [BioStat]. Dentro do ramo, a folha «Uma proporção contra $p_0$» escolhe-a o utilizador: não há sinal a seu favor, porque o mapa não pode saber a proporção esperada."
+  ],
+  "neighbours": [
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "ramo «Proporção»: dois grupos independentes",
+    "advantage": "Diferença de proporções com o IC de Newcombe e o teste exato de Fisher",
+    "cost": "Precisa de exatamente dois grupos"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "ramo «Proporção»: proporções por fator ou por covariável",
+    "advantage": "Qualquer número de tratamentos, doses, blocos; sobredispersão",
+    "cost": "Modelo na escala logit; excessivo para uma só proporção"
+   },
+   {
+    "method": "chi2_goodness_of_fit",
+    "signals": [],
+    "when": "bifurcação «Analisar a resposta: de que tipo?»: mais de duas categorias, proporções dadas (9 : 3 : 3 : 1)",
+    "advantage": "Qualquer número de categorias com proporções esperadas",
+    "cost": "Para duas categorias — o mesmo teste score, sem P exato"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.1"
+    ],
+    "text": "A resposta é só 0 e 1: dados binários, ramo «Proporção» (Welham, p. 501)."
+   },
+   {
+    "signals": [
+     "R2.1#labels"
+    ],
+    "text": "A resposta são dois rótulos («sim/não»): os mesmos dados binários; qual rótulo é o «sucesso» define-o um parâmetro."
+   },
+   {
+    "signals": [
+     "G.3"
+    ],
+    "text": "Dados binários: o parâmetro de dispersão φ não se estima a partir deles — se as unidades estão agrupadas, é melhor calcular a proporção por unidade experimental (Welham, p. 501)."
+   }
+  ],
+  "next": "No relatório — a proporção com IC 95 % e n; com teste — $p_0$ e P (Witte, p. 228, 383). Para comparar as proporções de dois grupos — [duas proporções](method:two_proportions); para proporções por tratamento — o [GLM binomial](method:glm_analysis).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 228–229, 383; IC e teste exato — [proposta: Wilson 1927; Clopper & Pearson 1934; Agresti & Coull 1998].",
+   "pros_cons": "Witte & Witte (2017), p. 188, 195–202, 380; Welham et al. (2015), p. 253, 489, 501; [BioStat]; [proposta: Wilson 1927; Clopper & Pearson 1934; Agresti & Coull 1998].",
+   "assumptions": "Witte & Witte (2017), p. 380; Welham et al. (2015), p. 489; [BioStat]."
+  },
+  "symbols": [
+   "x_n",
+   "p_hat",
+   "p_0",
+   "H0",
+   "SE",
+   "z_prop",
+   "P"
+  ]
  }
 }

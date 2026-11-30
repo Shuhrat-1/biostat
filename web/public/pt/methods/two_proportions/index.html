@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Duas proporções: diferença com IC — BioStat</title>
-    <meta name="description" content="Diferença das proporções de sucesso de dois grupos independentes: IC de Newcombe e teste z (= χ² 2 × 2 sem Yates)." />
+    <meta name="description" content="Duas proporções: a diferença entre as proporções de «sucessos» de dois grupos independentes com intervalo de confiança, teste z e teste exato de Fisher — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/two_proportions/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/two_proportions/" />
@@ -22,33 +22,97 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-two-groups">Comparação de dois grupos</a> › Duas proporções: diferença com IC</nav>
   <h1>Duas proporções: diferença com IC</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Diferença das proporções de sucesso de dois grupos independentes: IC de Newcombe e teste z (= χ² 2 × 2 sem Yates).</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna de categorias</li>
-      <li>Coluna de grupos</li>
-      <li>Frequência da linha (se as linhas já são classes agregadas; opcional)</li>
+  <p class="lead">As proporções de «sucessos» diferem entre dois grupos independentes — a germinação com dois tratamentos, a sobrevivência em dois campos? O método dá a diferença de proporções com intervalo de confiança e testa se as proporções são iguais.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>A proporção de cada grupo estima-se separadamente, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\hat p_i = x_i/n_i</annotation></semantics></math></span>, e compara-se a sua diferença. A resposta «quanto diferem as proporções» com IC é mais útil do que um P isolado: mostra tanto o sentido como a grandeza da diferença [proposta: Newcombe 1998]. A ordem dos grupos é a natural (números pelo valor, palavras por ordem alfabética), e a diferença é o segundo menos o primeiro [BioStat].</p>
+    <p>O teste de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><msub><mi>p</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">H_0: p_1 = p_2</annotation></semantics></math></span> é o mesmo χ² de uma tabela 2 × 2 sem a correção de Yates: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>z</mi><mn>2</mn></msup><mo>=</mo><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">z^2 = \chi^2</annotation></semantics></math></span> (Witte, p. 379, 384). No exemplo do livro — se as cartas perdidas foram devolvidas, no campus contra os outros bairros — as proporções são 0.729 e 0.531, a diferença −0.198, χ² = 7.42, como no livro, P (valor de prova) = 0.0065.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i,\ n_i</annotation></semantics></math></span></td><td>número de «sucessos» e dimensão do grupo <i>i</i> (<i>i</i> = 1, 2)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\hat p_1,\ \hat p_2</annotation></semantics></math></span></td><td>proporções de «sucessos» no grupo 1 e 2 (em dados emparelhados, na primeira e na segunda medição)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar p</annotation></semantics></math></span></td><td>proporção combinada dos dois grupos — estimativa da proporção comum sob <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>hipótese nula; a sua forma é dada na fórmula da página</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi></mrow><annotation encoding="application/x-tex">z</annotation></semantics></math></span></td><td>estatística z para proporções: a diferença em unidades do seu erro padrão sob <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Diferença de proporções</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mfrac><mn>51</mn><mn>70</mn></mfrac><mo>=</mo><mn>0.729</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>=</mo><mfrac><mn>69</mn><mn>130</mn></mfrac><mo>=</mo><mn>0.531</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>−</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mo>−</mo><mn>0.198</mn></mrow><annotation encoding="application/x-tex">\hat p_1 = \frac{51}{70} = 0.729,\qquad \hat p_2 = \frac{69}{130} = 0.531,\qquad \hat p_2 - \hat p_1 = -0.198</annotation></semantics></math></span></div>
+    <p>O IC 95 % da diferença é o de Newcombe, construído a partir dos intervalos de Wilson das duas proporções: (−0.322; −0.056). Nunca sai de −1…1 e mantém a cobertura com n pequeno [proposta: Newcombe 1998].</p>
+    <h3>Teste z com a proporção combinada</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>z</mi><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>−</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub></mrow><msqrt><mrow><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mrow><mo fence="true">(</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>1</mn></msub></mfrac><mo>+</mo><mfrac><mn>1</mn><msub><mi>n</mi><mn>2</mn></msub></mfrac><mo fence="true">)</mo></mrow></mrow></msqrt></mfrac><mo>=</mo><mo>−</mo><mn>2.724</mn><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>p</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>2</mn></msub></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.0065</mn></mrow><annotation encoding="application/x-tex">z = \frac{\hat p_2 - \hat p_1}{\sqrt{\bar p(1-\bar p)\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}} = -2.724,\qquad \bar p = \frac{x_1+x_2}{n_1+n_2},\qquad P = 0.0065</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>z</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">z^2</annotation></semantics></math></span> = 7.42 — é o χ² de Pearson da tabela 2 × 2 (Witte, p. 379). Ao lado, o BioStat dá o teste exato de Fisher (P = 0.0067) e o χ² com a correção de Yates (P = 0.0101); se a frequência esperada de alguma célula for menor do que 5, o relatório sugere olhar para o Fisher [BioStat: auditoria 02-05].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Witte, Progress Check 19.6: as cartas foram devolvidas em 51 de 70 casos no campus e em 69 de 130 noutros bairros. Proporções 0.729 e 0.531, diferença −0.198 (IC 95 % −0.322…−0.056): noutros bairros as cartas são devolvidas menos vezes, em 0.20. z = −2.72, χ² = 7.42 (livro: 7.42), P = 0.0065; Fisher P = 0.0067, Yates χ² = 6.62. A menor frequência esperada é 28 — a aproximação é fiável.</p>
+    <p class="src">Witte &amp; Witte (2017), p. 379, 384; IC da diferença — [proposta: Newcombe 1998]; Fisher e Yates ao lado — [BioStat: auditoria 02-05].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>A grandeza da diferença com IC</b>, não só «diferem ou não» [proposta: Newcombe 1998].</li>
+      <li><b>O teste exato de Fisher ao lado</b> — para frequências pequenas, em que z e χ² não são fiáveis [BioStat: auditoria 02-05].</li>
+      <li><b>O mesmo P que o χ² 2 × 2</b> sem correção: os resultados deste método e da <a class="mlink" href="/pt/methods/contingency_test/" title="Abrir a descrição do método">tabela de contingência</a> nos mesmos dados coincidem (Witte, p. 379, 384).</li>
+      <li><b>Tem versão direcional:</b> teste unilateral, se o sentido for fixado antes do ensaio (Witte, p. 195–202).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível «sucesso» (vazio — 1 / sim ou o primeiro)</li>
-      <li>Hipótese</li>
-      <li>Nível de significância α</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Só dois grupos.</b> Para três ou mais — a <a class="mlink" href="/pt/methods/contingency_test/" title="Abrir a descrição do método">tabela de contingência</a> ou o <a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM binomial</a> (Welham, p. 501, 513).</li>
+      <li><b>Os grupos são independentes.</b> As mesmas unidades antes e depois são o <a class="mlink" href="/pt/methods/mcnemar_test/" title="Abrir a descrição do método">McNemar</a>, e não duas proporções [proposta: McNemar 1947].</li>
+      <li><b>Uma diferença, não uma razão.</b> A razão de chances e o risco relativo estão na <a class="mlink" href="/pt/methods/contingency_test/" title="Abrir a descrição do método">tabela de contingência</a> (Witte, p. 378–379).</li>
+      <li><b>Sem blocos nem covariáveis.</b> Se os grupos diferem também noutra coisa (campo, data), é preciso o <a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM binomial</a> (Welham, p. 501).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 195–202, 378–379, 384; Welham et al. (2015), p. 501, 513; [BioStat: auditoria 02-05]; [proposta: Newcombe 1998; McNemar 1947].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Unidades independentes</td><td>Cada unidade é uma prova, num só grupo, sem agrupamento interno.</td><td>Não se verifica por cálculo — é uma propriedade do delineamento (Witte, p. 380).</td></tr>
+<tr><td>Frequências suficientes</td><td>Para z e χ², as frequências esperadas de todas as células são pelo menos 5 (Witte, p. 380).</td><td>Verifica-se: com uma frequência esperada menor — um aviso e a indicação do P exato de Fisher.</td></tr>
+<tr><td>Resultado binário</td><td>Duas categorias de resultado; qual delas é o «sucesso» define-o um parâmetro.</td><td>Sem o parâmetro «sucesso» — o nível 1 / sim / yes, caso contrário o primeiro por ordem, com nota no relatório [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 380; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Proporção</span>›<span class="here">Duas proporções independentes</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz ao ramo «Proporção» com o sinal fiável <span class="sig">R2.1</span>: a resposta está registada como 0 e 1 ou com dois rótulos («sim/não», «vivo/morto»), e com os sinais sobre o número de provas (<span class="sig">R2.3</span>, <span class="sig">R2.9</span>, sugestões <span class="sig">R2.4</span>, <span class="sig">R2.12</span>) [BioStat]. Dentro do ramo, a folha «Duas proporções independentes» escolhe-a o utilizador: não há sinal a seu favor.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/one_proportion/" title="Abrir a descrição do método">Uma proporção: IC e teste de H0: p = p₀</a></td><td>ramo «Proporção»: um grupo contra uma proporção dada</td><td>Teste binomial exato e IC de uma proporção</td><td>Precisa de um <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">p_0</annotation></semantics></math></span> fundamentado</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM: proporções (binomial) e contagens (Poisson)</a></td><td>ramo «Proporção»: proporções por um fator com vários níveis, blocos ou uma covariável</td><td>Qualquer delineamento; verificação da sobredispersão</td><td>Diferenças na escala logit; mais difíceis de ler</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/contingency_test/" title="Abrir a descrição do método">Tabela de contingência: χ² e teste exato de Fisher</a></td><td>bifurcação «Analisar a resposta: de que tipo?»: duas classificações (frequências)</td><td>Qualquer tabela r × c; razões de chances e riscos relativos com IC; V de Cramér</td><td>Sem IC da diferença de proporções</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM: proporções (binomial) e contagens (Poisson)</a></li>
-      <li><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM: proporções e contagens com efeitos aleatórios (experimental)</a></li>
-      <li><a class="mlink" href="/pt/methods/one_proportion/" title="Abrir a descrição do método">Uma proporção: IC e teste de H0: p = p₀</a></li>
+      <li><span class="sig">R2.1</span> A resposta é só 0 e 1: dados binários, ramo «Proporção» (Welham, p. 501).</li>
+      <li><span class="sig">R2.1</span> A resposta são dois rótulos («sim/não»): os mesmos dados binários; qual rótulo é o «sucesso» define-o um parâmetro.</li>
+      <li><span class="sig">G.3</span> Dados binários: o parâmetro de dispersão φ não se estima a partir deles — se as unidades estão agrupadas (plantas em parcelas), é melhor comparar as proporções por unidade experimental ou num <a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM binomial</a> com blocos (Welham, p. 501).</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — as duas proporções com n, a diferença com IC 95 % e P; com frequências pequenas — o P de Fisher (Witte, p. 380, 384; [proposta: Newcombe 1998]). Com mais de dois grupos ou quando são precisos ajustamentos para blocos — o <a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM binomial</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -59,10 +123,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=two_proportions&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#two_proportions">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/mann_whitney/"><small>← Anterior</small>Teste de Mann-Whitney (não paramétrico)</a><a class="next" href="/pt/methods/mcnemar_test/"><small>Seguinte →</small>McNemar: resultados binários emparelhados</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=two_proportions&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#two_proportions">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#two_proportions" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

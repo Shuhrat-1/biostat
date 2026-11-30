@@ -138,5 +138,271 @@
    "P",
    "HL_shift"
   ]
+ },
+ "en": {
+  "description": "Wilcoxon signed-rank test: comparing two measurements of the same units by the ranks of their differences — idea, formulas, assumptions, and how the BioStat map chooses this method.",
+  "lead": "Has a measurement changed on the same units when the differences are far from normal or the measurements are scores? The Wilcoxon test ranks the differences by absolute value and compares the rank sums of the positive and negative differences.",
+  "idea": [
+   "As in the [paired t-test](method:paired_t), the difference within each pair is computed. Zero differences are dropped, the rest are ordered by absolute value: the smallest gets rank 1, equal absolute values get the average rank. Then the ranks are summed separately for the positive ($R^+$) and the negative ($R^-$) differences (Witte, p. 392–396).",
+   "If there is no change, the sign of each difference is like a coin toss, and $R^+$ and $R^-$ are close. The more one sum outweighs the other, the smaller P. The size of the differences enters only through the ranks, so one huge difference weighs no more than simply the largest one."
+  ],
+  "formulas": [
+   {
+    "text_before": "Difference of pair *k* (in BioStat — “before” minus “after”); the hypothesis tested is:",
+    "tex": "D_k = y_{k1} - y_{k2},\\qquad H_0:\\ \\text{the distribution of the differences is symmetric about zero}"
+   },
+   {
+    "title": "Rank sums and the T statistic",
+    "tex": "R^+ = \\sum_{D_k>0} \\operatorname{rank}|D_k| = ⟦r_plus:g⟧,\\qquad R^- = \\sum_{D_k<0} \\operatorname{rank}|D_k| = ⟦r_minus:g⟧,\\qquad T = \\min(R^+, R^-) = ⟦T_min:g⟧",
+    "text_after": "Check of the arithmetic: $R^+ + R^- = n'(n'+1)/2$, where $n'$ is the number of non-zero differences (Witte, p. 393–395). Here $n'$ = ⟦n_nonzero⟧."
+   },
+   {
+    "title": "P",
+    "tex": "P = ⟦p:sci1⟧",
+    "text_after": "BioStat computes the exact P — over all sign assignments to the ranks, taking ties into account, as long as there are at most 200 non-zero differences; beyond that, the normal approximation [BioStat: audit 02-02]. The book compares T with a critical value from a table (Witte, p. 395)."
+   },
+   {
+    "title": "Estimate of the change: Hodges–Lehmann",
+    "tex": "\\hat\\Delta = \\operatorname{med}\\left\\{\\frac{D_k + D_l}{2},\\ k \\le l\\right\\} = ⟦hl_shift:.2f⟧,\\qquad 95\\ \\%\\ \\text{CI}\\ (⟦hl_ci_lower:.2f⟧;\\ ⟦hl_ci_upper:.2f⟧)",
+    "text_after": "The median of the Walsh averages estimates the center of the differences; the CI comes from the distribution of $R^+$: exact if there are no ties or zeros and at most 50 pairs (BioStat then reports the actual coverage, here ⟦hl_ci_coverage:.3f⟧), approximate otherwise [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999]. Zero differences are included in the estimate."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat illustrative data set: skewed differences (rule `B0.6`), ⟦n⟧ before/after pairs; in ⟦n_neg⟧ of them “after” is larger than “before”, an increase with a long right tail. $R^+$ = ⟦r_plus:g⟧, $R^-$ = ⟦r_minus:g⟧, T = ⟦T_min:g⟧, P = ⟦p:sci1⟧ (exact); median of the differences ⟦median_diff:.2f⟧, $\\hat\\Delta$ = ⟦hl_shift:.2f⟧ (95 % CI ⟦hl_ci_lower:.2f⟧…⟦hl_ci_upper:.2f⟧). The paired t on the same pairs: t = ⟦t_paired:.2f⟧, P = ⟦p_paired:.4f⟧, but Shapiro–Wilk on the differences gives P = ⟦shapiro_p:.4f⟧ — the t assumption is violated, and the method says so. On the book's pairs (Witte, Table 20.3) the differences are close to normal (Shapiro–Wilk P ≈ 0.99), `B0.6` stays silent, and the map stays on the paired t-test — as it should: ranks are needed when the normality of the differences is violated."
+  },
+  "pros": [
+   "**Does not need normality of the differences** — it works with their ranks (Witte, p. 386–387, 392).",
+   "**Suits scores** in before/after pairs (Witte, p. 405; Welham, p. 127).",
+   "**One extreme difference is just the extreme rank:** an outlier affects T less than $\\bar D$ [proposed: Hollander & Wolfe 1999].",
+   "**Exact P** by enumeration with at most 200 non-zero differences, taking ties into account [BioStat: audit 02-02].",
+   "**Gives an estimate of the change with a CI** — the Hodges–Lehmann shift [proposed: Hodges & Lehmann 1963]."
+  ],
+  "cons": [
+   "**Less powerful than the paired t if the differences are normal** (Witte, p. 387).",
+   "**Zero differences are dropped** — with many zeros (scores) the test relies on a small part of the pairs (Witte, p. 393).",
+   "**Needs symmetric differences** to read the result as a shift of the center; with strong skewness a rejected $H_0$ only says that the differences are not symmetric about zero [proposed: Hollander & Wolfe 1999].",
+   "**Ranks the absolute differences:** the differences must be comparable in size — for scores this is an assumption, not a given [proposed: Hollander & Wolfe 1999].",
+   "**Only two measurements.** For three or more conditions with scores — the [Friedman test](method:friedman) (Witte, p. 405)."
+  ],
+  "assumptions": [
+   {
+    "name": "Pairs",
+    "meaning": "The two measurements in a row belong to one unit (or to a matched pair).",
+    "biostat": "Not checked by computation — it is a property of the design. The map gives a hint (`B0.1`, `B0.2`) if the columns look like “before/after” or are strongly correlated."
+   },
+   {
+    "name": "Independence of pairs",
+    "meaning": "The difference of one pair does not depend on the others.",
+    "biostat": "Not checked — a property of the design."
+   },
+   {
+    "name": "Symmetry of the differences",
+    "meaning": "The distribution of the differences is symmetric about its center; then $\\hat\\Delta$ and the CI are about the center.",
+    "biostat": "Not checked."
+   },
+   {
+    "name": "Few ties and zeros",
+    "meaning": "The test is derived for continuous differences (Witte, p. 400).",
+    "biostat": "Ties get the average rank, and the exact P takes them into account; with ties or zeros the Hodges–Lehmann CI is approximate."
+   }
+  ],
+  "map_intro": [
+   "The map leads here from the branch point “Two measurements per subject” with the reliable signal `B0.6`: the differences “after” − “before” failed the normality rule — Shapiro–Wilk with at least 6 pairs, and with more than 30 pairs only together with skewness > 0.5 [BioStat]. If normality is broken by one pair while the other differences are normal, `B0.6` is only a hint “check the record in row N first”.",
+   "Hint `B0.4`: both measurements take only a few integer values in a narrow range and look like scores [BioStat]. Both signals are computed when the roles “before” and “after” are assigned in the form."
+  ],
+  "neighbours": [
+   {
+    "method": "paired_t",
+    "signals": [],
+    "when": "the differences are close to normal — the default method at the branch point “Two measurements per subject”",
+    "advantage": "Mean difference with a CI; more powerful with normal differences",
+    "cost": "Sensitive to non-normal differences when there are few pairs"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [],
+    "when": "branch point “Two measurements per subject”: both measurements are “yes/no”",
+    "advantage": "Compares the proportions of “yes” before and after",
+    "cost": "Only for a binary outcome"
+   },
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "each unit is measured in each of three or more conditions, the response is a score",
+    "advantage": "Rank analysis of all conditions at once; pairs by Wilcoxon with the Holm adjustment",
+    "cost": "Ranks within a unit: the sizes of differences between units are not used"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.6"
+    ],
+    "text": "Normality of the differences: Shapiro–Wilk with at least 6 pairs; with more than 30 pairs — only together with skewness > 0.5 [BioStat]."
+   },
+   {
+    "signals": [
+     "B0.6#outlier"
+    ],
+    "text": "Normality is broken by one pair: a hint “check the record in row N first” (Welham, p. 109–110)."
+   },
+   {
+    "signals": [
+     "B0.4"
+    ],
+    "text": "Both measurements look like scores: 3 to 10 distinct integer values, range at most 10 [BioStat]."
+   }
+  ],
+  "next": "A significant T says that the differences are shifted away from zero; the size of the change is shown by $\\hat\\Delta$ with its CI — these are what to report next to T and n (Witte, p. 455–456; [proposed: Hodges & Lehmann 1963]). If the pairs turned out to be unnecessary — measurements of different units — this is [Mann–Whitney](method:mann_whitney).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 392–396, 400; exact P — [BioStat: audit 02-02]; $\\hat\\Delta$ and CI — [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "pros_cons": "Witte & Witte (2017), p. 386–387, 392–393, 405; Welham et al. (2015), p. 127; [BioStat: audit 02-02]; [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "assumptions": "Witte & Witte (2017), p. 392–396, 400; [proposed: Hollander & Wolfe 1999]."
+  },
+  "symbols": [
+   "k_pair",
+   "D_k",
+   "H0",
+   "n_nonzero",
+   "R_plus",
+   "T_wilcoxon",
+   "P",
+   "HL_shift"
+  ]
+ },
+ "pt": {
+  "description": "Teste de Wilcoxon dos postos sinalizados: comparação de duas medições das mesmas unidades pelos postos das diferenças — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "A medição mudou nas mesmas unidades, quando as diferenças estão longe da normalidade ou as medições são pontuações? O teste de Wilcoxon ordena as diferenças pelo valor absoluto e compara as somas dos postos das diferenças positivas e negativas.",
+  "idea": [
+   "Tal como no [teste t emparelhado](method:paired_t), calcula-se a diferença dentro de cada par. As diferenças nulas são descartadas, as restantes ordenam-se pelo valor absoluto: a menor recebe o posto 1, valores absolutos iguais recebem o posto médio. Depois somam-se os postos separadamente para as diferenças positivas ($R^+$) e negativas ($R^-$) (Witte, p. 392–396).",
+   "Se não há mudança, o sinal de cada diferença é como o lançamento de uma moeda, e $R^+$ e $R^-$ ficam próximos. Quanto mais uma soma predomina, menor é P (valor de prova). A grandeza das diferenças só entra através dos postos, por isso uma diferença enorme não pesa mais do que simplesmente a maior."
+  ],
+  "formulas": [
+   {
+    "text_before": "Diferença do par *k* (no BioStat — «antes» menos «depois»); testa-se a hipótese:",
+    "tex": "D_k = y_{k1} - y_{k2},\\qquad H_0:\\ \\text{a distribuição das diferenças é simétrica em torno de zero}"
+   },
+   {
+    "title": "Somas dos postos e estatística T",
+    "tex": "R^+ = \\sum_{D_k>0} \\operatorname{rank}|D_k| = ⟦r_plus:g⟧,\\qquad R^- = \\sum_{D_k<0} \\operatorname{rank}|D_k| = ⟦r_minus:g⟧,\\qquad T = \\min(R^+, R^-) = ⟦T_min:g⟧",
+    "text_after": "Verificação do cálculo: $R^+ + R^- = n'(n'+1)/2$, onde $n'$ é o número de diferenças não nulas (Witte, p. 393–395). Aqui $n'$ = ⟦n_nonzero⟧."
+   },
+   {
+    "title": "P",
+    "tex": "P = ⟦p:sci1⟧",
+    "text_after": "O BioStat calcula o P exato — sobre todas as atribuições de sinais aos postos, tendo em conta os empates, enquanto houver no máximo 200 diferenças não nulas; acima disso, a aproximação normal [BioStat: auditoria 02-02]. O livro compara T com um valor crítico de uma tabela (Witte, p. 395)."
+   },
+   {
+    "title": "Estimativa da mudança: Hodges–Lehmann",
+    "tex": "\\hat\\Delta = \\operatorname{med}\\left\\{\\frac{D_k + D_l}{2},\\ k \\le l\\right\\} = ⟦hl_shift:.2f⟧,\\qquad 95\\ \\%\\ \\text{IC}\\ (⟦hl_ci_lower:.2f⟧;\\ ⟦hl_ci_upper:.2f⟧)",
+    "text_after": "A mediana das médias de Walsh estima o centro das diferenças; o IC vem da distribuição de $R^+$: exato se não há empates nem zeros e no máximo 50 pares (então o BioStat indica a cobertura efetiva, aqui ⟦hl_ci_coverage:.3f⟧), aproximado nos outros casos [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999]. As diferenças nulas entram na estimativa."
+   }
+  ],
+  "example_table": {
+   "note": "Conjunto ilustrativo do BioStat: diferenças assimétricas (regra `B0.6`), ⟦n⟧ pares antes/depois; em ⟦n_neg⟧ deles «depois» é maior do que «antes», um aumento com cauda longa à direita. $R^+$ = ⟦r_plus:g⟧, $R^-$ = ⟦r_minus:g⟧, T = ⟦T_min:g⟧, P = ⟦p:sci1⟧ (exato); mediana das diferenças ⟦median_diff:.2f⟧, $\\hat\\Delta$ = ⟦hl_shift:.2f⟧ (IC 95 % ⟦hl_ci_lower:.2f⟧…⟦hl_ci_upper:.2f⟧). O t emparelhado nos mesmos pares: t = ⟦t_paired:.2f⟧, P = ⟦p_paired:.4f⟧, mas o Shapiro–Wilk das diferenças dá P = ⟦shapiro_p:.4f⟧ — o pressuposto do t é violado, e o método indica-o. Nos pares do livro (Witte, Table 20.3) as diferenças são quase normais (Shapiro–Wilk P ≈ 0.99), `B0.6` fica em silêncio e o mapa fica no teste t emparelhado — como deve ser: os postos são necessários quando a normalidade das diferenças é violada."
+  },
+  "pros": [
+   "**Não exige normalidade das diferenças** — trabalha com os seus postos (Witte, p. 386–387, 392).",
+   "**Serve para pontuações** em pares antes/depois (Witte, p. 405; Welham, p. 127).",
+   "**Uma diferença extrema é só o posto extremo:** uma observação atípica influencia T menos do que $\\bar D$ [proposta: Hollander & Wolfe 1999].",
+   "**P exato** por enumeração com no máximo 200 diferenças não nulas, tendo em conta os empates [BioStat: auditoria 02-02].",
+   "**Dá uma estimativa da mudança com IC** — o deslocamento de Hodges–Lehmann [proposta: Hodges & Lehmann 1963]."
+  ],
+  "cons": [
+   "**Menos potente do que o t emparelhado, se as diferenças forem normais** (Witte, p. 387).",
+   "**As diferenças nulas são descartadas** — com muitos zeros (pontuações) o teste apoia-se numa pequena parte dos pares (Witte, p. 393).",
+   "**Exige simetria das diferenças** para ler o resultado como deslocamento do centro; com forte assimetria, uma $H_0$ rejeitada só diz que as diferenças não são simétricas em torno de zero [proposta: Hollander & Wolfe 1999].",
+   "**Ordena os valores absolutos das diferenças:** as diferenças têm de ser comparáveis em grandeza — para pontuações isto é um pressuposto, não um dado [proposta: Hollander & Wolfe 1999].",
+   "**Só duas medições.** Para três ou mais condições com pontuações — o [teste de Friedman](method:friedman) (Witte, p. 405)."
+  ],
+  "assumptions": [
+   {
+    "name": "Pares",
+    "meaning": "As duas medições numa linha pertencem à mesma unidade (ou a um par emparelhado).",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento. O mapa dá uma sugestão (`B0.1`, `B0.2`) se as colunas parecem «antes/depois» ou estão fortemente correlacionadas."
+   },
+   {
+    "name": "Independência dos pares",
+    "meaning": "A diferença de um par não depende das outras.",
+    "biostat": "Não se verifica — propriedade do delineamento."
+   },
+   {
+    "name": "Simetria das diferenças",
+    "meaning": "A distribuição das diferenças é simétrica em torno do seu centro; então $\\hat\\Delta$ e o IC dizem respeito ao centro.",
+    "biostat": "Não se verifica."
+   },
+   {
+    "name": "Poucos empates e zeros",
+    "meaning": "O teste foi deduzido para diferenças contínuas (Witte, p. 400).",
+    "biostat": "Os empates recebem o posto médio e o P exato tem-nos em conta; com empates ou zeros o IC de Hodges–Lehmann é aproximado."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha a partir da bifurcação «Duas medições por sujeito» com o sinal fiável `B0.6`: as diferenças «depois» − «antes» não passaram na regra de normalidade — Shapiro–Wilk com pelo menos 6 pares e, com mais de 30 pares, só em conjunto com assimetria > 0.5 [BioStat]. Se a normalidade é quebrada por um só par e as restantes diferenças são normais, `B0.6` é apenas a sugestão «verifique primeiro o registo na linha N».",
+   "Sugestão `B0.4`: ambas as medições têm poucos valores inteiros numa gama estreita e parecem pontuações [BioStat]. Os dois sinais calculam-se quando os papéis «antes» e «depois» estão atribuídos no formulário."
+  ],
+  "neighbours": [
+   {
+    "method": "paired_t",
+    "signals": [],
+    "when": "as diferenças são quase normais — o método por omissão na bifurcação «Duas medições por sujeito»",
+    "advantage": "Diferença média com IC; mais potente com diferenças normais",
+    "cost": "Sensível à não normalidade das diferenças com poucos pares"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [],
+    "when": "bifurcação «Duas medições por sujeito»: ambas as medições são «sim/não»",
+    "advantage": "Compara as proporções de «sim» antes e depois",
+    "cost": "Só para resultado binário"
+   },
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "cada unidade é medida em cada uma de três ou mais condições, a resposta é uma pontuação",
+    "advantage": "Análise por postos de todas as condições de uma vez; pares por Wilcoxon com a correção de Holm",
+    "cost": "Postos dentro da unidade: as grandezas das diferenças entre unidades não são usadas"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.6"
+    ],
+    "text": "Normalidade das diferenças: Shapiro–Wilk com pelo menos 6 pares; com mais de 30 pares — só em conjunto com assimetria > 0.5 [BioStat]."
+   },
+   {
+    "signals": [
+     "B0.6#outlier"
+    ],
+    "text": "A normalidade é quebrada por um só par: sugestão «verifique primeiro o registo na linha N» (Welham, p. 109–110)."
+   },
+   {
+    "signals": [
+     "B0.4"
+    ],
+    "text": "Ambas as medições parecem pontuações: de 3 a 10 valores inteiros distintos, amplitude no máximo 10 [BioStat]."
+   }
+  ],
+  "next": "Um T significativo diz que as diferenças estão deslocadas de zero; a grandeza da mudança mostra-a $\\hat\\Delta$ com o seu IC — é isso que convém relatar junto de T e n (Witte, p. 455–456; [proposta: Hodges & Lehmann 1963]). Se afinal os pares não eram necessários — medições de unidades diferentes —, isto é o [Mann–Whitney](method:mann_whitney).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 392–396, 400; P exato — [BioStat: auditoria 02-02]; $\\hat\\Delta$ e IC — [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "pros_cons": "Witte & Witte (2017), p. 386–387, 392–393, 405; Welham et al. (2015), p. 127; [BioStat: auditoria 02-02]; [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "assumptions": "Witte & Witte (2017), p. 392–396, 400; [proposta: Hollander & Wolfe 1999]."
+  },
+  "symbols": [
+   "k_pair",
+   "D_k",
+   "H0",
+   "n_nonzero",
+   "R_plus",
+   "T_wilcoxon",
+   "P",
+   "HL_shift"
+  ]
  }
 }

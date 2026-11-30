@@ -1,7 +1,11 @@
 {
  "id": "one_sample_wilcoxon",
  "leaf": "B0.onesample.w",
- "example": {"data": "welham_wheat", "column": "урожай", "mu0": 9},
+ "example": {
+  "data": "welham_wheat",
+  "column": "урожай",
+  "mu0": 9
+ },
  "ru": {
   "description": "Знаково-ранговый тест Уилкоксона одной выборки: центр распределения против заданного значения без допущения нормальности — идея, формулы, допущения и как карта BioStat выбирает этот метод.",
   "lead": "Отличается ли центр выборки от заданного значения, если распределение далеко от нормального или значения — баллы? Тест Уилкоксона одной выборки ранжирует отклонения от эталона и сравнивает суммы рангов отклонений вверх и вниз.",
@@ -65,7 +69,7 @@
    }
   ],
   "map_intro": [
-   "Это лист выбора: карта приводит сюда, когда в ответе на вопрос «Измерения связаны?» выбрана одна выборка против эталона в рангах. Тот же метод — в ветке «Описать данные» («Центр против эталона без нормальности»). Сигнала за метод и сигналов, уводящих с листа, нет: выбор между t и рангами здесь делает пользователь [предл.: Wilcoxon 1945; ранговый аналог по логике Witte, стр. 405, 408]."
+   "Это лист выбора: карта приводит сюда, когда в ответе на вопрос «Измерения связаны?» выбрана одна выборка против эталона в рангах. Тот же метод — в ветке «Описать данные» («Центр против эталона без нормальности»). Сигнала за метод и сигналов, уводящих с листа, нет: выбор между t и рангами здесь делает пользователь. Ранговый аналог t-теста — по логике Witte (стр. 405, 408) [предл.: Wilcoxon 1945]."
   ],
   "neighbours": [
    {
@@ -95,6 +99,223 @@
    "pros_cons": "Witte & Witte (2017), стр. 188, 387, 393, 405, 408; Welham et al. (2015), стр. 127; [BioStat: аудит 02-02]; [предл.: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
    "assumptions": "Witte & Witte (2017), стр. 400; [предл.: Hollander & Wolfe 1999]."
   },
-  "symbols": ["y_k", "mu0", "H0", "n_nonzero", "R_plus", "T_wilcoxon", "P", "HL_location"]
+  "symbols": [
+   "y_k",
+   "mu0",
+   "H0",
+   "n_nonzero",
+   "R_plus",
+   "T_wilcoxon",
+   "P",
+   "HL_location"
+  ]
+ },
+ "en": {
+  "description": "One-sample Wilcoxon signed-rank test: the center of a distribution against a given value without assuming normality — idea, formulas, assumptions, and how the BioStat map chooses this method.",
+  "lead": "Does the center of a sample differ from a given value when the distribution is far from normal or the values are scores? The one-sample Wilcoxon test ranks the deviations from the reference and compares the rank sums of the deviations upwards and downwards.",
+  "idea": [
+   "This is the same [signed-rank test](method:wilcoxon) as for pairs, only the deviation from the reference $y_k - \\mu_0$ replaces the difference within a pair [proposed: Wilcoxon 1945; Hollander & Wolfe 1999]. Values equal to the reference are dropped; the remaining deviations are ranked by absolute value, and the ranks are summed separately for the deviations upwards ($R^+$) and downwards ($R^-$) (Witte, p. 392–396).",
+   "If the center of the distribution coincides with the reference and the distribution is symmetric, deviations upwards and downwards are equally likely and equally large, so $R^+$ and $R^-$ are close. In the book's example — the yield of ⟦n⟧ plots against ⟦mu0:g⟧ t/ha — ⟦zeros⟧ values equal the reference and drop out, leaving ⟦n_nonzero⟧ deviations. With ⟦n_nonzero⟧ deviations the smallest possible two-sided P is ⟦p_min:.4f⟧: even if all deviations go the same way, the test cannot reach the 5 % level."
+  ],
+  "formulas": [
+   {
+    "text_before": "The hypothesis concerns the center of a symmetric distribution:",
+    "tex": "H_0:\\ \\text{the distribution is symmetric about}\\ \\mu_0 = ⟦mu0:g⟧"
+   },
+   {
+    "title": "Rank sums and the T statistic",
+    "tex": "R^+ = \\sum_{y_k>\\mu_0} \\operatorname{rank}|y_k-\\mu_0| = ⟦r_plus:g⟧,\\qquad R^- = ⟦r_minus:g⟧,\\qquad T = \\min(R^+, R^-) = ⟦T_min:g⟧,\\qquad n' = ⟦n_nonzero⟧",
+    "text_after": "Equal absolute values get the average rank; check of the arithmetic $R^+ + R^- = n'(n'+1)/2$ (Witte, p. 393–395). The deviations in the example: ⟦diffs⟧."
+   },
+   {
+    "title": "P",
+    "tex": "P = ⟦p:.4f⟧",
+    "text_after": "The exact P — over all sign assignments to the ranks, taking ties into account, as long as there are at most 200 non-zero deviations; beyond that, the normal approximation [BioStat: audit 02-02]."
+   },
+   {
+    "title": "Estimate of the center: the Hodges–Lehmann pseudomedian",
+    "tex": "\\hat\\theta = \\operatorname{med}\\left\\{\\frac{y_k + y_l}{2},\\ k \\le l\\right\\} = ⟦hl_location:g⟧,\\qquad 95\\ \\%\\ \\text{CI}\\ (⟦hl_location_ci_lower:g⟧;\\ ⟦hl_location_ci_upper:g⟧)",
+    "text_after": "The median of the Walsh averages is the center of the distribution under symmetry; the CI comes from the distribution of $R^+$: exact if there are no ties, no values equal to the reference and at most 50 observations, approximate otherwise (here — approximate) [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 2.1A: yield of ⟦n⟧ plots against ⟦mu0:g⟧ t/ha. Median ⟦median:g⟧, $R^+$ = ⟦r_plus:g⟧, $R^-$ = ⟦r_minus:g⟧, T = ⟦T_min:g⟧ with $n'$ = ⟦n_nonzero⟧, P = ⟦p:.4f⟧ (exact); $\\hat\\theta$ = ⟦hl_location:g⟧, CI ⟦hl_location_ci_lower:g⟧…⟦hl_location_ci_upper:g⟧. The one-sample t on the same numbers: t = ⟦t:.2f⟧, P = ⟦p_t:.3f⟧ — the conclusions agree, but the rank test has almost no observations left."
+  },
+  "pros": [
+   "**Does not need normality** — only a symmetric distribution [proposed: Hollander & Wolfe 1999].",
+   "**Suits scores**, if the deviations from the reference can be compared in size (Witte, p. 405, 408; Welham, p. 127).",
+   "**One extreme value is just the extreme rank** [proposed: Hollander & Wolfe 1999].",
+   "**Exact P** by enumeration, taking ties into account [BioStat: audit 02-02].",
+   "**Gives an estimate of the center with a CI** — the pseudomedian [proposed: Hodges & Lehmann 1963]."
+  ],
+  "cons": [
+   "**Values equal to the reference are dropped.** With scores and rounded data this can eat up a noticeable part of the sample (Witte, p. 393).",
+   "**With few non-zero deviations significance is unreachable:** with $n' \\le 5$ the two-sided P is never below 0.0625 [proposed: Hollander & Wolfe 1999].",
+   "**Needs symmetry.** For a skewed distribution the pseudomedian, the median and the mean differ, and the test answers about a center of symmetry that does not exist [proposed: Hollander & Wolfe 1999].",
+   "**Less powerful than t if the data are normal** (Witte, p. 387).",
+   "**An external reference is needed here too.** Without a justified $\\mu_0$ it is better to estimate the center with a CI (Witte, p. 188)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independence",
+    "meaning": "The observations are separate units of one population.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "Symmetry",
+    "meaning": "The distribution is symmetric about its center; then the test and $\\hat\\theta$ are about the center.",
+    "biostat": "Not checked."
+   },
+   {
+    "name": "Few ties and values equal to the reference",
+    "meaning": "The test is derived for continuous data (Witte, p. 400).",
+    "biostat": "Values equal to the reference are dropped, tied absolute values get the average rank; the exact P takes this into account, the CI is approximate with ties."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user: the map leads here when one sample vs reference with ranks is chosen in answer to the question “Linked measurements?”. The same method is in the “Describe the data” branch (“Centre vs reference without normality”). There is no signal for the method and no signals leading off the leaf: here the user chooses between t and ranks. The rank analogue of the t-test follows the logic of Witte (p. 405, 408) [proposed: Wilcoxon 1945]."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_t",
+    "signals": [],
+    "when": "branch point “Linked measurements?”: one sample vs reference, the data are close to normal",
+    "advantage": "The mean with a CI; more powerful with normal data",
+    "cost": "Sensitive to skewness in small samples"
+   },
+   {
+    "method": "wilcoxon",
+    "signals": [],
+    "when": "branch point “Linked measurements?”: two measurements per subject, ranks",
+    "advantage": "The same rank test on the differences of pairs — no reference needed",
+    "cost": "Needs pairs"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "The map computes no signals on this leaf."
+   }
+  ],
+  "next": "Report T (with $n'$), P and the pseudomedian with its CI (Witte, p. 455–456; [proposed: Hodges & Lehmann 1963]). If few non-zero deviations remain, it is more honest to show the data and the interval than P.",
+  "sources": {
+   "model": "[proposed: Wilcoxon 1945; Hollander & Wolfe 1999]; rank procedure — Witte & Witte (2017), p. 392–396; exact P — [BioStat: audit 02-02]; $\\hat\\theta$ and CI — [proposed: Hodges & Lehmann 1963].",
+   "pros_cons": "Witte & Witte (2017), p. 188, 387, 393, 405, 408; Welham et al. (2015), p. 127; [BioStat: audit 02-02]; [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "assumptions": "Witte & Witte (2017), p. 400; [proposed: Hollander & Wolfe 1999]."
+  },
+  "symbols": [
+   "y_k",
+   "mu0",
+   "H0",
+   "n_nonzero",
+   "R_plus",
+   "T_wilcoxon",
+   "P",
+   "HL_location"
+  ]
+ },
+ "pt": {
+  "description": "Teste de Wilcoxon dos postos sinalizados para uma amostra: o centro da distribuição contra um valor dado sem pressupor normalidade — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "O centro da amostra difere de um valor dado, quando a distribuição está longe da normal ou os valores são pontuações? O teste de Wilcoxon para uma amostra ordena os desvios em relação à referência e compara as somas dos postos dos desvios para cima e para baixo.",
+  "idea": [
+   "É o mesmo [teste dos postos sinalizados](method:wilcoxon) que para pares, só que em vez da diferença do par usa-se o desvio em relação à referência $y_k - \\mu_0$ [proposta: Wilcoxon 1945; Hollander & Wolfe 1999]. Os valores iguais à referência são descartados; os restantes desvios ordenam-se pelo valor absoluto, e os postos somam-se separadamente para os desvios para cima ($R^+$) e para baixo ($R^-$) (Witte, p. 392–396).",
+   "Se o centro da distribuição coincide com a referência e a distribuição é simétrica, desvios para cima e para baixo são igualmente prováveis e igualmente grandes, pelo que $R^+$ e $R^-$ ficam próximos. No exemplo do livro — rendimento de ⟦n⟧ parcelas contra ⟦mu0:g⟧ t/ha — ⟦zeros⟧ valores são iguais à referência e saem, ficando ⟦n_nonzero⟧ desvios. Com ⟦n_nonzero⟧ desvios, o menor P (valor de prova) bilateral possível é ⟦p_min:.4f⟧: mesmo que todos os desvios vão no mesmo sentido, o teste não atinge o nível de 5 %."
+  ],
+  "formulas": [
+   {
+    "text_before": "Testa-se a hipótese sobre o centro de uma distribuição simétrica:",
+    "tex": "H_0:\\ \\text{a distribuição é simétrica em torno de}\\ \\mu_0 = ⟦mu0:g⟧"
+   },
+   {
+    "title": "Somas dos postos e estatística T",
+    "tex": "R^+ = \\sum_{y_k>\\mu_0} \\operatorname{rank}|y_k-\\mu_0| = ⟦r_plus:g⟧,\\qquad R^- = ⟦r_minus:g⟧,\\qquad T = \\min(R^+, R^-) = ⟦T_min:g⟧,\\qquad n' = ⟦n_nonzero⟧",
+    "text_after": "Valores absolutos iguais recebem o posto médio; verificação do cálculo $R^+ + R^- = n'(n'+1)/2$ (Witte, p. 393–395). Desvios do exemplo: ⟦diffs⟧."
+   },
+   {
+    "title": "P",
+    "tex": "P = ⟦p:.4f⟧",
+    "text_after": "P exato — sobre todas as atribuições de sinais aos postos, tendo em conta os empates, enquanto houver no máximo 200 desvios não nulos; acima disso, a aproximação normal [BioStat: auditoria 02-02]."
+   },
+   {
+    "title": "Estimativa do centro: pseudomediana de Hodges–Lehmann",
+    "tex": "\\hat\\theta = \\operatorname{med}\\left\\{\\frac{y_k + y_l}{2},\\ k \\le l\\right\\} = ⟦hl_location:g⟧,\\qquad 95\\ \\%\\ \\text{IC}\\ (⟦hl_location_ci_lower:g⟧;\\ ⟦hl_location_ci_upper:g⟧)",
+    "text_after": "A mediana das médias de Walsh é o centro da distribuição sob simetria; o IC vem da distribuição de $R^+$: exato se não há empates, nem valores iguais à referência, e no máximo 50 observações, aproximado nos outros casos (aqui — aproximado) [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 2.1A: rendimento de ⟦n⟧ parcelas contra ⟦mu0:g⟧ t/ha. Mediana ⟦median:g⟧, $R^+$ = ⟦r_plus:g⟧, $R^-$ = ⟦r_minus:g⟧, T = ⟦T_min:g⟧ com $n'$ = ⟦n_nonzero⟧, P = ⟦p:.4f⟧ (exato); $\\hat\\theta$ = ⟦hl_location:g⟧, IC ⟦hl_location_ci_lower:g⟧…⟦hl_location_ci_upper:g⟧. O t para uma amostra nos mesmos números: t = ⟦t:.2f⟧, P = ⟦p_t:.3f⟧ — as conclusões coincidem, mas o teste de postos quase não tem observações."
+  },
+  "pros": [
+   "**Não exige normalidade** — só simetria da distribuição [proposta: Hollander & Wolfe 1999].",
+   "**Serve para pontuações**, se os desvios em relação à referência puderem ser comparados em grandeza (Witte, p. 405, 408; Welham, p. 127).",
+   "**Um valor extremo é só o posto extremo** [proposta: Hollander & Wolfe 1999].",
+   "**P exato** por enumeração, tendo em conta os empates [BioStat: auditoria 02-02].",
+   "**Dá uma estimativa do centro com IC** — a pseudomediana [proposta: Hodges & Lehmann 1963]."
+  ],
+  "cons": [
+   "**Os valores iguais à referência são descartados.** Com pontuações e dados arredondados, isto pode consumir uma parte notável da amostra (Witte, p. 393).",
+   "**Com poucos desvios não nulos a significância é inatingível:** com $n' \\le 5$ o P bilateral nunca é menor do que 0.0625 [proposta: Hollander & Wolfe 1999].",
+   "**Exige simetria.** Numa distribuição assimétrica a pseudomediana, a mediana e a média diferem, e o teste responde sobre um centro de simetria que não existe [proposta: Hollander & Wolfe 1999].",
+   "**Menos potente do que o t, se os dados forem normais** (Witte, p. 387).",
+   "**Também aqui é precisa uma referência externa.** Sem um $\\mu_0$ fundamentado, é melhor estimar o centro com IC (Witte, p. 188)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independência",
+    "meaning": "As observações são unidades separadas de uma mesma população.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Simetria",
+    "meaning": "A distribuição é simétrica em torno do seu centro; então o teste e $\\hat\\theta$ dizem respeito ao centro.",
+    "biostat": "Não se verifica."
+   },
+   {
+    "name": "Poucos empates e valores iguais à referência",
+    "meaning": "O teste foi deduzido para dados contínuos (Witte, p. 400).",
+    "biostat": "Os valores iguais à referência são descartados, valores absolutos empatados recebem o posto médio; o P exato tem isto em conta, o IC com empates é aproximado."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha: o mapa conduz a esta folha quando, na pergunta «Medições ligadas?», se escolhe uma amostra vs referência por postos. O mesmo método está no ramo «Descrever os dados» («Centro vs referência sem normalidade»). Não há sinal a favor do método nem sinais que tirem desta folha: aqui é o utilizador que escolhe entre t e postos. O análogo por postos do teste t segue a lógica de Witte (p. 405, 408) [proposta: Wilcoxon 1945]."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_t",
+    "signals": [],
+    "when": "bifurcação «Medições ligadas?»: uma amostra vs referência, dados quase normais",
+    "advantage": "A média com IC; mais potente com dados normais",
+    "cost": "Sensível à assimetria em amostras pequenas"
+   },
+   {
+    "method": "wilcoxon",
+    "signals": [],
+    "when": "bifurcação «Medições ligadas?»: duas medições por sujeito, postos",
+    "advantage": "O mesmo teste de postos nas diferenças dos pares — sem precisar de referência",
+    "cost": "Precisa de pares"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "Nesta folha o mapa não calcula sinais."
+   }
+  ],
+  "next": "No relatório — T (com $n'$), P e a pseudomediana com IC (Witte, p. 455–456; [proposta: Hodges & Lehmann 1963]). Se restam poucos desvios não nulos, é mais honesto mostrar os dados e o intervalo do que o P.",
+  "sources": {
+   "model": "[proposta: Wilcoxon 1945; Hollander & Wolfe 1999]; procedimento de postos — Witte & Witte (2017), p. 392–396; P exato — [BioStat: auditoria 02-02]; $\\hat\\theta$ e IC — [proposta: Hodges & Lehmann 1963].",
+   "pros_cons": "Witte & Witte (2017), p. 188, 387, 393, 405, 408; Welham et al. (2015), p. 127; [BioStat: auditoria 02-02]; [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "assumptions": "Witte & Witte (2017), p. 400; [proposta: Hollander & Wolfe 1999]."
+  },
+  "symbols": [
+   "y_k",
+   "mu0",
+   "H0",
+   "n_nonzero",
+   "R_plus",
+   "T_wilcoxon",
+   "P",
+   "HL_location"
+  ]
  }
 }

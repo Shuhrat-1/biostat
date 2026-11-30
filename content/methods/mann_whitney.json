@@ -163,5 +163,313 @@
    "P",
    "HL_shift"
   ]
+ },
+ "en": {
+  "description": "Mann–Whitney test: comparing two independent groups by ranks — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Do two independent groups differ when the response is a score or its distribution is far from normal? The Mann–Whitney test replaces the values with ranks and compares the rank sums of the groups.",
+  "idea": [
+   "All observations of both groups are ranked together: the smallest gets rank 1, the largest $n_1+n_2$, equal values get the average of their ranks (Witte, p. 388–390). If the groups do not differ, the ranks are mixed and the rank sums are close to those expected from the group sizes; if one group is systematically higher, its ranks gather at the top.",
+   "An equivalent form: U counts how many pairs “value of the first group, value of the second” are ordered in favor of one of the groups. The means are not compared: a rejected $H_0$ means “the distributions of the groups differ” (Witte, p. 387–392). One may speak of a shift (by how much one group is higher) if the shapes of the distributions are the same [proposed: Hollander & Wolfe 1999]."
+  ],
+  "formulas": [
+   {
+    "text_before": "The hypothesis tested is:",
+    "tex": "H_0:\\ \\text{the distributions of the response in the two groups are the same}"
+   },
+   {
+    "title": "Rank sums and U",
+    "tex": "U_1 = n_1 n_2 + \\frac{n_1(n_1+1)}{2} - R_1,\\qquad U_2 = n_1 n_2 - U_1,\\qquad U = \\min(U_1, U_2) = ⟦U_min:g⟧",
+    "text_after": "The book's formula (Witte, p. 389–391): $R_1$ is the rank sum of the first group. In the example $R_1$ = ⟦rank_sum_a:g⟧, $R_2$ = ⟦rank_sum_b:g⟧. BioStat reports both the smaller U, as in the book's tables, and U = ⟦U:g⟧ — the number of pairs where the value of the first group is larger (a tie counts as half a pair), as in scipy."
+   },
+   {
+    "title": "P",
+    "tex": "P = ⟦p:.3f⟧",
+    "text_after": "The exact P — over all splits of the ranks between the groups, taking ties into account, as long as the two groups together have at most 100 observations; beyond that, the normal approximation [BioStat: audit 02-02]. The book compares U with a critical value from a table (Witte, p. 390–391)."
+   },
+   {
+    "title": "Estimate of the shift: Hodges–Lehmann",
+    "tex": "\\hat\\Delta = \\operatorname{med}\\{y_{1j} - y_{2l}\\} = ⟦hl_shift:g⟧,\\qquad 95\\ \\%\\ \\text{CI}\\ (⟦hl_ci_lower:g⟧;\\ ⟦hl_ci_upper:g⟧)",
+    "text_after": "The median of all $n_1 n_2$ = ⟦nn⟧ pairwise differences; the CI comes from the distribution of U: exact if there are no ties and $n_1 n_2 \\le 2500$, approximate otherwise [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 20.2: two groups of ⟦n_a⟧ and ⟦n_b⟧ observations, values with a long right tail. Rank sums ⟦rank_sum_a:g⟧ and ⟦rank_sum_b:g⟧, U = ⟦U_min:g⟧, P = ⟦p:.3f⟧ (exact) — a difference is not shown, as in the book. Medians ⟦median_a:g⟧ and ⟦median_b:g⟧; $\\hat\\Delta$ = ⟦hl_shift:g⟧, the CI ⟦hl_ci_lower:g⟧…⟦hl_ci_upper:g⟧ (approximate: there are ties) includes 0. On these data the map gives `B4.1` (non-normal residuals) and two more hints — `B4.4` (skewness, transformation) and `R2.2` (non-negative integers, look like counts); the choice between them depends on what the response means."
+  },
+  "pros": [
+   "**Does not need normality** — it works with ranks (Witte, p. 386–387).",
+   "**Suits scores and ranks**, where the mean is poorly defined (Witte, p. 386; Welham, p. 127).",
+   "**An extreme value is just the extreme rank:** an outlier affects U less than t [proposed: Hollander & Wolfe 1999].",
+   "**Exact P** with at most 100 observations, taking ties into account [BioStat: audit 02-02].",
+   "**Gives an estimate of the shift with a CI** — Hodges–Lehmann [proposed: Hodges & Lehmann 1963]."
+  ],
+  "cons": [
+   "**Less powerful than the t-test if the t assumptions hold** (Witte, p. 387).",
+   "**Answers about distributions, not means:** there is no difference of means, SED or its CI (Witte, p. 387–392).",
+   "**Not a cure for unequal variances:** if the spread of the groups differs, U can be significant even with equal medians; for unequal SDs with normality — the [t-test in its Welch version](method:two_sample_t) [proposed: Fagerland & Sandvik 2009].",
+   "**Wrong for linked measurements:** two measurements of one unit — the [Wilcoxon test](method:wilcoxon) (Witte, p. 392).",
+   "**Only two groups.** For three or more — the [Kruskal–Wallis test](method:kruskal_wallis) (Witte, p. 396–399)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independence",
+    "meaning": "Each observation is a separate unit; the groups contain different units, with no pairs or repeated measurements.",
+    "biostat": "Not checked by computation — it is a property of the design. The map asks about the structure before this step and gives a hint (`B0.2`) if two numeric columns look like two measurements of the same units."
+   },
+   {
+    "name": "Ordinal scale of the response",
+    "meaning": "The values can be ordered: scores, ranks, quantitative measurements.",
+    "biostat": "Category labels without an order lead to frequency tables earlier (`R2.5`)."
+   },
+   {
+    "name": "Few ties",
+    "meaning": "The test is derived for a continuous response without ties (Witte, p. 390, 400).",
+    "biostat": "Ties get the average rank; the exact P takes them into account, the CI of the shift is approximate with ties."
+   },
+   {
+    "name": "Same shape of distributions (for the shift estimate)",
+    "meaning": "The groups differ only in location; then $\\hat\\Delta$ is the shift of one relative to the other.",
+    "biostat": "Not checked [proposed: Hollander & Wolfe 1999]."
+   }
+  ],
+  "map_intro": [
+   "The map leads here in the “Two groups” branch with the reliable signal `B4.1`: the residuals of the two-group model failed the normality rule — Shapiro–Wilk, and if the smaller group has more than 30 observations, only together with residual skewness > 0.5 [BioStat]. For a 0/1 response and for counts with excess zeros `B4.1` is not computed — those need the GLM branch. An outlier candidate does not weaken `B4.1`: if `DIAG.1` fired alongside, check the record first.",
+   "Hint `B4.8`: the response takes only a few integer values in a narrow range and looks like scores [BioStat]; with three or more groups the same hint leads to Kruskal–Wallis. With strong residual skewness, hint `B4.4` suggests a transformation alongside — for right skewness of a quantitative response the book recommends log (Welham, p. 115)."
+  ],
+  "neighbours": [
+   {
+    "method": "two_sample_t",
+    "signals": [],
+    "when": "the residuals are close to normal — the default method in the “Two groups” branch",
+    "advantage": "Difference of means with SED and CI; the Welch version for unequal SDs",
+    "cost": "Sensitive to non-normality with small groups"
+   },
+   {
+    "method": "transformed_means",
+    "signals": [
+     "B4.4"
+    ],
+    "when": "the residuals are strongly skewed (|g₁| > 1)",
+    "advantage": "Restores symmetry; the difference becomes a ratio (how many times)",
+    "cost": "The result is on the log scale; for scores a transformation helps little"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.2"
+    ],
+    "when": "two numeric columns on the same scale are strongly correlated — they look like two measurements of the same units",
+    "advantage": "Removes the differences between units from the error",
+    "cost": "Needs pairs; with non-normal differences — the Wilcoxon test"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [],
+    "when": "branch point “how many levels” = three or more",
+    "advantage": "The same rank approach for three or more groups",
+    "cost": "No shift estimate or CI"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "Normality of the residuals of the two-group model; if the smaller group has more than 30 observations — only together with skewness > 0.5 [BioStat]."
+   },
+   {
+    "signals": [
+     "B4.8"
+    ],
+    "text": "The response looks like scores: 3 to 10 distinct integer values, range at most 10 [BioStat]."
+   },
+   {
+    "signals": [
+     "B4.4"
+    ],
+    "text": "Strong skewness of the residuals (|g₁| > 1) — a reason to consider a transformation instead of ranks."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Non-negative integers also look like counts: if the response is a number of objects rather than a score, a count model (GLM) is needed."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Outlier candidate: check the record first (Welham, p. 109–110); `B4.1` is not weakened by it."
+   }
+  ],
+  "next": "A significant U says that the distributions of the groups differ; the size of the difference is shown by the Hodges–Lehmann shift with its CI, and the medians help to describe the groups. Report U (with $n_1$ and $n_2$) and P (Witte, p. 455), with $\\hat\\Delta$ and its CI next to them [proposed: Hodges & Lehmann 1963].",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 386–392, 400; exact P — [BioStat: audit 02-02]; $\\hat\\Delta$ and CI — [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "pros_cons": "Witte & Witte (2017), p. 386–392, 396–399; Welham et al. (2015), p. 127; [BioStat: audit 02-02]; [proposed: Hodges & Lehmann 1963; Hollander & Wolfe 1999; Fagerland & Sandvik 2009].",
+   "assumptions": "Witte & Witte (2017), p. 386–387, 390, 400; [proposed: Hollander & Wolfe 1999]."
+  },
+  "symbols": [
+   "i_group",
+   "y_ij",
+   "j_obs",
+   "H0",
+   "R_i",
+   "U_MW",
+   "P",
+   "HL_shift"
+  ]
+ },
+ "pt": {
+  "description": "Teste de Mann–Whitney: comparação de dois grupos independentes por postos — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Dois grupos independentes diferem, quando a resposta é uma pontuação ou a sua distribuição está longe da normal? O teste de Mann–Whitney substitui os valores por postos e compara as somas dos postos dos grupos.",
+  "idea": [
+   "Todas as observações dos dois grupos são ordenadas em conjunto: a menor recebe o posto 1, a maior $n_1+n_2$, valores iguais recebem a média dos seus postos (Witte, p. 388–390). Se os grupos não diferem, os postos estão misturados e as somas dos postos ficam próximas das esperadas pelas dimensões dos grupos; se um grupo é sistematicamente mais alto, os seus postos acumulam-se no topo.",
+   "Forma equivalente: U conta quantos pares «valor do primeiro grupo, valor do segundo» estão ordenados a favor de um dos grupos. Não se comparam médias: uma $H_0$ rejeitada significa «as distribuições dos grupos diferem» (Witte, p. 387–392). Pode falar-se de deslocamento (quanto um grupo está acima do outro) se as formas das distribuições forem iguais [proposta: Hollander & Wolfe 1999]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Testa-se a hipótese:",
+    "tex": "H_0:\\ \\text{as distribuições da resposta nos dois grupos são iguais}"
+   },
+   {
+    "title": "Somas dos postos e U",
+    "tex": "U_1 = n_1 n_2 + \\frac{n_1(n_1+1)}{2} - R_1,\\qquad U_2 = n_1 n_2 - U_1,\\qquad U = \\min(U_1, U_2) = ⟦U_min:g⟧",
+    "text_after": "Fórmula do livro (Witte, p. 389–391): $R_1$ é a soma dos postos do primeiro grupo. No exemplo $R_1$ = ⟦rank_sum_a:g⟧, $R_2$ = ⟦rank_sum_b:g⟧. O BioStat indica tanto o U menor, como nas tabelas do livro, como U = ⟦U:g⟧ — o número de pares em que o valor do primeiro grupo é maior (um empate conta meio par), como no scipy."
+   },
+   {
+    "title": "P",
+    "tex": "P = ⟦p:.3f⟧",
+    "text_after": "P (valor de prova) exato — sobre todas as divisões dos postos entre os grupos, tendo em conta os empates, enquanto os dois grupos juntos tiverem no máximo 100 observações; acima disso, a aproximação normal [BioStat: auditoria 02-02]. O livro compara U com um valor crítico de uma tabela (Witte, p. 390–391)."
+   },
+   {
+    "title": "Estimativa do deslocamento: Hodges–Lehmann",
+    "tex": "\\hat\\Delta = \\operatorname{med}\\{y_{1j} - y_{2l}\\} = ⟦hl_shift:g⟧,\\qquad 95\\ \\%\\ \\text{IC}\\ (⟦hl_ci_lower:g⟧;\\ ⟦hl_ci_upper:g⟧)",
+    "text_after": "A mediana de todas as $n_1 n_2$ = ⟦nn⟧ diferenças par a par; o IC vem da distribuição de U: exato se não há empates e $n_1 n_2 \\le 2500$, aproximado nos outros casos [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 20.2: dois grupos com ⟦n_a⟧ e ⟦n_b⟧ observações, valores com cauda longa à direita. Somas dos postos ⟦rank_sum_a:g⟧ e ⟦rank_sum_b:g⟧, U = ⟦U_min:g⟧, P = ⟦p:.3f⟧ (exato) — a diferença não fica demonstrada, como no livro. Medianas ⟦median_a:g⟧ e ⟦median_b:g⟧; $\\hat\\Delta$ = ⟦hl_shift:g⟧, o IC ⟦hl_ci_lower:g⟧…⟦hl_ci_upper:g⟧ (aproximado: há empates) inclui 0. Nestes dados o mapa dá `B4.1` (resíduos não normais) e mais duas sugestões — `B4.4` (assimetria, transformação) e `R2.2` (inteiros não negativos, parecem contagens); a escolha entre elas depende do significado da resposta."
+  },
+  "pros": [
+   "**Não exige normalidade** — trabalha com postos (Witte, p. 386–387).",
+   "**Serve para pontuações e postos**, onde a média está mal definida (Witte, p. 386; Welham, p. 127).",
+   "**Um valor extremo é só o posto extremo:** uma observação atípica influencia U menos do que t [proposta: Hollander & Wolfe 1999].",
+   "**P exato** com no máximo 100 observações, tendo em conta os empates [BioStat: auditoria 02-02].",
+   "**Dá uma estimativa do deslocamento com IC** — Hodges–Lehmann [proposta: Hodges & Lehmann 1963]."
+  ],
+  "cons": [
+   "**Menos potente do que o teste t, se os pressupostos do t se cumprem** (Witte, p. 387).",
+   "**Responde sobre distribuições, não sobre médias:** não há diferença de médias, EPD nem o seu IC (Witte, p. 387–392).",
+   "**Não é remédio para variâncias desiguais:** se a dispersão dos grupos difere, U pode ser significativo mesmo com medianas iguais; para DP desiguais com normalidade — o [teste t na variante de Welch](method:two_sample_t) [proposta: Fagerland & Sandvik 2009].",
+   "**Errado para medições ligadas:** duas medições da mesma unidade — o [teste de Wilcoxon](method:wilcoxon) (Witte, p. 392).",
+   "**Só dois grupos.** Para três ou mais — o [teste de Kruskal–Wallis](method:kruskal_wallis) (Witte, p. 396–399)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independência",
+    "meaning": "Cada observação é uma unidade separada; os grupos têm unidades diferentes, sem pares nem medidas repetidas.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento. O mapa pergunta pela estrutura antes deste passo e dá uma sugestão (`B0.2`) se duas colunas numéricas parecem duas medições das mesmas unidades."
+   },
+   {
+    "name": "Escala ordinal da resposta",
+    "meaning": "Os valores podem ser ordenados: pontuações, postos, medições quantitativas.",
+    "biostat": "Rótulos de categorias sem ordem levam antes às tabelas de frequências (`R2.5`)."
+   },
+   {
+    "name": "Poucos empates",
+    "meaning": "O teste foi deduzido para uma resposta contínua sem empates (Witte, p. 390, 400).",
+    "biostat": "Os empates recebem o posto médio; o P exato tem-nos em conta, o IC do deslocamento com empates é aproximado."
+   },
+   {
+    "name": "Mesma forma das distribuições (para a estimativa do deslocamento)",
+    "meaning": "Os grupos diferem só na posição; então $\\hat\\Delta$ é o deslocamento de um em relação ao outro.",
+    "biostat": "Não se verifica [proposta: Hollander & Wolfe 1999]."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha no ramo «Dois grupos» com o sinal fiável `B4.1`: os resíduos do modelo de dois grupos não passaram na regra de normalidade — Shapiro–Wilk e, se o grupo menor tiver mais de 30 observações, só em conjunto com assimetria dos resíduos > 0.5 [BioStat]. Para uma resposta 0/1 e para contagens com excesso de zeros `B4.1` não se calcula — aí é preciso o ramo GLM. Uma candidata a observação atípica não enfraquece `B4.1`: se `DIAG.1` disparou ao lado, verifique primeiro o registo.",
+   "Sugestão `B4.8`: a resposta tem poucos valores inteiros numa gama estreita e parece uma pontuação [BioStat]; com três ou mais grupos a mesma sugestão leva a Kruskal–Wallis. Com forte assimetria dos resíduos, a sugestão `B4.4` propõe ao lado uma transformação — para assimetria à direita de uma resposta quantitativa o livro recomenda log (Welham, p. 115)."
+  ],
+  "neighbours": [
+   {
+    "method": "two_sample_t",
+    "signals": [],
+    "when": "os resíduos são quase normais — o método por omissão no ramo «Dois grupos»",
+    "advantage": "Diferença de médias com EPD e IC; variante de Welch para DP desiguais",
+    "cost": "Sensível à não normalidade com grupos pequenos"
+   },
+   {
+    "method": "transformed_means",
+    "signals": [
+     "B4.4"
+    ],
+    "when": "resíduos fortemente assimétricos (|g₁| > 1)",
+    "advantage": "Repõe a simetria; a diferença passa a razão (quantas vezes)",
+    "cost": "O resultado fica na escala log; para pontuações a transformação ajuda pouco"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.2"
+    ],
+    "when": "duas colunas numéricas na mesma escala estão fortemente correlacionadas — parecem duas medições das mesmas unidades",
+    "advantage": "Retira do erro as diferenças entre unidades",
+    "cost": "Precisa de pares; com diferenças não normais — o teste de Wilcoxon"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [],
+    "when": "bifurcação «quantos níveis» = três ou mais",
+    "advantage": "A mesma abordagem por postos para três ou mais grupos",
+    "cost": "Sem estimativa do deslocamento nem IC"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "Normalidade dos resíduos do modelo de dois grupos; se o grupo menor tiver mais de 30 observações — só em conjunto com assimetria > 0.5 [BioStat]."
+   },
+   {
+    "signals": [
+     "B4.8"
+    ],
+    "text": "A resposta parece uma pontuação: de 3 a 10 valores inteiros distintos, amplitude no máximo 10 [BioStat]."
+   },
+   {
+    "signals": [
+     "B4.4"
+    ],
+    "text": "Assimetria forte dos resíduos (|g₁| > 1) — motivo para pensar numa transformação em vez de postos."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Inteiros não negativos também parecem contagens: se a resposta é um número de objetos e não uma pontuação, é preciso um modelo de contagens (GLM)."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Candidata a observação atípica: verifique primeiro o registo (Welham, p. 109–110); `B4.1` não é enfraquecido por isso."
+   }
+  ],
+  "next": "Um U significativo diz que as distribuições dos grupos diferem; a grandeza da diferença mostra-a o deslocamento de Hodges–Lehmann com o seu IC, e as medianas ajudam a descrever os grupos. No relatório — U (com $n_1$ e $n_2$) e P (Witte, p. 455), ao lado de $\\hat\\Delta$ com IC [proposta: Hodges & Lehmann 1963].",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 386–392, 400; P exato — [BioStat: auditoria 02-02]; $\\hat\\Delta$ e IC — [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999].",
+   "pros_cons": "Witte & Witte (2017), p. 386–392, 396–399; Welham et al. (2015), p. 127; [BioStat: auditoria 02-02]; [proposta: Hodges & Lehmann 1963; Hollander & Wolfe 1999; Fagerland & Sandvik 2009].",
+   "assumptions": "Witte & Witte (2017), p. 386–387, 390, 400; [proposta: Hollander & Wolfe 1999]."
+  },
+  "symbols": [
+   "i_group",
+   "y_ij",
+   "j_obs",
+   "H0",
+   "R_i",
+   "U_MW",
+   "P",
+   "HL_shift"
+  ]
  }
 }

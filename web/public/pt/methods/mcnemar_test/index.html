@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>McNemar: resultados binários emparelhados — BioStat</title>
-    <meta name="description" content="Antes/depois nas mesmas unidades (sim/não): P exato pelos pares discordantes, χ² de McNemar, diferença de proporções com IC." />
+    <meta name="description" content="Teste de McNemar: resultados «sim/não» emparelhados das mesmas unidades antes e depois — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/mcnemar_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mcnemar_test/" />
@@ -22,30 +22,99 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-two-groups">Comparação de dois grupos</a> › McNemar: resultados binários emparelhados</nav>
   <h1>McNemar: resultados binários emparelhados</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Antes/depois nas mesmas unidades (sim/não): P exato pelos pares discordantes, χ² de McNemar, diferença de proporções com IC.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Primeira medição (categorias)</li>
-      <li>Segunda medição (categorias)</li>
+  <p class="lead">A proporção de «sim» mudou nas mesmas unidades — sãs antes e depois de um tratamento, infetadas em duas avaliações? O teste de McNemar compara as duas proporções através das unidades cujo resultado mudou.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Os pares dispõem-se numa tabela 2 × 2: «sim–sim», «sim–não», «não–sim», «não–não». As unidades com o mesmo resultado nas duas medições nada dizem sobre a mudança; a informação está só nos pares discordantes: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> passaram de «sim» a «não», <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> de «não» a «sim» [proposta: McNemar 1947; Agresti 2002].</p>
+    <p>Se as proporções de «sim» nas duas medições são iguais, cada par discordante cai em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> ou em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> com igual probabilidade — como uma moeda. No exemplo — dois inquéritos às mesmas 1600 pessoas — 1364 responderam da mesma forma, e todo o teste assenta em 236 pares discordantes: 150 contra 86. Comparar os dois inquéritos como grupos independentes seria um erro — são as mesmas pessoas.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo separator="true">,</mo><mtext> </mtext><mi>b</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>d</mi></mrow><annotation encoding="application/x-tex">a,\ b,\ c,\ d</annotation></semantics></math></span></td><td>frequências dos pares: «sim–sim», «sim–não», «não–sim», «não–não» (primeira medição — segunda)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\hat p_1,\ \hat p_2</annotation></semantics></math></span></td><td>proporções de «sucessos» no grupo 1 e 2 (em dados emparelhados, na primeira e na segunda medição)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>hipótese nula; a sua forma é dada na fórmula da página</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false">(</mo><mi>b</mi><mo>−</mo><mi>c</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\chi^2 = (b-c)^2/(b+c)</annotation></semantics></math></span></td><td>χ² de McNemar a partir dos pares discordantes, 1 grau de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Tabela dos pares (linhas — a primeira medição, colunas — a segunda):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtable rowspacing="0.16em" columnalign="center center center" columnlines="solid none" columnspacing="1em" rowlines="solid none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>sim</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>n</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o</mtext></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>sim</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>a</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>b</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>n</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>c</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>d</mi></mstyle></mtd></mtr></mtable><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><msub><mi>p</mi><mn>2</mn></msub><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mi mathvariant="normal">E</mi><mtext> </mtext><mi>b</mi><mo>=</mo><mi mathvariant="normal">E</mi><mtext> </mtext><mi>c</mi></mrow><annotation encoding="application/x-tex">\begin{array}{c|cc} &amp; \text{sim} &amp; \text{não} \\ \hline \text{sim} &amp; a &amp; b \\ \text{não} &amp; c &amp; d \end{array},\qquad H_0:\ p_1 = p_2 \iff \mathrm{E}\,b = \mathrm{E}\,c</annotation></semantics></math></span></div>
+    <h3>Teste exato e χ²</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><msub><mi>P</mi><mrow><mtext>Bin</mtext><mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mn>1</mn><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">)</mo></mrow></msub><mo stretchy="false">(</mo><mrow><mtext>pelo menos t</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>o extremo como</mtext></mrow><mtext> </mtext><mi>b</mi><mo>=</mo><mn>150</mn><mo stretchy="false">)</mo><mo>=</mo><mn>3.7</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>b</mi><mo>−</mo><mi>c</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mi>b</mi><mo>+</mo><mi>c</mi></mrow></mfrac><mo>=</mo><mn>17.36</mn></mrow><annotation encoding="application/x-tex">P = P_{\text{Bin}(b+c,\,1/2)}(\text{pelo menos tão extremo como}\ b = 150) = 3.7\cdot10^{-5},\qquad \chi^2 = \frac{(b-c)^2}{b+c} = 17.36</annotation></semantics></math></span></div>
+    <p>O P (valor de prova) principal no BioStat é o binomial exato nos pares discordantes; o χ² de McNemar (1 gl) e a sua versão com correção de continuidade <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">∣</mi><mi>b</mi><mo>−</mo><mi>c</mi><mi mathvariant="normal">∣</mi><mo>−</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(|b-c|-1)^2/(b+c)</annotation></semantics></math></span> = 16.82 aparecem ao lado como aproximações [proposta: McNemar 1947]. O número de pares concordantes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> não influencia P.</p>
+    <h3>Mudança da proporção</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>2</mn></msub><mo>−</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mi>c</mi><mo>−</mo><mi>b</mi></mrow><mi>n</mi></mfrac><mo>=</mo><mo>−</mo><mn>0.040</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> IC </mtext><mo stretchy="false">(</mo><mo>−</mo><mn>0.059</mn><mo separator="true">;</mo><mtext> </mtext><mo>−</mo><mn>0.021</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat p_2 - \hat p_1 = \frac{c - b}{n} = -0.040,\qquad 95\ \%\ \text{IC}\ (-0.059;\ -0.021)</annotation></semantics></math></span></div>
+    <p>O IC é o de Wald com o erro padrão para proporções dependentes, eq. 10.1 [proposta: Agresti 2002]. Proporções: primeira medição 0.59, segunda 0.55.</p>
+    <h3>No exemplo</h3>
+    <p class="note">Agresti, Table 10.1 [proposta]: aprovação em dois inquéritos às mesmas 1600 pessoas; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span> = 794, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> = 150, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> = 86, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> = 570. Proporção de «sim» 0.59 → 0.55, mudança −0.040 (IC 95 % −0.059…−0.021). χ² = 17.36 (como em Agresti), P exato = 3.7·10⁻⁵.</p>
+    <p class="src">[proposta: McNemar 1947; Agresti 2002] — Table 10.1, eq. 10.1.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Tem em conta o emparelhamento:</b> compara proporções nas mesmas unidades, não como grupos independentes [proposta: McNemar 1947].</li>
+      <li><b>P exato</b> a partir dos pares discordantes — sem aproximações para qualquer número deles [proposta: Agresti 2002].</li>
+      <li><b>Dá a grandeza da mudança da proporção com IC</b>, e não só P [proposta: Agresti 2002].</li>
+      <li><b>Trabalha com rótulos:</b> o resultado pode ser registado por palavras; o «sucesso» define-se por um parâmetro [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível «sucesso» (vazio — 1 / sim ou o primeiro)</li>
-      <li>Nível de significância α</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>A potência é determinada pelo número de pares discordantes:</b> com 1600 unidades só 236 são informativas. Quando o resultado quase não muda em ninguém, o teste é fraco [proposta: Agresti 2002].</li>
+      <li><b>Só duas medições.</b> Para três ou mais avaliações «sim/não» das mesmas unidades — um <a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM com efeito aleatório da unidade</a> (Welham, p. 512–513).</li>
+      <li><b>Só resultado binário.</b> Mais de duas categorias — erro <span class="sig">mcnemar_levels</span>; para pontuações ordinais antes/depois — <a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">Wilcoxon</a> [BioStat].</li>
+      <li><b>O IC de Wald</b> é impreciso com muito poucos pares discordantes [proposta: Agresti 2002].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 512–513; [BioStat]; [proposta: McNemar 1947; Agresti 2002].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Pares</td><td>Os dois resultados numa linha pertencem à mesma unidade.</td><td>Não se verifica por cálculo — é uma propriedade do delineamento.</td></tr>
+<tr><td>Independência dos pares</td><td>Os resultados de uma unidade não dependem dos das outras.</td><td>Não se verifica — propriedade do delineamento.</td></tr>
+<tr><td>Resultado binário</td><td>Duas categorias (as mesmas) nas duas medições.</td><td>Verifica-se: mais de dois níveis — recusa com explicação. Sem o parâmetro «sucesso» — o nível 1 / sim / yes, caso contrário o primeiro por ordem [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[BioStat]; [proposta: McNemar 1947].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Duas medições por sujeito</span>›<span class="here">McNemar (sim/não antes e depois)</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa propõe o McNemar com a sugestão <span class="sig">B0.1</span>: duas colunas de rótulos com o mesmo conjunto de dois rótulos e com nomes como «antes» e «depois». Se no formulário estiverem atribuídas duas medições das mesmas unidades (papéis «antes/depois» ou «primeira/segunda medição»), <span class="sig">B0.1</span> torna-se fiável e conduz à bifurcação «Duas medições por sujeito»; aí escolhe-se o McNemar para um resultado «sim/não».</p>
+    <p>Se o ficheiro tem só duas colunas com o mesmo conjunto de dois rótulos e os nomes nada dizem, a sugestão <span class="sig">R2.5</span> indica as duas opções: associação de duas características das mesmas unidades — a tabela de contingência; um rótulo duas vezes nas mesmas unidades — o McNemar. Pelos dados não se distinguem: «fuma» e «está doente» também têm o mesmo conjunto de rótulos.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/paired_t/" title="Abrir a descrição do método">Teste t emparelhado</a></td><td>bifurcação «Duas medições por sujeito»: a resposta é um número, não «sim/não»</td><td>Diferença média com IC</td><td>Precisa de uma resposta quantitativa</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon (não paramétrico)</a></td><td>bifurcação «Duas medições por sujeito»: pontuações ou diferenças não normais</td><td>Usa a grandeza da mudança, não só o sinal</td><td>Precisa de uma resposta ordenada com vários níveis</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/contingency_test/" title="Abrir a descrição do método">Tabela de contingência: χ² e teste exato de Fisher</a></td><td><span class="sig">R2.5</span> (sugestão) duas colunas de rótulos são duas características diferentes das mesmas unidades, não um rótulo duas vezes</td><td>Associação de características: χ², razões de chances e riscos relativos, V de Cramér</td><td>Não responde se a proporção mudou; para pares antes/depois é a pergunta errada</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/paired_t/" title="Abrir a descrição do método">Teste t emparelhado</a></li>
-      <li><a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon (não paramétrico)</a></li>
+      <li><span class="sig">B0.1</span> (sugestão) As colunas de rótulos têm nomes como «antes» e «depois» e partilham um conjunto de dois rótulos — parece um resultado antes/depois nas mesmas unidades.</li>
+      <li><span class="sig">B0.1</span> Duas medições atribuídas no formulário: a ligação é conhecida, e o mapa conduz à bifurcação «Duas medições por sujeito».</li>
+      <li><span class="sig">R2.5</span> (sugestão) Duas colunas com os mesmos dois rótulos, sem pistas nos nomes: associação de características ou um rótulo duas vezes — decide o utilizador.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela 2 × 2 dos pares, as proporções antes e depois, a mudança com IC e o P exato [proposta: Agresti 2002]. Se há muitas unidades e só uns poucos pares discordantes, é melhor dizer diretamente quantas unidades mudaram de resultado em cada sentido.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -56,10 +125,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mcnemar_test&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#mcnemar_test">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/two_proportions/"><small>← Anterior</small>Duas proporções: diferença com IC</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=mcnemar_test&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#mcnemar_test">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#mcnemar_test" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

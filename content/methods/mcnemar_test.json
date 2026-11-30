@@ -28,7 +28,7 @@
    {
     "title": "Изменение доли",
     "tex": "\\hat p_2 - \\hat p_1 = \\frac{c - b}{n} = ⟦diff:.3f⟧,\\qquad 95\\ \\%\\ \\text{ДИ}\\ (⟦ci_lower:.3f⟧;\\ ⟦ci_upper:.3f⟧)",
-    "text_after": "ДИ — по Вальду со стандартной ошибкой для связанных долей [предл.: Agresti 2002, ф. 10.1]. Доли: первое измерение ⟦p1:.2f⟧, второе ⟦p2:.2f⟧."
+    "text_after": "ДИ — по Вальду со стандартной ошибкой для связанных долей, ф. 10.1 [предл.: Agresti 2002]. Доли: первое измерение ⟦p1:.2f⟧, второе ⟦p2:.2f⟧."
    }
   ],
   "example_table": {
@@ -114,9 +114,245 @@
   ],
   "next": "В отчёте — таблица 2 × 2 пар, доли до и после, изменение с ДИ и точный P [предл.: Agresti 2002]. Если объектов много, а несогласных пар единицы, лучше прямо написать, сколько объектов сменили исход в каждую сторону.",
   "sources": {
-   "model": "[предл.: McNemar 1947; Agresti 2002, Table 10.1, ф. 10.1].",
+   "model": "[предл.: McNemar 1947; Agresti 2002] — Table 10.1, ф. 10.1.",
    "pros_cons": "Welham et al. (2015), стр. 512–513; [BioStat]; [предл.: McNemar 1947; Agresti 2002].",
    "assumptions": "[BioStat]; [предл.: McNemar 1947]."
+  },
+  "symbols": [
+   "abcd",
+   "p_hat_i",
+   "H0",
+   "chi2_mcnemar",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "McNemar's test: paired “yes/no” outcomes of the same units before and after — idea, formulas, assumptions, and how the BioStat map chooses this method.",
+  "lead": "Has the proportion of “yes” changed on the same units — healthy before and after a treatment, infected at two assessments? McNemar's test compares the two proportions using the units whose outcome changed.",
+  "idea": [
+   "The pairs are laid out in a 2 × 2 table: “yes–yes”, “yes–no”, “no–yes”, “no–no”. Units with the same outcome in both measurements say nothing about change; the information is carried only by the discordant pairs: $b$ changed “yes” to “no”, $c$ changed “no” to “yes” [proposed: McNemar 1947; Agresti 2002].",
+   "If the proportions of “yes” in the two measurements are equal, each discordant pair falls into $b$ or $c$ with equal probability — like a coin. In the example — two polls of the same ⟦n_pairs:g⟧ people — ⟦concordant:g⟧ answered the same way, and the whole test rests on ⟦discordant:g⟧ discordant pairs: ⟦discordant_10:g⟧ against ⟦discordant_01:g⟧. Comparing the two polls as independent groups would be a mistake — these are the same people."
+  ],
+  "formulas": [
+   {
+    "text_before": "Table of pairs (rows — the first measurement, columns — the second):",
+    "tex": "\\begin{array}{c|cc} & \\text{yes} & \\text{no} \\\\ \\hline \\text{yes} & a & b \\\\ \\text{no} & c & d \\end{array},\\qquad H_0:\\ p_1 = p_2 \\iff \\mathrm{E}\\,b = \\mathrm{E}\\,c"
+   },
+   {
+    "title": "Exact test and χ²",
+    "tex": "P = P_{\\text{Bin}(b+c,\\,1/2)}(\\text{at least as extreme as}\\ b = ⟦discordant_10:g⟧) = ⟦p:sci1⟧,\\qquad \\chi^2 = \\frac{(b-c)^2}{b+c} = ⟦chi2:.2f⟧",
+    "text_after": "The main P in BioStat is the exact binomial one on the discordant pairs; McNemar's χ² (1 df) and its version with the continuity correction $(|b-c|-1)^2/(b+c)$ = ⟦chi2_corrected:.2f⟧ are given alongside as approximations [proposed: McNemar 1947]. The numbers of concordant pairs $a$, $d$ do not affect P."
+   },
+   {
+    "title": "Change in the proportion",
+    "tex": "\\hat p_2 - \\hat p_1 = \\frac{c - b}{n} = ⟦diff:.3f⟧,\\qquad 95\\ \\%\\ \\text{CI}\\ (⟦ci_lower:.3f⟧;\\ ⟦ci_upper:.3f⟧)",
+    "text_after": "The CI is the Wald interval with the standard error for dependent proportions, eq. 10.1 [proposed: Agresti 2002]. Proportions: first measurement ⟦p1:.2f⟧, second ⟦p2:.2f⟧."
+   }
+  ],
+  "example_table": {
+   "note": "Agresti, Table 10.1 [proposed]: approval in two polls of the same ⟦n_pairs:g⟧ people; $a$ = ⟦a:g⟧, $b$ = ⟦discordant_10:g⟧, $c$ = ⟦discordant_01:g⟧, $d$ = ⟦d:g⟧. Proportion of “yes” ⟦p1:.2f⟧ → ⟦p2:.2f⟧, change ⟦diff:.3f⟧ (95 % CI ⟦ci_lower:.3f⟧…⟦ci_upper:.3f⟧). χ² = ⟦chi2:.2f⟧ (as in Agresti), exact P = ⟦p:sci1⟧."
+  },
+  "pros": [
+   "**Takes the pairing into account:** compares proportions on the same units, not as independent groups [proposed: McNemar 1947].",
+   "**Exact P** from the discordant pairs — no approximation for any number of them [proposed: Agresti 2002].",
+   "**Gives the size of the change in the proportion with a CI**, not just P [proposed: Agresti 2002].",
+   "**Works with labels:** the outcome can be recorded in words; the “success” is set by a parameter [BioStat]."
+  ],
+  "cons": [
+   "**Power is set by the number of discordant pairs:** with ⟦n_pairs:g⟧ units only ⟦discordant:g⟧ are informative. When the outcome hardly changes for anyone, the test is weak [proposed: Agresti 2002].",
+   "**Only two measurements.** For three or more “yes/no” assessments of the same units — a [GLMM with a random effect of the unit](method:glmm_analysis) (Welham, p. 512–513).",
+   "**Only a binary outcome.** More than two categories — error `mcnemar_levels`; for ordinal scores before/after — [Wilcoxon](method:wilcoxon) [BioStat].",
+   "**The Wald CI** is imprecise with very few discordant pairs [proposed: Agresti 2002]."
+  ],
+  "assumptions": [
+   {
+    "name": "Pairs",
+    "meaning": "Both outcomes in a row belong to one unit.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "Independence of pairs",
+    "meaning": "The outcomes of one unit do not depend on those of others.",
+    "biostat": "Not checked — a property of the design."
+   },
+   {
+    "name": "Binary outcome",
+    "meaning": "Two categories (the same ones) in both measurements.",
+    "biostat": "Checked: more than two levels — refusal with an explanation. Without the “success” parameter — level 1 / yes / true, otherwise the first in order [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "The map suggests McNemar with the hint `B0.1`: two label columns with the same set of two labels and with names like “before” and “after”. If two measurements of the same units are assigned in the form (roles “before/after” or “first/second measurement”), `B0.1` becomes reliable and leads to the branch point “Two measurements per subject”; McNemar is chosen there for a “yes/no” outcome.",
+   "If the file has only two columns with the same set of two labels and the names say nothing, the hint `R2.5` names both options: the association of two traits of the same units — the contingency table; one label twice on the same units — McNemar. The data cannot tell them apart: “smokes” and “ill” also share the same set of labels."
+  ],
+  "neighbours": [
+   {
+    "method": "paired_t",
+    "signals": [],
+    "when": "branch point “Two measurements per subject”: the response is a number, not “yes/no”",
+    "advantage": "Mean difference with a CI",
+    "cost": "Needs a quantitative response"
+   },
+   {
+    "method": "wilcoxon",
+    "signals": [],
+    "when": "branch point “Two measurements per subject”: scores or non-normal differences",
+    "advantage": "Uses the size of the change, not only its sign",
+    "cost": "Needs an ordered response with several levels"
+   },
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5#same_labels"
+    ],
+    "when": "two label columns are two different traits of the same units, not one label twice",
+    "advantage": "Association of traits: χ², odds and risk ratios, Cramér's V",
+    "cost": "Does not answer whether the proportion changed; for before/after pairs it is the wrong question"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.1#labels"
+    ],
+    "text": "The label columns are named like “before” and “after” and share one set of two labels — this looks like a before/after outcome on the same units."
+   },
+   {
+    "signals": [
+     "B0.1#assigned"
+    ],
+    "text": "Two measurements are assigned in the form: the linkage is known, and the map leads to the branch point “Two measurements per subject”."
+   },
+   {
+    "signals": [
+     "R2.5#same_labels"
+    ],
+    "text": "Two columns of the same two labels with no hint in the names: association of traits or one label twice — the user decides."
+   }
+  ],
+  "next": "Report the 2 × 2 table of pairs, the proportions before and after, the change with its CI and the exact P [proposed: Agresti 2002]. If there are many units but only a handful of discordant pairs, it is better to state plainly how many units changed their outcome in each direction.",
+  "sources": {
+   "model": "[proposed: McNemar 1947; Agresti 2002] — Table 10.1, eq. 10.1.",
+   "pros_cons": "Welham et al. (2015), p. 512–513; [BioStat]; [proposed: McNemar 1947; Agresti 2002].",
+   "assumptions": "[BioStat]; [proposed: McNemar 1947]."
+  },
+  "symbols": [
+   "abcd",
+   "p_hat_i",
+   "H0",
+   "chi2_mcnemar",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Teste de McNemar: resultados «sim/não» emparelhados das mesmas unidades antes e depois — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "A proporção de «sim» mudou nas mesmas unidades — sãs antes e depois de um tratamento, infetadas em duas avaliações? O teste de McNemar compara as duas proporções através das unidades cujo resultado mudou.",
+  "idea": [
+   "Os pares dispõem-se numa tabela 2 × 2: «sim–sim», «sim–não», «não–sim», «não–não». As unidades com o mesmo resultado nas duas medições nada dizem sobre a mudança; a informação está só nos pares discordantes: $b$ passaram de «sim» a «não», $c$ de «não» a «sim» [proposta: McNemar 1947; Agresti 2002].",
+   "Se as proporções de «sim» nas duas medições são iguais, cada par discordante cai em $b$ ou em $c$ com igual probabilidade — como uma moeda. No exemplo — dois inquéritos às mesmas ⟦n_pairs:g⟧ pessoas — ⟦concordant:g⟧ responderam da mesma forma, e todo o teste assenta em ⟦discordant:g⟧ pares discordantes: ⟦discordant_10:g⟧ contra ⟦discordant_01:g⟧. Comparar os dois inquéritos como grupos independentes seria um erro — são as mesmas pessoas."
+  ],
+  "formulas": [
+   {
+    "text_before": "Tabela dos pares (linhas — a primeira medição, colunas — a segunda):",
+    "tex": "\\begin{array}{c|cc} & \\text{sim} & \\text{não} \\\\ \\hline \\text{sim} & a & b \\\\ \\text{não} & c & d \\end{array},\\qquad H_0:\\ p_1 = p_2 \\iff \\mathrm{E}\\,b = \\mathrm{E}\\,c"
+   },
+   {
+    "title": "Teste exato e χ²",
+    "tex": "P = P_{\\text{Bin}(b+c,\\,1/2)}(\\text{pelo menos tão extremo como}\\ b = ⟦discordant_10:g⟧) = ⟦p:sci1⟧,\\qquad \\chi^2 = \\frac{(b-c)^2}{b+c} = ⟦chi2:.2f⟧",
+    "text_after": "O P (valor de prova) principal no BioStat é o binomial exato nos pares discordantes; o χ² de McNemar (1 gl) e a sua versão com correção de continuidade $(|b-c|-1)^2/(b+c)$ = ⟦chi2_corrected:.2f⟧ aparecem ao lado como aproximações [proposta: McNemar 1947]. O número de pares concordantes $a$, $d$ não influencia P."
+   },
+   {
+    "title": "Mudança da proporção",
+    "tex": "\\hat p_2 - \\hat p_1 = \\frac{c - b}{n} = ⟦diff:.3f⟧,\\qquad 95\\ \\%\\ \\text{IC}\\ (⟦ci_lower:.3f⟧;\\ ⟦ci_upper:.3f⟧)",
+    "text_after": "O IC é o de Wald com o erro padrão para proporções dependentes, eq. 10.1 [proposta: Agresti 2002]. Proporções: primeira medição ⟦p1:.2f⟧, segunda ⟦p2:.2f⟧."
+   }
+  ],
+  "example_table": {
+   "note": "Agresti, Table 10.1 [proposta]: aprovação em dois inquéritos às mesmas ⟦n_pairs:g⟧ pessoas; $a$ = ⟦a:g⟧, $b$ = ⟦discordant_10:g⟧, $c$ = ⟦discordant_01:g⟧, $d$ = ⟦d:g⟧. Proporção de «sim» ⟦p1:.2f⟧ → ⟦p2:.2f⟧, mudança ⟦diff:.3f⟧ (IC 95 % ⟦ci_lower:.3f⟧…⟦ci_upper:.3f⟧). χ² = ⟦chi2:.2f⟧ (como em Agresti), P exato = ⟦p:sci1⟧."
+  },
+  "pros": [
+   "**Tem em conta o emparelhamento:** compara proporções nas mesmas unidades, não como grupos independentes [proposta: McNemar 1947].",
+   "**P exato** a partir dos pares discordantes — sem aproximações para qualquer número deles [proposta: Agresti 2002].",
+   "**Dá a grandeza da mudança da proporção com IC**, e não só P [proposta: Agresti 2002].",
+   "**Trabalha com rótulos:** o resultado pode ser registado por palavras; o «sucesso» define-se por um parâmetro [BioStat]."
+  ],
+  "cons": [
+   "**A potência é determinada pelo número de pares discordantes:** com ⟦n_pairs:g⟧ unidades só ⟦discordant:g⟧ são informativas. Quando o resultado quase não muda em ninguém, o teste é fraco [proposta: Agresti 2002].",
+   "**Só duas medições.** Para três ou mais avaliações «sim/não» das mesmas unidades — um [GLMM com efeito aleatório da unidade](method:glmm_analysis) (Welham, p. 512–513).",
+   "**Só resultado binário.** Mais de duas categorias — erro `mcnemar_levels`; para pontuações ordinais antes/depois — [Wilcoxon](method:wilcoxon) [BioStat].",
+   "**O IC de Wald** é impreciso com muito poucos pares discordantes [proposta: Agresti 2002]."
+  ],
+  "assumptions": [
+   {
+    "name": "Pares",
+    "meaning": "Os dois resultados numa linha pertencem à mesma unidade.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Independência dos pares",
+    "meaning": "Os resultados de uma unidade não dependem dos das outras.",
+    "biostat": "Não se verifica — propriedade do delineamento."
+   },
+   {
+    "name": "Resultado binário",
+    "meaning": "Duas categorias (as mesmas) nas duas medições.",
+    "biostat": "Verifica-se: mais de dois níveis — recusa com explicação. Sem o parâmetro «sucesso» — o nível 1 / sim / yes, caso contrário o primeiro por ordem [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "O mapa propõe o McNemar com a sugestão `B0.1`: duas colunas de rótulos com o mesmo conjunto de dois rótulos e com nomes como «antes» e «depois». Se no formulário estiverem atribuídas duas medições das mesmas unidades (papéis «antes/depois» ou «primeira/segunda medição»), `B0.1` torna-se fiável e conduz à bifurcação «Duas medições por sujeito»; aí escolhe-se o McNemar para um resultado «sim/não».",
+   "Se o ficheiro tem só duas colunas com o mesmo conjunto de dois rótulos e os nomes nada dizem, a sugestão `R2.5` indica as duas opções: associação de duas características das mesmas unidades — a tabela de contingência; um rótulo duas vezes nas mesmas unidades — o McNemar. Pelos dados não se distinguem: «fuma» e «está doente» também têm o mesmo conjunto de rótulos."
+  ],
+  "neighbours": [
+   {
+    "method": "paired_t",
+    "signals": [],
+    "when": "bifurcação «Duas medições por sujeito»: a resposta é um número, não «sim/não»",
+    "advantage": "Diferença média com IC",
+    "cost": "Precisa de uma resposta quantitativa"
+   },
+   {
+    "method": "wilcoxon",
+    "signals": [],
+    "when": "bifurcação «Duas medições por sujeito»: pontuações ou diferenças não normais",
+    "advantage": "Usa a grandeza da mudança, não só o sinal",
+    "cost": "Precisa de uma resposta ordenada com vários níveis"
+   },
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5#same_labels"
+    ],
+    "when": "duas colunas de rótulos são duas características diferentes das mesmas unidades, não um rótulo duas vezes",
+    "advantage": "Associação de características: χ², razões de chances e riscos relativos, V de Cramér",
+    "cost": "Não responde se a proporção mudou; para pares antes/depois é a pergunta errada"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.1#labels"
+    ],
+    "text": "As colunas de rótulos têm nomes como «antes» e «depois» e partilham um conjunto de dois rótulos — parece um resultado antes/depois nas mesmas unidades."
+   },
+   {
+    "signals": [
+     "B0.1#assigned"
+    ],
+    "text": "Duas medições atribuídas no formulário: a ligação é conhecida, e o mapa conduz à bifurcação «Duas medições por sujeito»."
+   },
+   {
+    "signals": [
+     "R2.5#same_labels"
+    ],
+    "text": "Duas colunas com os mesmos dois rótulos, sem pistas nos nomes: associação de características ou um rótulo duas vezes — decide o utilizador."
+   }
+  ],
+  "next": "No relatório — a tabela 2 × 2 dos pares, as proporções antes e depois, a mudança com IC e o P exato [proposta: Agresti 2002]. Se há muitas unidades e só uns poucos pares discordantes, é melhor dizer diretamente quantas unidades mudaram de resultado em cada sentido.",
+  "sources": {
+   "model": "[proposta: McNemar 1947; Agresti 2002] — Table 10.1, eq. 10.1.",
+   "pros_cons": "Welham et al. (2015), p. 512–513; [BioStat]; [proposta: McNemar 1947; Agresti 2002].",
+   "assumptions": "[BioStat]; [proposta: McNemar 1947]."
   },
   "symbols": [
    "abcd",

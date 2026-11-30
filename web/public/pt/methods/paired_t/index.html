@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Teste t emparelhado — BioStat</title>
-    <meta name="description" content="Compara medições emparelhadas (antes/depois) nos mesmos sujeitos." />
+    <meta name="description" content="Teste t emparelhado: comparação de duas medições das mesmas unidades através das diferenças — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/paired_t/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/paired_t/" />
@@ -22,29 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-paired">Medições emparelhadas</a> › Teste t emparelhado</nav>
   <h1>Teste t emparelhado</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Compara medições emparelhadas (antes/depois) nos mesmos sujeitos.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna «antes»</li>
-      <li>Coluna «depois»</li>
+  <p class="lead">A medição mudou nas mesmas unidades — antes e depois de um tratamento, em duas folhas da mesma planta, em duas plantas do mesmo par? O teste t emparelhado calcula a diferença dentro de cada par e testa se a diferença média difere de zero.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>As unidades diferem muito entre si: um doente tem resistência alta com o fármaco e sem ele, outro tem-na baixa nos dois casos. Se as duas colunas forem comparadas como grupos independentes, estas diferenças entre unidades entram no erro e escondem o efeito. A diferença dentro do par elimina-as: fica só a mudança, e o problema reduz-se a um teste t para uma amostra das diferenças contra zero (Welham, p. 41; Witte, p. 274–281).</p>
+    <p>No exemplo do livro — 6 doentes, resistência com e sem EPO — uma diferença média de 5.0 min com desvio padrão das diferenças 1.67 dá t = 7.32 com 5 gl, P (valor de prova) &lt; 0.001. Os mesmos 12 números tratados como dois grupos independentes dão t = 2.15 e P = 0.057: a diferença é a mesma, mas o seu erro é 3.4 vezes maior, porque nele entraram as diferenças entre doentes.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">k = 1,\dots,n</annotation></semantics></math></span></td><td>índice do par (sujeito com duas medições), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — número de pares</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2}</annotation></semantics></math></span></td><td>diferença do par <i>k</i>: primeira medição menos a segunda (no BioStat, «antes» menos «depois»)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>hipótese nula; a sua forma é dada na fórmula da página</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">\mu_D</annotation></semantics></math></span></td><td>diferença média na população</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span></td><td>diferença média na amostra</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span></td><td>DP das diferenças (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub><mo>=</mo><msub><mi>s</mi><mi>D</mi></msub><mi mathvariant="normal">/</mi><msqrt><mi>n</mi></msqrt></mrow><annotation encoding="application/x-tex">s_{\bar D} = s_D/\sqrt n</annotation></semantics></math></span></td><td>erro padrão da diferença média</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span></td><td>estatística <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> de Student: a diferença de médias em unidades do seu erro padrão (não confundir com o número de grupos <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,n-1}</annotation></semantics></math></span></td><td>quantil da distribuição t: 2.5 % à direita, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span> graus de liberdade (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — número de pares)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span></td><td>tamanho do efeito para pares: diferença média em unidades do DP das diferenças</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Para cada par <i>k</i> calcula-se a diferença (no BioStat — a coluna «antes» menos a coluna «depois»):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>y</mi><mrow><mi>k</mi><mn>2</mn></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><msub><mi>μ</mi><mi>D</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">D_k = y_{k1} - y_{k2},\qquad H_0:\ \mu_D = 0</annotation></semantics></math></span></div>
+    <h3>Diferença média e o seu erro padrão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>D</mi><mi>k</mi></msub><mo>=</mo><mn>5.00</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub><mo>=</mo><mfrac><msub><mi>s</mi><mi>D</mi></msub><msqrt><mi>n</mi></msqrt></mfrac><mo>=</mo><mfrac><mn>1.673</mn><msqrt><mn>6</mn></msqrt></mfrac><mo>=</mo><mn>0.683</mn></mrow><annotation encoding="application/x-tex">\bar D = \frac{1}{n}\sum_k D_k = 5.00,\qquad s_{\bar D} = \frac{s_D}{\sqrt n} = \frac{1.673}{\sqrt{6}} = 0.683</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span> é o desvio padrão amostral habitual das diferenças (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span>); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> é o número de pares, não de medições (Witte, p. 278–279).</p>
+    <h3>Estatística t</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mfrac><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub></mfrac><mo>=</mo><mfrac><mn>5.00</mn><mn>0.683</mn></mfrac><mo>=</mo><mn>7.32</mn><mo separator="true">,</mo><mspace width="2em"/><mi>n</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>5</mn><mtext> df</mtext><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>&lt;</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">t = \frac{\bar D}{s_{\bar D}} = \frac{5.00}{0.683} = 7.32,\qquad n-1 = 5\ \text{df},\qquad P &lt; 0.001</annotation></semantics></math></span></div>
+    <p>Com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> verdadeira e diferenças normais, t segue a distribuição t com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n-1</annotation></semantics></math></span> graus de liberdade (Witte, p. 278–280). O livro arredonda <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub></mrow><annotation encoding="application/x-tex">s_{\bar D}</annotation></semantics></math></span> para 0.68 e obtém t = 7.35; sem arredondamento — 7.32.</p>
+    <h3>Intervalo de confiança e tamanho do efeito</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><mo>±</mo><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mtext> </mtext><msub><mi>s</mi><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></msub><mo>=</mo><mo stretchy="false">(</mo><mn>3.24</mn><mo separator="true">;</mo><mtext> </mtext><mn>6.76</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>d</mi><mi>z</mi></msub><mo>=</mo><mfrac><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover><msub><mi>s</mi><mi>D</mi></msub></mfrac><mo>=</mo><mn>2.99</mn></mrow><annotation encoding="application/x-tex">\bar D \pm t_{0.975;\,n-1}\,s_{\bar D} = (3.24;\ 6.76),\qquad d_z = \frac{\bar D}{s_D} = 2.99</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> é a diferença em desvios padrão das diferenças (Witte, p. 283); não é comparável com o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> de amostras independentes [proposta: Cohen 1988].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Witte, Table 15.2: resistência (min) de 6 doentes com EPO (média 11.0) e sem ele (6.0). Diferenças 5, 2, 7, 5, 6, 5: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span> = 5.0, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span> = 1.67, t = 7.32 com 5 gl, P &lt; 0.001; IC 95 % 3.24…6.76, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> = 2.99. Como grupos independentes: t = 2.15 com 10 gl, P = 0.057, IC −0.18…10.18. Shapiro–Wilk das diferenças: P = 0.24.</p>
+    <p class="src">Welham et al. (2015), p. 41; Witte &amp; Witte (2017), p. 274–283; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> — [proposta: Cohen 1988].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Retira do erro as diferenças entre unidades.</b> Por isso, nos mesmos dados, é muito mais sensível do que o teste t para grupos independentes (Witte, p. 274–281).</li>
+      <li><b>Dá a grandeza da mudança:</b> a diferença média com IC 95 % e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> (Witte, p. 281–283).</li>
+      <li><b>Cálculo simples:</b> é um teste t para uma amostra das diferenças contra zero (Welham, p. 41).</li>
+      <li><b>Tem versão direcional:</b> teste unilateral, se o sentido da mudança for fixado antes do ensaio (Witte, p. 195–202).</li>
+      <li><b>Robusto com mais de ~10 pares:</b> uma não normalidade moderada das diferenças quase não pesa (Witte, p. 283).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Hipótese</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Precisa de pares completos.</b> Uma linha sem uma das duas medições é descartada por inteiro [BioStat].</li>
+      <li><b>Normalidade das diferenças com poucos pares.</b> Com diferenças claramente não normais, o <a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">teste de Wilcoxon dos postos sinalizados</a> é mais fiável (Witte, p. 283).</li>
+      <li><b>Só duas medições.</b> Para três ou mais condições nas mesmas unidades — <a class="mlink" href="/pt/methods/rm_anova/" title="Abrir a descrição do método">ANOVA de medidas repetidas</a> (Witte, p. 323–332).</li>
+      <li><b>Efeito de transporte.</b> Se a primeira condição influencia a segunda, a diferença mistura o efeito da condição com o da ordem; ajudam um intervalo entre condições e uma ordem diferente para unidades diferentes (Witte, p. 276–277).</li>
+      <li><b><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> não é comparável com o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> de amostras independentes:</b> quando as medições do par estão fortemente ligadas, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span> é pequeno e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> sai maior do que <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> para a mesma diferença de médias [proposta: Cohen 1988].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 41; Witte &amp; Witte (2017), p. 195–202, 274–283, 323–332; [BioStat]; [proposta: Cohen 1988].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Pares</td><td>As duas medições numa linha pertencem à mesma unidade (ou a um par de unidades emparelhadas de antemão).</td><td>Não se verifica por cálculo — é uma propriedade do delineamento. O mapa dá uma sugestão (<span class="sig">B0.1</span>, <span class="sig">B0.2</span>) se as colunas parecem «antes/depois» ou estão fortemente correlacionadas.</td></tr>
+<tr><td>Independência dos pares</td><td>A diferença de um par não depende das diferenças dos outros.</td><td>Não se verifica — propriedade do delineamento.</td></tr>
+<tr><td>Normalidade das diferenças</td><td>As diferenças (e não as próprias medições) têm distribuição normal.</td><td>Mapa — Shapiro–Wilk das diferenças com pelo menos 6 pares; com mais de 30 pares — só em conjunto com assimetria &gt; 0.5 [BioStat] (<span class="sig">B0.6</span>). O método verifica o mesmo pela mesma regra e emite um aviso.</td></tr>
+<tr><td>Sem erros grosseiros de registo</td><td>Um par com uma gralha não distorce a diferença média nem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>D</mi></msub></mrow><annotation encoding="application/x-tex">s_D</annotation></semantics></math></span>.</td><td>Se a normalidade é quebrada por um só par e sem ele as diferenças são normais, <span class="sig">B0.6</span> passa a sugestão «verifique primeiro o registo na linha N» (Welham, p. 109–110).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 274, 283; Welham et al. (2015), p. 109–110; limiar — [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Duas medições por sujeito</span>›<span class="here">Teste t emparelhado</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz à bifurcação «Duas medições por sujeito» quando, na pergunta «Medições ligadas?», se escolhe «duas medições por sujeito». Dão sugestões o sinal <span class="sig">B0.1</span> — as colunas têm nomes como «antes» e «depois» (se o par estiver atribuído no formulário com os papéis «antes» e «depois», o sinal é fiável) — e <span class="sig">B0.2</span>: duas colunas numéricas na mesma escala (razão das médias entre 0.5 e 2) com correlação r &gt; 0.7 [BioStat].</p>
+    <p>O teste t emparelhado é o <b>método por omissão</b> nesta bifurcação: não há sinal positivo a seu favor. Só <span class="sig">B0.6</span> (diferenças não normais) e a sugestão <span class="sig">B0.4</span> (ambas as medições são pontuações) tiram dele: ambos levam a Wilcoxon. Os dois sinais calculam-se quando os papéis «antes» e «depois» estão atribuídos no formulário.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon (não paramétrico)</a></td><td><span class="sig">B0.6</span> / <span class="sig">B0.4</span> (sugestão) diferenças não normais (Shapiro–Wilk) ou ambas as medições têm poucos valores inteiros (pontuações)</td><td>Não exige normalidade das diferenças; trabalha com pontuações</td><td>As diferenças nulas são descartadas; a estimativa é o deslocamento de Hodges–Lehmann, não a diferença média</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mcnemar_test/" title="Abrir a descrição do método">McNemar: resultados binários emparelhados</a></td><td>bifurcação «Duas medições por sujeito»: ambas as medições são «sim/não»</td><td>Compara as proporções de «sim» antes e depois pelos pares discordantes</td><td>Só para resultado binário</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/rm_anova/" title="Abrir a descrição do método">ANOVA de medidas repetidas</a></td><td><span class="sig">B0.5</span> cada unidade é medida exatamente uma vez em cada uma de três ou mais condições (papéis «sujeito» e «condição»)</td><td>Todas as condições numa só análise com um só erro</td><td>Exige esfericidade (ou a correção GG/HF); com duas condições F = t² do teste emparelhado</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon (não paramétrico)</a></li>
-      <li><a class="mlink" href="/pt/methods/mcnemar_test/" title="Abrir a descrição do método">McNemar: resultados binários emparelhados</a></li>
+      <li><span class="sig">B0.6</span> Normalidade das diferenças «depois» − «antes»: Shapiro–Wilk com pelo menos 6 pares; com mais de 30 pares — só em conjunto com assimetria &gt; 0.5 [BioStat]. Leva a Wilcoxon.</li>
+      <li><span class="sig">B0.6</span> (sugestão) A normalidade é quebrada por um só par e as restantes diferenças são normais: sugestão «verifique primeiro o registo na linha N», e não um teste de postos (Welham, p. 109–110).</li>
+      <li><span class="sig">B0.4</span> (sugestão) Ambas as medições têm poucos valores inteiros numa gama estreita (de 3 a 10 valores distintos, amplitude no máximo 10) e parecem pontuações [BioStat].</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Um t significativo diz que a diferença média não é zero; a grandeza da mudança mostram-na <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>D</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar D</annotation></semantics></math></span> e o seu IC 95 % — é isso que convém relatar, indicando que as medições são emparelhadas (Witte, p. 278, 281–283). Se o objetivo é mostrar que não há mudança, é outro problema: um t não significativo não prova a ausência de efeito (Welham, p. 253).</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -55,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=paired_t&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#paired_t">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a class="next" href="/pt/methods/wilcoxon/"><small>Seguinte →</small>Teste de Wilcoxon (não paramétrico)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=paired_t&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#paired_t">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#paired_t" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

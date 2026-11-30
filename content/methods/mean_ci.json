@@ -104,5 +104,205 @@
    "SE",
    "t_quant_N1"
   ]
+ },
+ "en": {
+  "description": "Confidence interval of the mean from the t distribution: what it means, how it is computed, assumptions, and how the BioStat map chooses this method.",
+  "lead": "How precisely does a sample determine the population mean? A confidence interval gives the range of values of the mean that are compatible with the data — instead of a single number.",
+  "idea": [
+   "The sample mean is an estimate of the unknown population mean $\\mu$; another sample would give another number. The interval $\\bar y \\pm$ (quantile) × SE is built so that if the study were repeated many times, 95 % of such intervals would cover $\\mu$. No probability is attached to a single interval already computed: it either contains $\\mu$ or it does not (Welham, p. 28–29).",
+   "The population SD is unknown and is replaced by the sample $s$, so the quantile is taken from the t distribution with $N-1$ df rather than the normal 1.96 (Welham, p. 31–32; Witte, p. 240–242). For the book's ⟦n⟧ plots it is ⟦t975:.3f⟧: the interval is ⟦lo:.2f⟧…⟦hi:.2f⟧ t/ha, whereas 1.96 would give ⟦lo_z:.2f⟧…⟦hi_z:.2f⟧ — noticeably narrower than 7 values honestly allow."
+  ],
+  "formulas": [
+   {
+    "title": "Standard error of the mean",
+    "tex": "\\mathrm{SE} = \\frac{s}{\\sqrt N} = \\frac{⟦sd:.3f⟧}{\\sqrt{⟦n⟧}} = ⟦se:.3f⟧",
+    "text_after": "$s$ is the sample SD with divisor $N-1$ (Welham, p. 15). SE decreases as $1/\\sqrt N$: to halve the interval, four times as many observations are needed (Witte, p. 168–181)."
+   },
+   {
+    "title": "Confidence interval",
+    "tex": "\\bar y \\pm t_{0.975;\\,N-1}\\,\\mathrm{SE} = ⟦mean:.3f⟧ \\pm ⟦t975:.3f⟧ \\times ⟦se:.3f⟧ = (⟦lo:.2f⟧;\\ ⟦hi:.2f⟧)",
+    "text_after": "The level is a parameter: the 99 % CI is wider — (⟦lo99:.2f⟧; ⟦hi99:.2f⟧) (Witte, p. 223–226). The interval agrees with the one-sample t-test: a value outside the 95 % CI is rejected by the t-test at the 5 % level (Welham, p. 32)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 2.1A–B: wheat yield on ⟦n⟧ plots. $\\bar y$ = ⟦mean:.2f⟧ t/ha, s = ⟦sd:.2f⟧, SE = ⟦se:.3f⟧, ⟦df⟧ df, quantile ⟦t975:.3f⟧; 95 % CI ⟦lo:.2f⟧…⟦hi:.2f⟧ (book: 5.1…10.0), 99 % CI ⟦lo99:.2f⟧…⟦hi99:.2f⟧. The half-width of the 95 % CI is ⟦half:.2f⟧ t/ha, a third of the mean: seven plots do not give much precision."
+  },
+  "pros": [
+   "**Shows precision, not just “significant or not”:** the book advises always reporting CIs next to estimates (Welham, p. 32).",
+   "**Needs no arbitrary hypothesis:** when there is no reference, an estimate with a CI is more appropriate than a test (Witte, p. 188, 228).",
+   "**Honest for small samples:** the t quantile widens the interval while $s$ is only roughly estimated (Welham, p. 31–32).",
+   "**Robust to moderate non-normality** if the sample is not too small (Witte, p. 242)."
+  ],
+  "cons": [
+   "**The interval is about the mean, not about individual values:** most new observations will fall outside it; a new value needs a wider prediction interval (Welham, p. 301–305).",
+   "**Reflects only the random sampling error:** it does not account for selection or measurement bias (Witte, p. 228–230).",
+   "**Needs independent observations.** If the values are grouped (several plants from one pot or plot), these are pseudo-replicates: SE is underestimated and the interval too narrow (Welham, p. 46–47).",
+   "**Small skewed samples.** With N < ~10 and clear skewness the coverage is worse than stated (Witte, p. 242); the method does not check normality."
+  ],
+  "assumptions": [
+   {
+    "name": "Independence",
+    "meaning": "The observations are separate units of one population.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "Normality",
+    "meaning": "The mean is normally distributed: the data are close to normal or the sample is large enough (Witte, p. 176, 242).",
+    "biostat": "The method does not check it. It can be checked with the [normality test](method:normality_test) in the same branch."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user in the “Describe the data” branch: the user picks “CI of the mean” directly. The map has no signals leading here or away from here."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_t",
+    "signals": [],
+    "when": "“Describe the data” branch: there is a reference to compare the mean with",
+    "advantage": "The same interval plus P for the hypothesis $\\mu = \\mu_0$",
+    "cost": "Needs a justified reference"
+   },
+   {
+    "method": "one_sample_wilcoxon",
+    "signals": [],
+    "when": "“Describe the data” branch: the center without assuming normality",
+    "advantage": "The pseudomedian with a CI — robust to outliers",
+    "cost": "Needs symmetry; does not estimate the mean"
+   },
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "“Describe the data” branch: the data are split into groups",
+    "advantage": "n, mean, SD and SE for each group in one table",
+    "cost": "Does not give CIs by group"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "“Describe the data” branch: a summary of all numeric columns is needed",
+    "advantage": "Median, quartiles, skewness, outliers — the shape of the distribution",
+    "cost": "No interval estimate"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "The map computes no signals on this leaf."
+   }
+  ],
+  "next": "Report the interval next to the mean: “⟦mean:.2f⟧ t/ha (95 % CI ⟦lo:.2f⟧–⟦hi:.2f⟧)” — stating the level (Welham, p. 32; Witte, p. 223–226). For several treatments of an experiment, intervals based on the pooled ANOVA variance are more precise than separate ones — these are the [treatment means with SED](method:treatment_means).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 15, 28–29, 31–32; Witte & Witte (2017), p. 168–181, 223–226, 240–242.",
+   "pros_cons": "Welham et al. (2015), p. 31–32, 46–47, 301–305; Witte & Witte (2017), p. 188, 228–230, 242.",
+   "assumptions": "Witte & Witte (2017), p. 176, 242."
+  },
+  "symbols": [
+   "y_k",
+   "mu",
+   "ybar_1",
+   "s_1",
+   "SE",
+   "t_quant_N1"
+  ]
+ },
+ "pt": {
+  "description": "Intervalo de confiança da média pela distribuição t: o que significa, como se calcula, pressupostos e como o mapa do BioStat escolhe este método.",
+  "lead": "Com que precisão uma amostra determina a média da população? O intervalo de confiança dá a gama de valores da média compatíveis com os dados — em vez de um só número.",
+  "idea": [
+   "A média amostral é uma estimativa da média desconhecida da população $\\mu$; outra amostra daria outro número. O intervalo $\\bar y \\pm$ (quantil) × EP constrói-se de modo que, repetindo o estudo muitas vezes, 95 % desses intervalos cubram $\\mu$. A um intervalo já calculado não se atribui probabilidade: ou contém $\\mu$, ou não (Welham, p. 28–29).",
+   "O desvio padrão da população é desconhecido e é substituído pelo $s$ amostral, por isso o quantil vem da distribuição t com $N-1$ gl e não é o normal 1.96 (Welham, p. 31–32; Witte, p. 240–242). Para as ⟦n⟧ parcelas do livro é ⟦t975:.3f⟧: o intervalo é ⟦lo:.2f⟧…⟦hi:.2f⟧ t/ha, enquanto com 1.96 daria ⟦lo_z:.2f⟧…⟦hi_z:.2f⟧ — visivelmente mais estreito do que 7 valores honestamente permitem."
+  ],
+  "formulas": [
+   {
+    "title": "Erro padrão da média",
+    "tex": "\\mathrm{SE} = \\frac{s}{\\sqrt N} = \\frac{⟦sd:.3f⟧}{\\sqrt{⟦n⟧}} = ⟦se:.3f⟧",
+    "text_after": "$s$ é o desvio padrão amostral com divisor $N-1$ (Welham, p. 15). O EP diminui como $1/\\sqrt N$: para estreitar o intervalo para metade são precisas quatro vezes mais observações (Witte, p. 168–181)."
+   },
+   {
+    "title": "Intervalo de confiança",
+    "tex": "\\bar y \\pm t_{0.975;\\,N-1}\\,\\mathrm{SE} = ⟦mean:.3f⟧ \\pm ⟦t975:.3f⟧ \\times ⟦se:.3f⟧ = (⟦lo:.2f⟧;\\ ⟦hi:.2f⟧)",
+    "text_after": "O nível é um parâmetro: o IC 99 % é mais largo — (⟦lo99:.2f⟧; ⟦hi99:.2f⟧) (Witte, p. 223–226). O intervalo é coerente com o teste t para uma amostra: um valor fora do IC 95 % é rejeitado pelo teste t ao nível de 5 % (Welham, p. 32)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 2.1A–B: rendimento de trigo em ⟦n⟧ parcelas. $\\bar y$ = ⟦mean:.2f⟧ t/ha, s = ⟦sd:.2f⟧, EP = ⟦se:.3f⟧, ⟦df⟧ gl, quantil ⟦t975:.3f⟧; IC 95 % ⟦lo:.2f⟧…⟦hi:.2f⟧ (livro: 5.1…10.0), IC 99 % ⟦lo99:.2f⟧…⟦hi99:.2f⟧. A semiamplitude do IC 95 % é ⟦half:.2f⟧ t/ha, um terço da média: sete parcelas dão pouca precisão."
+  },
+  "pros": [
+   "**Mostra a precisão, não apenas «significativo ou não»:** o livro aconselha apresentar sempre IC junto das estimativas (Welham, p. 32).",
+   "**Não exige uma hipótese arbitrária:** quando não há referência, uma estimativa com IC é mais adequada do que um teste (Witte, p. 188, 228).",
+   "**Honesto em amostras pequenas:** o quantil t alarga o intervalo enquanto $s$ é estimado de forma grosseira (Welham, p. 31–32).",
+   "**Robusto a uma não normalidade moderada**, se a amostra não for demasiado pequena (Witte, p. 242)."
+  ],
+  "cons": [
+   "**O intervalo diz respeito à média, não a valores individuais:** a maior parte das novas observações fica fora dele; para um novo valor é preciso um intervalo de previsão mais largo (Welham, p. 301–305).",
+   "**Reflete só o erro aleatório de amostragem:** não tem em conta enviesamentos de seleção ou de medição (Witte, p. 228–230).",
+   "**Exige observações independentes.** Se os valores estão agrupados (várias plantas do mesmo vaso ou parcela), são pseudorrepetições: o EP fica subestimado e o intervalo demasiado estreito (Welham, p. 46–47).",
+   "**Amostras pequenas e assimétricas.** Com N < ~10 e assimetria clara, a cobertura é pior do que a declarada (Witte, p. 242); o método não verifica a normalidade."
+  ],
+  "assumptions": [
+   {
+    "name": "Independência",
+    "meaning": "As observações são unidades separadas de uma mesma população.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Normalidade",
+    "meaning": "A média tem distribuição normal: os dados são quase normais ou a amostra é suficientemente grande (Witte, p. 176, 242).",
+    "biostat": "O método não a verifica. Pode verificar-se com o [teste de normalidade](method:normality_test) no mesmo ramo."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha no ramo «Descrever os dados»: o utilizador escolhe diretamente «IC da média». O mapa não tem sinais que conduzam a esta folha ou que tirem dela."
+  ],
+  "neighbours": [
+   {
+    "method": "one_sample_t",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: há uma referência com que comparar a média",
+    "advantage": "O mesmo intervalo mais P para a hipótese $\\mu = \\mu_0$",
+    "cost": "Precisa de uma referência fundamentada"
+   },
+   {
+    "method": "one_sample_wilcoxon",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: o centro sem pressupor normalidade",
+    "advantage": "A pseudomediana com IC — robusta a observações atípicas",
+    "cost": "Exige simetria; não estima a média"
+   },
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: os dados estão divididos em grupos",
+    "advantage": "n, média, desvio padrão e EP de cada grupo numa só tabela",
+    "cost": "Não dá IC por grupo"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "ramo «Descrever os dados»: é preciso um resumo de todas as colunas numéricas",
+    "advantage": "Mediana, quartis, assimetria, valores atípicos — a forma da distribuição",
+    "cost": "Sem estimativa intervalar"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "Nesta folha o mapa não calcula sinais."
+   }
+  ],
+  "next": "O intervalo apresenta-se junto da média: «⟦mean:.2f⟧ t/ha (IC 95 % ⟦lo:.2f⟧–⟦hi:.2f⟧)» — indicando o nível (Welham, p. 32; Witte, p. 223–226). Para vários tratamentos de um ensaio, os intervalos baseados na variância comum da ANOVA são mais precisos do que os separados — são as [médias dos tratamentos com EPD](method:treatment_means).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 15, 28–29, 31–32; Witte & Witte (2017), p. 168–181, 223–226, 240–242.",
+   "pros_cons": "Welham et al. (2015), p. 31–32, 46–47, 301–305; Witte & Witte (2017), p. 188, 228–230, 242.",
+   "assumptions": "Witte & Witte (2017), p. 176, 242."
+  },
+  "symbols": [
+   "y_k",
+   "mu",
+   "ybar_1",
+   "s_1",
+   "SE",
+   "t_quant_N1"
+  ]
  }
 }
