@@ -17,6 +17,7 @@ from scipy import stats
 from core.validation.recognize import COMPUTED, STRUCTURAL, recognize
 from tests.book_ch12_data import AIRTEMP, TRANSECT, TRITICUM
 from tests.book_ch17_data import TEMPERATURE
+from tests.test_correlation import LENGTH, WIDTH
 from tests.test_recognize import APHIDS, CALCIUM, _potato, _table
 from tests.test_regression_checks import ELISA_ABS, ELISA_CONC
 from tests.test_transforms import BEETLES
@@ -240,6 +241,13 @@ def test_curve_gain_threshold_is_0_05(c, strength):
     assert fired["A2.2"]["strength"] == fired["A2.3"]["strength"] == strength
     if strength == "hint":
         assert 0.02 < _params(fired, "A2.3")["g"] < 0.05
+
+
+def test_curve_gain_is_never_negative():
+    """Жуки на иве (Welham Table 2.1): неадекватность значима (p = 0.044), а квадратичная
+    кривая по adj R² хуже прямой. Подсказка писала «кривая добавляет лишь −0.01»; теперь 0."""
+    fired = _computed({"x": LENGTH, "y": WIDTH}, x="x", y="y")
+    assert _params(fired, "A2.2")["variant"] == "small" and _params(fired, "A2.2")["g"] == 0
 
 
 def test_large_curvature_stays_strong():

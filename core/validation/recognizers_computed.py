@@ -586,12 +586,15 @@ def _quadratic_fit(ctx: Context) -> Fit | None:
 
 def curve_gain(ctx: Context) -> float | None:
     """Прибавка adj R² от квадратичной кривой: (s²прямой − s²кривой) / (TotSS/(N − 1))
-    [кн. стр. 305–306]. Меньше _CURVE_GAIN — кривизна мала, прямая годится [кн. стр. 326]."""
+    [кн. стр. 305–306]. Меньше _CURVE_GAIN — кривизна мала, прямая годится [кн. стр. 326].
+
+    Если кривая по adj R² хуже прямой (неадекватность есть, но не дугой), прибавка — 0.
+    """
     line, curve = line_fit(ctx), ctx.memo("quadratic_fit", lambda: _quadratic_fit(ctx))
     if line is None or curve is None:
         return None
     total = float(((line.y - line.y.mean()) ** 2).sum()) / (line.y.size - 1)
-    return (line.s2 - curve.s2) / total if total > 0 else 0.0
+    return max((line.s2 - curve.s2) / total, 0.0) if total > 0 else 0.0
 
 
 def _small_curve(ctx: Context) -> bool:
