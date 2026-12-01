@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regression: stepwise selection — BioStat</title>
-    <meta name="description" content="Forward selection, backward elimination and stepwise variants using F-tests." />
+    <meta name="description" content="Stepwise selection of variables in multiple regression: forward selection, backward elimination and stepwise versions with the thresholds Fin and Fout — the idea, an example and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/stepwise_selection/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/stepwise_selection/" />
@@ -22,36 +22,39 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Regression: stepwise selection</nav>
   <h1>Regression: stepwise selection</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Forward selection, backward elimination and stepwise variants using F-tests.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Y (response)</li>
-    </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Explanatory variables (comma-separated; empty = all)</li>
-      <li>Strategy</li>
-      <li>Fin threshold (entry)</li>
-      <li>Fout threshold (removal)</li>
-      <li>Always-included variables (comma-separated)</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
-    </ul>
+  <p class="lead">When there are too many candidate x to enumerate all sets, they are added or removed one at a time — by F-tests with set thresholds.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Forward selection starts from the model without x and at each step adds the x with the largest F for the gain, if it exceeds the threshold Fin. Backward elimination starts from all x and removes the x with the smallest marginal F, if it is below Fout. Stepwise versions alternate both moves: forward stepwise tries to remove after each addition, backward stepwise the other way round. The usual thresholds are Fin = 2 and Fout = 4, and they are also the BioStat defaults (Welham, p. 369–370). If Fin is less than Fout, stepwise selection can cycle on one x — BioStat stops and removes it with a warning.</p>
+    <p>The book&#x27;s example is EXAMINE: the Julian day of the first catch of the aphid Myzus persicae (JDay) in 50 traps across Europe and 21 candidates — geography, monthly rainfall, winter temperatures, land use; there are more than two million subsets. Forward stepwise selection kept 8 x: F60Day, MayRain, OctRain, FebRain, Urban, DecForest, Longitude, NovRain (adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.893). Backward — 10: Latitude, Longitude, Altitude, OctRain, NovRain, FebRain, MayRain, C30Day, DecForest, Urban (adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.892). Both stepwise versions cycle on MarRain (F = 2.45 and 2.31) — it is removed. The fitted values of the two models correlate at r = 0.995 (Welham, p. 372–373, Table 14.14).</p>
+    <p>The strategies disagree on 4 x: F60Day, Latitude, Altitude, C30Day. The book keeps the 7 common x and enumerates all subsets of the disputed ones on top of them — 16 models. The best by adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC and SBC adds only F60Day — this is the model of forward selection (AIC 469.86 against 471.92 for backward; Welham, p. 373, Table 14.16). Automatic selection is a first step: the largest F of many is inflated, so chance x also get into the model, and their coefficients are biased (Welham, p. 370, 375–377).</p>
+  </section>
+  <section id="model">
+    <h2>On the example</h2>
+    <p class="note">Welham, Example 14.2 and Tables 14.13–14.16: 50 EXAMINE traps, 1995; the variable names are as in Table 14.13 (for example, F60Day is the mean temperature over the 60 days after the coldest period). Fin = 2, Fout = 4. The model of forward selection: the slope of F60Day −14.74 (SE 1.132) days per degree, as in Table 14.14. Forward selection without removals keeps MarRain too — 9 x. The book prints F = 2.15 for the cycle of backward selection; from the data — 2.31.</p>
+    <p class="src">Welham et al. (2015), p. 369–377 (Example 14.2, Tables 14.13–14.16).</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>Several x</span>›<span class="here">Stepwise selection</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the branch point “Several x” in the node “y as a function of x”. The reliable sign <span class="sig">A1.5</span> leads here: the file has more than 12 candidate x — enumerating all subsets is already heavy. With 3–12 candidates the same sign leads to all subsets (Welham, p. 366–369; threshold 12 [BioStat]).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/regression_subsets/" title="Open the method description">Regression: all subsets</a></td><td><span class="sig">A1.5</span> from 3 to 12 candidate x — or enumerate the disputed x on top of the common ones</td><td>All sets are visible, not one path</td><td>The number of models <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">2^q</annotation></semantics></math></span> grows quickly</td></tr>
+<tr><td><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">Multiple regression</a></td><td><span class="sig">A1.1</span> (hint) the set of x is chosen — a full analysis of the model is needed</td><td>Tests of the x, residuals, VIF, predictions</td><td>One model; does not compare sets</td></tr>
+<tr><td><a class="mlink" href="/methods/model_cross_validation/" title="Open the method description">Regression: model comparison by cross-validation</a></td><td>branch point “Several x”: compare the models of different strategies by prediction</td><td>Protection against overfitting by selection</td><td>k-fold depends on the split</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">Multiple regression</a></li>
-      <li><a class="mlink" href="/methods/regression_subsets/" title="Open the method description">Regression: all subsets</a></li>
-      <li><a class="mlink" href="/methods/model_cross_validation/" title="Open the method description">Regression: model comparison by cross-validation</a></li>
+      <li><span class="sig">A1.4</span> The VIF of F60Day over all 21 x is about 116: the collinearity is strong, the selection is unstable. C30Day and F60Day correlate at 0.90 — the book keeps both, they describe the depth and length of the winter (Welham, p. 371).</li>
+      <li><span class="sig">R2.2</span> (hint) JDay is integers from 1: the “counts” hint can be dismissed — it is a day of the year, not a number of events.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the strategy and thresholds, the order in which the x entered, the final model with estimates and SEs, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>; if the strategies disagree — the enumeration of the disputed x on top of the common ones (Welham, p. 372–375). The final model is checked by the residuals of <a class="mlink" href="/methods/multiple_regression/" title="Open the method description">multiple regression</a>; to compare the candidates by prediction — <a class="mlink" href="/methods/model_cross_validation/" title="Open the method description">cross-validation of models</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -62,10 +65,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=stepwise_selection&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#stepwise_selection">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/regression_subsets/"><small>← Previous</small>Regression: all subsets</a><a class="next" href="/methods/model_cross_validation/"><small>Next →</small>Regression: model comparison by cross-validation</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">On the example</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=stepwise_selection&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#stepwise_selection">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#stepwise_selection" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

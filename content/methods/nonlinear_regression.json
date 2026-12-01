@@ -151,5 +151,293 @@
    "aic_sbc",
    "P"
   ]
+ },
+ "en": {
+  "description": "Nonlinear regression: exponential, inverse linear, logistic, Gompertz and power curves with asymptotes and meaningful parameters — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "The response rises to a plateau or follows an S-shape, and you need meaningful parameters — an asymptote, a rate, an inflection point? Nonlinear regression fits such a curve directly.",
+  "idea": [
+   "In a nonlinear model a parameter does not enter the formula as a multiplier: in $\\alpha + \\beta e^{-\\gamma x}$ the parameter $\\gamma$ sits in the exponent. Such a model cannot be solved by formulas like a linear one: the least-squares estimates are found by iterations from starting values, and a poor start can lead to divergence or a local minimum. So starting values are taken from earlier work or searched over a grid; BioStat builds a grid over the nonlinear parameters and then refines the solution (Welham, p. 472–473).",
+   "The book's example is barley yield and Olsen P: the exponential curve ⟦b0_estimate:.3f⟧ ⟦b1_estimate:+.3f⟧·exp(−⟦b2_estimate:.3f⟧x) rises toward the asymptote $\\hat\\alpha$ = ⟦b0_estimate:.3f⟧ t/ha — the yield approached with ample phosphorus; adj $R^2$ = ⟦adj_r_squared:.3f⟧. The inverse linear curve fits almost as well (adj $R^2$ = ⟦il_adj_r_squared:.3f⟧), but with the asymptote ⟦il0_estimate:.2f⟧ and poorly determined parameters: SE of $\\hat\\beta$ = ⟦il1_se:.1f⟧ (Welham, p. 474–475).",
+   "The asymptote keeps the curve sensible beyond the edge of the data too: at x = ⟦pr2_x:g⟧ the exponential gives ⟦pr2_fitted:.2f⟧ t/ha, and the quadratic polynomial ⟦quad_far:.2f⟧. But this is still extrapolation, and the method warns about it. These data do not support an S-curve: for the logistic curve the inflection point moves far to the left, to negative x — the lower part of the S is not in the data, and the asymptotes are not estimated (Welham, p. 475–476)."
+  ],
+  "formulas": [
+   {
+    "text_before": "The model and the fitting criterion:",
+    "tex": "y_i = f(x_i;\\,\\boldsymbol\\theta) + e_i,\\qquad \\hat{\\boldsymbol\\theta} = \\arg\\min_{\\boldsymbol\\theta}\\ \\sum_i \\big(y_i - f(x_i;\\,\\boldsymbol\\theta)\\big)^2",
+    "text_after": "$\\boldsymbol\\theta$ is all the parameters of the curve; the minimum of ResSS is found by iterations (Welham, p. 472–473)."
+   },
+   {
+    "title": "Standard curves",
+    "tex": "\\begin{aligned} &\\text{exponential:} && \\alpha + \\beta\\,e^{-\\gamma x} \\\\ &\\text{inverse linear:} && \\alpha + \\beta/(1 + \\gamma x) \\\\ &\\text{logistic:} && \\alpha + \\beta/\\big(1 + e^{-\\gamma (x - \\delta)}\\big) \\\\ &\\text{Gompertz:} && \\alpha + \\beta\\,e^{-e^{-\\gamma (x - \\delta)}} \\\\ &\\text{power:} && \\alpha + \\beta\\,x^{\\theta} \\end{aligned}",
+    "text_after": "The first two have one asymptote $\\alpha$; with $\\beta < 0$, $\\gamma > 0$ the curve rises toward it as x increases. S-curves have two asymptotes, $\\alpha$ and $\\alpha + \\beta$, and an inflection point $\\delta$; the logistic curve is symmetric about $\\delta$, the Gompertz curve is not (Welham, p. 472–474, Fig. 17.13)."
+   },
+   {
+    "title": "The exponential curve in the example",
+    "tex": "\\hat\\mu(x) = ⟦b0_estimate:.3f⟧ ⟦b1_estimate:+.3f⟧\\,e^{-⟦b2_estimate:.3f⟧\\,x},\\qquad \\mathrm{SE}:\\ ⟦b0_se:.3f⟧,\\ ⟦b1_se:.3f⟧,\\ ⟦b2_se:.4f⟧,\\qquad \\varphi = e^{-\\hat\\gamma} = ⟦phi:.3f⟧",
+    "text_after": "The book: 4.405, −4.412, 0.359; adj $R^2$ = 0.831 (Welham, p. 474–475). The same curve can be written as $\\alpha + \\beta\\varphi^{x}$ — another parameterization sometimes helps convergence or interpretation (Welham, p. 476)."
+   },
+   {
+    "title": "Approximate inference",
+    "tex": "\\widehat{\\mathrm{Cov}}(\\hat{\\boldsymbol\\theta}) \\approx s^2\\,(J^{\\top}J)^{-1},\\qquad \\hat\\mu(⟦pr1_x:g⟧) = ⟦pr1_fitted:.3f⟧\\ \\ (⟦pr1_mean_lower:.3f⟧;\\ ⟦pr1_mean_upper:.3f⟧)",
+    "text_after": "$J$ is the derivatives of the fitted values with respect to the parameters at the estimate. SEs, t, F and CIs of predictions are approximate (linearization, the delta method), so different programs give slightly different numbers (Welham, p. 476)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Regression": "Regression",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 17.1 and Example 17.1C: barley yield and Olsen P, ⟦n⟧ plots, x from ⟦x_min:g⟧ to ⟦x_max:g⟧. Exponential: ResMS = ⟦ms_resid:.4f⟧, adj $R^2$ = ⟦adj_r_squared:.3f⟧, AIC = ⟦aic:.1f⟧, SBC = ⟦sbc:.1f⟧; inverse linear: ⟦il0_estimate:.3f⟧ ⟦il1_estimate:+.3f⟧/(1 + ⟦il2_estimate:.3f⟧x), ResMS = ⟦il_ms_resid:.4f⟧, AIC = ⟦il_aic:.1f⟧, SBC = ⟦il_sbc:.1f⟧ (the book: 4.962, −9.073, 1.208; Table 17.12). F is approximate.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".2f"
+   }
+  },
+  "pros": [
+   "**Meaningful parameters:** the asymptote is the limiting yield, $\\gamma$ the rate of approach to it, $\\delta$ the inflection point (Welham, p. 472, 474).",
+   "**A sensible shape beyond the edge of the data** for curves with an asymptote — unlike a polynomial (Welham, p. 475).",
+   "**Few parameters:** three or four instead of a high-order polynomial; in the example SBC prefers them to the polynomials (Welham, p. 475–476, Table 17.12).",
+   "**Automatic starting values:** a grid over the nonlinear parameters, then refinement; your own can be given [BioStat]."
+  ],
+  "cons": [
+   "**The iterations may not converge** or may find a local minimum — good starting values and a plot of the curve with the points are needed (Welham, p. 473).",
+   "**SEs and tests are approximate** (Welham, p. 476).",
+   "**Data are needed on all parts of the curve:** for an asymptote — points near the plateau, for an S-curve — between the asymptotes; otherwise the parameters are not determined (Welham, p. 475–476).",
+   "**Curves of one kind are alike in the data but diverge beyond them:** the exponential and inverse linear curves in the example differ below the smallest Olsen P (Welham, p. 475)."
+  ],
+  "assumptions": [
+   {
+    "name": "Shape of the curve",
+    "meaning": "The chosen function describes the mean response.",
+    "biostat": "Seen in the plot of the curve with its CI and in the residuals; to compare candidates — [comparing curves](method:curve_comparison) (Welham, p. 473)."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Independent, normal, with one variance — as in linear regression.",
+    "biostat": "Residual plots (Welham, p. 473); if the scatter grows — “Transformation”."
+   },
+   {
+    "name": "Parameters are identifiable",
+    "meaning": "The data cover the necessary parts of the curve.",
+    "biostat": "A warning if the inflection point of an S-curve lies outside the data; an error if the iterations did not converge."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch point “Curve” in the node “One x: shape of the relation”. The reliable signs `A2.3` — the residuals of the line bend in an arc — and `A2.2` — the lack of fit of the line is significant with repeated x — lead here; both only if the curve adds 0.05 or more to adj $R^2$, otherwise they are just hints (Welham, p. 312, 326; threshold [BioStat]).",
+   "A nonlinear model is chosen when the kind of relation is known: saturation, growth to a limit, S-shaped growth. The leaf is chosen by the user — the map sees the bend, not the biology."
+  ],
+  "neighbours": [
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the relation is straightened by one function of x",
+    "advantage": "Ordinary regression, no iterations",
+    "cost": "No parameters such as an asymptote"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [],
+    "when": "branch point “Curve”: a flexible descriptive curve within the data is needed",
+    "advantage": "A linear model, exact SEs",
+    "cost": "An absurd shape beyond the edge of the data"
+   },
+   {
+    "method": "curve_comparison",
+    "signals": [],
+    "when": "branch point “Curve”: choose between nonlinear curves and linear candidates",
+    "advantage": "ResMS, adj $R^2$, AIC, SBC in one table",
+    "cost": "Criteria do not replace a plot"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [],
+    "when": "branch point “Curve”: the kind of relation is unknown",
+    "advantage": "Does not impose a formula",
+    "cost": "No interpretable parameters"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "In the example the quadratic term added to the line is significant (P ≈ 0.0003), the curve adds 0.21 to adj $R^2$ — a reliable sign leading to the branch point “Curve”."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Only one value of x repeats: the lack of fit is tested on 1 df of pure error — with almost no power."
+   },
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "Row 18 (Olsen P = 13.8) is an extreme x with large leverage for the line; for a curve with an asymptote such points determine the height of the plateau."
+   }
+  ],
+  "next": "Report which curve and why (kind of relation, plot, criteria), the parameter estimates with approximate SEs, the asymptote with its units, adj $R^2$ and the range of x (Welham, p. 475–476). To compare candidates — [comparing curves](method:curve_comparison); the same curve with blocks of the experiment — [a nonlinear curve in blocks](method:nonlinear_in_blocks).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 472–476 (Example 17.1C, Fig. 17.13, Table 17.12).",
+   "pros_cons": "Welham et al. (2015), p. 472–476; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 473, 475–476."
+  },
+  "symbols": [
+   "xy_i",
+   "f_theta",
+   "curve_params",
+   "e_curve",
+   "jacobian",
+   "s2_res_p",
+   "R2_adj_model",
+   "aic_sbc",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão não linear: curvas exponencial, linear inversa, logística, de Gompertz e de potência, com assíntotas e parâmetros com significado — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A resposta cresce até um patamar ou segue uma forma em S, e são precisos parâmetros com significado — uma assíntota, uma taxa, um ponto de inflexão? A regressão não linear ajusta essa curva diretamente.",
+  "idea": [
+   "Num modelo não linear um parâmetro não entra na fórmula como multiplicador: em $\\alpha + \\beta e^{-\\gamma x}$ o parâmetro $\\gamma$ está no expoente. Um modelo assim não se resolve por fórmulas, como o linear: as estimativas de mínimos quadrados procuram-se por iterações a partir de valores iniciais, e um mau começo pode levar à divergência ou a um mínimo local. Por isso os valores iniciais tiram-se de trabalhos anteriores ou procuram-se numa grelha; o BioStat faz uma grelha nos parâmetros não lineares e depois refina a solução (Welham, p. 472–473).",
+   "O exemplo do livro é a produção de cevada e o Olsen P: a curva exponencial ⟦b0_estimate:.3f⟧ ⟦b1_estimate:+.3f⟧·exp(−⟦b2_estimate:.3f⟧x) cresce para a assíntota $\\hat\\alpha$ = ⟦b0_estimate:.3f⟧ t/ha — a produção a que se chega com fósforo abundante; $R^2$ ajustado = ⟦adj_r_squared:.3f⟧. A curva linear inversa ajusta-se quase tão bem ($R^2$ ajustado = ⟦il_adj_r_squared:.3f⟧), mas com a assíntota ⟦il0_estimate:.2f⟧ e parâmetros mal determinados: o erro padrão de $\\hat\\beta$ = ⟦il1_se:.1f⟧ (Welham, p. 474–475).",
+   "A assíntota mantém a curva razoável também para lá do limite dos dados: em x = ⟦pr2_x:g⟧ a exponencial dá ⟦pr2_fitted:.2f⟧ t/ha, e o polinómio quadrático ⟦quad_far:.2f⟧. Mas isto continua a ser extrapolação, e o método avisa disso. Estes dados não sustentam uma curva em S: na curva logística o ponto de inflexão desloca-se muito para a esquerda, para x negativos — a parte de baixo do S não está nos dados, e as assíntotas não se estimam (Welham, p. 475–476)."
+  ],
+  "formulas": [
+   {
+    "text_before": "O modelo e o critério de ajustamento:",
+    "tex": "y_i = f(x_i;\\,\\boldsymbol\\theta) + e_i,\\qquad \\hat{\\boldsymbol\\theta} = \\arg\\min_{\\boldsymbol\\theta}\\ \\sum_i \\big(y_i - f(x_i;\\,\\boldsymbol\\theta)\\big)^2",
+    "text_after": "$\\boldsymbol\\theta$ são todos os parâmetros da curva; o mínimo da ResSS procura-se por iterações (Welham, p. 472–473)."
+   },
+   {
+    "title": "Curvas padrão",
+    "tex": "\\begin{aligned} &\\text{exponencial:} && \\alpha + \\beta\\,e^{-\\gamma x} \\\\ &\\text{linear inversa:} && \\alpha + \\beta/(1 + \\gamma x) \\\\ &\\text{logística:} && \\alpha + \\beta/\\big(1 + e^{-\\gamma (x - \\delta)}\\big) \\\\ &\\text{Gompertz:} && \\alpha + \\beta\\,e^{-e^{-\\gamma (x - \\delta)}} \\\\ &\\text{potência:} && \\alpha + \\beta\\,x^{\\theta} \\end{aligned}",
+    "text_after": "As duas primeiras têm uma assíntota $\\alpha$; com $\\beta < 0$, $\\gamma > 0$ a curva cresce para ela à medida que x aumenta. As curvas em S têm duas assíntotas, $\\alpha$ e $\\alpha + \\beta$, e um ponto de inflexão $\\delta$; a logística é simétrica em relação a $\\delta$, a de Gompertz não (Welham, p. 472–474, Fig. 17.13)."
+   },
+   {
+    "title": "A curva exponencial no exemplo",
+    "tex": "\\hat\\mu(x) = ⟦b0_estimate:.3f⟧ ⟦b1_estimate:+.3f⟧\\,e^{-⟦b2_estimate:.3f⟧\\,x},\\qquad \\mathrm{SE}:\\ ⟦b0_se:.3f⟧,\\ ⟦b1_se:.3f⟧,\\ ⟦b2_se:.4f⟧,\\qquad \\varphi = e^{-\\hat\\gamma} = ⟦phi:.3f⟧",
+    "text_after": "O livro: 4.405, −4.412, 0.359; $R^2$ ajustado = 0.831 (Welham, p. 474–475). A mesma curva pode escrever-se como $\\alpha + \\beta\\varphi^{x}$ — outra parametrização às vezes ajuda a convergência ou a interpretação (Welham, p. 476)."
+   },
+   {
+    "title": "Inferência aproximada",
+    "tex": "\\widehat{\\mathrm{Cov}}(\\hat{\\boldsymbol\\theta}) \\approx s^2\\,(J^{\\top}J)^{-1},\\qquad \\hat\\mu(⟦pr1_x:g⟧) = ⟦pr1_fitted:.3f⟧\\ \\ (⟦pr1_mean_lower:.3f⟧;\\ ⟦pr1_mean_upper:.3f⟧)",
+    "text_after": "$J$ são as derivadas dos valores ajustados em ordem aos parâmetros no ponto da estimativa. Os erros padrão, t, F e os IC das previsões são aproximados (linearização, método delta), por isso programas diferentes dão números ligeiramente diferentes (Welham, p. 476)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Regression": "Regressão",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 17.1 e Example 17.1C: produção de cevada e Olsen P, ⟦n⟧ parcelas, x de ⟦x_min:g⟧ a ⟦x_max:g⟧. Exponencial: ResMS = ⟦ms_resid:.4f⟧, $R^2$ ajustado = ⟦adj_r_squared:.3f⟧, AIC = ⟦aic:.1f⟧, SBC = ⟦sbc:.1f⟧; linear inversa: ⟦il0_estimate:.3f⟧ ⟦il1_estimate:+.3f⟧/(1 + ⟦il2_estimate:.3f⟧x), ResMS = ⟦il_ms_resid:.4f⟧, AIC = ⟦il_aic:.1f⟧, SBC = ⟦il_sbc:.1f⟧ (o livro: 4.962, −9.073, 1.208; Table 17.12). O F é aproximado.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".2f"
+   }
+  },
+  "pros": [
+   "**Parâmetros com significado:** a assíntota é a produção limite, $\\gamma$ a taxa de aproximação a ela, $\\delta$ o ponto de inflexão (Welham, p. 472, 474).",
+   "**Uma forma razoável para lá do limite dos dados** nas curvas com assíntota — ao contrário do polinómio (Welham, p. 475).",
+   "**Poucos parâmetros:** três ou quatro em vez de um polinómio de grau elevado; no exemplo o SBC prefere-os aos polinómios (Welham, p. 475–476, Table 17.12).",
+   "**Valores iniciais automáticos:** uma grelha nos parâmetros não lineares, depois refinamento; podem dar-se os seus próprios [BioStat]."
+  ],
+  "cons": [
+   "**As iterações podem não convergir** ou encontrar um mínimo local — são precisos bons valores iniciais e um gráfico da curva com os pontos (Welham, p. 473).",
+   "**Os erros padrão e os testes são aproximados** (Welham, p. 476).",
+   "**São precisos dados em todas as partes da curva:** para a assíntota — pontos junto ao patamar, para a curva em S — entre as assíntotas; caso contrário os parâmetros não se determinam (Welham, p. 475–476).",
+   "**Curvas do mesmo tipo parecem-se nos dados, mas divergem fora deles:** a exponencial e a linear inversa no exemplo diferem abaixo do menor Olsen P (Welham, p. 475)."
+  ],
+  "assumptions": [
+   {
+    "name": "Forma da curva",
+    "meaning": "A função escolhida descreve a resposta média.",
+    "biostat": "Vê-se no gráfico da curva com IC e nos resíduos; comparar candidatos — [comparação de curvas](method:curve_comparison) (Welham, p. 473)."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Independentes, normais, com uma só variância — como na regressão linear.",
+    "biostat": "Gráficos de resíduos (Welham, p. 473); se a dispersão cresce — «Transformação»."
+   },
+   {
+    "name": "Parâmetros determináveis",
+    "meaning": "Os dados cobrem as partes necessárias da curva.",
+    "biostat": "Um aviso se o ponto de inflexão de uma curva em S estiver fora dos dados; um erro se as iterações não convergirem."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis `A2.3` — os resíduos da reta formam um arco — e `A2.2` — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao $R^2$ ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).",
+   "O modelo não linear escolhe-se quando o tipo de relação é conhecido: saturação, crescimento até um limite, crescimento em S. A folha escolhe-a o utilizador — o mapa vê a curvatura, não a biologia."
+  ],
+  "neighbours": [
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a relação endireita-se com uma função de x",
+    "advantage": "Regressão comum, sem iterações",
+    "cost": "Sem parâmetros como a assíntota"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: é precisa uma curva descritiva flexível dentro dos dados",
+    "advantage": "Modelo linear, erros padrão exatos",
+    "cost": "Forma absurda para lá do limite dos dados"
+   },
+   {
+    "method": "curve_comparison",
+    "signals": [],
+    "when": "bifurcação «Curva»: escolher entre curvas não lineares e candidatos lineares",
+    "advantage": "ResMS, $R^2$ ajustado, AIC e SBC numa tabela",
+    "cost": "Os critérios não substituem o gráfico"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [],
+    "when": "bifurcação «Curva»: o tipo de relação é desconhecido",
+    "advantage": "Não impõe uma fórmula",
+    "cost": "Sem parâmetros interpretáveis"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao $R^2$ ajustado — um sinal fiável que conduz à bifurcação «Curva»."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Só um valor de x se repete: a falta de ajuste testa-se com 1 gl de erro puro — quase sem potência."
+   },
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "A linha 18 (Olsen P = 13.8) é um x extremo com grande alavanca para a reta; numa curva com assíntota são pontos assim que determinam a altura do patamar."
+   }
+  ],
+  "next": "No relatório — que curva e porquê (tipo de relação, gráfico, critérios), as estimativas dos parâmetros com erros padrão aproximados, a assíntota com as suas unidades, o $R^2$ ajustado e o intervalo de x (Welham, p. 475–476). Comparar candidatos — [comparação de curvas](method:curve_comparison); a mesma curva com blocos do ensaio — [curva não linear em blocos](method:nonlinear_in_blocks).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 472–476 (Example 17.1C, Fig. 17.13, Table 17.12).",
+   "pros_cons": "Welham et al. (2015), p. 472–476; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 473, 475–476."
+  },
+  "symbols": [
+   "xy_i",
+   "f_theta",
+   "curve_params",
+   "e_curve",
+   "jacobian",
+   "s2_res_p",
+   "R2_adj_model",
+   "aic_sbc",
+   "P"
+  ]
  }
 }

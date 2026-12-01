@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regression with groups (parallel lines) — BioStat</title>
-    <meta name="description" content="Separate, parallel or a single line across groups: ANOVA and model choice." />
+    <meta name="description" content="Regression with groups: separate, parallel or a single line for several groups, the sequential ANOVA in two orders and differences of intercepts — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/regression_with_groups/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/regression_with_groups/" />
@@ -22,33 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Regression with groups (parallel lines)</nav>
   <h1>Regression with groups (parallel lines)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Separate, parallel or a single line across groups: ANOVA and model choice.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Y (response)</li>
-      <li>Grouping column</li>
+  <p class="lead">Does the response depend on x in the same way in different groups? Regression with groups compares the lines of the groups in one analysis and looks for the simplest adequate model: separate lines, parallel ones or one common line.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The models are nested. With separate lines each group has its own intercept and its own slope. With parallel lines the intercepts differ but the slope is common. With a single line the groups do not differ at all (Welham, p. 382–387). The sequential ANOVA tests each simplification — starting from the most complex model: first the difference of slopes, then of intercepts, then the slope itself (Welham, p. 391–393). The book&#x27;s example is a Nothofagus forest of three types, 41 plots: ln of stand density on ln of mean diameter, the usual log-log scale for such data (Welham, p. 383). The slopes of the types do not differ: F = 1.72, P = 0.193; the intercepts do: F = 16.63, P &lt; 0.001. The result is parallel lines (Welham, p. 393, Table 15.5).</p>
+    <p>The order of the terms matters when the ranges of x differ between the groups: the sums of squares for x and for the groups change, but for the different slopes they do not. If the groups are entered first, they give only F = 2.59 (P = 0.089): the types hardly differ in mean density because they differ in diameter. The difference is visible only at the same diameter. Parallel lines are simplified if one of two F is not significant: x after the groups or the groups after x; here both are significant (Welham, p. 396–398, Table 15.6). BioStat computes both tables.</p>
+    <p>The common slope −1.536 on the log-log scale is an elasticity: with a diameter larger by 1 % the density is smaller by about 1.5 %. The differences of the intercepts of Rauli and Roble from Coigue are −0.344 and −0.536 in ln: at the same diameter their density is smaller by 29 and 41 % (Welham, p. 389, 393). If instead x is a concomitant variable and treatments of an experiment are compared, this is <a class="mlink" href="/methods/ancova/" title="Open the method description">analysis of covariance</a> — a special case of the same model (Welham, p. 409).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ x_{jk},\ j = 1,\dots,t,\ k = 1,\dots,n_j</annotation></semantics></math></span></td><td>response and x of observation <i>k</i> in group <i>j</i>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> is the number of groups, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> the number of observations in group <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_j,\ \beta_j</annotation></semantics></math></span></td><td>intercept and slope of the line for group <i>j</i>; parallel lines share one slope, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span>, and a single line shares both intercept and slope</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{jk}</annotation></semantics></math></span></td><td>deviation of observation <i>k</i> in group <i>j</i> from the line of its group</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{grp},\ x.\mathrm{grp}</annotation></semantics></math></span></td><td>model terms: the group factor (an intercept for each group) and its combination with x (a slope for each group)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><msub><mi>x</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>−</mo><msub><mi>x</mi><mi>l</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SS}(+x_l),\ \mathrm{SS}(-x_l)</annotation></semantics></math></span></td><td>sequential sum of squares (Type I) — the increase in ModSS from adding <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">x_l</annotation></semantics></math></span> to the x already included — and marginal (Type III) — the loss of ModSS when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">x_l</annotation></semantics></math></span> is dropped from the full model</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>residual variance of a model with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Observation <i>k</i> in group <i>j</i> (Welham, p. 383–387, eq. 15.1–15.3):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>separate: </mtext><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">;</mo><mspace width="2em"/><mtext>parallel: </mtext><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">;</mo><mspace width="2em"/><mtext>single: </mtext><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\text{separate: } y_{jk} = \alpha_j + \beta_j x_{jk} + e_{jk};\qquad \text{parallel: } y_{jk} = \alpha_j + \beta x_{jk} + e_{jk};\qquad \text{single: } y_{jk} = \alpha + \beta x_{jk} + e_{jk}</annotation></semantics></math></span></div>
+    <p>Symbolically: grp + x.grp, grp + x and [1] + x. Programs usually parameterize the intercepts differently — the first group as reference, the others as differences — but the lines and the ANOVA do not change (Welham, p. 388–394).</p>
+    <h3>Sequential ANOVA</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>x</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">F_{x.\mathrm{grp}} = \frac{\mathrm{SS}(+x.\mathrm{grp})/(t-1)}{\mathrm{ResMS}},\qquad F_{\mathrm{grp}} = \frac{\mathrm{SS}(+\mathrm{grp})/(t-1)}{\mathrm{ResMS}},\qquad F_x = \frac{\mathrm{SS}(+x)}{\mathrm{ResMS}}</annotation></semantics></math></span></div>
+    <p>ResMS is that of the separate-lines model, on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn><mi>t</mi></mrow><annotation encoding="application/x-tex">N - 2t</annotation></semantics></math></span> df. Read from the bottom: if <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">F_{x.\mathrm{grp}}</annotation></semantics></math></span> is significant, separate lines are needed; if not, look at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{\mathrm{grp}}</annotation></semantics></math></span>, then <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">F_x</annotation></semantics></math></span> (Welham, p. 391–393, Table 15.4).</p>
+    <h3>Groups first</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right" columnspacing="1em" rowlines="solid none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>added</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>type</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.3025</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.592</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>ln diameter</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>6.2212</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>106.636</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>ln diameter.type</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.2011</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1.724</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrr} \text{added} &amp; \mathrm{SS} &amp; F \\ \hline +\,\text{type} &amp; 0.3025 &amp; 2.592 \\ +\,\text{ln diameter} &amp; 6.2212 &amp; 106.636 \\ +\,\text{ln diameter.type} &amp; 0.2011 &amp; 1.724 \end{array}</annotation></semantics></math></span></div>
+    <p>The reverse order — Table 15.6 of the book: the SS for x and type differ from those in the example table, the SS of different slopes is the same (Welham, p. 396–397).</p>
+    <h3>Parallel lines</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>x</mi><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>=</mo><mn>12.270</mn><mo separator="true">,</mo><mtext> </mtext><mn>11.926</mn><mo separator="true">,</mo><mtext> </mtext><mn>11.735</mn><mtext> </mtext><mo stretchy="false">(</mo><mtext>Coigue, Rauli, Roble</mtext><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>1.536</mn></mrow><annotation encoding="application/x-tex">\hat\mu_j(x) = \hat\alpha_j + \hat\beta x:\qquad \hat\alpha_j = 12.270,\ 11.926,\ 11.735\ (\text{Coigue, Rauli, Roble}),\qquad \hat\beta = -1.536</annotation></semantics></math></span></div>
+    <p>SEs of the intercepts — 0.4393, 0.4236, 0.4041, of the slope — 0.1516 (Table 15.2). Differences of intercepts with SEs are taken from the covariance of the estimates: Rauli − Coigue = −0.344 (SE 0.1083), Roble − Coigue = −0.536 (SE 0.0948) (Welham, p. 389, 395, Example 15.1I).</p>
+    <h3>Four models</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>adj </mtext><msup><mi>R</mi><mn>2</mn></msup><mo>:</mo><mspace width="1em"/><mtext>single line </mtext><mn>0.511</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>parallel </mtext><mn>0.723</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>separate </mtext><mn>0.734</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>groups only </mtext><mo>−</mo><mn>0.016</mn></mrow><annotation encoding="application/x-tex">\text{adj }R^2:\quad \text{single line } 0.511,\quad \text{parallel } 0.723,\quad \text{separate } 0.734,\quad \text{groups only } -0.016</annotation></semantics></math></span></div>
+    <p>As in Examples 15.1A–D. Separate lines add almost nothing to parallel ones; groups without x describe nothing (Welham, p. 385–387).</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ ln diameter</td><td>1</td><td>4.5833</td><td>4.5833</td><td>78.562</td><td>&lt; 0.001</td></tr>
+<tr><td>+ type</td><td>2</td><td>1.9403</td><td>0.9701</td><td>16.629</td><td>&lt; 0.001</td></tr>
+<tr><td>+ ln diameter.type</td><td>2</td><td>0.2011</td><td>0.1006</td><td>1.724</td><td>0.193</td></tr>
+<tr><td>Residual</td><td>35</td><td>2.0419</td><td>0.0583</td><td></td><td></td></tr>
+<tr><td>Total</td><td>40</td><td>8.7667</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 15.5 and Examples 15.1A–H: Nothofagus forest in the Andean foothills, 41 plots (Coigue — 13, Rauli — 9, Roble — 19); ln of density (trees per ha) on ln of quadratic mean diameter (cm). The final model is parallel lines: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.723, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.0606 on 37 df. The range of ln diameter for Rauli is narrower than for the other types: 2.44…2.98 against 2.39…3.42 for Coigue and 2.18…3.27 for Roble (Welham, p. 384).</p>
+    <p class="src">Welham et al. (2015), p. 382–398 (Examples 15.1A–J, Tables 15.1–15.6).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>One analysis for all groups:</b> a common residual variance and more df than separate regressions (Welham, p. 382, 392).</li>
+      <li><b>A chain of nested models with F-tests</b> finds the simplest adequate model (Welham, p. 391–393).</li>
+      <li><b>Parallel lines compare the groups at the same x:</b> differences of intercepts with SEs and CIs (Welham, p. 389, 395).</li>
+      <li><b>Generalizes</b> to several x and a transformed response (Welham, p. 399–405).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Explanatory variables (comma-separated; empty = all)</li>
-      <li>Groups first in the sequential ANOVA</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The order of the terms matters:</b> without orthogonality the SS for x and groups depend on the order — both tables are needed (Welham, p. 396–397).</li>
+      <li><b>Groups are comparable only with overlapping ranges of x;</b> otherwise the difference of intercepts and the slope cannot be separated (Welham, p. 396).</li>
+      <li><b>The model with a common intercept and different slopes</b> violates marginality and depends on the origin of x; the book does not recommend it, and BioStat does not fit it (Welham, p. 398–399).</li>
+      <li><b>One variance for all groups;</b> Bartlett&#x27;s test does not suit here — the group variances also depend on x (Welham, p. 395).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 382, 389–405.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>A line in each group</td><td>Within a group the response depends linearly on x.</td><td>A scatter plot colored by group with the lines of the final model (Welham, p. 383–384, 392).</td></tr>
+<tr><td>Deviations</td><td>Independent, normal, with one variance in all groups.</td><td>Residual plots with group labels (Welham, p. 392–395).</td></tr>
+<tr><td>Comparable groups</td><td>The ranges of x overlap, each group has enough observations.</td><td>Checked: a group with fewer than 3 observations — a warning; weak overlap of the ranges of x — a warning (threshold 0.5 is a BioStat heuristic; Welham, p. 396).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 383–384, 392–396; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span class="here">x + groups</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is the leaf “Lines by group” in the node “y as a function of x”. <span class="sig">A1.2</span> leads here: the role x is assigned and there is a column of groups. A group column assigned in the form is a reliable sign; labels found in the file are a hint (Welham, p. 382).</p>
+    <p>If the groups are blocks of an experiment and x is a dose, the sign <span class="sig">A1.3</span> leads to regression in blocks: blocks are structure, they are neither tested nor included in prediction (Welham, p. 406). If x is a covariate and treatments of an experiment are compared, analysis of covariance is needed (<span class="sig">B2.5</span>; Welham, p. 409).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/blocked_regression/" title="Open the method description">Regression in a blocked experiment (RCBD)</a></td><td><span class="sig">A1.3</span> (hint) the groups are blocks of an experiment, x is a dose</td><td>A line for the average conditions of the experiment, a lack-of-fit test</td><td>The slope is common; blocks are not compared</td></tr>
+<tr><td><a class="mlink" href="/methods/ancova/" title="Open the method description">Analysis of covariance (ANCOVA)</a></td><td><span class="sig">B2.5</span> (hint) x is a concomitant variable, treatments are compared</td><td>Treatment means adjusted for the covariate</td><td>The interest is the treatments, not the line</td></tr>
+<tr><td><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">Multiple regression</a></td><td><span class="sig">A1.1</span> (hint) several x, no groups</td><td>Partial slopes of each x</td><td>Groups are not taken into account</td></tr>
+<tr><td><a class="mlink" href="/methods/response_surface/" title="Open the method description">Response surface (2–4 variates)</a></td><td>two doses instead of a dose and groups</td><td>Bend and interaction of the doses</td><td>A design with replicates is needed</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/response_surface/" title="Open the method description">Response surface (2–4 variates)</a></li>
-      <li><a class="mlink" href="/methods/ancova/" title="Open the method description">Analysis of covariance (ANCOVA)</a></li>
+      <li><span class="sig">A1.2</span> (hint) The column “type” is assigned in the form — the sign fires as reliable; labels found in the file without an assignment would give a hint.</li>
+      <li><span class="sig">B3.1</span> Three levels of type also lead to comparing three groups: this is right for mean density without x — but the difference between the types is visible only at the same diameter.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the scale (here ln of both variables), both sequential tables, the chosen model and why, intercepts and slopes with SEs, the differences between groups at the same x, a plot of the data with lines by group (Welham, p. 393–398). If the ranges of x overlap little — say so and compare the groups only in the common region.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -59,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=regression_with_groups&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#regression_with_groups">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/response_surface/"><small>← Previous</small>Response surface (2–4 variates)</a><a class="next" href="/methods/blocked_regression/"><small>Next →</small>Regression in a blocked experiment (RCBD)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=regression_with_groups&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#regression_with_groups">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#regression_with_groups" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

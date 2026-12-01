@@ -150,5 +150,293 @@
    "alpha_star",
    "P"
   ]
+ },
+ "en": {
+  "description": "Regression in a blocked experiment (RCBD): a line in the dose within blocks, a lack-of-fit test with the dose as a factor, and the line for the average conditions of the experiment — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "When the doses are laid out in blocks, the blocks are allowed for as the intercepts of parallel lines, and the response to the dose is described by one line — for the average conditions of the experiment.",
+  "idea": [
+   "The model of a blocked experiment allows an additive shift for each block; together with a linear response to the dose this is exactly parallel lines — one per block (Welham, p. 406). Blocks are the structure of the experiment: they are fitted first but are neither tested for removal nor included in prediction. Analysis within blocks is a special case of [regression with groups](method:regression_with_groups).",
+   "Each dose is replicated in each block, so the line can be checked: after the line the same dose is added to the model as a factor, and its gain is the deviation of the dose means from the line (Welham, p. 407–408; see Section 12.8). Forage maize yield in 3 blocks at 4 doses of nitrogen: the line is significant, F = ⟦s1_F:.2f⟧ (P = ⟦s1_p:.3f⟧), there is no lack of fit, F = ⟦s2_F:.2f⟧ (P = ⟦s2_p:.3f⟧). The SS of blocks and residual are the same as in the ANOVA of the blocked experiment (Welham, p. 407, Tables 15.12–15.13).",
+   "The prediction is the line for the average conditions of the experiment: its intercept is the intercept plus the mean shift of the blocks, ⟦line_intercept:.3f⟧ (SE ⟦line_intercept_se:.4f⟧). Yield rises from ⟦mu_0:.2f⟧ t/ha without nitrogen to ⟦mu_max:.2f⟧ t/ha at ⟦x_max:g⟧ kg N (Welham, p. 408–409). In principle the book prefers a multi-stratum ANOVA, and with a complex structure mixed models; analysis within blocks is an acceptable and convenient substitute (Welham, p. 409)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Plot *j* of block *i* (Welham, p. 406, 408):",
+    "tex": "y_{ij} = \\alpha + b_i + \\beta x_{ij} + e_{ij},\\qquad b_1 = 0",
+    "text_after": "Each block has its own intercept, the slope is common. The first block is the reference; $b_i$ is the difference between the intercepts of block *i* and the first."
+   },
+   {
+    "title": "Sequential ANOVA with lack of fit",
+    "tex": "+\\,\\mathrm{Block},\\quad +\\,x,\\quad +\\,\\mathrm{Fac}x:\\qquad F_{\\mathrm{Fac}x} = \\frac{\\mathrm{SS}(+\\mathrm{Fac}x)/(k-2)}{\\mathrm{ResMS}}",
+    "text_after": "$k$ is the number of doses. The SS of the line and the SS of $\\mathrm{Fac}x$ together are the treatment SS of the ANOVA of the blocked experiment; the residual does not change (Welham, p. 407–408, Table 15.13)."
+   },
+   {
+    "title": "Parameters",
+    "tex": "\\hat\\mu_i(x) = \\hat\\alpha + \\hat b_i + \\hat\\beta x:\\qquad \\hat\\alpha = ⟦b0_estimate:.3f⟧,\\ \\hat b_2 = ⟦b1_estimate:.3f⟧,\\ \\hat b_3 = ⟦b2_estimate:.3f⟧,\\ \\hat\\beta = ⟦b3_estimate:.4f⟧",
+    "text_after": "SE: ⟦b0_se:.4f⟧, ⟦b1_se:.4f⟧, ⟦b2_se:.4f⟧ and ⟦b3_se:.5f⟧ — from the model without the lack-of-fit term, on ⟦df_resid⟧ df (Welham, p. 408, Table 15.14)."
+   },
+   {
+    "title": "The line for average conditions",
+    "tex": "\\hat\\alpha^* = \\hat\\alpha + \\frac{1}{b}\\sum_{i=1}^{b} \\hat b_i = ⟦line_intercept:.3f⟧,\\qquad \\hat\\mu(x) = ⟦line_intercept:.3f⟧ + ⟦line_slope:.4f⟧\\,x",
+    "text_after": "$b$ is the number of blocks. The SE of the intercept, ⟦line_intercept_se:.4f⟧, is from the covariance of the estimates (Welham, p. 408–409)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ блок": "+ block",
+    "+ азот": "+ nitrogen",
+    "+ Facазот": "+ nitrogen as a factor",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 15.13 and Example 15.3: forage maize yield (t/ha of dry matter), Rothamsted, 1996; RCBD — ⟦n⟧ plots, 3 blocks × 4 doses of nitrogen (0–⟦x_max:g⟧ kg N). Block shifts relative to B1: B2 ⟦b1_estimate:+.3f⟧, B3 ⟦b2_estimate:.3f⟧ (P = ⟦b2_p:.3f⟧) — Table 15.14. The residual variance of the parallel lines without the lack-of-fit term is ⟦ms_resid:.4f⟧ on ⟦df_resid⟧ df.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Allows for blocks:** differences between blocks do not enter the error of the slope (Welham, p. 406).",
+   "**Checks the line** against the dose means if the doses are replicated (Welham, p. 406–408).",
+   "**Gives a response equation with SEs** instead of pairwise comparisons of doses (Welham, p. 407–409).",
+   "**The line for the average conditions of the experiment** is a ready prediction (Welham, p. 408–409)."
+  ],
+  "cons": [
+   "**A line only:** a bend needs a curve in blocks (Welham, ch. 17).",
+   "**Blocks are fixed shifts:** between-block information is not used; with a complex structure a mixed model is better (Welham, p. 409).",
+   "**At least 2 blocks and 3 doses are needed,** otherwise the line cannot be checked; with few doses the lack-of-fit test is weak (Welham, p. 406–408, 470).",
+   "**The slope is the same in all blocks:** the interaction of block and dose is not modeled (Welham, p. 406)."
+  ],
+  "assumptions": [
+   {
+    "name": "Additivity of blocks",
+    "meaning": "A block shifts the line but does not change the slope.",
+    "biostat": "Plots of the data by block with parallel lines (Welham, p. 406, 409)."
+   },
+   {
+    "name": "A straight line",
+    "meaning": "The dose means lie on a line.",
+    "biostat": "Checked: the term “dose as a factor” after the line; without replicated doses — a message that the line cannot be checked (Welham, p. 407–408)."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Independent, normal, with one variance.",
+    "biostat": "Residual plots (Welham, p. 408)."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch point “Regression in blocks” in the node “y as a function of x”. The sign `A1.3` — x and a block column are assigned (in the form — a reliable sign, by column name — a hint) — leads to the branch point, not to the leaf: a line, a polynomial curve or a nonlinear model in blocks — the shape of the relation decides (Welham, p. 405–409, 476).",
+   "On the example data `A2.1` also fires: all 4 doses are replicated, and the line can be tested for lack of fit — this is what the term “nitrogen as a factor” does (Welham, p. 308, 407)."
+  ],
+  "neighbours": [
+   {
+    "method": "curve_in_blocks",
+    "signals": [],
+    "when": "branch point “Regression in blocks”: the lack of fit of the line is significant — the response is curved",
+    "advantage": "A polynomial in the dose within blocks",
+    "cost": "More parameters; more doses are needed"
+   },
+   {
+    "method": "nonlinear_in_blocks",
+    "signals": [],
+    "when": "branch point “Regression in blocks”: the response levels off — an asymptote is needed",
+    "advantage": "Parameters with a biological meaning",
+    "cost": "Iterative fitting; starting values are needed"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "the groups are categories to compare, not blocks",
+    "advantage": "Tests of different slopes and intercepts of the groups",
+    "cost": "No line for the average conditions of the experiment"
+   },
+   {
+    "method": "ancova",
+    "signals": [
+     "B2.5"
+    ],
+    "when": "x is a covariate, treatments of the experiment are compared",
+    "advantage": "Treatment means adjusted for the covariate",
+    "cost": "The response to x is not modeled as the goal"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.3"
+    ],
+    "text": "The column “block” is assigned in the form — the sign leading to the branch point “Regression in blocks” fires as reliable."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Each of the 4 doses has 3 plots — the lack of fit of the line is tested."
+   }
+  ],
+  "next": "Report the design (blocks, doses, replicates), the sequential ANOVA with blocks, dose and lack of fit, the equation for the average conditions of the experiment with SEs and CIs, a plot of the dose means with the line (Welham, p. 407–409). If the lack of fit is significant — [a curve in blocks](method:curve_in_blocks).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 406–409 (Example 15.3, Tables 15.11–15.14).",
+   "pros_cons": "Welham et al. (2015), p. 406–409, 470.",
+   "assumptions": "Welham et al. (2015), p. 406–409."
+  },
+  "symbols": [
+   "yx_block",
+   "alpha_beta",
+   "b_i",
+   "e_plot",
+   "fac_x",
+   "k_levels_x",
+   "lof_pe",
+   "alpha_star",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão num ensaio em blocos (RCBD): uma reta na dose dentro dos blocos, um teste de falta de ajuste com a dose como fator e a reta para as condições médias do ensaio — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Quando as doses estão distribuídas por blocos, os blocos têm-se em conta como ordenadas na origem de retas paralelas, e a resposta à dose descreve-se com uma só reta — para as condições médias do ensaio.",
+  "idea": [
+   "O modelo de um ensaio em blocos admite uma translação aditiva de cada bloco; junto com uma resposta linear à dose, isto são precisamente retas paralelas — uma por bloco (Welham, p. 406). Os blocos são a estrutura do ensaio: entram primeiro, mas não se testam para eliminação nem entram na previsão. A análise dentro dos blocos é um caso particular da [regressão com grupos](method:regression_with_groups).",
+   "Cada dose está repetida em cada bloco, por isso a reta pode verificar-se: depois da reta junta-se ao modelo a mesma dose como fator, e o seu ganho são os desvios das médias das doses em relação à reta (Welham, p. 407–408; ver secção 12.8). Produção de milho forrageiro em 3 blocos com 4 doses de azoto: a reta é significativa, F = ⟦s1_F:.2f⟧ (P = ⟦s1_p:.3f⟧), não há falta de ajuste, F = ⟦s2_F:.2f⟧ (P = ⟦s2_p:.3f⟧). As SS dos blocos e do resíduo são as mesmas da ANOVA do ensaio em blocos (Welham, p. 407, Tables 15.12–15.13).",
+   "A previsão é a reta para as condições médias do ensaio: a sua ordenada na origem é a ordenada do modelo mais a translação média dos blocos, ⟦line_intercept:.3f⟧ (erro padrão ⟦line_intercept_se:.4f⟧). A produção sobe de ⟦mu_0:.2f⟧ t/ha sem azoto para ⟦mu_max:.2f⟧ t/ha com ⟦x_max:g⟧ kg N (Welham, p. 408–409). Em princípio o livro prefere uma ANOVA com vários estratos e, com uma estrutura complexa, modelos mistos; a análise dentro dos blocos é um substituto aceitável e cómodo (Welham, p. 409)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Parcela *j* do bloco *i* (Welham, p. 406, 408):",
+    "tex": "y_{ij} = \\alpha + b_i + \\beta x_{ij} + e_{ij},\\qquad b_1 = 0",
+    "text_after": "Cada bloco tem a sua ordenada na origem, o declive é comum. O primeiro bloco é a referência; $b_i$ é a diferença entre as ordenadas do bloco *i* e do primeiro."
+   },
+   {
+    "title": "ANOVA sequencial com falta de ajuste",
+    "tex": "+\\,\\mathrm{Block},\\quad +\\,x,\\quad +\\,\\mathrm{Fac}x:\\qquad F_{\\mathrm{Fac}x} = \\frac{\\mathrm{SS}(+\\mathrm{Fac}x)/(k-2)}{\\mathrm{ResMS}}",
+    "text_after": "$k$ é o número de doses. A SS da reta e a SS de $\\mathrm{Fac}x$ juntas são a SS dos tratamentos da ANOVA do ensaio em blocos; o resíduo não muda (Welham, p. 407–408, Table 15.13)."
+   },
+   {
+    "title": "Parâmetros",
+    "tex": "\\hat\\mu_i(x) = \\hat\\alpha + \\hat b_i + \\hat\\beta x:\\qquad \\hat\\alpha = ⟦b0_estimate:.3f⟧,\\ \\hat b_2 = ⟦b1_estimate:.3f⟧,\\ \\hat b_3 = ⟦b2_estimate:.3f⟧,\\ \\hat\\beta = ⟦b3_estimate:.4f⟧",
+    "text_after": "Erros padrão: ⟦b0_se:.4f⟧, ⟦b1_se:.4f⟧, ⟦b2_se:.4f⟧ e ⟦b3_se:.5f⟧ — do modelo sem o termo de falta de ajuste, com ⟦df_resid⟧ gl (Welham, p. 408, Table 15.14)."
+   },
+   {
+    "title": "A reta para as condições médias",
+    "tex": "\\hat\\alpha^* = \\hat\\alpha + \\frac{1}{b}\\sum_{i=1}^{b} \\hat b_i = ⟦line_intercept:.3f⟧,\\qquad \\hat\\mu(x) = ⟦line_intercept:.3f⟧ + ⟦line_slope:.4f⟧\\,x",
+    "text_after": "$b$ é o número de blocos. O erro padrão da ordenada, ⟦line_intercept_se:.4f⟧, vem da covariância das estimativas (Welham, p. 408–409)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ блок": "+ bloco",
+    "+ азот": "+ azoto",
+    "+ Facазот": "+ azoto como fator",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 15.13 e Example 15.3: produção de milho forrageiro (t/ha de matéria seca), Rothamsted, 1996; RCBD — ⟦n⟧ parcelas, 3 blocos × 4 doses de azoto (0–⟦x_max:g⟧ kg N). Translações dos blocos em relação a B1: B2 ⟦b1_estimate:+.3f⟧, B3 ⟦b2_estimate:.3f⟧ (P = ⟦b2_p:.3f⟧) — Table 15.14. A variância residual das retas paralelas sem o termo de falta de ajuste é ⟦ms_resid:.4f⟧ com ⟦df_resid⟧ gl.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Tem em conta os blocos:** as diferenças entre blocos não entram no erro do declive (Welham, p. 406).",
+   "**Verifica a reta** contra as médias das doses, se as doses estiverem repetidas (Welham, p. 406–408).",
+   "**Dá uma equação de resposta com erros padrão** em vez de comparações par a par das doses (Welham, p. 407–409).",
+   "**A reta para as condições médias do ensaio** é uma previsão pronta (Welham, p. 408–409)."
+  ],
+  "cons": [
+   "**Só uma reta:** uma curvatura exige uma curva em blocos (Welham, capítulo 17).",
+   "**Os blocos são translações fixas:** a informação entre blocos não se usa; com uma estrutura complexa é melhor um modelo misto (Welham, p. 409).",
+   "**São precisos pelo menos 2 blocos e 3 doses,** caso contrário a reta não se verifica; com poucas doses o teste de falta de ajuste é fraco (Welham, p. 406–408, 470).",
+   "**O declive é o mesmo em todos os blocos:** a interação bloco × dose não é modelada (Welham, p. 406)."
+  ],
+  "assumptions": [
+   {
+    "name": "Aditividade dos blocos",
+    "meaning": "Um bloco desloca a reta, mas não muda o declive.",
+    "biostat": "Gráficos dos dados por bloco com retas paralelas (Welham, p. 406, 409)."
+   },
+   {
+    "name": "Uma reta",
+    "meaning": "As médias das doses estão sobre uma reta.",
+    "biostat": "Verifica-se: o termo «dose como fator» depois da reta; sem doses repetidas — uma mensagem de que a reta não se pode verificar (Welham, p. 407–408)."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Independentes, normais, com uma só variância.",
+    "biostat": "Gráficos de resíduos (Welham, p. 408)."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Regressão em blocos» no nó «y em função de x». O sinal `A1.3` — x e uma coluna de blocos atribuídos (no formulário — sinal fiável, pelo nome da coluna — sugestão) — conduz à bifurcação, não à folha: uma reta, uma curva polinomial ou um modelo não linear em blocos — decide a forma da relação (Welham, p. 405–409, 476).",
+   "Nos dados do exemplo dispara também `A2.1`: todas as 4 doses estão repetidas, e a reta pode testar-se quanto à falta de ajuste — é isso que faz o termo «azoto como fator» (Welham, p. 308, 407)."
+  ],
+  "neighbours": [
+   {
+    "method": "curve_in_blocks",
+    "signals": [],
+    "when": "bifurcação «Regressão em blocos»: a falta de ajuste da reta é significativa — a resposta é curva",
+    "advantage": "Um polinómio na dose dentro dos blocos",
+    "cost": "Mais parâmetros; são precisas mais doses"
+   },
+   {
+    "method": "nonlinear_in_blocks",
+    "signals": [],
+    "when": "bifurcação «Regressão em blocos»: a resposta estabiliza num patamar — é precisa uma assíntota",
+    "advantage": "Parâmetros com significado biológico",
+    "cost": "Ajustamento iterativo; são precisos valores iniciais"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "os grupos são categorias a comparar, não blocos",
+    "advantage": "Testes de declives e ordenadas diferentes dos grupos",
+    "cost": "Sem reta para as condições médias do ensaio"
+   },
+   {
+    "method": "ancova",
+    "signals": [
+     "B2.5"
+    ],
+    "when": "x é uma covariável, comparam-se tratamentos do ensaio",
+    "advantage": "Médias dos tratamentos ajustadas à covariável",
+    "cost": "A resposta a x não é modelada como objetivo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.3"
+    ],
+    "text": "A coluna «bloco» está atribuída no formulário — o sinal que conduz à bifurcação «Regressão em blocos» dispara como fiável."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Cada uma das 4 doses tem 3 parcelas — a falta de ajuste da reta testa-se."
+   }
+  ],
+  "next": "No relatório — o delineamento (blocos, doses, repetições), a ANOVA sequencial com blocos, dose e falta de ajuste, a equação para as condições médias do ensaio com erros padrão e IC, um gráfico das médias das doses com a reta (Welham, p. 407–409). Se a falta de ajuste for significativa — [curva em blocos](method:curve_in_blocks).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 406–409 (Example 15.3, Tables 15.11–15.14).",
+   "pros_cons": "Welham et al. (2015), p. 406–409, 470.",
+   "assumptions": "Welham et al. (2015), p. 406–409."
+  },
+  "symbols": [
+   "yx_block",
+   "alpha_beta",
+   "b_i",
+   "e_plot",
+   "fac_x",
+   "k_levels_x",
+   "lof_pe",
+   "alpha_star",
+   "P"
+  ]
  }
 }

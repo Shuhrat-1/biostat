@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regression: model comparison by cross-validation — BioStat</title>
-    <meta name="description" content="Which candidate model predicts best: MSEP, MAD, PB." />
+    <meta name="description" content="Comparing multiple regression models by cross-validation: the prediction error MSEP on data outside the fit — leave-1-out, k-fold, a split — the idea, an example and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/model_cross_validation/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/model_cross_validation/" />
@@ -22,36 +22,38 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Regression: model comparison by cross-validation</nav>
   <h1>Regression: model comparison by cross-validation</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Which candidate model predicts best: MSEP, MAD, PB.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Y (response)</li>
-    </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Models (x1 + x2 | x1 | …)</li>
-      <li>Scheme</li>
-      <li>Training fraction</li>
-      <li>Number of folds k</li>
-      <li>Random split seed</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
-    </ul>
+  <p class="lead">Which of several models predicts new data best? Cross-validation fits each model without part of the observations and compares their predictions for those observations.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>A model selected and estimated on the same data looks better than it is: extra x adapt to random noise. Cross-validation estimates the prediction error honestly — on observations that did not take part in the fit. The data are split into a training and a validation part; with small data — into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> parts, each in turn the validation part (k-fold); in leave-1-out each observation in turn is the validation one. The model with the smallest mean squared error of prediction MSEP is chosen; an overfitted model loses on validation (Welham, p. 377).</p>
+    <p>The example is three candidates from Example 14.1J for wheat seed weight: “length + hardness + moisture”, “length + hardness” and “length”. Leave-1-out: MSEP = 8.372, 8.405 and 8.683 mg² (RMSE 2.893, 2.899, 2.947 mg). The smallest error is for the full model, but the model without moisture is worse by only 0.4 %, and length alone by 3.7 %. A split into 5 parts (seed = 1) gives the same order: 8.260, 8.363, 8.629.</p>
+    <p>Cross-validation is not a test: a difference of less than a percent means that the models predict equally well. Moisture does not improve prediction — the test of the gain says the same (P = 0.111) — and the economical model “length + hardness” remains a reasonable choice (Welham, p. 368, 378). The result of k-fold and of a split depends on which observations went into validation — it is repeated with another seed; leave-1-out does not depend on chance. The final model is fitted on all the data.</p>
+  </section>
+  <section id="model">
+    <h2>On the example</h2>
+    <p class="note">Welham, p. 377 and Example 14.1J: 190 Triticum seeds, 3 models. The book gives no cross-validation numbers for these models — a BioStat calculation. Leave-1-out: MAD = 2.360, 2.372, 2.421 mg; the prediction bias PB is close to zero for all (0.0046 mg for “length + hardness”). RMSE is slightly larger than the residual SD of the same model on all data (2.899 against 2.871 mg for “length + hardness”) — prediction outside the fit is always a little worse.</p>
+    <p class="src">Welham et al. (2015), p. 366–368 (Example 14.1J), 377–378; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>Several x</span>›<span class="here">Validate models</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the branch point “Several x” in the node “y as a function of x”. No sign leads to the leaf: the user decides to check the candidates by prediction — usually after <a class="mlink" href="/methods/regression_subsets/" title="Open the method description">all subsets</a> or stepwise selection. On the example data the map suggests all subsets (<span class="sig">A1.5</span>, three candidates) and multiple regression (<span class="sig">A1.1</span>) — the steps before and after cross-validation.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/stepwise_selection/" title="Open the method description">Regression: stepwise selection</a></td><td><span class="sig">A1.5</span> more than 12 candidate x — narrow the choice first</td><td>Proposes candidates to check</td><td>Selection on the same data is optimistic</td></tr>
+<tr><td><a class="mlink" href="/methods/regression_cross_validation/" title="Open the method description">Regression: cross-validation</a></td><td>one x — check the prediction of a line</td><td>PB, MAD and RMSE of one model, a plot of the discrepancies</td><td>Does not compare models</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">Multiple regression</a></li>
-      <li><a class="mlink" href="/methods/regression_subsets/" title="Open the method description">Regression: all subsets</a></li>
-      <li><a class="mlink" href="/methods/stepwise_selection/" title="Open the method description">Regression: stepwise selection</a></li>
+      <li><span class="sig">A1.5</span> There are three candidate x — the map suggests all subsets: that is what gives the candidates for cross-validation (Welham, Example 14.1J).</li>
+      <li><span class="sig">A1.1</span> (hint) A hint of multiple regression: it is used to fit the chosen model on all the data.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the scheme (leave-1-out, k-fold with the number of parts and the seed, or a split with its proportion), MSEP or RMSE and MAD of each model, the chosen model; with a small difference — the simpler one (Welham, p. 377–378). The final model is fitted on all the data by <a class="mlink" href="/methods/multiple_regression/" title="Open the method description">multiple regression</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -62,10 +64,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=model_cross_validation&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#model_cross_validation">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/stepwise_selection/"><small>← Previous</small>Regression: stepwise selection</a><a class="next" href="/methods/response_surface/"><small>Next →</small>Response surface (2–4 variates)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">On the example</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=model_cross_validation&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#model_cross_validation">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#model_cross_validation" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

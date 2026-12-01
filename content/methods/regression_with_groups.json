@@ -155,5 +155,303 @@
    "s2_res_p",
    "P"
   ]
+ },
+ "en": {
+  "description": "Regression with groups: separate, parallel or a single line for several groups, the sequential ANOVA in two orders and differences of intercepts — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Does the response depend on x in the same way in different groups? Regression with groups compares the lines of the groups in one analysis and looks for the simplest adequate model: separate lines, parallel ones or one common line.",
+  "idea": [
+   "The models are nested. With separate lines each group has its own intercept and its own slope. With parallel lines the intercepts differ but the slope is common. With a single line the groups do not differ at all (Welham, p. 382–387). The sequential ANOVA tests each simplification — starting from the most complex model: first the difference of slopes, then of intercepts, then the slope itself (Welham, p. 391–393). The book's example is a Nothofagus forest of three types, ⟦n⟧ plots: ln of stand density on ln of mean diameter, the usual log-log scale for such data (Welham, p. 383). The slopes of the types do not differ: F = ⟦s2_F:.2f⟧, P = ⟦s2_p:.3f⟧; the intercepts do: F = ⟦s1_F:.2f⟧, P ⟦s1_p:rel⟧. The result is parallel lines (Welham, p. 393, Table 15.5).",
+   "The order of the terms matters when the ranges of x differ between the groups: the sums of squares for x and for the groups change, but for the different slopes they do not. If the groups are entered first, they give only F = ⟦r0_F:.2f⟧ (P = ⟦r0_p:.3f⟧): the types hardly differ in mean density because they differ in diameter. The difference is visible only at the same diameter. Parallel lines are simplified if one of two F is not significant: x after the groups or the groups after x; here both are significant (Welham, p. 396–398, Table 15.6). BioStat computes both tables.",
+   "The common slope ⟦b3_estimate:.3f⟧ on the log-log scale is an elasticity: with a diameter larger by 1 % the density is smaller by about 1.5 %. The differences of the intercepts of Rauli and Roble from Coigue are ⟦d0_difference:.3f⟧ and ⟦d1_difference:.3f⟧ in ln: at the same diameter their density is smaller by ⟦d0_pct:.0f⟧ and ⟦d1_pct:.0f⟧ % (Welham, p. 389, 393). If instead x is a concomitant variable and treatments of an experiment are compared, this is [analysis of covariance](method:ancova) — a special case of the same model (Welham, p. 409)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Observation *k* in group *j* (Welham, p. 383–387, eq. 15.1–15.3):",
+    "tex": "\\text{separate: } y_{jk} = \\alpha_j + \\beta_j x_{jk} + e_{jk};\\qquad \\text{parallel: } y_{jk} = \\alpha_j + \\beta x_{jk} + e_{jk};\\qquad \\text{single: } y_{jk} = \\alpha + \\beta x_{jk} + e_{jk}",
+    "text_after": "Symbolically: grp + x.grp, grp + x and [1] + x. Programs usually parameterize the intercepts differently — the first group as reference, the others as differences — but the lines and the ANOVA do not change (Welham, p. 388–394)."
+   },
+   {
+    "title": "Sequential ANOVA",
+    "tex": "F_{x.\\mathrm{grp}} = \\frac{\\mathrm{SS}(+x.\\mathrm{grp})/(t-1)}{\\mathrm{ResMS}},\\qquad F_{\\mathrm{grp}} = \\frac{\\mathrm{SS}(+\\mathrm{grp})/(t-1)}{\\mathrm{ResMS}},\\qquad F_x = \\frac{\\mathrm{SS}(+x)}{\\mathrm{ResMS}}",
+    "text_after": "ResMS is that of the separate-lines model, on $N - 2t$ df. Read from the bottom: if $F_{x.\\mathrm{grp}}$ is significant, separate lines are needed; if not, look at $F_{\\mathrm{grp}}$, then $F_x$ (Welham, p. 391–393, Table 15.4)."
+   },
+   {
+    "title": "Groups first",
+    "tex": "\\begin{array}{lrr} \\text{added} & \\mathrm{SS} & F \\\\ \\hline +\\,\\text{type} & ⟦r0_ss:.4f⟧ & ⟦r0_F:.3f⟧ \\\\ +\\,\\text{ln diameter} & ⟦r1_ss:.4f⟧ & ⟦r1_F:.3f⟧ \\\\ +\\,\\text{ln diameter.type} & ⟦r2_ss:.4f⟧ & ⟦r2_F:.3f⟧ \\end{array}",
+    "text_after": "The reverse order — Table 15.6 of the book: the SS for x and type differ from those in the example table, the SS of different slopes is the same (Welham, p. 396–397)."
+   },
+   {
+    "title": "Parallel lines",
+    "tex": "\\hat\\mu_j(x) = \\hat\\alpha_j + \\hat\\beta x:\\qquad \\hat\\alpha_j = ⟦b0_estimate:.3f⟧,\\ ⟦b1_estimate:.3f⟧,\\ ⟦b2_estimate:.3f⟧\\ (\\text{Coigue, Rauli, Roble}),\\qquad \\hat\\beta = ⟦b3_estimate:.3f⟧",
+    "text_after": "SEs of the intercepts — ⟦b0_se:.4f⟧, ⟦b1_se:.4f⟧, ⟦b2_se:.4f⟧, of the slope — ⟦b3_se:.4f⟧ (Table 15.2). Differences of intercepts with SEs are taken from the covariance of the estimates: Rauli − Coigue = ⟦d0_difference:.3f⟧ (SE ⟦d0_se:.4f⟧), Roble − Coigue = ⟦d1_difference:.3f⟧ (SE ⟦d1_se:.4f⟧) (Welham, p. 389, 395, Example 15.1I)."
+   },
+   {
+    "title": "Four models",
+    "tex": "\\text{adj }R^2:\\quad \\text{single line } ⟦m_single_line_adj_r_squared:.3f⟧,\\quad \\text{parallel } ⟦m_parallel_lines_adj_r_squared:.3f⟧,\\quad \\text{separate } ⟦m_separate_lines_adj_r_squared:.3f⟧,\\quad \\text{groups only } ⟦m_separate_groups_adj_r_squared:.3f⟧",
+    "text_after": "As in Examples 15.1A–D. Separate lines add almost nothing to parallel ones; groups without x describe nothing (Welham, p. 385–387)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ ln диаметра": "+ ln diameter",
+    "+ тип": "+ type",
+    "+ ln диаметра.тип": "+ ln diameter.type",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 15.5 and Examples 15.1A–H: Nothofagus forest in the Andean foothills, ⟦n⟧ plots (Coigue — ⟦n1⟧, Rauli — ⟦n2⟧, Roble — ⟦n3⟧); ln of density (trees per ha) on ln of quadratic mean diameter (cm). The final model is parallel lines: adj $R^2$ = ⟦adj_r_squared:.3f⟧, $s^2$ = ⟦ms_resid:.4f⟧ on ⟦df_resid⟧ df. The range of ln diameter for Rauli is narrower than for the other types: ⟦x2_min:.2f⟧…⟦x2_max:.2f⟧ against ⟦x1_min:.2f⟧…⟦x1_max:.2f⟧ for Coigue and ⟦x3_min:.2f⟧…⟦x3_max:.2f⟧ for Roble (Welham, p. 384).",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**One analysis for all groups:** a common residual variance and more df than separate regressions (Welham, p. 382, 392).",
+   "**A chain of nested models with F-tests** finds the simplest adequate model (Welham, p. 391–393).",
+   "**Parallel lines compare the groups at the same x:** differences of intercepts with SEs and CIs (Welham, p. 389, 395).",
+   "**Generalizes** to several x and a transformed response (Welham, p. 399–405)."
+  ],
+  "cons": [
+   "**The order of the terms matters:** without orthogonality the SS for x and groups depend on the order — both tables are needed (Welham, p. 396–397).",
+   "**Groups are comparable only with overlapping ranges of x;** otherwise the difference of intercepts and the slope cannot be separated (Welham, p. 396).",
+   "**The model with a common intercept and different slopes** violates marginality and depends on the origin of x; the book does not recommend it, and BioStat does not fit it (Welham, p. 398–399).",
+   "**One variance for all groups;** Bartlett's test does not suit here — the group variances also depend on x (Welham, p. 395)."
+  ],
+  "assumptions": [
+   {
+    "name": "A line in each group",
+    "meaning": "Within a group the response depends linearly on x.",
+    "biostat": "A scatter plot colored by group with the lines of the final model (Welham, p. 383–384, 392)."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Independent, normal, with one variance in all groups.",
+    "biostat": "Residual plots with group labels (Welham, p. 392–395)."
+   },
+   {
+    "name": "Comparable groups",
+    "meaning": "The ranges of x overlap, each group has enough observations.",
+    "biostat": "Checked: a group with fewer than 3 observations — a warning; weak overlap of the ranges of x — a warning (threshold 0.5 is a BioStat heuristic; Welham, p. 396)."
+   }
+  ],
+  "map_intro": [
+   "This is the leaf “Lines by group” in the node “y as a function of x”. `A1.2` leads here: the role x is assigned and there is a column of groups. A group column assigned in the form is a reliable sign; labels found in the file are a hint (Welham, p. 382).",
+   "If the groups are blocks of an experiment and x is a dose, the sign `A1.3` leads to regression in blocks: blocks are structure, they are neither tested nor included in prediction (Welham, p. 406). If x is a covariate and treatments of an experiment are compared, analysis of covariance is needed (`B2.5`; Welham, p. 409)."
+  ],
+  "neighbours": [
+   {
+    "method": "blocked_regression",
+    "signals": [
+     "A1.3"
+    ],
+    "when": "the groups are blocks of an experiment, x is a dose",
+    "advantage": "A line for the average conditions of the experiment, a lack-of-fit test",
+    "cost": "The slope is common; blocks are not compared"
+   },
+   {
+    "method": "ancova",
+    "signals": [
+     "B2.5"
+    ],
+    "when": "x is a concomitant variable, treatments are compared",
+    "advantage": "Treatment means adjusted for the covariate",
+    "cost": "The interest is the treatments, not the line"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "several x, no groups",
+    "advantage": "Partial slopes of each x",
+    "cost": "Groups are not taken into account"
+   },
+   {
+    "method": "response_surface",
+    "signals": [],
+    "when": "two doses instead of a dose and groups",
+    "advantage": "Bend and interaction of the doses",
+    "cost": "A design with replicates is needed"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.2"
+    ],
+    "text": "The column “type” is assigned in the form — the sign fires as reliable; labels found in the file without an assignment would give a hint."
+   },
+   {
+    "signals": [
+     "B3.1"
+    ],
+    "text": "Three levels of type also lead to comparing three groups: this is right for mean density without x — but the difference between the types is visible only at the same diameter."
+   }
+  ],
+  "next": "Report the scale (here ln of both variables), both sequential tables, the chosen model and why, intercepts and slopes with SEs, the differences between groups at the same x, a plot of the data with lines by group (Welham, p. 393–398). If the ranges of x overlap little — say so and compare the groups only in the common region.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 382–398 (Examples 15.1A–J, Tables 15.1–15.6).",
+   "pros_cons": "Welham et al. (2015), p. 382, 389–405.",
+   "assumptions": "Welham et al. (2015), p. 383–384, 392–396; [BioStat]."
+  },
+  "symbols": [
+   "yx_jk",
+   "alpha_beta_j",
+   "e_jk",
+   "grp_terms",
+   "ss_seq_marg",
+   "s2_res_p",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão com grupos: retas separadas, paralelas ou uma só reta para vários grupos, a ANOVA sequencial em duas ordens e as diferenças das ordenadas na origem — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A resposta depende de x da mesma maneira em grupos diferentes? A regressão com grupos compara as retas dos grupos numa só análise e procura o modelo adequado mais simples: retas separadas, paralelas ou uma só reta comum.",
+  "idea": [
+   "Os modelos estão encaixados uns nos outros. Nas retas separadas cada grupo tem a sua ordenada na origem e o seu declive. Nas paralelas as ordenadas diferem, mas o declive é comum. Numa só reta os grupos não diferem de todo (Welham, p. 382–387). A ANOVA sequencial testa cada simplificação — a partir do modelo mais complexo: primeiro a diferença dos declives, depois das ordenadas, depois o próprio declive (Welham, p. 391–393). O exemplo do livro é uma floresta de Nothofagus de três tipos, ⟦n⟧ parcelas: ln da densidade do povoamento em função de ln do diâmetro médio, a escala log-log habitual nestes dados (Welham, p. 383). Os declives dos tipos não diferem: F = ⟦s2_F:.2f⟧, P = ⟦s2_p:.3f⟧; as ordenadas diferem: F = ⟦s1_F:.2f⟧, P ⟦s1_p:rel⟧. O resultado são retas paralelas (Welham, p. 393, Table 15.5).",
+   "A ordem dos termos importa quando os intervalos de x nos grupos são diferentes: as somas de quadrados de x e dos grupos mudam, a dos declives diferentes não. Se os grupos entram primeiro, dão apenas F = ⟦r0_F:.2f⟧ (P = ⟦r0_p:.3f⟧): os tipos quase não diferem na densidade média, porque diferem no diâmetro. A diferença só se vê com o mesmo diâmetro. As retas paralelas simplificam-se se um de dois F não for significativo: x depois dos grupos ou os grupos depois de x; aqui ambos são significativos (Welham, p. 396–398, Table 15.6). O BioStat calcula as duas tabelas.",
+   "O declive comum ⟦b3_estimate:.3f⟧ na escala log-log é uma elasticidade: com um diâmetro 1 % maior a densidade é cerca de 1.5 % menor. As diferenças das ordenadas de Rauli e Roble em relação a Coigue são ⟦d0_difference:.3f⟧ e ⟦d1_difference:.3f⟧ em ln: com o mesmo diâmetro a sua densidade é ⟦d0_pct:.0f⟧ e ⟦d1_pct:.0f⟧ % menor (Welham, p. 389, 393). Se, pelo contrário, x é uma variável concomitante e se comparam tratamentos de um ensaio, é a [análise de covariância](method:ancova) — um caso particular do mesmo modelo (Welham, p. 409)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Observação *k* no grupo *j* (Welham, p. 383–387, eq. 15.1–15.3):",
+    "tex": "\\text{separadas: } y_{jk} = \\alpha_j + \\beta_j x_{jk} + e_{jk};\\qquad \\text{paralelas: } y_{jk} = \\alpha_j + \\beta x_{jk} + e_{jk};\\qquad \\text{uma só: } y_{jk} = \\alpha + \\beta x_{jk} + e_{jk}",
+    "text_after": "Simbolicamente: grp + x.grp, grp + x e [1] + x. Os programas costumam parametrizar as ordenadas de outra forma — o primeiro grupo como referência, os outros como diferenças —, mas as retas e a ANOVA não mudam (Welham, p. 388–394)."
+   },
+   {
+    "title": "ANOVA sequencial",
+    "tex": "F_{x.\\mathrm{grp}} = \\frac{\\mathrm{SS}(+x.\\mathrm{grp})/(t-1)}{\\mathrm{ResMS}},\\qquad F_{\\mathrm{grp}} = \\frac{\\mathrm{SS}(+\\mathrm{grp})/(t-1)}{\\mathrm{ResMS}},\\qquad F_x = \\frac{\\mathrm{SS}(+x)}{\\mathrm{ResMS}}",
+    "text_after": "A ResMS é a do modelo de retas separadas, com $N - 2t$ gl. Lê-se de baixo para cima: se $F_{x.\\mathrm{grp}}$ é significativo, são precisas retas separadas; se não, olha-se para $F_{\\mathrm{grp}}$, depois para $F_x$ (Welham, p. 391–393, Table 15.4)."
+   },
+   {
+    "title": "Grupos primeiro",
+    "tex": "\\begin{array}{lrr} \\text{acrescentado} & \\mathrm{SS} & F \\\\ \\hline +\\,\\text{tipo} & ⟦r0_ss:.4f⟧ & ⟦r0_F:.3f⟧ \\\\ +\\,\\text{ln diâmetro} & ⟦r1_ss:.4f⟧ & ⟦r1_F:.3f⟧ \\\\ +\\,\\text{ln diâmetro.tipo} & ⟦r2_ss:.4f⟧ & ⟦r2_F:.3f⟧ \\end{array}",
+    "text_after": "A ordem inversa — Table 15.6 do livro: as SS de x e do tipo são outras que na tabela do exemplo, a SS dos declives diferentes é a mesma (Welham, p. 396–397)."
+   },
+   {
+    "title": "Retas paralelas",
+    "tex": "\\hat\\mu_j(x) = \\hat\\alpha_j + \\hat\\beta x:\\qquad \\hat\\alpha_j = ⟦b0_estimate:.3f⟧,\\ ⟦b1_estimate:.3f⟧,\\ ⟦b2_estimate:.3f⟧\\ (\\text{Coigue, Rauli, Roble}),\\qquad \\hat\\beta = ⟦b3_estimate:.3f⟧",
+    "text_after": "Erros padrão das ordenadas — ⟦b0_se:.4f⟧, ⟦b1_se:.4f⟧, ⟦b2_se:.4f⟧, do declive — ⟦b3_se:.4f⟧ (Table 15.2). As diferenças das ordenadas com erros padrão tiram-se da covariância das estimativas: Rauli − Coigue = ⟦d0_difference:.3f⟧ (erro padrão ⟦d0_se:.4f⟧), Roble − Coigue = ⟦d1_difference:.3f⟧ (erro padrão ⟦d1_se:.4f⟧) (Welham, p. 389, 395, Example 15.1I)."
+   },
+   {
+    "title": "Quatro modelos",
+    "tex": "\\text{coeficiente ajustado }R^2:\\quad \\text{uma só reta } ⟦m_single_line_adj_r_squared:.3f⟧,\\quad \\text{paralelas } ⟦m_parallel_lines_adj_r_squared:.3f⟧,\\quad \\text{separadas } ⟦m_separate_lines_adj_r_squared:.3f⟧,\\quad \\text{só grupos } ⟦m_separate_groups_adj_r_squared:.3f⟧",
+    "text_after": "Como nos Examples 15.1A–D. As retas separadas quase nada acrescentam às paralelas; os grupos sem x não descrevem nada (Welham, p. 385–387)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ ln диаметра": "+ ln diâmetro",
+    "+ тип": "+ tipo",
+    "+ ln диаметра.тип": "+ ln diâmetro.tipo",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 15.5 e Examples 15.1A–H: floresta de Nothofagus no sopé dos Andes, ⟦n⟧ parcelas (Coigue — ⟦n1⟧, Rauli — ⟦n2⟧, Roble — ⟦n3⟧); ln da densidade (árvores por ha) em função de ln do diâmetro médio quadrático (cm). O modelo final são retas paralelas: $R^2$ ajustado = ⟦adj_r_squared:.3f⟧, $s^2$ = ⟦ms_resid:.4f⟧ com ⟦df_resid⟧ gl. O intervalo de ln do diâmetro em Rauli é mais estreito do que nos outros tipos: ⟦x2_min:.2f⟧…⟦x2_max:.2f⟧ contra ⟦x1_min:.2f⟧…⟦x1_max:.2f⟧ em Coigue e ⟦x3_min:.2f⟧…⟦x3_max:.2f⟧ em Roble (Welham, p. 384).",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Uma só análise para todos os grupos:** uma variância residual comum e mais gl do que regressões separadas (Welham, p. 382, 392).",
+   "**Uma cadeia de modelos encaixados com testes F** encontra o modelo adequado mais simples (Welham, p. 391–393).",
+   "**As retas paralelas comparam os grupos com o mesmo x:** diferenças das ordenadas com erros padrão e IC (Welham, p. 389, 395).",
+   "**Generaliza-se** a vários x e a uma resposta transformada (Welham, p. 399–405)."
+  ],
+  "cons": [
+   "**A ordem dos termos importa:** sem ortogonalidade, as SS de x e dos grupos dependem da ordem — são precisas as duas tabelas (Welham, p. 396–397).",
+   "**Os grupos só são comparáveis com intervalos de x sobrepostos;** caso contrário a diferença das ordenadas e o declive não se separam (Welham, p. 396).",
+   "**O modelo com ordenada comum e declives diferentes** viola a marginalidade e depende da origem de x; o livro não o recomenda, e o BioStat não o ajusta (Welham, p. 398–399).",
+   "**Uma só variância para todos os grupos;** o teste de Bartlett não serve aqui — as variâncias dos grupos dependem também de x (Welham, p. 395)."
+  ],
+  "assumptions": [
+   {
+    "name": "Uma reta em cada grupo",
+    "meaning": "Dentro de um grupo a resposta depende linearmente de x.",
+    "biostat": "Um diagrama de dispersão com cor por grupo e as retas do modelo final (Welham, p. 383–384, 392)."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Independentes, normais, com uma só variância em todos os grupos.",
+    "biostat": "Gráficos de resíduos com etiquetas dos grupos (Welham, p. 392–395)."
+   },
+   {
+    "name": "Grupos comparáveis",
+    "meaning": "Os intervalos de x sobrepõem-se, cada grupo tem observações suficientes.",
+    "biostat": "Verifica-se: um grupo com menos de 3 observações — um aviso; pouca sobreposição dos intervalos de x — um aviso (o limiar 0.5 é uma heurística do BioStat; Welham, p. 396)."
+   }
+  ],
+  "map_intro": [
+   "Esta é a folha «Retas por grupo» no nó «y em função de x». Conduz aqui `A1.2`: o papel x está atribuído e há uma coluna de grupos. Uma coluna de grupos atribuída no formulário é um sinal fiável; rótulos encontrados no ficheiro são uma sugestão (Welham, p. 382).",
+   "Se os grupos são blocos de um ensaio e x é uma dose, o sinal `A1.3` conduz à regressão em blocos: os blocos são estrutura, não se testam nem entram na previsão (Welham, p. 406). Se x é uma covariável e se comparam tratamentos de um ensaio, é precisa a análise de covariância (`B2.5`; Welham, p. 409)."
+  ],
+  "neighbours": [
+   {
+    "method": "blocked_regression",
+    "signals": [
+     "A1.3"
+    ],
+    "when": "os grupos são blocos de um ensaio, x é uma dose",
+    "advantage": "Uma reta para as condições médias do ensaio, teste de falta de ajuste",
+    "cost": "O declive é comum; os blocos não se comparam"
+   },
+   {
+    "method": "ancova",
+    "signals": [
+     "B2.5"
+    ],
+    "when": "x é uma variável concomitante, comparam-se tratamentos",
+    "advantage": "Médias dos tratamentos ajustadas à covariável",
+    "cost": "O interesse são os tratamentos, não a reta"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "vários x, sem grupos",
+    "advantage": "Declives parciais de cada x",
+    "cost": "Os grupos não são tidos em conta"
+   },
+   {
+    "method": "response_surface",
+    "signals": [],
+    "when": "duas doses em vez de uma dose e grupos",
+    "advantage": "Curvatura e interação das doses",
+    "cost": "É preciso um delineamento com repetições"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.2"
+    ],
+    "text": "A coluna «tipo» está atribuída no formulário — o sinal dispara como fiável; rótulos encontrados no ficheiro sem atribuição dariam uma sugestão."
+   },
+   {
+    "signals": [
+     "B3.1"
+    ],
+    "text": "Três níveis de tipo conduzem também à comparação de três grupos: isso está certo para a densidade média sem x — mas a diferença entre os tipos só se vê com o mesmo diâmetro."
+   }
+  ],
+  "next": "No relatório — a escala (aqui ln das duas variáveis), as duas tabelas sequenciais, o modelo escolhido e porquê, as ordenadas e os declives com erros padrão, as diferenças entre grupos com o mesmo x, um gráfico dos dados com retas por grupo (Welham, p. 393–398). Se os intervalos de x pouco se sobrepõem — dizê-lo e comparar os grupos só na região comum.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 382–398 (Examples 15.1A–J, Tables 15.1–15.6).",
+   "pros_cons": "Welham et al. (2015), p. 382, 389–405.",
+   "assumptions": "Welham et al. (2015), p. 383–384, 392–396; [BioStat]."
+  },
+  "symbols": [
+   "yx_jk",
+   "alpha_beta_j",
+   "e_jk",
+   "grp_terms",
+   "ss_seq_marg",
+   "s2_res_p",
+   "P"
+  ]
  }
 }

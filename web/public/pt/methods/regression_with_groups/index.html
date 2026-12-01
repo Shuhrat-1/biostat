@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regressão com grupos (retas paralelas) — BioStat</title>
-    <meta name="description" content="Retas separadas, paralelas ou única entre grupos: ANOVA e escolha do modelo." />
+    <meta name="description" content="Regressão com grupos: retas separadas, paralelas ou uma só reta para vários grupos, a ANOVA sequencial em duas ordens e as diferenças das ordenadas na origem — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/regression_with_groups/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/regression_with_groups/" />
@@ -22,33 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Regressão com grupos (retas paralelas)</nav>
   <h1>Regressão com grupos (retas paralelas)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Retas separadas, paralelas ou única entre grupos: ANOVA e escolha do modelo.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Y (resposta)</li>
-      <li>Coluna de grupos</li>
+  <p class="lead">A resposta depende de x da mesma maneira em grupos diferentes? A regressão com grupos compara as retas dos grupos numa só análise e procura o modelo adequado mais simples: retas separadas, paralelas ou uma só reta comum.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Os modelos estão encaixados uns nos outros. Nas retas separadas cada grupo tem a sua ordenada na origem e o seu declive. Nas paralelas as ordenadas diferem, mas o declive é comum. Numa só reta os grupos não diferem de todo (Welham, p. 382–387). A ANOVA sequencial testa cada simplificação — a partir do modelo mais complexo: primeiro a diferença dos declives, depois das ordenadas, depois o próprio declive (Welham, p. 391–393). O exemplo do livro é uma floresta de Nothofagus de três tipos, 41 parcelas: ln da densidade do povoamento em função de ln do diâmetro médio, a escala log-log habitual nestes dados (Welham, p. 383). Os declives dos tipos não diferem: F = 1.72, P = 0.193; as ordenadas diferem: F = 16.63, P &lt; 0.001. O resultado são retas paralelas (Welham, p. 393, Table 15.5).</p>
+    <p>A ordem dos termos importa quando os intervalos de x nos grupos são diferentes: as somas de quadrados de x e dos grupos mudam, a dos declives diferentes não. Se os grupos entram primeiro, dão apenas F = 2.59 (P = 0.089): os tipos quase não diferem na densidade média, porque diferem no diâmetro. A diferença só se vê com o mesmo diâmetro. As retas paralelas simplificam-se se um de dois F não for significativo: x depois dos grupos ou os grupos depois de x; aqui ambos são significativos (Welham, p. 396–398, Table 15.6). O BioStat calcula as duas tabelas.</p>
+    <p>O declive comum −1.536 na escala log-log é uma elasticidade: com um diâmetro 1 % maior a densidade é cerca de 1.5 % menor. As diferenças das ordenadas de Rauli e Roble em relação a Coigue são −0.344 e −0.536 em ln: com o mesmo diâmetro a sua densidade é 29 e 41 % menor (Welham, p. 389, 393). Se, pelo contrário, x é uma variável concomitante e se comparam tratamentos de um ensaio, é a <a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">análise de covariância</a> — um caso particular do mesmo modelo (Welham, p. 409).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ x_{jk},\ j = 1,\dots,t,\ k = 1,\dots,n_j</annotation></semantics></math></span></td><td>resposta e x da observação <i>k</i> no grupo <i>j</i>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> é o número de grupos, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> o número de observações no grupo <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_j,\ \beta_j</annotation></semantics></math></span></td><td>ordenada na origem e declive da reta do grupo <i>j</i>; retas paralelas partilham um declive, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span>, e uma reta única partilha ambos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{jk}</annotation></semantics></math></span></td><td>desvio da observação <i>k</i> do grupo <i>j</i> em relação à reta do seu grupo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{grp},\ x.\mathrm{grp}</annotation></semantics></math></span></td><td>termos do modelo: o fator de grupos (uma ordenada na origem por grupo) e a sua combinação com x (um declive por grupo)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><msub><mi>x</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>−</mo><msub><mi>x</mi><mi>l</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SS}(+x_l),\ \mathrm{SS}(-x_l)</annotation></semantics></math></span></td><td>soma de quadrados sequencial (tipo I) — o aumento de ModSS ao juntar <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">x_l</annotation></semantics></math></span> aos x já incluídos — e marginal (tipo III) — a perda de ModSS ao retirar <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">x_l</annotation></semantics></math></span> do modelo completo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>variância residual de um modelo com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Observação <i>k</i> no grupo <i>j</i> (Welham, p. 383–387, eq. 15.1–15.3):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>separadas: </mtext><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">;</mo><mspace width="2em"/><mtext>paralelas: </mtext><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">;</mo><mspace width="2em"/><mrow><mtext>uma s</mtext><mover accent="true"><mtext>o</mtext><mo>ˊ</mo></mover><mtext>: </mtext></mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\text{separadas: } y_{jk} = \alpha_j + \beta_j x_{jk} + e_{jk};\qquad \text{paralelas: } y_{jk} = \alpha_j + \beta x_{jk} + e_{jk};\qquad \text{uma só: } y_{jk} = \alpha + \beta x_{jk} + e_{jk}</annotation></semantics></math></span></div>
+    <p>Simbolicamente: grp + x.grp, grp + x e [1] + x. Os programas costumam parametrizar as ordenadas de outra forma — o primeiro grupo como referência, os outros como diferenças —, mas as retas e a ANOVA não mudam (Welham, p. 388–394).</p>
+    <h3>ANOVA sequencial</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>x</mi></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">F_{x.\mathrm{grp}} = \frac{\mathrm{SS}(+x.\mathrm{grp})/(t-1)}{\mathrm{ResMS}},\qquad F_{\mathrm{grp}} = \frac{\mathrm{SS}(+\mathrm{grp})/(t-1)}{\mathrm{ResMS}},\qquad F_x = \frac{\mathrm{SS}(+x)}{\mathrm{ResMS}}</annotation></semantics></math></span></div>
+    <p>A ResMS é a do modelo de retas separadas, com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn><mi>t</mi></mrow><annotation encoding="application/x-tex">N - 2t</annotation></semantics></math></span> gl. Lê-se de baixo para cima: se <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">F_{x.\mathrm{grp}}</annotation></semantics></math></span> é significativo, são precisas retas separadas; se não, olha-se para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{\mathrm{grp}}</annotation></semantics></math></span>, depois para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">F_x</annotation></semantics></math></span> (Welham, p. 391–393, Table 15.4).</p>
+    <h3>Grupos primeiro</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right" columnspacing="1em" rowlines="solid none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>acrescentado</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>tipo</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.3025</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.592</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mrow><mtext>ln di</mtext><mover accent="true"><mtext>a</mtext><mo>ˆ</mo></mover><mtext>metro</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>6.2212</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>106.636</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mrow><mtext>ln di</mtext><mover accent="true"><mtext>a</mtext><mo>ˆ</mo></mover><mtext>metro.tipo</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.2011</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1.724</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrr} \text{acrescentado} &amp; \mathrm{SS} &amp; F \\ \hline +\,\text{tipo} &amp; 0.3025 &amp; 2.592 \\ +\,\text{ln diâmetro} &amp; 6.2212 &amp; 106.636 \\ +\,\text{ln diâmetro.tipo} &amp; 0.2011 &amp; 1.724 \end{array}</annotation></semantics></math></span></div>
+    <p>A ordem inversa — Table 15.6 do livro: as SS de x e do tipo são outras que na tabela do exemplo, a SS dos declives diferentes é a mesma (Welham, p. 396–397).</p>
+    <h3>Retas paralelas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>x</mi><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>=</mo><mn>12.270</mn><mo separator="true">,</mo><mtext> </mtext><mn>11.926</mn><mo separator="true">,</mo><mtext> </mtext><mn>11.735</mn><mtext> </mtext><mo stretchy="false">(</mo><mtext>Coigue, Rauli, Roble</mtext><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>1.536</mn></mrow><annotation encoding="application/x-tex">\hat\mu_j(x) = \hat\alpha_j + \hat\beta x:\qquad \hat\alpha_j = 12.270,\ 11.926,\ 11.735\ (\text{Coigue, Rauli, Roble}),\qquad \hat\beta = -1.536</annotation></semantics></math></span></div>
+    <p>Erros padrão das ordenadas — 0.4393, 0.4236, 0.4041, do declive — 0.1516 (Table 15.2). As diferenças das ordenadas com erros padrão tiram-se da covariância das estimativas: Rauli − Coigue = −0.344 (erro padrão 0.1083), Roble − Coigue = −0.536 (erro padrão 0.0948) (Welham, p. 389, 395, Example 15.1I).</p>
+    <h3>Quatro modelos</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>coeficiente ajustado </mtext><msup><mi>R</mi><mn>2</mn></msup><mo>:</mo><mspace width="1em"/><mrow><mtext>uma s</mtext><mover accent="true"><mtext>o</mtext><mo>ˊ</mo></mover><mtext> reta </mtext></mrow><mn>0.511</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>paralelas </mtext><mn>0.723</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>separadas </mtext><mn>0.734</mn><mo separator="true">,</mo><mspace width="1em"/><mrow><mtext>s</mtext><mover accent="true"><mtext>o</mtext><mo>ˊ</mo></mover><mtext> grupos </mtext></mrow><mo>−</mo><mn>0.016</mn></mrow><annotation encoding="application/x-tex">\text{coeficiente ajustado }R^2:\quad \text{uma só reta } 0.511,\quad \text{paralelas } 0.723,\quad \text{separadas } 0.734,\quad \text{só grupos } -0.016</annotation></semantics></math></span></div>
+    <p>Como nos Examples 15.1A–D. As retas separadas quase nada acrescentam às paralelas; os grupos sem x não descrevem nada (Welham, p. 385–387).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ ln diâmetro</td><td>1</td><td>4.5833</td><td>4.5833</td><td>78.562</td><td>&lt; 0.001</td></tr>
+<tr><td>+ tipo</td><td>2</td><td>1.9403</td><td>0.9701</td><td>16.629</td><td>&lt; 0.001</td></tr>
+<tr><td>+ ln diâmetro.tipo</td><td>2</td><td>0.2011</td><td>0.1006</td><td>1.724</td><td>0.193</td></tr>
+<tr><td>Resíduo</td><td>35</td><td>2.0419</td><td>0.0583</td><td></td><td></td></tr>
+<tr><td>Total</td><td>40</td><td>8.7667</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 15.5 e Examples 15.1A–H: floresta de Nothofagus no sopé dos Andes, 41 parcelas (Coigue — 13, Rauli — 9, Roble — 19); ln da densidade (árvores por ha) em função de ln do diâmetro médio quadrático (cm). O modelo final são retas paralelas: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.723, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.0606 com 37 gl. O intervalo de ln do diâmetro em Rauli é mais estreito do que nos outros tipos: 2.44…2.98 contra 2.39…3.42 em Coigue e 2.18…3.27 em Roble (Welham, p. 384).</p>
+    <p class="src">Welham et al. (2015), p. 382–398 (Examples 15.1A–J, Tables 15.1–15.6).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Uma só análise para todos os grupos:</b> uma variância residual comum e mais gl do que regressões separadas (Welham, p. 382, 392).</li>
+      <li><b>Uma cadeia de modelos encaixados com testes F</b> encontra o modelo adequado mais simples (Welham, p. 391–393).</li>
+      <li><b>As retas paralelas comparam os grupos com o mesmo x:</b> diferenças das ordenadas com erros padrão e IC (Welham, p. 389, 395).</li>
+      <li><b>Generaliza-se</b> a vários x e a uma resposta transformada (Welham, p. 399–405).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Variáveis explicativas (separadas por vírgula; vazio = todas)</li>
-      <li>Grupos primeiro na ANOVA sequencial</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>A ordem dos termos importa:</b> sem ortogonalidade, as SS de x e dos grupos dependem da ordem — são precisas as duas tabelas (Welham, p. 396–397).</li>
+      <li><b>Os grupos só são comparáveis com intervalos de x sobrepostos;</b> caso contrário a diferença das ordenadas e o declive não se separam (Welham, p. 396).</li>
+      <li><b>O modelo com ordenada comum e declives diferentes</b> viola a marginalidade e depende da origem de x; o livro não o recomenda, e o BioStat não o ajusta (Welham, p. 398–399).</li>
+      <li><b>Uma só variância para todos os grupos;</b> o teste de Bartlett não serve aqui — as variâncias dos grupos dependem também de x (Welham, p. 395).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 382, 389–405.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Uma reta em cada grupo</td><td>Dentro de um grupo a resposta depende linearmente de x.</td><td>Um diagrama de dispersão com cor por grupo e as retas do modelo final (Welham, p. 383–384, 392).</td></tr>
+<tr><td>Desvios</td><td>Independentes, normais, com uma só variância em todos os grupos.</td><td>Gráficos de resíduos com etiquetas dos grupos (Welham, p. 392–395).</td></tr>
+<tr><td>Grupos comparáveis</td><td>Os intervalos de x sobrepõem-se, cada grupo tem observações suficientes.</td><td>Verifica-se: um grupo com menos de 3 observações — um aviso; pouca sobreposição dos intervalos de x — um aviso (o limiar 0.5 é uma heurística do BioStat; Welham, p. 396).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 383–384, 392–396; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span class="here">x + grupos</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é a folha «Retas por grupo» no nó «y em função de x». Conduz aqui <span class="sig">A1.2</span>: o papel x está atribuído e há uma coluna de grupos. Uma coluna de grupos atribuída no formulário é um sinal fiável; rótulos encontrados no ficheiro são uma sugestão (Welham, p. 382).</p>
+    <p>Se os grupos são blocos de um ensaio e x é uma dose, o sinal <span class="sig">A1.3</span> conduz à regressão em blocos: os blocos são estrutura, não se testam nem entram na previsão (Welham, p. 406). Se x é uma covariável e se comparam tratamentos de um ensaio, é precisa a análise de covariância (<span class="sig">B2.5</span>; Welham, p. 409).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/blocked_regression/" title="Abrir a descrição do método">Regressão num ensaio em blocos (RCBD)</a></td><td><span class="sig">A1.3</span> (sugestão) os grupos são blocos de um ensaio, x é uma dose</td><td>Uma reta para as condições médias do ensaio, teste de falta de ajuste</td><td>O declive é comum; os blocos não se comparam</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">Análise de covariância (ANCOVA)</a></td><td><span class="sig">B2.5</span> (sugestão) x é uma variável concomitante, comparam-se tratamentos</td><td>Médias dos tratamentos ajustadas à covariável</td><td>O interesse são os tratamentos, não a reta</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">Regressão múltipla</a></td><td><span class="sig">A1.1</span> (sugestão) vários x, sem grupos</td><td>Declives parciais de cada x</td><td>Os grupos não são tidos em conta</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/response_surface/" title="Abrir a descrição do método">Superfície de resposta (2–4 variáveis)</a></td><td>duas doses em vez de uma dose e grupos</td><td>Curvatura e interação das doses</td><td>É preciso um delineamento com repetições</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/response_surface/" title="Abrir a descrição do método">Superfície de resposta (2–4 variáveis)</a></li>
-      <li><a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">Análise de covariância (ANCOVA)</a></li>
+      <li><span class="sig">A1.2</span> (sugestão) A coluna «tipo» está atribuída no formulário — o sinal dispara como fiável; rótulos encontrados no ficheiro sem atribuição dariam uma sugestão.</li>
+      <li><span class="sig">B3.1</span> Três níveis de tipo conduzem também à comparação de três grupos: isso está certo para a densidade média sem x — mas a diferença entre os tipos só se vê com o mesmo diâmetro.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a escala (aqui ln das duas variáveis), as duas tabelas sequenciais, o modelo escolhido e porquê, as ordenadas e os declives com erros padrão, as diferenças entre grupos com o mesmo x, um gráfico dos dados com retas por grupo (Welham, p. 393–398). Se os intervalos de x pouco se sobrepõem — dizê-lo e comparar os grupos só na região comum.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -59,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=regression_with_groups&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#regression_with_groups">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/response_surface/"><small>← Anterior</small>Superfície de resposta (2–4 variáveis)</a><a class="next" href="/pt/methods/blocked_regression/"><small>Seguinte →</small>Regressão num ensaio em blocos (RCBD)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=regression_with_groups&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#regression_with_groups">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#regression_with_groups" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

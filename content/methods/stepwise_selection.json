@@ -66,5 +66,125 @@
   "sources": {
    "model": "Welham et al. (2015), стр. 369–377 (Example 14.2, Tables 14.13–14.16)."
   }
+ },
+ "en": {
+  "description": "Stepwise selection of variables in multiple regression: forward selection, backward elimination and stepwise versions with the thresholds Fin and Fout — the idea, an example and how the BioStat map chooses this method.",
+  "lead": "When there are too many candidate x to enumerate all sets, they are added or removed one at a time — by F-tests with set thresholds.",
+  "idea": [
+   "Forward selection starts from the model without x and at each step adds the x with the largest F for the gain, if it exceeds the threshold Fin. Backward elimination starts from all x and removes the x with the smallest marginal F, if it is below Fout. Stepwise versions alternate both moves: forward stepwise tries to remove after each addition, backward stepwise the other way round. The usual thresholds are Fin = 2 and Fout = 4, and they are also the BioStat defaults (Welham, p. 369–370). If Fin is less than Fout, stepwise selection can cycle on one x — BioStat stops and removes it with a warning.",
+   "The book's example is EXAMINE: the Julian day of the first catch of the aphid Myzus persicae (JDay) in ⟦n⟧ traps across Europe and ⟦k⟧ candidates — geography, monthly rainfall, winter temperatures, land use; there are more than two million subsets. Forward stepwise selection kept ⟦fw_n_selected⟧ x: ⟦fw_selected⟧ (adj $R^2$ = ⟦fw_adj_r_squared:.3f⟧). Backward — ⟦bw_n_selected⟧: ⟦bw_selected⟧ (adj $R^2$ = ⟦bw_adj_r_squared:.3f⟧). Both stepwise versions cycle on MarRain (F = ⟦fw_cycle_F:.2f⟧ and ⟦bw_cycle_F:.2f⟧) — it is removed. The fitted values of the two models correlate at r = ⟦fit_r:.3f⟧ (Welham, p. 372–373, Table 14.14).",
+   "The strategies disagree on ⟦disputed_n⟧ x: ⟦disputed⟧. The book keeps the ⟦n_common⟧ common x and enumerates all subsets of the disputed ones on top of them — ⟦sub_models⟧ models. The best by adj $R^2$, AIC and SBC adds only ⟦sub_best⟧ — this is the model of forward selection (AIC ⟦sub_fw_aic:.2f⟧ against ⟦sub_bw_aic:.2f⟧ for backward; Welham, p. 373, Table 14.16). Automatic selection is a first step: the largest F of many is inflated, so chance x also get into the model, and their coefficients are biased (Welham, p. 370, 375–377)."
+  ],
+  "example_table": {
+   "note": "Welham, Example 14.2 and Tables 14.13–14.16: ⟦n⟧ EXAMINE traps, 1995; the variable names are as in Table 14.13 (for example, F60Day is the mean temperature over the 60 days after the coldest period). Fin = ⟦f_in:g⟧, Fout = ⟦f_out:g⟧. The model of forward selection: the slope of F60Day ⟦fw_b1_estimate:.2f⟧ (SE ⟦fw_b1_se:.3f⟧) days per degree, as in Table 14.14. Forward selection without removals keeps MarRain too — ⟦pf_n_selected⟧ x. The book prints F = 2.15 for the cycle of backward selection; from the data — ⟦bw_cycle_F:.2f⟧."
+  },
+  "map_intro": [
+   "This is a leaf of the branch point “Several x” in the node “y as a function of x”. The reliable sign `A1.5` leads here: the file has more than 12 candidate x — enumerating all subsets is already heavy. With 3–12 candidates the same sign leads to all subsets (Welham, p. 366–369; threshold 12 [BioStat])."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "from 3 to 12 candidate x — or enumerate the disputed x on top of the common ones",
+    "advantage": "All sets are visible, not one path",
+    "cost": "The number of models $2^q$ grows quickly"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "the set of x is chosen — a full analysis of the model is needed",
+    "advantage": "Tests of the x, residuals, VIF, predictions",
+    "cost": "One model; does not compare sets"
+   },
+   {
+    "method": "model_cross_validation",
+    "signals": [],
+    "when": "branch point “Several x”: compare the models of different strategies by prediction",
+    "advantage": "Protection against overfitting by selection",
+    "cost": "k-fold depends on the split"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "The VIF of F60Day over all 21 x is about 116: the collinearity is strong, the selection is unstable. C30Day and F60Day correlate at 0.90 — the book keeps both, they describe the depth and length of the winter (Welham, p. 371)."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "JDay is integers from 1: the “counts” hint can be dismissed — it is a day of the year, not a number of events."
+   }
+  ],
+  "next": "Report the strategy and thresholds, the order in which the x entered, the final model with estimates and SEs, adj $R^2$; if the strategies disagree — the enumeration of the disputed x on top of the common ones (Welham, p. 372–375). The final model is checked by the residuals of [multiple regression](method:multiple_regression); to compare the candidates by prediction — [cross-validation of models](method:model_cross_validation).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 369–377 (Example 14.2, Tables 14.13–14.16)."
+  }
+ },
+ "pt": {
+  "description": "Seleção stepwise de variáveis na regressão múltipla: seleção progressiva, eliminação regressiva e variantes stepwise com os limiares Fin e Fout — a ideia, um exemplo e como o mapa do BioStat escolhe este método.",
+  "lead": "Quando há demasiados x candidatos para enumerar todos os conjuntos, acrescentam-se ou retiram-se um a um — por testes F com limiares fixados.",
+  "idea": [
+   "A seleção progressiva começa no modelo sem x e em cada passo acrescenta o x com o maior F de ganho, se este exceder o limiar Fin. A eliminação regressiva começa com todos os x e retira o x com o menor F marginal, se este for inferior a Fout. As variantes stepwise alternam os dois movimentos: a progressiva stepwise tenta retirar depois de cada entrada, a regressiva stepwise o contrário. Os limiares habituais são Fin = 2 e Fout = 4, e são também os do BioStat (Welham, p. 369–370). Se Fin for menor do que Fout, a seleção stepwise pode entrar em ciclo num x — o BioStat para e retira-o com um aviso.",
+   "O exemplo do livro é o EXAMINE: o dia juliano da primeira captura do afídeo Myzus persicae (JDay) em ⟦n⟧ armadilhas da Europa e ⟦k⟧ candidatos — geografia, chuva por meses, temperaturas de inverno, uso do solo; há mais de dois milhões de subconjuntos. A seleção progressiva stepwise manteve ⟦fw_n_selected⟧ x: ⟦fw_selected⟧ ($R^2$ ajustado = ⟦fw_adj_r_squared:.3f⟧). A regressiva — ⟦bw_n_selected⟧: ⟦bw_selected⟧ ($R^2$ ajustado = ⟦bw_adj_r_squared:.3f⟧). As duas variantes stepwise entram em ciclo em MarRain (F = ⟦fw_cycle_F:.2f⟧ e ⟦bw_cycle_F:.2f⟧) — esta é retirada. Os valores ajustados dos dois modelos correlacionam-se com r = ⟦fit_r:.3f⟧ (Welham, p. 372–373, Table 14.14).",
+   "As estratégias divergem em ⟦disputed_n⟧ x: ⟦disputed⟧. O livro mantém os ⟦n_common⟧ x comuns e enumera todos os subconjuntos dos x em disputa por cima deles — ⟦sub_models⟧ modelos. O melhor pelo $R^2$ ajustado, pelo AIC e pelo SBC acrescenta apenas ⟦sub_best⟧ — é o modelo da seleção progressiva (AIC ⟦sub_fw_aic:.2f⟧ contra ⟦sub_bw_aic:.2f⟧ na regressiva; Welham, p. 373, Table 14.16). A seleção automática é um primeiro passo: o maior F de muitos está inflacionado, por isso entram no modelo também x casuais, e os seus coeficientes são enviesados (Welham, p. 370, 375–377)."
+  ],
+  "example_table": {
+   "note": "Welham, Example 14.2 e Tables 14.13–14.16: ⟦n⟧ armadilhas EXAMINE, 1995; os nomes das variáveis são como na Table 14.13 (por exemplo, F60Day é a temperatura média nos 60 dias depois do período mais frio). Fin = ⟦f_in:g⟧, Fout = ⟦f_out:g⟧. O modelo da seleção progressiva: o declive de F60Day ⟦fw_b1_estimate:.2f⟧ (erro padrão ⟦fw_b1_se:.3f⟧) dias por grau, como na Table 14.14. A seleção progressiva sem eliminações mantém também MarRain — ⟦pf_n_selected⟧ x. O livro imprime F = 2.15 para o ciclo da seleção regressiva; pelos dados — ⟦bw_cycle_F:.2f⟧."
+  },
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Vários x» no nó «y em função de x». Conduz aqui o sinal fiável `A1.5`: o ficheiro tem mais de 12 x candidatos — enumerar todos os subconjuntos já é pesado. Com 3–12 candidatos, o mesmo sinal conduz a todos os subconjuntos (Welham, p. 366–369; limiar 12 [BioStat])."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "de 3 a 12 x candidatos — ou enumerar os x em disputa por cima dos comuns",
+    "advantage": "Veem-se todos os conjuntos, não um só caminho",
+    "cost": "O número de modelos $2^q$ cresce depressa"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "o conjunto de x está escolhido — é precisa uma análise completa do modelo",
+    "advantage": "Testes dos x, resíduos, VIF, previsões",
+    "cost": "Um só modelo; não compara conjuntos"
+   },
+   {
+    "method": "model_cross_validation",
+    "signals": [],
+    "when": "bifurcação «Vários x»: comparar pela previsão os modelos de estratégias diferentes",
+    "advantage": "Proteção contra o sobreajustamento pela seleção",
+    "cost": "O k-fold depende da partição"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "O VIF de F60Day com todos os 21 x é cerca de 116: a colinearidade é forte, a seleção é instável. C30Day e F60Day correlacionam-se com 0.90 — o livro mantém ambas, descrevem a intensidade e a duração do inverno (Welham, p. 371)."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "JDay são inteiros a partir de 1: a sugestão «contagens» pode ser recusada — é um dia do ano, não um número de acontecimentos."
+   }
+  ],
+  "next": "No relatório — a estratégia e os limiares, a ordem de entrada dos x, o modelo final com estimativas e erros padrão, o $R^2$ ajustado; se as estratégias divergem — a enumeração dos x em disputa por cima dos comuns (Welham, p. 372–375). O modelo final verifica-se pelos resíduos da [regressão múltipla](method:multiple_regression); comparar os candidatos pela previsão — [validação cruzada de modelos](method:model_cross_validation).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 369–377 (Example 14.2, Tables 14.13–14.16)."
+  }
  }
 }

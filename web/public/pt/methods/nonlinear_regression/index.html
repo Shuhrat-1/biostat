@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curva: regressão não linear — BioStat</title>
-    <meta name="description" content="Exponencial, linear inversa, logística, Gompertz: assíntotas, erros padrão aproximados." />
+    <meta name="description" content="Regressão não linear: curvas exponencial, linear inversa, logística, de Gompertz e de potência, com assíntotas e parâmetros com significado — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/nonlinear_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nonlinear_regression/" />
@@ -22,36 +22,117 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Curva: regressão não linear</nav>
   <h1>Curva: regressão não linear</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Exponencial, linear inversa, logística, Gompertz: assíntotas, erros padrão aproximados.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>X (explicativa)</li>
-      <li>Y (resposta)</li>
+  <p class="lead">A resposta cresce até um patamar ou segue uma forma em S, e são precisos parâmetros com significado — uma assíntota, uma taxa, um ponto de inflexão? A regressão não linear ajusta essa curva diretamente.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Num modelo não linear um parâmetro não entra na fórmula como multiplicador: em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\alpha + \beta e^{-\gamma x}</annotation></semantics></math></span> o parâmetro <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> está no expoente. Um modelo assim não se resolve por fórmulas, como o linear: as estimativas de mínimos quadrados procuram-se por iterações a partir de valores iniciais, e um mau começo pode levar à divergência ou a um mínimo local. Por isso os valores iniciais tiram-se de trabalhos anteriores ou procuram-se numa grelha; o BioStat faz uma grelha nos parâmetros não lineares e depois refina a solução (Welham, p. 472–473).</p>
+    <p>O exemplo do livro é a produção de cevada e o Olsen P: a curva exponencial 4.405 −4.412·exp(−0.359x) cresce para a assíntota <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> = 4.405 t/ha — a produção a que se chega com fósforo abundante; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.831. A curva linear inversa ajusta-se quase tão bem (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.835), mas com a assíntota 4.96 e parâmetros mal determinados: o erro padrão de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>β</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\beta</annotation></semantics></math></span> = 6.2 (Welham, p. 474–475).</p>
+    <p>A assíntota mantém a curva razoável também para lá do limite dos dados: em x = 20 a exponencial dá 4.40 t/ha, e o polinómio quadrático 2.00. Mas isto continua a ser extrapolação, e o método avisa disso. Estes dados não sustentam uma curva em S: na curva logística o ponto de inflexão desloca-se muito para a esquerda, para x negativos — a parte de baixo do S não está nos dados, e as assíntotas não se estimam (Welham, p. 475–476).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>resposta e variável explicativa da observação <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — número de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">;</mo><mtext> </mtext><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(x;\,\boldsymbol\theta)</annotation></semantics></math></span></td><td>função não linear de x; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">θ</mi></mrow><annotation encoding="application/x-tex">\boldsymbol\theta</annotation></semantics></math></span> é o conjunto dos seus parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi><mo separator="true">,</mo><mtext> </mtext><mi>γ</mi><mo separator="true">,</mo><mtext> </mtext><mi>δ</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta,\ \gamma,\ \delta</annotation></semantics></math></span></td><td>parâmetros da curva: nível (assíntota), escala, curvatura, posição do ponto de inflexão</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>desvio da observação <i>i</i> em relação à curva (na vertical)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi></mrow><annotation encoding="application/x-tex">J</annotation></semantics></math></span></td><td>matriz das derivadas dos valores ajustados em ordem aos parâmetros no ponto da estimativa (jacobiano)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>variância residual de um modelo com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>fração da variação total de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> explicada pelo modelo; ajustado — corrigido para o número de parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{AIC},\ \mathrm{SBC}</annotation></semantics></math></span></td><td>critérios de informação de Akaike e de Schwarz: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">N\,\ln\,\mathrm{ResSS}</annotation></semantics></math></span> mais uma penalização pelo número de parâmetros <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">p\,\ln N</annotation></semantics></math></span>); menor é melhor</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>O modelo e o critério de ajustamento:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">;</mo><mtext> </mtext><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi mathvariant="bold-italic">θ</mi><mo>^</mo></mover><mo>=</mo><mi>arg</mi><mo>⁡</mo><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi mathvariant="bold-italic">θ</mi></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">;</mo><mtext> </mtext><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">y_i = f(x_i;\,\boldsymbol\theta) + e_i,\qquad \hat{\boldsymbol\theta} = \arg\min_{\boldsymbol\theta}\ \sum_i \big(y_i - f(x_i;\,\boldsymbol\theta)\big)^2</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">θ</mi></mrow><annotation encoding="application/x-tex">\boldsymbol\theta</annotation></semantics></math></span> são todos os parâmetros da curva; o mínimo da ResSS procura-se por iterações (Welham, p. 472–473).</p>
+    <h3>Curvas padrão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left right left" columnspacing="0em 1em 0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>exponencial:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mi>x</mi></mrow></msup></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>linear inversa:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>γ</mi><mi>x</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mrow><mtext>log</mtext><mover accent="true"><mtext>ı</mtext><mo>ˊ</mo></mover><mtext>stica:</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mi mathvariant="normal">/</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow></msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mtext>Gompertz:</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>δ</mi><mo stretchy="false">)</mo></mrow></msup></mrow></msup></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mrow><mtext>pot</mtext><mover accent="true"><mtext>e</mtext><mo>ˆ</mo></mover><mtext>ncia:</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>x</mi><mi>θ</mi></msup></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned} &amp;\text{exponencial:} &amp;&amp; \alpha + \beta\,e^{-\gamma x} \\ &amp;\text{linear inversa:} &amp;&amp; \alpha + \beta/(1 + \gamma x) \\ &amp;\text{logística:} &amp;&amp; \alpha + \beta/\big(1 + e^{-\gamma (x - \delta)}\big) \\ &amp;\text{Gompertz:} &amp;&amp; \alpha + \beta\,e^{-e^{-\gamma (x - \delta)}} \\ &amp;\text{potência:} &amp;&amp; \alpha + \beta\,x^{\theta} \end{aligned}</annotation></semantics></math></span></div>
+    <p>As duas primeiras têm uma assíntota <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>; com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &lt; 0</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\gamma &gt; 0</annotation></semantics></math></span> a curva cresce para ela à medida que x aumenta. As curvas em S têm duas assíntotas, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha + \beta</annotation></semantics></math></span>, e um ponto de inflexão <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>; a logística é simétrica em relação a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>, a de Gompertz não (Welham, p. 472–474, Fig. 17.13).</p>
+    <h3>A curva exponencial no exemplo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>4.405</mn><mo>−</mo><mn>4.412</mn><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mn>0.359</mn><mtext> </mtext><mi>x</mi></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>:</mo><mtext> </mtext><mn>0.164</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.727</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.0838</mn><mo separator="true">,</mo><mspace width="2em"/><mi>φ</mi><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mrow></msup><mo>=</mo><mn>0.698</mn></mrow><annotation encoding="application/x-tex">\hat\mu(x) = 4.405 -4.412\,e^{-0.359\,x},\qquad \mathrm{SE}:\ 0.164,\ 0.727,\ 0.0838,\qquad \varphi = e^{-\hat\gamma} = 0.698</annotation></semantics></math></span></div>
+    <p>O livro: 4.405, −4.412, 0.359; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.831 (Welham, p. 474–475). A mesma curva pode escrever-se como <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><mi>β</mi><msup><mi>φ</mi><mi>x</mi></msup></mrow><annotation encoding="application/x-tex">\alpha + \beta\varphi^{x}</annotation></semantics></math></span> — outra parametrização às vezes ajuda a convergência ou a interpretação (Welham, p. 476).</p>
+    <h3>Inferência aproximada</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">v</mi></mrow><mo stretchy="true">^</mo></mover><mo stretchy="false">(</mo><mover accent="true"><mi mathvariant="bold-italic">θ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>≈</mo><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">(</mo><msup><mi>J</mi><mi mathvariant="normal">⊤</mi></msup><mi>J</mi><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>7.095</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.061</mn><mtext>  </mtext><mo stretchy="false">(</mo><mn>3.888</mn><mo separator="true">;</mo><mtext> </mtext><mn>4.233</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\widehat{\mathrm{Cov}}(\hat{\boldsymbol\theta}) \approx s^2\,(J^{\top}J)^{-1},\qquad \hat\mu(7.095) = 4.061\ \ (3.888;\ 4.233)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi></mrow><annotation encoding="application/x-tex">J</annotation></semantics></math></span> são as derivadas dos valores ajustados em ordem aos parâmetros no ponto da estimativa. Os erros padrão, t, F e os IC das previsões são aproximados (linearização, método delta), por isso programas diferentes dão números ligeiramente diferentes (Welham, p. 476).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Regressão</td><td>2</td><td>9.436</td><td>4.718</td><td>47.59</td><td>&lt; 0.001</td></tr>
+<tr><td>Resíduo</td><td>17</td><td>1.6853</td><td>0.0991</td><td></td><td></td></tr>
+<tr><td>Total</td><td>19</td><td>11.1213</td><td>0.5853</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 17.1 e Example 17.1C: produção de cevada e Olsen P, 20 parcelas, x de 1.5 a 13.8. Exponencial: ResMS = 0.0991, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.831, AIC = 16.4, SBC = 19.4; linear inversa: 4.961 −9.080/(1 + 1.209x), ResMS = 0.0965, AIC = 15.9, SBC = 18.9 (o livro: 4.962, −9.073, 1.208; Table 17.12). O F é aproximado.</p>
+    <p class="src">Welham et al. (2015), p. 472–476 (Example 17.1C, Fig. 17.13, Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Parâmetros com significado:</b> a assíntota é a produção limite, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> a taxa de aproximação a ela, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> o ponto de inflexão (Welham, p. 472, 474).</li>
+      <li><b>Uma forma razoável para lá do limite dos dados</b> nas curvas com assíntota — ao contrário do polinómio (Welham, p. 475).</li>
+      <li><b>Poucos parâmetros:</b> três ou quatro em vez de um polinómio de grau elevado; no exemplo o SBC prefere-os aos polinómios (Welham, p. 475–476, Table 17.12).</li>
+      <li><b>Valores iniciais automáticos:</b> uma grelha nos parâmetros não lineares, depois refinamento; podem dar-se os seus próprios [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Curva</li>
-      <li>Valores iniciais (alpha=…; beta=…; vazio — automático)</li>
-      <li>Pontos de previsão x (separados por ;)</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>As iterações podem não convergir</b> ou encontrar um mínimo local — são precisos bons valores iniciais e um gráfico da curva com os pontos (Welham, p. 473).</li>
+      <li><b>Os erros padrão e os testes são aproximados</b> (Welham, p. 476).</li>
+      <li><b>São precisos dados em todas as partes da curva:</b> para a assíntota — pontos junto ao patamar, para a curva em S — entre as assíntotas; caso contrário os parâmetros não se determinam (Welham, p. 475–476).</li>
+      <li><b>Curvas do mesmo tipo parecem-se nos dados, mas divergem fora deles:</b> a exponencial e a linear inversa no exemplo diferem abaixo do menor Olsen P (Welham, p. 475).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 472–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Forma da curva</td><td>A função escolhida descreve a resposta média.</td><td>Vê-se no gráfico da curva com IC e nos resíduos; comparar candidatos — <a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">comparação de curvas</a> (Welham, p. 473).</td></tr>
+<tr><td>Desvios</td><td>Independentes, normais, com uma só variância — como na regressão linear.</td><td>Gráficos de resíduos (Welham, p. 473); se a dispersão cresce — «Transformação».</td></tr>
+<tr><td>Parâmetros determináveis</td><td>Os dados cobrem as partes necessárias da curva.</td><td>Um aviso se o ponto de inflexão de uma curva em S estiver fora dos dados; um erro se as iterações não convergirem.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 473, 475–476.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Um x</span>›<span>Curva</span>›<span class="here">Modelo não linear</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis <span class="sig">A2.3</span> — os resíduos da reta formam um arco — e <span class="sig">A2.2</span> — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).</p>
+    <p>O modelo não linear escolhe-se quando o tipo de relação é conhecido: saturação, crescimento até um limite, crescimento em S. A folha escolhe-a o utilizador — o mapa vê a curvatura, não a biologia.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">Curva: regressão em x transformado</a></td><td>bifurcação «Curva»: a relação endireita-se com uma função de x</td><td>Regressão comum, sem iterações</td><td>Sem parâmetros como a assíntota</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></td><td>bifurcação «Curva»: é precisa uma curva descritiva flexível dentro dos dados</td><td>Modelo linear, erros padrão exatos</td><td>Forma absurda para lá do limite dos dados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></td><td>bifurcação «Curva»: escolher entre curvas não lineares e candidatos lineares</td><td>ResMS, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, AIC e SBC numa tabela</td><td>Os critérios não substituem o gráfico</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/smooth_curve/" title="Abrir a descrição do método">Curva: splines e loess</a></td><td>bifurcação «Curva»: o tipo de relação é desconhecido</td><td>Não impõe uma fórmula</td><td>Sem parâmetros interpretáveis</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">Curva: regressão em x transformado</a></li>
-      <li><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></li>
-      <li><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></li>
-      <li><a class="mlink" href="/pt/methods/smooth_curve/" title="Abrir a descrição do método">Curva: splines e loess</a></li>
+      <li><span class="sig">A2.3</span> No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado — um sinal fiável que conduz à bifurcação «Curva».</li>
+      <li><span class="sig">A2.1</span> Só um valor de x se repete: a falta de ajuste testa-se com 1 gl de erro puro — quase sem potência.</li>
+      <li><span class="sig">DIAG.4</span> A linha 18 (Olsen P = 13.8) é um x extremo com grande alavanca para a reta; numa curva com assíntota são pontos assim que determinam a altura do patamar.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — que curva e porquê (tipo de relação, gráfico, critérios), as estimativas dos parâmetros com erros padrão aproximados, a assíntota com as suas unidades, o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado e o intervalo de x (Welham, p. 475–476). Comparar candidatos — <a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">comparação de curvas</a>; a mesma curva com blocos do ensaio — <a class="mlink" href="/pt/methods/nonlinear_in_blocks/" title="Abrir a descrição do método">curva não linear em blocos</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +143,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nonlinear_regression&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#nonlinear_regression">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/trigonometric_regression/"><small>← Anterior</small>Curva: regressão periódica (trigonométrica)</a><a class="next" href="/pt/methods/smooth_curve/"><small>Seguinte →</small>Curva: splines e loess</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=nonlinear_regression&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#nonlinear_regression">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#nonlinear_regression" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

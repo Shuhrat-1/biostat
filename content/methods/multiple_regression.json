@@ -179,5 +179,349 @@
    "R2_adj_model",
    "P"
   ]
+ },
+ "en": {
+  "description": "Multiple regression: a response on several x, partial slopes, the summary, sequential and marginal ANOVA, collinearity and VIF — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "When the response depends on several quantitative variables at once, multiple regression estimates the contribution of each of them with the others held fixed.",
+  "idea": [
+   "The model extends the straight line: a slope for each x is added to the intercept. With two x it is a plane, with more — a hyperplane. The slope $\\beta_l$ is the change in the response when $x_l$ increases by one unit while the other x do not change; that is why it is called partial (Welham, p. 348–350). If the x are correlated, the slope of $x_l$ in the model differs from the slope of the line on $x_l$ alone: it is adjusted for the other x. Seed weight of wheat on length and hardness: the slope of length is ⟦b1_estimate:.2f⟧ mg per mm, for the line on length alone ⟦slr_slope:.2f⟧; the adjustment is small because length and hardness are hardly related, r = ⟦r12:.3f⟧ (Welham, p. 351–352).",
+   "The summary F tests all slopes at once and only says that there is a relation with the set of x. The contribution of each x is assessed in two ways. Sequential sums of squares (Type I) are the gain from an x added to those already included; with correlated x they depend on the order. Marginal ones (Type III) are the loss when the x is dropped from the full model; their F equals the square of the $t$ of the slope (Welham, p. 352–358). For the seeds, hardness on its own gives F = ⟦rseq0_F:.2f⟧, and after length only ⟦seq1_F:.2f⟧, even though the correlation of the x is weak; both x are significant (Welham, p. 355–356).",
+   "Strongly correlated x make the estimates unstable — this is collinearity. If diameter, almost a copy of length (r = ⟦r_collinear:.3f⟧), is added to the model, the slope of length changes sign — ⟦c1_estimate:.2f⟧ instead of ⟦b1_estimate:.2f⟧ — and its SE grows more than ⟦se_ratio:.0f⟧-fold: from ⟦b1_se:.2f⟧ to ⟦c1_se:.2f⟧ (Welham, p. 361–363). The book drops diameter. Which x to keep when there are many candidates is decided by [all subsets](method:regression_subsets), [stepwise selection](method:stepwise_selection) and [cross-validation of models](method:model_cross_validation) (Welham, p. 366–378)."
+  ],
+  "formulas": [
+   {
+    "text_before": "The model with $q$ explanatory variables — $p = q + 1$ parameters (Welham, p. 349):",
+    "tex": "y_i = \\alpha + \\beta_1 x_{1i} + \\dots + \\beta_q x_{qi} + e_i",
+    "text_after": "The parameters are estimated by least squares, as for a line; with two x the formulas are still manageable, with more the program computes them (Welham, p. 350–351)."
+   },
+   {
+    "title": "Summary ANOVA",
+    "tex": "F = \\frac{\\mathrm{ModSS}/(p-1)}{\\mathrm{ResSS}/(N-p)} = \\frac{⟦a0_ss:.1f⟧/⟦a0_df⟧}{⟦a1_ss:.1f⟧/⟦a1_df⟧} = ⟦F_model:.1f⟧,\\qquad P ⟦p:rel⟧,\\qquad s^2 = \\mathrm{ResMS} = ⟦ms_resid:.4f⟧",
+    "text_after": "The null hypothesis: all slopes are zero. A significant F says that there is a relation with the set of x, but not which x are needed (Welham, p. 352–353, Table 14.3)."
+   },
+   {
+    "title": "Sequential and marginal sums of squares",
+    "tex": "\\mathrm{SS}(+x_l) = \\mathrm{ModSS}(\\dots + x_l) - \\mathrm{ModSS}(\\dots),\\qquad \\mathrm{SS}(-x_l) = \\mathrm{ModSS}(\\text{all } x) - \\mathrm{ModSS}(\\text{all but } x_l),\\qquad F = \\frac{\\mathrm{SS}}{\\mathrm{ResMS}}",
+    "text_after": "The dots are the x already included before $x_l$. Each sum has 1 df; F is tested on 1 and $N - p$ df with the ResMS of the full model (Welham, p. 353–357)."
+   },
+   {
+    "title": "Order matters",
+    "tex": "\\begin{array}{lrr} \\text{added} & \\mathrm{SS} & F \\\\ \\hline +\\,\\text{length} & ⟦seq0_ss:.2f⟧ & ⟦seq0_F:.2f⟧ \\\\ +\\,\\text{hardness} & ⟦seq1_ss:.2f⟧ & ⟦seq1_F:.2f⟧ \\\\ \\hline +\\,\\text{hardness} & ⟦rseq0_ss:.2f⟧ & ⟦rseq0_F:.2f⟧ \\\\ +\\,\\text{length} & ⟦rseq1_ss:.2f⟧ & ⟦rseq1_F:.2f⟧ \\end{array}",
+    "text_after": "Two orders of addition — like Table 14.5 of the book. The sequential sum of the last x equals its marginal one: length ⟦marg0_ss:.2f⟧, hardness ⟦marg1_ss:.2f⟧ (Welham, p. 356–357, Table 14.7)."
+   },
+   {
+    "title": "Parameters",
+    "tex": "t = \\frac{\\hat\\beta_l}{\\mathrm{SE}(\\hat\\beta_l)}:\\qquad \\hat\\mu = ⟦b0_estimate:.3f⟧ + ⟦b1_estimate:.3f⟧\\,\\text{length} ⟦b2_estimate:+.4f⟧\\,\\text{hardness},\\qquad \\mathrm{SE} = ⟦b0_se:.4f⟧,\\ ⟦b1_se:.4f⟧,\\ ⟦b2_se:.4f⟧",
+    "text_after": "$t$ is tested on $N - p$ = ⟦df_resid⟧ df; the square of $t$ equals the marginal F: for hardness $t$ = ⟦b2_t:.3f⟧, F = ⟦marg1_F:.3f⟧ (Welham, p. 358–359, Table 14.8). The 95 % CI of the slope of length is ⟦b1_ci_lower:.2f⟧…⟦b1_ci_upper:.2f⟧ mg per mm at fixed hardness."
+   },
+   {
+    "title": "Collinearity",
+    "tex": "\\mathrm{VIF}_l = \\frac{1}{1 - R_l^2}:\\qquad \\mathrm{VIF} = ⟦c_vif1:.0f⟧\\ (\\text{length}),\\ ⟦c_vif2:.2f⟧\\ (\\text{hardness}),\\ ⟦c_vif3:.2f⟧\\ (\\text{moisture}),\\ ⟦c_vif4:.0f⟧\\ (\\text{diameter})",
+    "text_after": "$R_l^2$ is the share of the variation of $x_l$ accounted for by the other x. Four x (Example 14.1I): for length and diameter the VIF is huge, for hardness and moisture about 1. The book prints VIF 602.8; from the data it is 538, and this agrees with the SEs of the estimates. VIF > 10 is a reason to study the collinearity, not a rule to drop an x (Welham, p. 362–363)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Model": "Model",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 14.3 and Examples 14.1B–G: ⟦n⟧ seeds of diploid wheat Triticum, weight (mg) on length (mm) and hardness index. $R^2$ = ⟦r_squared:.4f⟧, adj $R^2$ = ⟦adj_r_squared:.4f⟧ (the book ×100: 78.88 and 78.65), s = ⟦s:.2f⟧ mg. Prediction at length ⟦pr_x1:g⟧ mm and hardness ⟦pr_x2:g⟧: ⟦pr_fitted:.2f⟧ mg, 95 % CI of the mean ⟦pr_mean_lower:.2f⟧…⟦pr_mean_upper:.2f⟧, of a new seed ⟦pr_new_lower:.1f⟧…⟦pr_new_upper:.1f⟧ — inside the region where there are many data (length 2.75–3.75 mm, hardness −30…10; Welham, p. 359). For the model with four x the book prints P 0.051, 0.002, 0.014 for [1], length and moisture; from its own $t$ on ⟦c_df_resid⟧ df — ⟦c0_p:.3f⟧, ⟦c1_p:.3f⟧, ⟦c3_p:.3f⟧.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Several x at once:** each slope is adjusted for the other x — the contribution of a variable “all else being equal” (Welham, p. 348–351).",
+   "**Tests at three levels:** the summary F, sequential (Type I) and marginal (Type III) sums of squares, $t$ of the parameters (Welham, p. 352–358).",
+   "**Model diagnostics:** partial residual plots for each x, residuals, influence of observations, VIF (Welham, p. 359–362).",
+   "**Predictions with CIs** for the mean and for a new observation; points outside the range of x are flagged (Welham, p. 359)."
+  ],
+  "cons": [
+   "**Sequential tests depend on the order of the x,** and the number of orders grows quickly with the number of x (Welham, p. 355, 357).",
+   "**Collinearity** makes the estimates unstable: large SEs, a change of sign of a slope (Welham, p. 361–363).",
+   "**“All else being equal” is a convention:** x that are correlated in nature do not change separately; a relation does not mean a cause (Welham, p. 364, 378).",
+   "**Choosing the x on the same data is optimistic:** the selected model looks better than it is (Welham, p. 366, 375–377).",
+   "**BioStat checks the range of each x separately;** the joint region of the data (p. 359) is seen on a scatter plot of the x [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Linearity in each x",
+    "meaning": "With the other x fixed the response changes along a straight line; the effects of the x add up.",
+    "biostat": "Partial residual plots $e_{li} = \\hat e_i + \\hat\\beta_l x_{li}$ against $x_l$: a bend is a sign of a wrong form (Welham, p. 349, 360)."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Independent, normal, with one variance — the same assumptions as for a line.",
+    "biostat": "Standardized and deletion residuals, Cook's statistic (Welham, p. 348, 359–360)."
+   },
+   {
+    "name": "No perfect collinearity",
+    "meaning": "No x is expressed exactly through the others — otherwise the estimates are not unique.",
+    "biostat": "Checked: with perfect collinearity — an error asking to remove one of the x; VIF > 10 — a warning with the names of the x and their VIF (Welham, p. 361–362)."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch point “Several x” in the node “y as a function of x”. The hint `A1.1` leads here — the file has at least three numeric columns (Welham, ch. 14). Multiple regression is the leaf for a model with an already chosen set of x.",
+   "If there are three or more candidate x, the reliable sign `A1.5` leads to selection: up to 12 candidates — all subsets, more — stepwise selection (Welham, p. 366, 369; threshold 12 [BioStat]). `A1.4` warns about VIF > 10 (Welham, p. 362). The context decides too: in a planned orthogonal experiment the terms of the design are not dropped, in an observational study an economical model is sought (Welham, p. 366, 536)."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "from 3 to 12 candidate x: which of them to keep",
+    "advantage": "All sets of x with adj $R^2$, AIC, SBC and Cp",
+    "cost": "Selection on the same data is optimistic"
+   },
+   {
+    "method": "stepwise_selection",
+    "signals": [
+     "A1.5#stepwise"
+    ],
+    "when": "more than 12 candidate x",
+    "advantage": "A few models instead of all subsets",
+    "cost": "The result depends on the strategy and thresholds"
+   },
+   {
+    "method": "model_cross_validation",
+    "signals": [],
+    "when": "branch point “Several x”: compare two or three sets of x by prediction",
+    "advantage": "Prediction error on data outside the fit",
+    "cost": "Not a test; k-fold depends on the split"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "besides x there is a column of groups",
+    "advantage": "Lines by group: common or different slopes",
+    "cost": "One quantitative x"
+   },
+   {
+    "method": "response_surface",
+    "signals": [],
+    "when": "two to four doses, a bend and an optimum are needed",
+    "advantage": "Quadratic terms and the interaction of doses",
+    "cost": "More parameters; a design of the experiment is needed"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.1"
+    ],
+    "text": "The columns of the example are weight, length and hardness: three numeric ones, a hint of multiple regression."
+   },
+   {
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "text": "In the whole seed file there are four candidate x — the reliable sign leads to all subsets, as in the book (Example 14.1J)."
+   },
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "In the whole file the VIF of length and diameter is about 538 — a sign of collinearity; the book drops diameter (Welham, p. 363–364)."
+   }
+  ],
+  "next": "Report the equation with estimates, SEs and CIs, the summary ANOVA, adj $R^2$ and s; how the contribution of the x was tested (sequential and marginal tests, VIF); partial residual and residual plots; the region of x where predictions are interpolation (Welham, p. 351–360). To choose the set of x — [all subsets](method:regression_subsets) or [stepwise selection](method:stepwise_selection); to check prediction — [cross-validation of models](method:model_cross_validation).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 348–363 (Examples 14.1B–I, Tables 14.3, 14.5, 14.7–14.10).",
+   "pros_cons": "Welham et al. (2015), p. 348–366, 375–378; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 348–349, 359–362."
+  },
+  "symbols": [
+   "xy_qi",
+   "alpha_beta_l",
+   "e_model",
+   "p_q",
+   "SS_model",
+   "ss_seq_marg",
+   "s2_res_p",
+   "t_param",
+   "se_beta_l",
+   "e_partial",
+   "vif",
+   "R2_adj_model",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão múltipla: a resposta em função de vários x, declives parciais, ANOVA global, sequencial e marginal, colinearidade e VIF — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Quando a resposta depende de várias variáveis quantitativas ao mesmo tempo, a regressão múltipla estima a contribuição de cada uma delas mantendo as restantes fixas.",
+  "idea": [
+   "O modelo prolonga a reta: à ordenada na origem junta-se um declive por cada x. Com dois x é um plano, com mais — um hiperplano. O declive $\\beta_l$ é a variação da resposta quando $x_l$ aumenta uma unidade e os outros x não mudam; por isso chama-se parcial (Welham, p. 348–350). Se os x estão correlacionados, o declive de $x_l$ no modelo difere do declive da reta só em $x_l$: está ajustado aos restantes. Massa das sementes de trigo em função do comprimento e da dureza: o declive do comprimento é ⟦b1_estimate:.2f⟧ mg por mm, na reta só com o comprimento ⟦slr_slope:.2f⟧; o ajuste é pequeno porque o comprimento e a dureza quase não estão relacionados, r = ⟦r12:.3f⟧ (Welham, p. 351–352).",
+   "O F global testa todos os declives de uma vez e diz apenas que há relação com o conjunto dos x. A contribuição de cada x avalia-se de duas maneiras. As somas de quadrados sequenciais (tipo I) são o ganho de um x acrescentado aos já incluídos; com x correlacionados dependem da ordem. As marginais (tipo III) são a perda quando o x é retirado do modelo completo; o seu F é o quadrado do $t$ do declive (Welham, p. 352–358). Nas sementes, a dureza sozinha dá F = ⟦rseq0_F:.2f⟧, e depois do comprimento só ⟦seq1_F:.2f⟧, embora a correlação dos x seja fraca; os dois x são significativos (Welham, p. 355–356).",
+   "x fortemente correlacionados tornam as estimativas instáveis — é a colinearidade. Se se juntar ao modelo o diâmetro, quase uma cópia do comprimento (r = ⟦r_collinear:.3f⟧), o declive do comprimento muda de sinal — ⟦c1_estimate:.2f⟧ em vez de ⟦b1_estimate:.2f⟧ — e o seu erro padrão fica mais de ⟦se_ratio:.0f⟧ vezes maior: de ⟦b1_se:.2f⟧ para ⟦c1_se:.2f⟧ (Welham, p. 361–363). O livro retira o diâmetro. Que x manter quando há muitos candidatos decidem [todos os subconjuntos](method:regression_subsets), [a seleção stepwise](method:stepwise_selection) e [a validação cruzada de modelos](method:model_cross_validation) (Welham, p. 366–378)."
+  ],
+  "formulas": [
+   {
+    "text_before": "O modelo com $q$ variáveis explicativas — $p = q + 1$ parâmetros (Welham, p. 349):",
+    "tex": "y_i = \\alpha + \\beta_1 x_{1i} + \\dots + \\beta_q x_{qi} + e_i",
+    "text_after": "Os parâmetros estimam-se pelo método dos mínimos quadrados, como na reta; com dois x as fórmulas ainda se acompanham, com mais é o programa que as calcula (Welham, p. 350–351)."
+   },
+   {
+    "title": "ANOVA global",
+    "tex": "F = \\frac{\\mathrm{ModSS}/(p-1)}{\\mathrm{ResSS}/(N-p)} = \\frac{⟦a0_ss:.1f⟧/⟦a0_df⟧}{⟦a1_ss:.1f⟧/⟦a1_df⟧} = ⟦F_model:.1f⟧,\\qquad P ⟦p:rel⟧,\\qquad s^2 = \\mathrm{ResMS} = ⟦ms_resid:.4f⟧",
+    "text_after": "A hipótese nula: todos os declives são nulos. Um F significativo diz que há relação com o conjunto dos x, mas não quais x são precisos (Welham, p. 352–353, Table 14.3)."
+   },
+   {
+    "title": "Somas de quadrados sequenciais e marginais",
+    "tex": "\\mathrm{SS}(+x_l) = \\mathrm{ModSS}(\\dots + x_l) - \\mathrm{ModSS}(\\dots),\\qquad \\mathrm{SS}(-x_l) = \\mathrm{ModSS}(\\text{todos os } x) - \\mathrm{ModSS}(\\text{todos exceto } x_l),\\qquad F = \\frac{\\mathrm{SS}}{\\mathrm{ResMS}}",
+    "text_after": "As reticências são os x já incluídos antes de $x_l$. Cada soma tem 1 gl; o F testa-se com 1 e $N - p$ gl, com a ResMS do modelo completo (Welham, p. 353–357)."
+   },
+   {
+    "title": "A ordem importa",
+    "tex": "\\begin{array}{lrr} \\text{acrescentado} & \\mathrm{SS} & F \\\\ \\hline +\\,\\text{comprimento} & ⟦seq0_ss:.2f⟧ & ⟦seq0_F:.2f⟧ \\\\ +\\,\\text{dureza} & ⟦seq1_ss:.2f⟧ & ⟦seq1_F:.2f⟧ \\\\ \\hline +\\,\\text{dureza} & ⟦rseq0_ss:.2f⟧ & ⟦rseq0_F:.2f⟧ \\\\ +\\,\\text{comprimento} & ⟦rseq1_ss:.2f⟧ & ⟦rseq1_F:.2f⟧ \\end{array}",
+    "text_after": "Duas ordens de entrada — como a Table 14.5 do livro. A soma sequencial do último x é igual à sua marginal: comprimento ⟦marg0_ss:.2f⟧, dureza ⟦marg1_ss:.2f⟧ (Welham, p. 356–357, Table 14.7)."
+   },
+   {
+    "title": "Parâmetros",
+    "tex": "t = \\frac{\\hat\\beta_l}{\\mathrm{SE}(\\hat\\beta_l)}:\\qquad \\hat\\mu = ⟦b0_estimate:.3f⟧ + ⟦b1_estimate:.3f⟧\\,\\text{comprimento} ⟦b2_estimate:+.4f⟧\\,\\text{dureza},\\qquad \\mathrm{SE} = ⟦b0_se:.4f⟧,\\ ⟦b1_se:.4f⟧,\\ ⟦b2_se:.4f⟧",
+    "text_after": "O $t$ testa-se com $N - p$ = ⟦df_resid⟧ gl; o quadrado de $t$ é igual ao F marginal: na dureza $t$ = ⟦b2_t:.3f⟧, F = ⟦marg1_F:.3f⟧ (Welham, p. 358–359, Table 14.8). O IC 95 % do declive do comprimento é ⟦b1_ci_lower:.2f⟧…⟦b1_ci_upper:.2f⟧ mg por mm com a dureza fixa."
+   },
+   {
+    "title": "Colinearidade",
+    "tex": "\\mathrm{VIF}_l = \\frac{1}{1 - R_l^2}:\\qquad \\mathrm{VIF} = ⟦c_vif1:.0f⟧\\ (\\text{comprimento}),\\ ⟦c_vif2:.2f⟧\\ (\\text{dureza}),\\ ⟦c_vif3:.2f⟧\\ (\\text{humidade}),\\ ⟦c_vif4:.0f⟧\\ (\\text{diâmetro})",
+    "text_after": "$R_l^2$ é a proporção da variação de $x_l$ explicada pelos outros x. Quatro x (Example 14.1I): no comprimento e no diâmetro o VIF é enorme, na dureza e na humidade cerca de 1. O livro imprime VIF 602.8; pelos dados é 538, e isto concorda com os erros padrão das estimativas. VIF > 10 é motivo para estudar a colinearidade, não uma regra para retirar um x (Welham, p. 362–363)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Model": "Modelo",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 14.3 e Examples 14.1B–G: ⟦n⟧ sementes de trigo diploide Triticum, massa (mg) em função do comprimento (mm) e do índice de dureza. $R^2$ = ⟦r_squared:.4f⟧, $R^2$ ajustado = ⟦adj_r_squared:.4f⟧ (o livro ×100: 78.88 e 78.65), s = ⟦s:.2f⟧ mg. Previsão com comprimento ⟦pr_x1:g⟧ mm e dureza ⟦pr_x2:g⟧: ⟦pr_fitted:.2f⟧ mg, IC 95 % da média ⟦pr_mean_lower:.2f⟧…⟦pr_mean_upper:.2f⟧, de uma nova semente ⟦pr_new_lower:.1f⟧…⟦pr_new_upper:.1f⟧ — dentro da região onde há muitos dados (comprimento 2.75–3.75 mm, dureza −30…10; Welham, p. 359). No modelo com quatro x o livro imprime P 0.051, 0.002, 0.014 para [1], comprimento e humidade; pelo seu próprio $t$ com ⟦c_df_resid⟧ gl — ⟦c0_p:.3f⟧, ⟦c1_p:.3f⟧, ⟦c3_p:.3f⟧.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Vários x de uma vez:** cada declive está ajustado aos outros x — a contribuição de uma variável «com tudo o resto constante» (Welham, p. 348–351).",
+   "**Testes em três níveis:** o F global, as somas de quadrados sequenciais (tipo I) e marginais (tipo III), o $t$ dos parâmetros (Welham, p. 352–358).",
+   "**Diagnóstico do modelo:** gráficos de resíduos parciais para cada x, resíduos, influência das observações, VIF (Welham, p. 359–362).",
+   "**Previsões com IC** para a média e para uma nova observação; os pontos fora do intervalo de x são assinalados (Welham, p. 359)."
+  ],
+  "cons": [
+   "**Os testes sequenciais dependem da ordem dos x,** e o número de ordens cresce depressa com o número de x (Welham, p. 355, 357).",
+   "**A colinearidade** torna as estimativas instáveis: erros padrão grandes, mudança de sinal de um declive (Welham, p. 361–363).",
+   "**«Com tudo o resto constante» é uma convenção:** x correlacionados na natureza não mudam separadamente; uma relação não significa uma causa (Welham, p. 364, 378).",
+   "**Escolher os x nos mesmos dados é otimista:** o modelo selecionado parece melhor do que é (Welham, p. 366, 375–377).",
+   "**O BioStat verifica o intervalo de cada x em separado;** a região conjunta dos dados (p. 359) vê-se num diagrama de dispersão dos x [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Linearidade em cada x",
+    "meaning": "Com os outros x fixos a resposta varia em linha reta; os efeitos dos x somam-se.",
+    "biostat": "Gráficos de resíduos parciais $e_{li} = \\hat e_i + \\hat\\beta_l x_{li}$ contra $x_l$: uma curvatura é sinal de forma errada (Welham, p. 349, 360)."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Independentes, normais, com uma só variância — os mesmos pressupostos da reta.",
+    "biostat": "Resíduos estandardizados e de eliminação, estatística de Cook (Welham, p. 348, 359–360)."
+   },
+   {
+    "name": "Sem colinearidade perfeita",
+    "meaning": "Nenhum x se exprime exatamente pelos outros — caso contrário as estimativas não são únicas.",
+    "biostat": "Verifica-se: com colinearidade perfeita — um erro a pedir que se retire um dos x; VIF > 10 — um aviso com os nomes dos x e os seus VIF (Welham, p. 361–362)."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Vários x» no nó «y em função de x». Conduz aqui a sugestão `A1.1` — o ficheiro tem pelo menos três colunas numéricas (Welham, capítulo 14). A regressão múltipla é a folha para um modelo com um conjunto de x já escolhido.",
+   "Se há três ou mais x candidatos, o sinal fiável `A1.5` conduz à seleção: até 12 candidatos — todos os subconjuntos, mais — seleção stepwise (Welham, p. 366, 369; limiar 12 [BioStat]). `A1.4` avisa de VIF > 10 (Welham, p. 362). Também decide o contexto: num ensaio planeado ortogonal os termos do delineamento não se retiram, num estudo observacional procura-se um modelo económico (Welham, p. 366, 536)."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "de 3 a 12 x candidatos: quais manter",
+    "advantage": "Todos os conjuntos de x com $R^2$ ajustado, AIC, SBC e Cp",
+    "cost": "A seleção nos mesmos dados é otimista"
+   },
+   {
+    "method": "stepwise_selection",
+    "signals": [
+     "A1.5#stepwise"
+    ],
+    "when": "mais de 12 x candidatos",
+    "advantage": "Poucos modelos em vez de todos os subconjuntos",
+    "cost": "O resultado depende da estratégia e dos limiares"
+   },
+   {
+    "method": "model_cross_validation",
+    "signals": [],
+    "when": "bifurcação «Vários x»: comparar dois ou três conjuntos de x pela previsão",
+    "advantage": "Erro de previsão em dados fora do ajustamento",
+    "cost": "Não é um teste; o k-fold depende da partição"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "além de x há uma coluna de grupos",
+    "advantage": "Retas por grupo: declives comuns ou diferentes",
+    "cost": "Um só x quantitativo"
+   },
+   {
+    "method": "response_surface",
+    "signals": [],
+    "when": "duas a quatro doses, são precisos a curvatura e o ótimo",
+    "advantage": "Termos quadráticos e interação das doses",
+    "cost": "Mais parâmetros; é preciso um delineamento"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.1"
+    ],
+    "text": "As colunas do exemplo são massa, comprimento e dureza: três numéricas, uma sugestão de regressão múltipla."
+   },
+   {
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "text": "No ficheiro completo das sementes há quatro x candidatos — o sinal fiável conduz a todos os subconjuntos, como no livro (Example 14.1J)."
+   },
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "No ficheiro completo o VIF do comprimento e do diâmetro é cerca de 538 — um sinal de colinearidade; o livro retira o diâmetro (Welham, p. 363–364)."
+   }
+  ],
+  "next": "No relatório — a equação com estimativas, erros padrão e IC, a ANOVA global, o $R^2$ ajustado e s; como se testou a contribuição dos x (testes sequenciais e marginais, VIF); os gráficos de resíduos parciais e de resíduos; a região de x onde as previsões são interpolação (Welham, p. 351–360). Escolher o conjunto de x — [todos os subconjuntos](method:regression_subsets) ou [seleção stepwise](method:stepwise_selection); verificar a previsão — [validação cruzada de modelos](method:model_cross_validation).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 348–363 (Examples 14.1B–I, Tables 14.3, 14.5, 14.7–14.10).",
+   "pros_cons": "Welham et al. (2015), p. 348–366, 375–378; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 348–349, 359–362."
+  },
+  "symbols": [
+   "xy_qi",
+   "alpha_beta_l",
+   "e_model",
+   "p_q",
+   "SS_model",
+   "ss_seq_marg",
+   "s2_res_p",
+   "t_param",
+   "se_beta_l",
+   "e_partial",
+   "vif",
+   "R2_adj_model",
+   "P"
+  ]
  }
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regressão: comparação de modelos por validação cruzada — BioStat</title>
-    <meta name="description" content="Que modelo candidato prevê melhor: MSEP, MAD, PB." />
+    <meta name="description" content="Comparação de modelos de regressão múltipla por validação cruzada: o erro de previsão MSEP em dados fora do ajustamento — leave-1-out, k-fold, partição — a ideia, um exemplo e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/model_cross_validation/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/model_cross_validation/" />
@@ -22,36 +22,38 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Regressão: comparação de modelos por validação cruzada</nav>
   <h1>Regressão: comparação de modelos por validação cruzada</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Que modelo candidato prevê melhor: MSEP, MAD, PB.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Y (resposta)</li>
-    </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Modelos (x1 + x2 | x1 | …)</li>
-      <li>Esquema</li>
-      <li>Fração de treino</li>
-      <li>Número de partições k</li>
-      <li>Semente da partição aleatória</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
-    </ul>
+  <p class="lead">Qual de vários modelos prevê melhor dados novos? A validação cruzada ajusta cada modelo sem uma parte das observações e compara as suas previsões para essas observações.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um modelo selecionado e estimado nos mesmos dados parece melhor do que é: os x a mais adaptam-se ao ruído aleatório. A validação cruzada estima o erro de previsão de forma honesta — em observações que não entraram no ajustamento. Os dados dividem-se numa parte de treino e numa de validação; com poucos dados — em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> partes, cada uma por sua vez de validação (k-fold); no leave-1-out cada observação é, por sua vez, a de validação. Escolhe-se o modelo com o menor erro quadrático médio de previsão MSEP; um modelo sobreajustado perde na validação (Welham, p. 377).</p>
+    <p>O exemplo são três candidatos do Example 14.1J para a massa das sementes de trigo: «comprimento + dureza + humidade», «comprimento + dureza» e «comprimento». Leave-1-out: MSEP = 8.372, 8.405 e 8.683 mg² (RMSE 2.893, 2.899, 2.947 mg). O menor erro é o do modelo completo, mas o modelo sem humidade é pior apenas em 0.4 %, e só o comprimento em 3.7 %. A partição em 5 partes (seed = 1) dá a mesma ordem: 8.260, 8.363, 8.629.</p>
+    <p>A validação cruzada não é um teste: uma diferença de menos de um por cento significa que os modelos preveem igualmente bem. A humidade não melhora a previsão — o teste do ganho diz o mesmo (P = 0.111) — e o modelo económico «comprimento + dureza» continua a ser uma escolha razoável (Welham, p. 368, 378). O resultado do k-fold e da partição depende das observações que ficaram na validação — repete-se com outro seed; o leave-1-out não depende do acaso. O modelo final ajusta-se com todos os dados.</p>
+  </section>
+  <section id="model">
+    <h2>No exemplo</h2>
+    <p class="note">Welham, p. 377 e Example 14.1J: 190 sementes de Triticum, 3 modelos. O livro não dá números de validação cruzada para estes modelos — cálculo do BioStat. Leave-1-out: MAD = 2.360, 2.372, 2.421 mg; o enviesamento da previsão PB é próximo de zero em todos (0.0046 mg em «comprimento + dureza»). O RMSE é um pouco maior do que o desvio padrão residual do mesmo modelo com todos os dados (2.899 contra 2.871 mg em «comprimento + dureza») — a previsão fora do ajustamento é sempre um pouco pior.</p>
+    <p class="src">Welham et al. (2015), p. 366–368 (Example 14.1J), 377–378; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Vários x</span>›<span class="here">Validar modelos</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha da bifurcação «Vários x» no nó «y em função de x». Nenhum sinal conduz a esta folha: verificar os candidatos pela previsão é decisão do utilizador — normalmente depois de <a class="mlink" href="/pt/methods/regression_subsets/" title="Abrir a descrição do método">todos os subconjuntos</a> ou da seleção stepwise. Nos dados do exemplo o mapa sugere todos os subconjuntos (<span class="sig">A1.5</span>, três candidatos) e a regressão múltipla (<span class="sig">A1.1</span>) — os passos antes e depois da validação cruzada.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/stepwise_selection/" title="Abrir a descrição do método">Regressão: seleção passo a passo</a></td><td><span class="sig">A1.5</span> mais de 12 x candidatos — primeiro estreitar a escolha</td><td>Propõe candidatos a verificar</td><td>A seleção nos mesmos dados é otimista</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/regression_cross_validation/" title="Abrir a descrição do método">Regressão: validação cruzada</a></td><td>um só x — verificar a previsão de uma reta</td><td>PB, MAD e RMSE de um modelo, gráfico das discrepâncias</td><td>Não compara modelos</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">Regressão múltipla</a></li>
-      <li><a class="mlink" href="/pt/methods/regression_subsets/" title="Abrir a descrição do método">Regressão: todos os subconjuntos</a></li>
-      <li><a class="mlink" href="/pt/methods/stepwise_selection/" title="Abrir a descrição do método">Regressão: seleção passo a passo</a></li>
+      <li><span class="sig">A1.5</span> Há três x candidatos — o mapa sugere todos os subconjuntos: é isso que dá os candidatos para a validação cruzada (Welham, Example 14.1J).</li>
+      <li><span class="sig">A1.1</span> (sugestão) Uma sugestão de regressão múltipla: é com ela que se ajusta o modelo escolhido com todos os dados.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — o esquema (leave-1-out, k-fold com o número de partes e o seed, ou partição com a proporção), o MSEP ou o RMSE e o MAD de cada modelo, o modelo escolhido; com uma diferença pequena — o mais simples (Welham, p. 377–378). O modelo final ajusta-se com todos os dados por <a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">regressão múltipla</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +64,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=model_cross_validation&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#model_cross_validation">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/stepwise_selection/"><small>← Anterior</small>Regressão: seleção passo a passo</a><a class="next" href="/pt/methods/response_surface/"><small>Seguinte →</small>Superfície de resposta (2–4 variáveis)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">No exemplo</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=model_cross_validation&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#model_cross_validation">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#model_cross_validation" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

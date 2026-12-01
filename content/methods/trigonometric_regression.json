@@ -140,5 +140,273 @@
    "R2_adj_model",
    "P"
   ]
+ },
+ "en": {
+  "description": "Trigonometric (periodic) regression: sine and cosine of time with a known period, amplitude, phase, times of the maximum and minimum, extra harmonics — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "The response repeats in a cycle — over a year, over a day? Trigonometric regression describes the cycle by a sine wave of known period and gives the mean level, the range and the time of the maximum.",
+  "idea": [
+   "Sine and cosine repeat with period $2\\pi$; for the cycle to last $\\omega$ units of time, one takes $\\sin(2\\pi t/\\omega)$ and $\\cos(2\\pi t/\\omega)$. These are two ordinary explanatory variables, and the model is a multiple regression; the period $\\omega$ must be known (Welham, p. 460).",
+   "The pair of coefficients is converted to an understandable form — one sine wave with a mean level, amplitude and phase. The book's example is the mean monthly temperatures at Rothamsted over 100 years: mean ⟦b0_estimate:.3f⟧ °C, amplitude ⟦h_amplitude:.2f⟧ (the range is twice as large), phase ⟦h_phase_time:.3f⟧ months; the maximum at ⟦ext_time_max:.3f⟧ (between July and August), the minimum at ⟦ext_time_min:.3f⟧ (between January and February) (Welham, p. 461–462).",
+   "The book notes that at the extremes the curve is slightly below the observations: at the maximum ⟦ext_value_max:.2f⟧ against 16.0, at the minimum ⟦ext_value_min:.2f⟧ against 3.1 (Welham, p. 462). The temperature cycle is not quite sinusoidal; BioStat allows a second harmonic to be added: it is significant (F = ⟦h2_F:.1f⟧, P = ⟦h2_p:.4f⟧), and the extremes become ⟦ext2_value_max:.2f⟧ and ⟦ext2_value_min:.2f⟧ [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "The model with a known period $\\omega$ (equation 17.1) and its form in terms of amplitude and phase:",
+    "tex": "y_i = \\alpha + \\beta_1\\sin\\!\\Big(\\frac{2\\pi t_i}{\\omega}\\Big) + \\beta_2\\cos\\!\\Big(\\frac{2\\pi t_i}{\\omega}\\Big) + e_i = \\alpha + \\gamma\\,\\sin\\!\\Big(\\frac{2\\pi t_i}{\\omega} - \\theta\\Big) + e_i"
+   },
+   {
+    "title": "Estimates in the example",
+    "tex": "\\hat\\alpha = ⟦b0_estimate:.3f⟧,\\quad \\hat\\beta_1 = ⟦b1_estimate:.3f⟧,\\quad \\hat\\beta_2 = ⟦b2_estimate:.3f⟧;\\qquad \\mathrm{SE} = ⟦b0_se:.3f⟧,\\ ⟦b1_se:.3f⟧,\\ ⟦b2_se:.3f⟧",
+    "text_after": "The book: 9.12, −4.09, −5.13; SE 0.139, 0.197, 0.197; adj $R^2$ = 0.990 (Welham, p. 462, Table 17.6)."
+   },
+   {
+    "title": "Amplitude, phase, extremes",
+    "tex": "\\hat\\gamma = \\sqrt{\\hat\\beta_1^2 + \\hat\\beta_2^2} = ⟦h_amplitude:.3f⟧,\\qquad \\hat\\beta_1 = \\hat\\gamma\\cos\\hat\\theta,\\ \\ \\hat\\beta_2 = -\\hat\\gamma\\sin\\hat\\theta\\ \\Rightarrow\\ \\hat\\theta = ⟦h_phase_rad:.3f⟧\\ \\text{rad},\\qquad t_{max} = \\frac{\\omega}{4} + \\frac{\\hat\\theta\\,\\omega}{2\\pi} = ⟦ext_time_max:.3f⟧",
+    "text_after": "The quadrant of $\\theta$ is chosen from the signs of $\\cos\\theta$ and $\\sin\\theta$; the minimum is at $3\\omega/4 + \\hat\\theta\\omega/2\\pi$ modulo $\\omega$. SEs of the amplitude and phase — by the delta method: ⟦h_se_amplitude:.3f⟧ and ⟦h_se_phase_rad:.3f⟧ rad (Welham, p. 461–462)."
+   },
+   {
+    "title": "Harmonics",
+    "tex": "y_i = \\alpha + \\sum_{k=1}^{H}\\Big[\\beta_{1k}\\sin\\!\\Big(\\frac{2\\pi k t_i}{\\omega}\\Big) + \\beta_{2k}\\cos\\!\\Big(\\frac{2\\pi k t_i}{\\omega}\\Big)\\Big] + e_i",
+    "text_after": "Harmonic $k$ is a cycle $k$ times shorter; each adds 2 df and is tested by a sequential F. In the example the second harmonic: amplitude ⟦h2_amplitude:.2f⟧, adj $R^2$ = ⟦t2_adj_r_squared:.4f⟧ [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ harmonic 1": "+ harmonic 1",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 17.5 and Example 17.2: mean monthly temperature (°C) at Rothamsted, 1891–1990, ⟦n⟧ values, $\\omega$ = ⟦period:g⟧. One harmonic: adj $R^2$ = ⟦adj_r_squared:.3f⟧, ResMS = ⟦ms_resid:.4f⟧ on ⟦df_resid⟧ df. A free period is a nonlinear model (Welham, p. 462): with one harmonic $\\hat\\omega$ = ⟦w1_estimate:.2f⟧ (95 % CI ⟦w1_ci_lower:.2f⟧…⟦w1_ci_upper:.2f⟧, against 12: P = ⟦w1_p_vs_fixed:.3f⟧) — the shortened period adjusts to the non-sinusoidal shape; with two harmonics $\\hat\\omega$ = ⟦w2_estimate:.2f⟧ (P = ⟦w2_p_vs_fixed:.2f⟧) — not different from 12.",
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".1f"
+   }
+  },
+  "pros": [
+   "**Ordinary multiple regression** with a known period: exact SEs, tests and CIs (Welham, p. 460–461).",
+   "**Understandable quantities:** mean level, amplitude, phase, times of the maximum and minimum (Welham, p. 461–462).",
+   "**Harmonics** describe an asymmetric cycle, each tested by an F-test [BioStat].",
+   "**A free period** if needed — as a nonlinear model with an SE of the period (Welham, p. 462)."
+  ],
+  "cons": [
+   "**The period must be known:** if it is estimated, the model is nonlinear; an estimated period may adjust the shape rather than reflect the cycle — in the example 11.3 instead of 12 months (Welham, p. 462).",
+   "**Serial correlation:** observations of one series over time are dependent, which violates the assumptions; the example dilutes it by means over 100 years (Welham, p. 462).",
+   "**One sine wave is a symmetric cycle:** a long summer and a short winter are beyond it without harmonics (Welham, p. 462).",
+   "**Several phases of the cycle are needed:** with few distinct times sin and cos are linearly dependent — an error [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Known period",
+    "meaning": "The length of the cycle is set in advance (a year, a day).",
+    "biostat": "A method parameter; “Estimate the period” — a nonlinear fit starting from the given ω."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Deviations at different times are unrelated.",
+    "biostat": "With 15 or more observations the map checks the serial correlation of the residuals (`DIAG.2`); here there are 12 (Welham, p. 462)."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Normal, with one variance.",
+    "biostat": "Residual plots; if the scatter grows — “Transformation”."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the node “One x: shape of the relation”. The hint `A2.5`: x looks like time by its name (month, day, hour), and the residuals of the line run in long waves — fewer runs of signs than expected (z < −2), with 12 or more observations [proposed]. In the example there are 3 runs against an expected 6.8.",
+   "On the same data the reliable sign `A2.3` leading to the branch point “Curve” also fires: within one cycle a parabola bends too. Knowledge of the data decides: if the response repeats with a known period, a periodic model is needed — it continues the cycle correctly, and a parabola does not."
+  ],
+  "neighbours": [
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.3"
+    ],
+    "when": "the data cover part of the cycle, or the relation is not periodic",
+    "advantage": "A flexible shape without a known period",
+    "cost": "Does not continue the cycle; an absurd shape beyond the edge of the data"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [
+     "A2.3"
+    ],
+    "when": "the shape of the cycle is complex or the period is unknown",
+    "advantage": "Follows the data without a formula",
+    "cost": "No amplitude or phase; does not repeat the cycle"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [
+     "A2.3"
+    ],
+    "when": "the relation is not cyclic but goes to a limit",
+    "advantage": "Asymptote and rate",
+    "cost": "Iterative fitting"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.5"
+    ],
+    "text": "In the example: x is named “month”, the residuals of the line have 3 runs of signs against an expected 6.8."
+   },
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "The quadratic term added to the line is significant (P ≈ 0.0001): one arch of the cycle looks like a curve. This does not contradict the periodic model — the map does not know that temperature repeats every year."
+   }
+  ],
+  "next": "Report the period, the mean level, amplitude and phase with SEs, the times of the maximum and minimum, adj $R^2$ and a plot with the curve continued over a full cycle (Welham, p. 461–462). If the observations are a long series on one subject, an analysis that allows for serial correlation is needed (Welham, p. 462).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 460–462 (Example 17.2, Tables 17.5–17.6, equation 17.1); harmonics — [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 460–462; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 462; [BioStat]."
+  },
+  "symbols": [
+   "t_omega",
+   "alpha_beta12",
+   "gamma_theta",
+   "harmonic_k",
+   "e_curve",
+   "R2_adj_model",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão trigonométrica (periódica): seno e cosseno do tempo com período conhecido, amplitude, fase, momentos do máximo e do mínimo, harmónicas adicionais — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A resposta repete-se em ciclo — ao longo do ano, do dia? A regressão trigonométrica descreve o ciclo com uma sinusoide de período conhecido e dá o nível médio, a amplitude de variação e o momento do máximo.",
+  "idea": [
+   "O seno e o cosseno repetem-se com período $2\\pi$; para que o ciclo dure $\\omega$ unidades de tempo, usam-se $\\sin(2\\pi t/\\omega)$ e $\\cos(2\\pi t/\\omega)$. São duas variáveis explicativas comuns, e o modelo é uma regressão múltipla; o período $\\omega$ tem de ser conhecido (Welham, p. 460).",
+   "O par de coeficientes converte-se numa forma compreensível — uma só sinusoide com nível médio, amplitude e fase. O exemplo do livro são as temperaturas médias mensais em Rothamsted ao longo de 100 anos: média ⟦b0_estimate:.3f⟧ °C, amplitude ⟦h_amplitude:.2f⟧ (a variação total é o dobro), fase ⟦h_phase_time:.3f⟧ meses; o máximo em ⟦ext_time_max:.3f⟧ (entre julho e agosto), o mínimo em ⟦ext_time_min:.3f⟧ (entre janeiro e fevereiro) (Welham, p. 461–462).",
+   "O livro nota que nos extremos a curva fica um pouco abaixo das observações: no máximo ⟦ext_value_max:.2f⟧ contra 16.0, no mínimo ⟦ext_value_min:.2f⟧ contra 3.1 (Welham, p. 462). O ciclo da temperatura não é bem sinusoidal; o BioStat permite juntar uma segunda harmónica: é significativa (F = ⟦h2_F:.1f⟧, P = ⟦h2_p:.4f⟧), e os extremos passam a ⟦ext2_value_max:.2f⟧ e ⟦ext2_value_min:.2f⟧ [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "O modelo com período conhecido $\\omega$ (equação 17.1) e a sua forma em termos de amplitude e fase:",
+    "tex": "y_i = \\alpha + \\beta_1\\sin\\!\\Big(\\frac{2\\pi t_i}{\\omega}\\Big) + \\beta_2\\cos\\!\\Big(\\frac{2\\pi t_i}{\\omega}\\Big) + e_i = \\alpha + \\gamma\\,\\sin\\!\\Big(\\frac{2\\pi t_i}{\\omega} - \\theta\\Big) + e_i"
+   },
+   {
+    "title": "Estimativas no exemplo",
+    "tex": "\\hat\\alpha = ⟦b0_estimate:.3f⟧,\\quad \\hat\\beta_1 = ⟦b1_estimate:.3f⟧,\\quad \\hat\\beta_2 = ⟦b2_estimate:.3f⟧;\\qquad \\mathrm{SE} = ⟦b0_se:.3f⟧,\\ ⟦b1_se:.3f⟧,\\ ⟦b2_se:.3f⟧",
+    "text_after": "O livro: 9.12, −4.09, −5.13; erros padrão 0.139, 0.197, 0.197; $R^2$ ajustado = 0.990 (Welham, p. 462, Table 17.6)."
+   },
+   {
+    "title": "Amplitude, fase, extremos",
+    "tex": "\\hat\\gamma = \\sqrt{\\hat\\beta_1^2 + \\hat\\beta_2^2} = ⟦h_amplitude:.3f⟧,\\qquad \\hat\\beta_1 = \\hat\\gamma\\cos\\hat\\theta,\\ \\ \\hat\\beta_2 = -\\hat\\gamma\\sin\\hat\\theta\\ \\Rightarrow\\ \\hat\\theta = ⟦h_phase_rad:.3f⟧\\ \\text{rad},\\qquad t_{max} = \\frac{\\omega}{4} + \\frac{\\hat\\theta\\,\\omega}{2\\pi} = ⟦ext_time_max:.3f⟧",
+    "text_after": "O quadrante de $\\theta$ escolhe-se pelos sinais de $\\cos\\theta$ e $\\sin\\theta$; o mínimo está em $3\\omega/4 + \\hat\\theta\\omega/2\\pi$ módulo $\\omega$. Os erros padrão da amplitude e da fase — pelo método delta: ⟦h_se_amplitude:.3f⟧ e ⟦h_se_phase_rad:.3f⟧ rad (Welham, p. 461–462)."
+   },
+   {
+    "title": "Harmónicas",
+    "tex": "y_i = \\alpha + \\sum_{k=1}^{H}\\Big[\\beta_{1k}\\sin\\!\\Big(\\frac{2\\pi k t_i}{\\omega}\\Big) + \\beta_{2k}\\cos\\!\\Big(\\frac{2\\pi k t_i}{\\omega}\\Big)\\Big] + e_i",
+    "text_after": "A harmónica $k$ é um ciclo $k$ vezes mais curto; cada uma acrescenta 2 gl e testa-se com um F sequencial. No exemplo, a segunda harmónica: amplitude ⟦h2_amplitude:.2f⟧, $R^2$ ajustado = ⟦t2_adj_r_squared:.4f⟧ [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ harmonic 1": "+ harmónica 1",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 17.5 e Example 17.2: temperatura média mensal (°C) em Rothamsted, 1891–1990, ⟦n⟧ valores, $\\omega$ = ⟦period:g⟧. Uma harmónica: $R^2$ ajustado = ⟦adj_r_squared:.3f⟧, ResMS = ⟦ms_resid:.4f⟧ com ⟦df_resid⟧ gl. Um período livre é um modelo não linear (Welham, p. 462): com uma harmónica $\\hat\\omega$ = ⟦w1_estimate:.2f⟧ (IC 95 % ⟦w1_ci_lower:.2f⟧…⟦w1_ci_upper:.2f⟧, contra 12: P = ⟦w1_p_vs_fixed:.3f⟧) — o período encurtado ajusta-se à forma não sinusoidal; com duas harmónicas $\\hat\\omega$ = ⟦w2_estimate:.2f⟧ (P = ⟦w2_p_vs_fixed:.2f⟧) — não difere de 12.",
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".1f"
+   }
+  },
+  "pros": [
+   "**Regressão múltipla comum** com período conhecido: erros padrão, testes e IC exatos (Welham, p. 460–461).",
+   "**Grandezas compreensíveis:** nível médio, amplitude, fase, momentos do máximo e do mínimo (Welham, p. 461–462).",
+   "**As harmónicas** descrevem um ciclo assimétrico, cada uma testada com um teste F [BioStat].",
+   "**Um período livre**, se for preciso — como modelo não linear com erro padrão do período (Welham, p. 462)."
+  ],
+  "cons": [
+   "**O período tem de ser conhecido:** se for estimado, o modelo é não linear; um período estimado pode ajustar a forma em vez de refletir o ciclo — no exemplo 11.3 em vez de 12 meses (Welham, p. 462).",
+   "**Correlação serial:** as observações de uma série ao longo do tempo são dependentes, o que viola os pressupostos; o exemplo dilui-a com médias de 100 anos (Welham, p. 462).",
+   "**Uma sinusoide é um ciclo simétrico:** um verão longo e um inverno curto não se descrevem sem harmónicas (Welham, p. 462).",
+   "**São precisas várias fases do ciclo:** com poucos momentos distintos, o sin e o cos são linearmente dependentes — um erro [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Período conhecido",
+    "meaning": "A duração do ciclo é fixada de antemão (um ano, um dia).",
+    "biostat": "Um parâmetro do método; «Estimar o período» — um ajustamento não linear que parte do ω dado."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Os desvios em momentos diferentes não estão relacionados.",
+    "biostat": "Com 15 ou mais observações o mapa verifica a correlação serial dos resíduos (`DIAG.2`); aqui são 12 (Welham, p. 462)."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Normais, com uma só variância.",
+    "biostat": "Gráficos de resíduos; se a dispersão cresce — «Transformação»."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha do nó «Um x: forma da relação». A sugestão `A2.5`: pelo nome, x parece tempo (mês, dia, hora), e os resíduos da reta formam ondas longas — menos sequências de sinais do que o esperado (z < −2), com 12 ou mais observações [proposta]. No exemplo há 3 sequências contra 6.8 esperadas.",
+   "Nos mesmos dados dispara também o sinal fiável `A2.3` para a bifurcação «Curva»: dentro de um ciclo uma parábola também se curva. Decide o conhecimento dos dados: se a resposta se repete com um período conhecido, é preciso um modelo periódico — ele continua o ciclo corretamente, e a parábola não."
+  ],
+  "neighbours": [
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.3"
+    ],
+    "when": "os dados cobrem parte do ciclo, ou a relação não é periódica",
+    "advantage": "Uma forma flexível sem período conhecido",
+    "cost": "Não continua o ciclo; forma absurda para lá do limite dos dados"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [
+     "A2.3"
+    ],
+    "when": "a forma do ciclo é complexa ou o período é desconhecido",
+    "advantage": "Acompanha os dados sem fórmula",
+    "cost": "Sem amplitude nem fase; não repete o ciclo"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [
+     "A2.3"
+    ],
+    "when": "a relação não é cíclica, tende para um limite",
+    "advantage": "Assíntota e taxa",
+    "cost": "Ajustamento iterativo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.5"
+    ],
+    "text": "No exemplo: x chama-se «mês», os resíduos da reta têm 3 sequências de sinais contra 6.8 esperadas."
+   },
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "O termo quadrático acrescentado à reta é significativo (P ≈ 0.0001): um arco do ciclo parece uma curva. Isto não contradiz o modelo periódico — o mapa não sabe que a temperatura se repete todos os anos."
+   }
+  ],
+  "next": "No relatório — o período, o nível médio, a amplitude e a fase com erros padrão, os momentos do máximo e do mínimo, o $R^2$ ajustado e um gráfico com a curva continuada num ciclo completo (Welham, p. 461–462). Se as observações são uma série longa de um só objeto, é precisa uma análise que tenha em conta a correlação serial (Welham, p. 462).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 460–462 (Example 17.2, Tables 17.5–17.6, equação 17.1); harmónicas — [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 460–462; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 462; [BioStat]."
+  },
+  "symbols": [
+   "t_omega",
+   "alpha_beta12",
+   "gamma_theta",
+   "harmonic_k",
+   "e_curve",
+   "R2_adj_model",
+   "P"
+  ]
  }
 }

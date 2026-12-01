@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curve: model comparison — BioStat</title>
-    <meta name="description" content="ResMS, adjusted R², AIC and SBC of transformations, polynomials and nonlinear curves." />
+    <meta name="description" content="Comparing curves: ResMS, adj R², AIC and SBC for transformations of x, polynomials and nonlinear models on the same data — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/curve_comparison/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/curve_comparison/" />
@@ -22,34 +22,95 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Curve: model comparison</nav>
   <h1>Curve: model comparison</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>ResMS, adjusted R², AIC and SBC of transformations, polynomials and nonlinear curves.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>X (explanatory)</li>
-      <li>Y (response)</li>
+  <p class="lead">Which of several curves best describes the same data? The method fits all candidates and brings the residual variance, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> and information criteria into one table.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Curves with different numbers of parameters are compared with an allowance for complexity: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> penalizes weakly, AIC more, SBC more still (for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≥</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">N \ge 8</annotation></semantics></math></span> the penalty <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\ln N</annotation></semantics></math></span> is larger than 2). Only models of one and the same response can be compared — with the same transformation (Welham, p. 305, 365–366).</p>
+    <p>The book&#x27;s example is barley yield and Olsen P (Table 17.12): by adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> and AIC the best is the polynomial of order 8 (0.863 and 15.4), but the book rejects it — it is overfitted. Among the six models of the book SBC chooses the nonlinear curves: inverse linear 18.9, exponential 19.4 (Welham, p. 475–476).</p>
+    <p>BioStat adds lines in x and 1/x to them. The line in 1/x with two parameters gives SBC = 17.4 — less than the nonlinear curves: it also has a horizontal asymptote, but fewer parameters. The criteria narrow the choice but do not make it: the residual plot, the shape beyond the edge of the data and the meaning of the parameters decide (Welham, p. 455–456, 475).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>share of the total variation of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> explained by the model; adjusted — corrected for the number of parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{AIC},\ \mathrm{SBC}</annotation></semantics></math></span></td><td>Akaike and Schwarz information criteria: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">N\,\ln\,\mathrm{ResSS}</annotation></semantics></math></span> plus a penalty for the number of parameters <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">p\,\ln N</annotation></semantics></math></span>); smaller is better</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>residual variance of a model with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parameters</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Criteria</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mn>2</mn><mi>p</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">R^2_{adj} = 1 - \frac{\mathrm{ResMS}}{\mathrm{TotMS}},\qquad \mathrm{AIC} = N\,\ln\,\mathrm{ResSS} + 2p,\qquad \mathrm{SBC} = N\,\ln\,\mathrm{ResSS} + p\,\ln N</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> is the number of parameters in the model. A larger adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> and smaller AIC and SBC are better; AIC and SBC make sense only when comparing models of one response (Welham, p. 305, 365–366, Table 14.11).</p>
+    <h3>The table for the example</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right right right right" columnspacing="1em" rowlines="solid none none none none none none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>model</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>p</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>line</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.2336</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.601</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>32.7</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>34.7</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>line in log x</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.1191</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.797</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>21.2</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>line in 1/x</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0984</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.832</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>15.4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>17.4</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>polynomial 2</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.1126</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.808</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>22.0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>polynomial 3</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.1114</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.810</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.6</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>23.5</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>polynomial 8</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>9</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0799</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.863</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>15.4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>24.4</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>exponential</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0991</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.831</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>16.4</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>19.4</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>inverse linear</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.0965</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.835</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>15.9</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>18.9</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrrrrr} \text{model} &amp; p &amp; \mathrm{ResMS} &amp; R^2_{adj} &amp; \mathrm{AIC} &amp; \mathrm{SBC} \\ \hline \text{line} &amp; 2 &amp; 0.2336 &amp; 0.601 &amp; 32.7 &amp; 34.7 \\ \text{line in log x} &amp; 2 &amp; 0.1191 &amp; 0.797 &amp; 19.2 &amp; 21.2 \\ \text{line in 1/x} &amp; 2 &amp; 0.0984 &amp; 0.832 &amp; 15.4 &amp; 17.4 \\ \text{polynomial 2} &amp; 3 &amp; 0.1126 &amp; 0.808 &amp; 19.0 &amp; 22.0 \\ \text{polynomial 3} &amp; 4 &amp; 0.1114 &amp; 0.810 &amp; 19.6 &amp; 23.5 \\ \text{polynomial 8} &amp; 9 &amp; 0.0799 &amp; 0.863 &amp; 15.4 &amp; 24.4 \\ \text{exponential} &amp; 3 &amp; 0.0991 &amp; 0.831 &amp; 16.4 &amp; 19.4 \\ \text{inverse linear} &amp; 3 &amp; 0.0965 &amp; 0.835 &amp; 15.9 &amp; 18.9 \end{array}</annotation></semantics></math></span></div>
+    <p>The six models of the book are as in Table 17.12 (Welham, p. 476). Best by adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> and AIC — polynomial 8, by SBC — the line in 1/x.</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Table 17.1 and Table 17.12: barley yield and Olsen P, 20 plots, x from 1.5 to 13.8. Polynomials are computed in an orthogonal basis — the fit is the same as in plain powers; nonlinear curves are fitted with automatic starting values.</p>
+    <p class="src">Welham et al. (2015), p. 305, 365–366 (Table 14.11), 475–476 (Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>All candidates on the same data in one table</b> — like Table 17.12 (Welham, p. 476).</li>
+      <li><b>Allowance for complexity:</b> adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC and SBC penalize extra parameters differently (Welham, p. 365–366).</li>
+      <li><b>Any set of models:</b> transformations of x, polynomials of any order, nonlinear curves [BioStat].</li>
+      <li><b>The curves of all models in one plot</b> with the data points [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Models (comma-separated: linear, log10, poly2, exponential…)</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The criteria do not see the shape:</b> polynomial 8 is best by adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> and AIC but absurd between the points (Welham, p. 459, 475).</li>
+      <li><b>No test of the difference</b> between non-nested models: a small difference in AIC or SBC is not an argument (Welham, p. 475).</li>
+      <li><b>Only one response and one scale:</b> models with a transformed and an original response are not compared this way (Welham, p. 365–366).</li>
+      <li><b>Nonlinear curves may not converge</b> from automatic starting values — such models are flagged [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 365–366, 459, 475–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>One response</td><td>All models are for one and the same variable on one scale.</td><td>Ensured: one transformation of the response for all models.</td></tr>
+<tr><td>Assumptions of each model</td><td>Independent deviations with one variance — for each candidate.</td><td>Not checked in the summary — the residuals of the chosen model are examined in its own method.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 365–366.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>One x</span>›<span>Curve</span>›<span class="here">Compare curves</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the branch point “Curve” in the node “One x: shape of the relation”. The reliable signs <span class="sig">A2.3</span> — the residuals of the line bend in an arc — and <span class="sig">A2.2</span> — the lack of fit of the line is significant with repeated x — lead here; both only if the curve adds 0.05 or more to adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, otherwise they are just hints (Welham, p. 312, 326; threshold [BioStat]).</p>
+    <p>The leaf “Compare curves” is chosen when there are several candidates and a common score is needed. The final model is then fitted by its own method — with residuals, CIs and predictions.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">Curve: nonlinear regression</a></td><td>branch point “Curve”: the curve is chosen — its parameters, SEs and predictions are needed</td><td>A full analysis of one curve</td><td>One model at a time</td></tr>
+<tr><td><a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">Curve: polynomial regression</a></td><td>branch point “Curve”: choose the order of a polynomial</td><td>Sequential ANOVA and the test of the highest term</td><td>Polynomials only</td></tr>
+<tr><td><a class="mlink" href="/methods/x_transform_regression/" title="Open the method description">Curve: regression on a transformed x</a></td><td>branch point “Curve”: choose a transformation of x</td><td>A comparison of six transformations and a detailed line</td><td>Transformations of x only</td></tr>
+<tr><td><a class="mlink" href="/methods/smooth_curve/" title="Open the method description">Curve: splines and loess</a></td><td>branch point “Curve”: check whether a formula imposes too much</td><td>A curve without a prescribed form</td><td>No parameters</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/x_transform_regression/" title="Open the method description">Curve: regression on a transformed x</a></li>
-      <li><a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">Curve: polynomial regression</a></li>
-      <li><a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">Curve: nonlinear regression</a></li>
-      <li><a class="mlink" href="/methods/smooth_curve/" title="Open the method description">Curve: splines and loess</a></li>
+      <li><span class="sig">A2.3</span> In the example the quadratic term added to the line is significant (P ≈ 0.0003), the curve adds 0.21 to adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> — a reliable sign leading to the branch point “Curve”.</li>
+      <li><span class="sig">A2.1</span> Only one value of x repeats: the lack of fit is tested on 1 df of pure error — with almost no power.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the table of candidates with the number of parameters and the criteria, the chosen model and why (criteria, plot, meaning) (Welham, p. 475–476). Then the chosen model by its own method: <a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">nonlinear regression</a>, <a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">a polynomial</a> or <a class="mlink" href="/methods/x_transform_regression/" title="Open the method description">a transformation of x</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -60,10 +121,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=curve_comparison&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#curve_comparison">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/smooth_curve/"><small>← Previous</small>Curve: splines and loess</a><a class="next" href="/methods/multiple_regression/"><small>Next →</small>Multiple regression</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=curve_comparison&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#curve_comparison">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#curve_comparison" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

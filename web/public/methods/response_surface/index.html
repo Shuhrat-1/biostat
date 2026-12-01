@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Response surface (2–4 variates) — BioStat</title>
-    <meta name="description" content="Polynomial surface in two x variates: lack of fit against pure error, term selection." />
+    <meta name="description" content="Response surface: a polynomial in two to four doses — interaction, second and third order, lack of fit against pure error, selection of terms with marginality — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/response_surface/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/response_surface/" />
@@ -22,37 +22,126 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Response surface (2–4 variates)</nav>
   <h1>Response surface (2–4 variates)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Polynomial surface in two x variates: lack of fit against pure error, term selection.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Y (response)</li>
+  <p class="lead">When the response depends on two doses and the effect of one changes with the level of the other, the plane of multiple regression will not do: a curved surface is needed — a polynomial in both doses.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The product <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_1 x_2</annotation></semantics></math></span> makes the slope in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span> depend on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span>: at each dose of the second chemical the response to the first is its own line (Welham, p. 463–464). More general surfaces are polynomials: a model of order <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> contains all products of powers with a sum of powers up to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span>; the second order adds squares, the third adds cubes and mixed terms (Welham, p. 466–468). The variables are centered so that the powers are less correlated. Terms are tested respecting marginality: if a term stays, all its subterms stay too (Welham, p. 464, 468).</p>
+    <p>The example is the dry root biomass of cotton at 5 doses of herbicide and 5 doses of insecticide, with 4 replicates each. The replicates give pure error, ResMS = 174 on 75 df — it is used to test both the terms and the lack of fit: the remainder of the treatment means about the surface (Welham, p. 464–465). The interaction is significant (F = 71.3), but the surface with it lacks fit: F = 3.61, P &lt; 0.001; the second order too (P = 0.0002). The third order with backward selection drops the cubes and keeps 7 terms: no lack of fit (P = 0.074), 75 % of the variation between treatments is described against 46 % for the model with the interaction.</p>
+    <p>The book applies ResMS 174 to the sums of squares of the means without multiplying them by the 4 replicates. So all its F are four times smaller: it finds no lack of fit for the model with the interaction (P = 0.589), and its final model has 5 terms (Welham, p. 465–470, Table 17.11). The systematic deviations that the book sees in the plots (p. 466) are confirmed by the test that allows for the replicates. Surfaces need data covering the whole region of doses — this is rare in observational data; prediction outside it is extrapolation (Welham, p. 470).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_i,\ x_{1i},\ x_{2i}</annotation></semantics></math></span></td><td>response and two explanatory variables (doses) of observation or treatment <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\beta_{ab}</annotation></semantics></math></span></td><td>coefficient of the polynomial term <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>x</mi><mn>1</mn><mi>a</mi></msubsup><msubsup><mi>x</mi><mn>2</mn><mi>b</mi></msubsup></mrow><annotation encoding="application/x-tex">x_1^a x_2^b</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">a + b</annotation></semantics></math></span> is the order of the term</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>deviation of observation <i>i</i> from the model value (vertically)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>l</mi></msub><mo>=</mo><msub><mi>x</mi><mi>l</mi></msub><mo>−</mo><msub><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">c_l = x_l - \bar x_l</annotation></semantics></math></span></td><td>centered variable: the dose minus the mean dose of the design</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">c,\ r</annotation></semantics></math></span></td><td>number of treatments (distinct dose combinations) and number of replicates of each treatment</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{ModSS},\ \mathrm{ResSS},\ \mathrm{TotSS}</annotation></semantics></math></span></td><td>sums of squares: explained by the model, residual and total; TotSS = ModSS + ResSS</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">\mathrm{ModDF}</annotation></semantics></math></span></td><td>model degrees of freedom: the number of parameters excluding the intercept</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">F</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{LoF},\ \mathrm{PE}</annotation></semantics></math></span></td><td>lack of fit and pure error: parts of the residual — between the means at each <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> and the line, and within each <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Interaction of two x</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mn>3</mn></msub><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo stretchy="false">)</mo><mo>+</mo><mo stretchy="false">(</mo><msub><mi>β</mi><mn>1</mn></msub><mo>+</mo><msub><mi>β</mi><mn>3</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \beta_3 x_{1i} x_{2i} + e_i = (\alpha + \beta_2 x_{2i}) + (\beta_1 + \beta_3 x_{2i})\,x_{1i} + e_i</annotation></semantics></math></span></div>
+    <p>At a fixed <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span> this is a line in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span>; both its intercept and its slope depend on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span> (Welham, p. 463–464, eq. 17.3–17.4).</p>
+    <h3>Second and third order</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>μ</mi><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>10</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>β</mi><mn>01</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>β</mi><mn>20</mn></msub><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>β</mi><mn>11</mn></msub><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>β</mi><mn>02</mn></msub><msubsup><mi>x</mi><mn>2</mn><mn>2</mn></msubsup><mtext>  </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">[</mo><mo>+</mo><mtext> </mtext><msub><mi>β</mi><mn>30</mn></msub><msubsup><mi>x</mi><mn>1</mn><mn>3</mn></msubsup><mo>+</mo><msub><mi>β</mi><mn>21</mn></msub><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>β</mi><mn>12</mn></msub><msub><mi>x</mi><mn>1</mn></msub><msubsup><mi>x</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>β</mi><mn>03</mn></msub><msubsup><mi>x</mi><mn>2</mn><mn>3</mn></msubsup><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">]</mo></mrow><annotation encoding="application/x-tex">\mu = \alpha + \beta_{10}x_1 + \beta_{01}x_2 + \beta_{20}x_1^2 + \beta_{11}x_1x_2 + \beta_{02}x_2^2 \;\bigl[+\,\beta_{30}x_1^3 + \beta_{21}x_1^2x_2 + \beta_{12}x_1x_2^2 + \beta_{03}x_2^3\bigr]</annotation></semantics></math></span></div>
+    <p>The indices are the powers of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span>; in brackets — the third-order terms. BioStat centers on the mean: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>H</mi></msub><mo>=</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c_H = H - 1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>I</mi></msub><mo>=</mo><mi>I</mi><mo>−</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">c_I = I - 40</annotation></semantics></math></span> (Welham, p. 466–468, eq. 17.5–17.6).</p>
+    <h3>Lack of fit against pure error</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">m</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>treatments</mtext></msub><mo>−</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>13179</mn><mi mathvariant="normal">/</mi><mn>21</mn></mrow><mn>174</mn></mfrac><mo>=</mo><mn>3.61</mn></mrow><annotation encoding="application/x-tex">F_{\mathrm{Rem}} = \frac{(\mathrm{SS}_{\text{treatments}} - \mathrm{ModSS})/(c - 1 - \mathrm{ModDF})}{\mathrm{ResMS}} = \frac{13179/21}{174} = 3.61</annotation></semantics></math></span></div>
+    <p>The numbers are for the model with the interaction. The treatment means enter SS with weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> — the number of replicates; ResMS is from the replicates within treatments (Welham, p. 464–465; weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> — [BioStat]).</p>
+    <h3>Comparing nested models</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>2</mn></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>1</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mn>2</mn></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mn>1</mn></msub><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mn>23036</mn><mo>−</mo><mn>14721</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>4</mn></mrow><mn>174</mn></mfrac><mo>=</mo><mn>11.95</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>&lt;</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">F = \frac{(\mathrm{ModSS}_2 - \mathrm{ModSS}_1)/(\mathrm{ModDF}_2 - \mathrm{ModDF}_1)}{\mathrm{ResMS}} = \frac{(23036 - 14721)/4}{174} = 11.95,\qquad P &lt; 0.001</annotation></semantics></math></span></div>
+    <p>The final model against the model with the interaction (Welham, p. 470). In the book, without allowing for the replicates, — 4.98, P = 0.009.</p>
+    <h3>The final model</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo>=</mo><mn>72.80</mn><mo>+</mo><mn>4.844</mn><mtext> </mtext><msub><mi>c</mi><mi>H</mi></msub><mo>+</mo><mn>0.1143</mn><mtext> </mtext><msub><mi>c</mi><mi>I</mi></msub><mo>+</mo><mn>4.986</mn><mtext> </mtext><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><mo>+</mo><mn>0.557</mn><mtext> </mtext><msub><mi>c</mi><mi>H</mi></msub><msub><mi>c</mi><mi>I</mi></msub><mo>−</mo><mn>0.00703</mn><mtext> </mtext><msubsup><mi>c</mi><mi>I</mi><mn>2</mn></msubsup><mo>−</mo><mn>0.260</mn><mtext> </mtext><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><msub><mi>c</mi><mi>I</mi></msub><mo>−</mo><mn>0.01452</mn><mtext> </mtext><msub><mi>c</mi><mi>H</mi></msub><msubsup><mi>c</mi><mi>I</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\hat\mu = 72.80 +4.844\,c_H +0.1143\,c_I +4.986\,c_H^2 +0.557\,c_Hc_I -0.00703\,c_I^2 -0.260\,c_H^2c_I -0.01452\,c_Hc_I^2</annotation></semantics></math></span></div>
+    <p>Only the highest terms can be tested: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><msub><mi>c</mi><mi>I</mi></msub></mrow><annotation encoding="application/x-tex">c_H^2c_I</annotation></semantics></math></span> (P = 0.022) and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>H</mi></msub><msubsup><mi>c</mi><mi>I</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">c_Hc_I^2</annotation></semantics></math></span> (P &lt; 0.001); the lower ones are kept by marginality. The selection went like this: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>H</mi><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">c_H^3</annotation></semantics></math></span> (P = 0.745) and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>I</mi><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">c_I^3</annotation></semantics></math></span> (P = 0.057) were dropped, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><msub><mi>c</mi><mi>I</mi></msub></mrow><annotation encoding="application/x-tex">c_H^2c_I</annotation></semantics></math></span> was not (Welham, p. 468–469).</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ c_H</td><td>1</td><td>2291.6</td><td>2291.6</td><td>13.17</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_I</td><td>1</td><td>19.8</td><td>19.8</td><td>0.11</td><td>0.737</td></tr>
+<tr><td>+ c_H²</td><td>1</td><td>435</td><td>435</td><td>2.5</td><td>0.118</td></tr>
+<tr><td>+ c_H·c_I</td><td>1</td><td>12410</td><td>12410</td><td>71.32</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_I²</td><td>1</td><td>2212</td><td>2212</td><td>12.71</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_H³</td><td>1</td><td>18.6</td><td>18.6</td><td>0.11</td><td>0.745</td></tr>
+<tr><td>+ c_H²·c_I</td><td>1</td><td>946.4</td><td>946.4</td><td>5.44</td><td>0.022</td></tr>
+<tr><td>+ c_H·c_I²</td><td>1</td><td>4721.2</td><td>4721.2</td><td>27.13</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_I³</td><td>1</td><td>651.6</td><td>651.6</td><td>3.74</td><td>0.057</td></tr>
+<tr><td>Lack of fit</td><td>15</td><td>4194.1</td><td>279.6</td><td>1.61</td><td>0.092</td></tr>
+<tr><td>Pure error</td><td>75</td><td>13050</td><td>174</td><td></td><td></td></tr>
+<tr><td>Total</td><td>99</td><td>40950.4</td><td>413.6</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">The sequential ANOVA of the full third order — like Table 17.10 of the book, but with weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> = 4: Welham, Example 17.3, 25 cotton treatments (Kuehl, 2000), mean dry root biomass (g per plant); herbicide H — 0…2, insecticide I — 0…80 (in the text of Example 17.3A the doses of the two chemicals are swapped; here they are as in Table 17.7 and in the figures). The final model: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.529. In the book (without allowing for the replicates): adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.232, 71.7 % of the variation between treatments, lack of fit of the full model P = 0.975.</p>
+    <p class="src">Welham et al. (2015), p. 463–470 (Example 17.3, Tables 17.7–17.11); weight of the replicates — [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Describes the bend and the interaction of doses</b> by one smooth surface (Welham, p. 463–468).</li>
+      <li><b>With replicates — a test of lack of fit</b> against pure error (Welham, p. 464–465).</li>
+      <li><b>Selection of terms with marginality:</b> the model does not depend on a shift of the dose scales (Welham, p. 468).</li>
+      <li><b>An equation and a map of the surface</b> — to find the best combination of doses within the design (Welham, p. 466–470).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Two to four explanatory variates (comma-separated)</li>
-      <li>Surface order</li>
-      <li>Centre the variates</li>
-      <li>Term selection (respecting marginality)</li>
-      <li>Pure-error ResMS (0 — from replicates in the data)</li>
-      <li>Pure-error df</li>
-      <li>Replicates per row (if rows are means)</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>A design covering the whole region of doses is needed;</b> observational data usually lack such coverage (Welham, p. 470).</li>
+      <li><b>High-order polynomials</b> are collinear and can give artifacts between the design points (Welham, p. 468).</li>
+      <li><b>The lack-of-fit test can be weak;</b> systematic deviations are also looked for in plots (Welham, p. 466, 470).</li>
+      <li><b>With three or four x</b> the shape of the surface is hard to see and check (Welham, p. 470–472).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 463–472.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Shape of the surface</td><td>The treatment means lie on a polynomial of the chosen order.</td><td>Checked: lack of fit against pure error; a map of the surface against the means (Welham, p. 464–466).</td></tr>
+<tr><td>Pure error</td><td>There are replicates of the treatments, or the ResMS from replicates is known.</td><td>Checked: with neither replicates nor a given ResMS — an error; for means, the ResMS, its df and the number of replicates are given [BioStat].</td></tr>
+<tr><td>Deviations</td><td>Independent, normal, with one variance.</td><td>Residual plots (Welham, p. 464).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 464–466; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span class="here">Two doses jointly</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is the leaf “Response surface” in the node “y as a function of x”. No sign leads to the leaf: the user sees two to four doses in one design. On the example data the map suggests <a class="mlink" href="/methods/multiple_regression/" title="Open the method description">multiple regression</a> (<span class="sig">A1.1</span>, three numeric columns) — this is a first-order surface, a plane; it does not describe the bend and interaction of doses (Welham, p. 463).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/regression_subsets/" title="Open the method description">Regression: all subsets</a></td><td><span class="sig">A1.5</span> many x, no bend — which x to keep</td><td>All sets of x with criteria</td><td>Linear terms only</td></tr>
+<tr><td><a class="mlink" href="/methods/regression_with_groups/" title="Open the method description">Regression with groups (parallel lines)</a></td><td><span class="sig">A1.2</span> (hint) one dose and groups instead of a second dose</td><td>Lines by group</td><td>The second variable is categories only</td></tr>
+<tr><td><a class="mlink" href="/methods/curve_in_blocks/" title="Open the method description">Curve in blocks and groups: polynomial or transformed x</a></td><td>one dose in a blocked experiment</td><td>A curve in the dose allowing for blocks</td><td>One x</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/regression_with_groups/" title="Open the method description">Regression with groups (parallel lines)</a></li>
-      <li><a class="mlink" href="/methods/ancova/" title="Open the method description">Analysis of covariance (ANCOVA)</a></li>
+      <li><span class="sig">A1.1</span> (hint) Three numeric columns — a hint of multiple regression: a plane without a bend, which lacks fit for these data.</li>
+      <li><span class="sig">B2.6</span> (hint) The insecticide has 5 repeated values — the map asks whether these are treatment codes. Here they are doses: the column type “numeric” is kept.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the design (doses, replicates), the pure error and its df, the order of the surface and the selection steps, the lack-of-fit test, the equation with SEs, a map of the surface against the treatment means; the region of doses where prediction is interpolation (Welham, p. 464–470).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -63,10 +152,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=response_surface&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#response_surface">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/model_cross_validation/"><small>← Previous</small>Regression: model comparison by cross-validation</a><a class="next" href="/methods/regression_with_groups/"><small>Next →</small>Regression with groups (parallel lines)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=response_surface&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#response_surface">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#response_surface" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

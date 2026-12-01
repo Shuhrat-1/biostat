@@ -113,5 +113,219 @@
    "aic_sbc",
    "s2_res_p"
   ]
+ },
+ "en": {
+  "description": "Comparing curves: ResMS, adj R², AIC and SBC for transformations of x, polynomials and nonlinear models on the same data — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Which of several curves best describes the same data? The method fits all candidates and brings the residual variance, adj $R^2$ and information criteria into one table.",
+  "idea": [
+   "Curves with different numbers of parameters are compared with an allowance for complexity: adj $R^2$ penalizes weakly, AIC more, SBC more still (for $N \\ge 8$ the penalty $\\ln N$ is larger than 2). Only models of one and the same response can be compared — with the same transformation (Welham, p. 305, 365–366).",
+   "The book's example is barley yield and Olsen P (Table 17.12): by adj $R^2$ and AIC the best is the polynomial of order 8 (⟦poly8_adj_r_squared:.3f⟧ and ⟦poly8_aic:.1f⟧), but the book rejects it — it is overfitted. Among the six models of the book SBC chooses the nonlinear curves: inverse linear ⟦inverse_linear_sbc:.1f⟧, exponential ⟦exponential_sbc:.1f⟧ (Welham, p. 475–476).",
+   "BioStat adds lines in x and 1/x to them. The line in 1/x with two parameters gives SBC = ⟦reciprocal_sbc:.1f⟧ — less than the nonlinear curves: it also has a horizontal asymptote, but fewer parameters. The criteria narrow the choice but do not make it: the residual plot, the shape beyond the edge of the data and the meaning of the parameters decide (Welham, p. 455–456, 475)."
+  ],
+  "formulas": [
+   {
+    "title": "Criteria",
+    "tex": "R^2_{adj} = 1 - \\frac{\\mathrm{ResMS}}{\\mathrm{TotMS}},\\qquad \\mathrm{AIC} = N\\,\\ln\\,\\mathrm{ResSS} + 2p,\\qquad \\mathrm{SBC} = N\\,\\ln\\,\\mathrm{ResSS} + p\\,\\ln N",
+    "text_after": "$p$ is the number of parameters in the model. A larger adj $R^2$ and smaller AIC and SBC are better; AIC and SBC make sense only when comparing models of one response (Welham, p. 305, 365–366, Table 14.11)."
+   },
+   {
+    "title": "The table for the example",
+    "tex": "\\begin{array}{lrrrrr} \\text{model} & p & \\mathrm{ResMS} & R^2_{adj} & \\mathrm{AIC} & \\mathrm{SBC} \\\\ \\hline \\text{line} & ⟦linear_k⟧ & ⟦linear_ms_resid:.4f⟧ & ⟦linear_adj_r_squared:.3f⟧ & ⟦linear_aic:.1f⟧ & ⟦linear_sbc:.1f⟧ \\\\ \\text{line in log x} & ⟦log10_k⟧ & ⟦log10_ms_resid:.4f⟧ & ⟦log10_adj_r_squared:.3f⟧ & ⟦log10_aic:.1f⟧ & ⟦log10_sbc:.1f⟧ \\\\ \\text{line in 1/x} & ⟦reciprocal_k⟧ & ⟦reciprocal_ms_resid:.4f⟧ & ⟦reciprocal_adj_r_squared:.3f⟧ & ⟦reciprocal_aic:.1f⟧ & ⟦reciprocal_sbc:.1f⟧ \\\\ \\text{polynomial 2} & ⟦poly2_k⟧ & ⟦poly2_ms_resid:.4f⟧ & ⟦poly2_adj_r_squared:.3f⟧ & ⟦poly2_aic:.1f⟧ & ⟦poly2_sbc:.1f⟧ \\\\ \\text{polynomial 3} & ⟦poly3_k⟧ & ⟦poly3_ms_resid:.4f⟧ & ⟦poly3_adj_r_squared:.3f⟧ & ⟦poly3_aic:.1f⟧ & ⟦poly3_sbc:.1f⟧ \\\\ \\text{polynomial 8} & ⟦poly8_k⟧ & ⟦poly8_ms_resid:.4f⟧ & ⟦poly8_adj_r_squared:.3f⟧ & ⟦poly8_aic:.1f⟧ & ⟦poly8_sbc:.1f⟧ \\\\ \\text{exponential} & ⟦exponential_k⟧ & ⟦exponential_ms_resid:.4f⟧ & ⟦exponential_adj_r_squared:.3f⟧ & ⟦exponential_aic:.1f⟧ & ⟦exponential_sbc:.1f⟧ \\\\ \\text{inverse linear} & ⟦inverse_linear_k⟧ & ⟦inverse_linear_ms_resid:.4f⟧ & ⟦inverse_linear_adj_r_squared:.3f⟧ & ⟦inverse_linear_aic:.1f⟧ & ⟦inverse_linear_sbc:.1f⟧ \\end{array}",
+    "text_after": "The six models of the book are as in Table 17.12 (Welham, p. 476). Best by adj $R^2$ and AIC — polynomial 8, by SBC — the line in 1/x."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 17.1 and Table 17.12: barley yield and Olsen P, ⟦n⟧ plots, x from ⟦x_min:g⟧ to ⟦x_max:g⟧. Polynomials are computed in an orthogonal basis — the fit is the same as in plain powers; nonlinear curves are fitted with automatic starting values."
+  },
+  "pros": [
+   "**All candidates on the same data in one table** — like Table 17.12 (Welham, p. 476).",
+   "**Allowance for complexity:** adj $R^2$, AIC and SBC penalize extra parameters differently (Welham, p. 365–366).",
+   "**Any set of models:** transformations of x, polynomials of any order, nonlinear curves [BioStat].",
+   "**The curves of all models in one plot** with the data points [BioStat]."
+  ],
+  "cons": [
+   "**The criteria do not see the shape:** polynomial 8 is best by adj $R^2$ and AIC but absurd between the points (Welham, p. 459, 475).",
+   "**No test of the difference** between non-nested models: a small difference in AIC or SBC is not an argument (Welham, p. 475).",
+   "**Only one response and one scale:** models with a transformed and an original response are not compared this way (Welham, p. 365–366).",
+   "**Nonlinear curves may not converge** from automatic starting values — such models are flagged [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "One response",
+    "meaning": "All models are for one and the same variable on one scale.",
+    "biostat": "Ensured: one transformation of the response for all models."
+   },
+   {
+    "name": "Assumptions of each model",
+    "meaning": "Independent deviations with one variance — for each candidate.",
+    "biostat": "Not checked in the summary — the residuals of the chosen model are examined in its own method."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch point “Curve” in the node “One x: shape of the relation”. The reliable signs `A2.3` — the residuals of the line bend in an arc — and `A2.2` — the lack of fit of the line is significant with repeated x — lead here; both only if the curve adds 0.05 or more to adj $R^2$, otherwise they are just hints (Welham, p. 312, 326; threshold [BioStat]).",
+   "The leaf “Compare curves” is chosen when there are several candidates and a common score is needed. The final model is then fitted by its own method — with residuals, CIs and predictions."
+  ],
+  "neighbours": [
+   {
+    "method": "nonlinear_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the curve is chosen — its parameters, SEs and predictions are needed",
+    "advantage": "A full analysis of one curve",
+    "cost": "One model at a time"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [],
+    "when": "branch point “Curve”: choose the order of a polynomial",
+    "advantage": "Sequential ANOVA and the test of the highest term",
+    "cost": "Polynomials only"
+   },
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "branch point “Curve”: choose a transformation of x",
+    "advantage": "A comparison of six transformations and a detailed line",
+    "cost": "Transformations of x only"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [],
+    "when": "branch point “Curve”: check whether a formula imposes too much",
+    "advantage": "A curve without a prescribed form",
+    "cost": "No parameters"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "In the example the quadratic term added to the line is significant (P ≈ 0.0003), the curve adds 0.21 to adj $R^2$ — a reliable sign leading to the branch point “Curve”."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Only one value of x repeats: the lack of fit is tested on 1 df of pure error — with almost no power."
+   }
+  ],
+  "next": "Report the table of candidates with the number of parameters and the criteria, the chosen model and why (criteria, plot, meaning) (Welham, p. 475–476). Then the chosen model by its own method: [nonlinear regression](method:nonlinear_regression), [a polynomial](method:polynomial_regression) or [a transformation of x](method:x_transform_regression).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 305, 365–366 (Table 14.11), 475–476 (Table 17.12).",
+   "pros_cons": "Welham et al. (2015), p. 365–366, 459, 475–476; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 365–366."
+  },
+  "symbols": [
+   "R2_adj_model",
+   "aic_sbc",
+   "s2_res_p"
+  ]
+ },
+ "pt": {
+  "description": "Comparação de curvas: ResMS, R² ajustado, AIC e SBC de transformações de x, polinómios e modelos não lineares nos mesmos dados — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Qual de várias curvas descreve melhor os mesmos dados? O método ajusta todos os candidatos e reúne numa tabela a variância residual, o $R^2$ ajustado e os critérios de informação.",
+  "idea": [
+   "Curvas com números de parâmetros diferentes comparam-se com uma correção para a complexidade: o $R^2$ ajustado penaliza pouco, o AIC mais, o SBC ainda mais (para $N \\ge 8$ a penalização $\\ln N$ é maior do que 2). Só se podem comparar modelos de uma mesma resposta — com a mesma transformação (Welham, p. 305, 365–366).",
+   "O exemplo do livro é a produção de cevada e o Olsen P (Table 17.12): pelo $R^2$ ajustado e pelo AIC o melhor é o polinómio de grau 8 (⟦poly8_adj_r_squared:.3f⟧ e ⟦poly8_aic:.1f⟧), mas o livro rejeita-o — está sobreajustado. Entre os seis modelos do livro o SBC escolhe as curvas não lineares: linear inversa ⟦inverse_linear_sbc:.1f⟧, exponencial ⟦exponential_sbc:.1f⟧ (Welham, p. 475–476).",
+   "O BioStat junta-lhes as retas em x e em 1/x. A reta em 1/x, com dois parâmetros, dá SBC = ⟦reciprocal_sbc:.1f⟧ — menos do que as não lineares: também tem uma assíntota horizontal, mas menos parâmetros. Os critérios estreitam a escolha, mas não a fazem: decidem o gráfico de resíduos, a forma para lá do limite dos dados e o significado dos parâmetros (Welham, p. 455–456, 475)."
+  ],
+  "formulas": [
+   {
+    "title": "Critérios",
+    "tex": "R^2_{adj} = 1 - \\frac{\\mathrm{ResMS}}{\\mathrm{TotMS}},\\qquad \\mathrm{AIC} = N\\,\\ln\\,\\mathrm{ResSS} + 2p,\\qquad \\mathrm{SBC} = N\\,\\ln\\,\\mathrm{ResSS} + p\\,\\ln N",
+    "text_after": "$p$ é o número de parâmetros do modelo. Um $R^2$ ajustado maior e AIC e SBC menores são melhores; o AIC e o SBC só têm sentido na comparação de modelos da mesma resposta (Welham, p. 305, 365–366, Table 14.11)."
+   },
+   {
+    "title": "A tabela no exemplo",
+    "tex": "\\begin{array}{lrrrrr} \\text{modelo} & p & \\mathrm{ResMS} & R^2_{adj} & \\mathrm{AIC} & \\mathrm{SBC} \\\\ \\hline \\text{reta} & ⟦linear_k⟧ & ⟦linear_ms_resid:.4f⟧ & ⟦linear_adj_r_squared:.3f⟧ & ⟦linear_aic:.1f⟧ & ⟦linear_sbc:.1f⟧ \\\\ \\text{reta em log x} & ⟦log10_k⟧ & ⟦log10_ms_resid:.4f⟧ & ⟦log10_adj_r_squared:.3f⟧ & ⟦log10_aic:.1f⟧ & ⟦log10_sbc:.1f⟧ \\\\ \\text{reta em 1/x} & ⟦reciprocal_k⟧ & ⟦reciprocal_ms_resid:.4f⟧ & ⟦reciprocal_adj_r_squared:.3f⟧ & ⟦reciprocal_aic:.1f⟧ & ⟦reciprocal_sbc:.1f⟧ \\\\ \\text{polinómio 2} & ⟦poly2_k⟧ & ⟦poly2_ms_resid:.4f⟧ & ⟦poly2_adj_r_squared:.3f⟧ & ⟦poly2_aic:.1f⟧ & ⟦poly2_sbc:.1f⟧ \\\\ \\text{polinómio 3} & ⟦poly3_k⟧ & ⟦poly3_ms_resid:.4f⟧ & ⟦poly3_adj_r_squared:.3f⟧ & ⟦poly3_aic:.1f⟧ & ⟦poly3_sbc:.1f⟧ \\\\ \\text{polinómio 8} & ⟦poly8_k⟧ & ⟦poly8_ms_resid:.4f⟧ & ⟦poly8_adj_r_squared:.3f⟧ & ⟦poly8_aic:.1f⟧ & ⟦poly8_sbc:.1f⟧ \\\\ \\text{exponencial} & ⟦exponential_k⟧ & ⟦exponential_ms_resid:.4f⟧ & ⟦exponential_adj_r_squared:.3f⟧ & ⟦exponential_aic:.1f⟧ & ⟦exponential_sbc:.1f⟧ \\\\ \\text{linear inversa} & ⟦inverse_linear_k⟧ & ⟦inverse_linear_ms_resid:.4f⟧ & ⟦inverse_linear_adj_r_squared:.3f⟧ & ⟦inverse_linear_aic:.1f⟧ & ⟦inverse_linear_sbc:.1f⟧ \\end{array}",
+    "text_after": "Os seis modelos do livro são como na Table 17.12 (Welham, p. 476). O melhor pelo $R^2$ ajustado e pelo AIC é o polinómio 8, pelo SBC — a reta em 1/x."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 17.1 e Table 17.12: produção de cevada e Olsen P, ⟦n⟧ parcelas, x de ⟦x_min:g⟧ a ⟦x_max:g⟧. Os polinómios calculam-se numa base ortogonal — o ajustamento é o mesmo que em potências simples; as curvas não lineares ajustam-se com valores iniciais automáticos."
+  },
+  "pros": [
+   "**Todos os candidatos nos mesmos dados numa tabela** — como a Table 17.12 (Welham, p. 476).",
+   "**Correção para a complexidade:** o $R^2$ ajustado, o AIC e o SBC penalizam de modo diferente os parâmetros a mais (Welham, p. 365–366).",
+   "**Qualquer conjunto de modelos:** transformações de x, polinómios de qualquer grau, curvas não lineares [BioStat].",
+   "**As curvas de todos os modelos num só gráfico** com os pontos dos dados [BioStat]."
+  ],
+  "cons": [
+   "**Os critérios não veem a forma:** o polinómio 8 é o melhor pelo $R^2$ ajustado e pelo AIC, mas é absurdo entre os pontos (Welham, p. 459, 475).",
+   "**Não há teste da diferença** entre modelos não encaixados: uma pequena diferença no AIC ou no SBC não é argumento (Welham, p. 475).",
+   "**Só uma resposta e uma escala:** modelos com a resposta transformada e com a original não se comparam assim (Welham, p. 365–366).",
+   "**As curvas não lineares podem não convergir** a partir dos valores iniciais automáticos — esses modelos são assinalados [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Uma só resposta",
+    "meaning": "Todos os modelos são para a mesma variável na mesma escala.",
+    "biostat": "Garantido: uma só transformação da resposta para todos os modelos."
+   },
+   {
+    "name": "Pressupostos de cada modelo",
+    "meaning": "Desvios independentes com uma só variância — em cada candidato.",
+    "biostat": "Não se verificam no resumo — os resíduos do modelo escolhido veem-se no seu próprio método."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis `A2.3` — os resíduos da reta formam um arco — e `A2.2` — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao $R^2$ ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).",
+   "A folha «Comparar curvas» escolhe-se quando há vários candidatos e é precisa uma pontuação comum. O modelo final ajusta-se depois com o seu próprio método — com resíduos, IC e previsões."
+  ],
+  "neighbours": [
+   {
+    "method": "nonlinear_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a curva está escolhida — são precisos os seus parâmetros, erros padrão e previsões",
+    "advantage": "Uma análise completa de uma curva",
+    "cost": "Um modelo de cada vez"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: escolher o grau do polinómio",
+    "advantage": "ANOVA sequencial e teste do termo de maior grau",
+    "cost": "Só polinómios"
+   },
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: escolher uma transformação de x",
+    "advantage": "Comparação de seis transformações e uma reta detalhada",
+    "cost": "Só transformações de x"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [],
+    "when": "bifurcação «Curva»: verificar se uma fórmula impõe demasiado",
+    "advantage": "Uma curva sem forma prescrita",
+    "cost": "Sem parâmetros"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao $R^2$ ajustado — um sinal fiável que conduz à bifurcação «Curva»."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Só um valor de x se repete: a falta de ajuste testa-se com 1 gl de erro puro — quase sem potência."
+   }
+  ],
+  "next": "No relatório — a tabela de candidatos com o número de parâmetros e os critérios, o modelo escolhido e porquê (critérios, gráfico, significado) (Welham, p. 475–476). Depois — o modelo escolhido com o seu método: [regressão não linear](method:nonlinear_regression), [polinómio](method:polynomial_regression) ou [transformação de x](method:x_transform_regression).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 305, 365–366 (Table 14.11), 475–476 (Table 17.12).",
+   "pros_cons": "Welham et al. (2015), p. 365–366, 459, 475–476; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 365–366."
+  },
+  "symbols": [
+   "R2_adj_model",
+   "aic_sbc",
+   "s2_res_p"
+  ]
  }
 }

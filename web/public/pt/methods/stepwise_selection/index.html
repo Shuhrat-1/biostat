@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regressão: seleção passo a passo — BioStat</title>
-    <meta name="description" content="Seleção progressiva, eliminação regressiva e variantes passo a passo com testes F." />
+    <meta name="description" content="Seleção stepwise de variáveis na regressão múltipla: seleção progressiva, eliminação regressiva e variantes stepwise com os limiares Fin e Fout — a ideia, um exemplo e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/stepwise_selection/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/stepwise_selection/" />
@@ -22,36 +22,39 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Regressão: seleção passo a passo</nav>
   <h1>Regressão: seleção passo a passo</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Seleção progressiva, eliminação regressiva e variantes passo a passo com testes F.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Y (resposta)</li>
-    </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Variáveis explicativas (separadas por vírgula; vazio = todas)</li>
-      <li>Estratégia</li>
-      <li>Limiar Fin (entrada)</li>
-      <li>Limiar Fout (saída)</li>
-      <li>Variáveis sempre incluídas (separadas por vírgula)</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
-    </ul>
+  <p class="lead">Quando há demasiados x candidatos para enumerar todos os conjuntos, acrescentam-se ou retiram-se um a um — por testes F com limiares fixados.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>A seleção progressiva começa no modelo sem x e em cada passo acrescenta o x com o maior F de ganho, se este exceder o limiar Fin. A eliminação regressiva começa com todos os x e retira o x com o menor F marginal, se este for inferior a Fout. As variantes stepwise alternam os dois movimentos: a progressiva stepwise tenta retirar depois de cada entrada, a regressiva stepwise o contrário. Os limiares habituais são Fin = 2 e Fout = 4, e são também os do BioStat (Welham, p. 369–370). Se Fin for menor do que Fout, a seleção stepwise pode entrar em ciclo num x — o BioStat para e retira-o com um aviso.</p>
+    <p>O exemplo do livro é o EXAMINE: o dia juliano da primeira captura do afídeo Myzus persicae (JDay) em 50 armadilhas da Europa e 21 candidatos — geografia, chuva por meses, temperaturas de inverno, uso do solo; há mais de dois milhões de subconjuntos. A seleção progressiva stepwise manteve 8 x: F60Day, MayRain, OctRain, FebRain, Urban, DecForest, Longitude, NovRain (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.893). A regressiva — 10: Latitude, Longitude, Altitude, OctRain, NovRain, FebRain, MayRain, C30Day, DecForest, Urban (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.892). As duas variantes stepwise entram em ciclo em MarRain (F = 2.45 e 2.31) — esta é retirada. Os valores ajustados dos dois modelos correlacionam-se com r = 0.995 (Welham, p. 372–373, Table 14.14).</p>
+    <p>As estratégias divergem em 4 x: F60Day, Latitude, Altitude, C30Day. O livro mantém os 7 x comuns e enumera todos os subconjuntos dos x em disputa por cima deles — 16 modelos. O melhor pelo <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, pelo AIC e pelo SBC acrescenta apenas F60Day — é o modelo da seleção progressiva (AIC 469.86 contra 471.92 na regressiva; Welham, p. 373, Table 14.16). A seleção automática é um primeiro passo: o maior F de muitos está inflacionado, por isso entram no modelo também x casuais, e os seus coeficientes são enviesados (Welham, p. 370, 375–377).</p>
+  </section>
+  <section id="model">
+    <h2>No exemplo</h2>
+    <p class="note">Welham, Example 14.2 e Tables 14.13–14.16: 50 armadilhas EXAMINE, 1995; os nomes das variáveis são como na Table 14.13 (por exemplo, F60Day é a temperatura média nos 60 dias depois do período mais frio). Fin = 2, Fout = 4. O modelo da seleção progressiva: o declive de F60Day −14.74 (erro padrão 1.132) dias por grau, como na Table 14.14. A seleção progressiva sem eliminações mantém também MarRain — 9 x. O livro imprime F = 2.15 para o ciclo da seleção regressiva; pelos dados — 2.31.</p>
+    <p class="src">Welham et al. (2015), p. 369–377 (Example 14.2, Tables 14.13–14.16).</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Vários x</span>›<span class="here">Seleção stepwise</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha da bifurcação «Vários x» no nó «y em função de x». Conduz aqui o sinal fiável <span class="sig">A1.5</span>: o ficheiro tem mais de 12 x candidatos — enumerar todos os subconjuntos já é pesado. Com 3–12 candidatos, o mesmo sinal conduz a todos os subconjuntos (Welham, p. 366–369; limiar 12 [BioStat]).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/regression_subsets/" title="Abrir a descrição do método">Regressão: todos os subconjuntos</a></td><td><span class="sig">A1.5</span> de 3 a 12 x candidatos — ou enumerar os x em disputa por cima dos comuns</td><td>Veem-se todos os conjuntos, não um só caminho</td><td>O número de modelos <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">2^q</annotation></semantics></math></span> cresce depressa</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">Regressão múltipla</a></td><td><span class="sig">A1.1</span> (sugestão) o conjunto de x está escolhido — é precisa uma análise completa do modelo</td><td>Testes dos x, resíduos, VIF, previsões</td><td>Um só modelo; não compara conjuntos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/model_cross_validation/" title="Abrir a descrição do método">Regressão: comparação de modelos por validação cruzada</a></td><td>bifurcação «Vários x»: comparar pela previsão os modelos de estratégias diferentes</td><td>Proteção contra o sobreajustamento pela seleção</td><td>O k-fold depende da partição</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">Regressão múltipla</a></li>
-      <li><a class="mlink" href="/pt/methods/regression_subsets/" title="Abrir a descrição do método">Regressão: todos os subconjuntos</a></li>
-      <li><a class="mlink" href="/pt/methods/model_cross_validation/" title="Abrir a descrição do método">Regressão: comparação de modelos por validação cruzada</a></li>
+      <li><span class="sig">A1.4</span> O VIF de F60Day com todos os 21 x é cerca de 116: a colinearidade é forte, a seleção é instável. C30Day e F60Day correlacionam-se com 0.90 — o livro mantém ambas, descrevem a intensidade e a duração do inverno (Welham, p. 371).</li>
+      <li><span class="sig">R2.2</span> (sugestão) JDay são inteiros a partir de 1: a sugestão «contagens» pode ser recusada — é um dia do ano, não um número de acontecimentos.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a estratégia e os limiares, a ordem de entrada dos x, o modelo final com estimativas e erros padrão, o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado; se as estratégias divergem — a enumeração dos x em disputa por cima dos comuns (Welham, p. 372–375). O modelo final verifica-se pelos resíduos da <a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">regressão múltipla</a>; comparar os candidatos pela previsão — <a class="mlink" href="/pt/methods/model_cross_validation/" title="Abrir a descrição do método">validação cruzada de modelos</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +65,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=stepwise_selection&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#stepwise_selection">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/regression_subsets/"><small>← Anterior</small>Regressão: todos os subconjuntos</a><a class="next" href="/pt/methods/model_cross_validation/"><small>Seguinte →</small>Regressão: comparação de modelos por validação cruzada</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">No exemplo</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=stepwise_selection&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#stepwise_selection">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#stepwise_selection" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>
