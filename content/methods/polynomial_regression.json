@@ -165,5 +165,323 @@
    "R2_adj_model",
    "P"
   ]
+ },
+ "en": {
+  "description": "Polynomial regression: a curve made of powers of x, the sequential ANOVA and the test of the highest term, collinearity and orthogonal polynomials — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "A curved relation can be described by a sum of powers of x: line, square, cube. Polynomial regression adds the powers one at a time and tests whether each next one is needed.",
+  "idea": [
+   "A polynomial of order q is a multiple regression whose explanatory variables are x, x², …, $x^q$ (Welham, p. 456). It is flexible: it describes both a rise and a rise followed by a fall. The price is overfitting: with large q the curve chases random noise and cannot be trusted between the points; outside the data not even a quadratic can be trusted (Welham, p. 456, 459).",
+   "The powers are added in increasing order, and the sequential ANOVA shows the gain from each. The order is chosen by the highest term: if it is not significant, an order one lower is enough; the lower powers stay in the model even if they are not significant themselves (Welham, p. 459). On the barley yield: the linear and quadratic terms are significant, the cubic is not (P = ⟦cub_p:.3f⟧), so the quadratic curve is taken: adj $R^2$ = ⟦adj_r_squared:.3f⟧ (Welham, p. 457).",
+   "The quadratic curve rises to a maximum and then falls — toward the edge of the data and beyond. Within the data this is barely visible (⟦pr1_fitted:.2f⟧ t/ha at x = ⟦pr1_x:g⟧), but at x = ⟦pr2_x:g⟧ it already predicts ⟦pr2_fitted:.2f⟧ t/ha — a fall that is not in the data; the book sees this bend at the edge of the range too (Welham, p. 457, 459)."
+  ],
+  "formulas": [
+   {
+    "text_before": "A polynomial of order q — $q + 1$ parameters:",
+    "tex": "y_i = \\alpha + \\beta_1 x_i + \\beta_2 x_i^2 + \\dots + \\beta_q x_i^q + e_i"
+   },
+   {
+    "title": "Sequential ANOVA and the choice of order",
+    "tex": "F_k = \\frac{\\Delta\\mathrm{SS}_k}{s^2}:\\qquad F_{x} = ⟦lin_F:.2f⟧,\\quad F_{x^2} = ⟦quad_F:.2f⟧,\\quad F_{x^3} = ⟦cub_F:.3f⟧\\ (P = ⟦cub_p:.3f⟧),\\qquad s^2 = \\frac{⟦res_ss:.4f⟧}{⟦res_df⟧} = ⟦res_ms:.4f⟧",
+    "text_after": "$\\Delta\\mathrm{SS}_k$ is the gain in explained sum of squares from adding $x^k$ to the lower powers: ⟦lin_ss:.4f⟧, ⟦quad_ss:.4f⟧, ⟦cub_ss:.4f⟧ (the book: 6.9157, 2.2909, 0.1318; Table 17.3). The highest term is added last, so its sequential F is also the marginal one: can it be dropped (Welham, p. 457)."
+   },
+   {
+    "title": "The quadratic model",
+    "tex": "\\hat\\mu(x) = ⟦q0_estimate:.3f⟧ + ⟦q1_estimate:.3f⟧\\,x ⟦q2_estimate:+.4f⟧\\,x^2,\\qquad \\mathrm{SE}(\\hat\\beta_2) = ⟦q2_se:.5f⟧,\\qquad t = ⟦q2_t:.2f⟧",
+    "text_after": "The book: 1.283, 0.593, −0.0279; SE 0.3290, 0.0964, 0.00618 (Welham, p. 458, Table 17.4). The individual coefficients are hardly interpreted: a polynomial is a descriptive model (Welham, p. 459)."
+   },
+   {
+    "title": "Collinearity of the powers",
+    "tex": "\\mathrm{VIF}_j = \\frac{1}{1 - R_j^2}:\\qquad \\mathrm{VIF} = ⟦vif_quad:.1f⟧\\ (x,\\ x^2),\\qquad \\min\\mathrm{VIF} = ⟦vif_cubic_min:.0f⟧\\ (x,\\ x^2,\\ x^3)",
+    "text_after": "$R_j^2$ is the share of variation of the $j$-th power accounted for by the others. x, x² and x³ are strongly correlated, and with the cube the VIF exceeds 100 (Welham, p. 457, 362). This does not spoil the fit but makes the estimates unstable; centering x and orthogonal polynomials help — the “Basis of powers” option: the same curve, smaller VIF (Welham, p. 458–459)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ x": "+ x",
+    "+ x^2": "+ x²",
+    "+ x^3": "+ x³",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 17.3 and Example 17.1B: barley yield (t/ha) and Olsen P, ⟦n⟧ plots. The sequential ANOVA of the cubic polynomial — as in the book; adj $R^2$: cubic ⟦c_adj_r_squared:.3f⟧, quadratic ⟦adj_r_squared:.3f⟧ (the book: 0.810 and 0.808), order 8 — ⟦o8_adj_r_squared:.3f⟧ (AIC ⟦o8_aic:.1f⟧, SBC ⟦o8_sbc:.1f⟧ against ⟦aic:.1f⟧ and ⟦sbc:.1f⟧ for the quadratic; Welham, p. 476, Table 17.12). Quadratic: ⟦pr1_fitted:.2f⟧ at x = ⟦pr1_x:g⟧ (the edge of the data), ⟦pr2_fitted:.2f⟧ (95 % CI ⟦pr2_mean_lower:.2f⟧…⟦pr2_mean_upper:.2f⟧) at x = ⟦pr2_x:g⟧ — outside the data.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Remains a linear model:** estimates, SEs, CIs and tests as in multiple regression, without iterations (Welham, p. 456–457).",
+   "**Flexibility:** describes both a monotonic bend and a rise followed by a fall (Welham, p. 456).",
+   "**The order is chosen by a test:** the sequential ANOVA and the marginal F of the highest term (Welham, p. 457, 459).",
+   "**Lack of fit with repeated x** is tested at each step (Welham, p. 459)."
+  ],
+  "cons": [
+   "**Overfitting at high order:** a polynomial of order k − 1 passes through the means at each of the k values of x; in the example order 8 gives adj $R^2$ ⟦o8_adj_r_squared:.2f⟧ but an unrealistic shape between the points (Welham, p. 459, Fig. 17.7).",
+   "**No extrapolation** — outside the range of x the shape is not constrained by anything (Welham, p. 459).",
+   "**The coefficients are hard to interpret,** and with an orthogonal basis they do not belong to single powers at all; the model is descriptive (Welham, p. 458–459).",
+   "**Collinearity of the powers** — VIF > 100 for the cubic; cured by centering or orthogonal polynomials (Welham, p. 457–459)."
+  ],
+  "assumptions": [
+   {
+    "name": "The form is a low-order polynomial",
+    "meaning": "The relation is described by a few powers of x.",
+    "biostat": "Sequential ANOVA, the test of the highest term; with repeated x — lack of fit; the curve with its CI on a dense grid — to see overfitting (Welham, p. 459)."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Independent, normal, with one variance.",
+    "biostat": "Plots of standardized residuals against x; in the example there are signs of a wrong form at the smallest Olsen P for both the quadratic and the cubic (Welham, p. 457)."
+   },
+   {
+    "name": "More distinct x than the order",
+    "meaning": "Order q needs at least q + 1 distinct values of x.",
+    "biostat": "Checked: otherwise an error; with q = k − 1 — a warning about overfitting."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch point “Curve” in the node “One x: shape of the relation”. The reliable signs `A2.3` — the residuals of the line bend in an arc — and `A2.2` — the lack of fit of the line is significant with repeated x — lead here; both only if the curve adds 0.05 or more to adj $R^2$, otherwise they are just hints (Welham, p. 312, 326; threshold [BioStat]).",
+   "The sign `A2.3` is itself the quadratic term added to the line, so the quadratic polynomial is the most direct answer to it. But the leaf at the branch point is chosen by the user: the data cannot decide whether a formula with an asymptote, a single function of x or a descriptive curve is needed."
+  ],
+  "neighbours": [
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the relation is straightened by one function of x (log, √, 1/x)",
+    "advantage": "Two parameters; simple interpretation",
+    "cost": "Does not suit every bend"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the relation levels off — an asymptote is needed",
+    "advantage": "Parameters with a biological meaning; does not fall beyond the edge of the data",
+    "cost": "Iterative fitting, approximate SEs"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [],
+    "when": "branch point “Curve”: the form is unknown, a low-order polynomial does not follow the data",
+    "advantage": "Flexibility without overfitting: a roughness penalty",
+    "cost": "No equation with interpretable parameters"
+   },
+   {
+    "method": "curve_comparison",
+    "signals": [],
+    "when": "branch point “Curve”: choose between a polynomial, log x and a nonlinear model",
+    "advantage": "One table of ResMS, adj $R^2$, AIC, SBC (Table 17.12)",
+    "cost": "Criteria do not replace the residual plot"
+   },
+   {
+    "method": "trigonometric_regression",
+    "signals": [
+     "A2.5"
+    ],
+    "when": "x is time, and the residuals of the line run in waves",
+    "advantage": "Period, amplitude and phase instead of many powers",
+    "cost": "Needs a known period"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "In the example the quadratic term added to the line is significant (P ≈ 0.0003), the curve adds 0.21 to adj $R^2$ — a reliable sign leading to the branch point “Curve”."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Only one value of x repeats: the lack of fit is tested on 1 df of pure error — with almost no power."
+   },
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "Row 18 (Olsen P = 13.8) is an extreme x with large leverage; for a polynomial it is the ends that determine the bend of the curve."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "The means of the two columns are close by chance — the “repeated measurements” hint can be dismissed: Olsen P and yield are different quantities."
+   }
+  ],
+  "next": "Report the order and why it was chosen (sequential ANOVA, test of the highest term), the equation in plain powers, adj $R^2$, a plot of the curve with its CI, and the range of x outside which the model is not used (Welham, p. 457–459). If the curve should level off, a [nonlinear model with an asymptote](method:nonlinear_regression) is more honest; to compare candidates — [comparing curves](method:curve_comparison).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 456–459 (Example 17.1B, Tables 17.3–17.4), 362, 476 (Table 17.12).",
+   "pros_cons": "Welham et al. (2015), p. 456–459, 476 (Fig. 17.7, Table 17.12).",
+   "assumptions": "Welham et al. (2015), p. 457, 459."
+  },
+  "symbols": [
+   "xy_i",
+   "beta_poly",
+   "e_curve",
+   "dSS_k",
+   "s2_res_p",
+   "vif",
+   "R2_adj_model",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão polinomial: uma curva feita de potências de x, a ANOVA sequencial e o teste do termo de maior grau, colinearidade e polinómios ortogonais — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Uma relação curva pode descrever-se por uma soma de potências de x: reta, quadrado, cubo. A regressão polinomial junta as potências uma a uma e testa se cada nova é necessária.",
+  "idea": [
+   "Um polinómio de grau q é uma regressão múltipla cujas variáveis explicativas são x, x², …, $x^q$ (Welham, p. 456). É flexível: descreve tanto uma subida como uma subida seguida de descida. O preço é o sobreajustamento: com q grande a curva persegue o ruído aleatório e entre os pontos não merece confiança; fora dos dados nem a quadrática merece (Welham, p. 456, 459).",
+   "As potências juntam-se por ordem crescente, e a ANOVA sequencial mostra o ganho de cada uma. O grau escolhe-se pelo termo de maior grau: se não for significativo, basta um grau abaixo; as potências inferiores ficam no modelo, mesmo que elas próprias não sejam significativas (Welham, p. 459). Na produção de cevada: os termos linear e quadrático são significativos, o cúbico não (P = ⟦cub_p:.3f⟧), por isso fica a curva quadrática: $R^2$ ajustado = ⟦adj_r_squared:.3f⟧ (Welham, p. 457).",
+   "A curva quadrática sobe até um máximo e depois desce — junto ao limite dos dados e para lá dele. Dentro dos dados isso mal se nota (⟦pr1_fitted:.2f⟧ t/ha em x = ⟦pr1_x:g⟧), mas em x = ⟦pr2_x:g⟧ já prevê ⟦pr2_fitted:.2f⟧ t/ha — uma descida que não está nos dados; o livro também vê esta curvatura no limite do intervalo (Welham, p. 457, 459)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Um polinómio de grau q — $q + 1$ parâmetros:",
+    "tex": "y_i = \\alpha + \\beta_1 x_i + \\beta_2 x_i^2 + \\dots + \\beta_q x_i^q + e_i"
+   },
+   {
+    "title": "ANOVA sequencial e escolha do grau",
+    "tex": "F_k = \\frac{\\Delta\\mathrm{SS}_k}{s^2}:\\qquad F_{x} = ⟦lin_F:.2f⟧,\\quad F_{x^2} = ⟦quad_F:.2f⟧,\\quad F_{x^3} = ⟦cub_F:.3f⟧\\ (P = ⟦cub_p:.3f⟧),\\qquad s^2 = \\frac{⟦res_ss:.4f⟧}{⟦res_df⟧} = ⟦res_ms:.4f⟧",
+    "text_after": "$\\Delta\\mathrm{SS}_k$ é o ganho na soma de quadrados explicada ao juntar $x^k$ às potências inferiores: ⟦lin_ss:.4f⟧, ⟦quad_ss:.4f⟧, ⟦cub_ss:.4f⟧ (o livro: 6.9157, 2.2909, 0.1318; Table 17.3). O termo de maior grau entra em último lugar, por isso o seu F sequencial é também o marginal: pode ser retirado? (Welham, p. 457)."
+   },
+   {
+    "title": "O modelo quadrático",
+    "tex": "\\hat\\mu(x) = ⟦q0_estimate:.3f⟧ + ⟦q1_estimate:.3f⟧\\,x ⟦q2_estimate:+.4f⟧\\,x^2,\\qquad \\mathrm{SE}(\\hat\\beta_2) = ⟦q2_se:.5f⟧,\\qquad t = ⟦q2_t:.2f⟧",
+    "text_after": "O livro: 1.283, 0.593, −0.0279; erros padrão 0.3290, 0.0964, 0.00618 (Welham, p. 458, Table 17.4). Os coeficientes isolados quase não se interpretam: o polinómio é um modelo descritivo (Welham, p. 459)."
+   },
+   {
+    "title": "Colinearidade das potências",
+    "tex": "\\mathrm{VIF}_j = \\frac{1}{1 - R_j^2}:\\qquad \\mathrm{VIF} = ⟦vif_quad:.1f⟧\\ (x,\\ x^2),\\qquad \\min\\mathrm{VIF} = ⟦vif_cubic_min:.0f⟧\\ (x,\\ x^2,\\ x^3)",
+    "text_after": "$R_j^2$ é a proporção da variação da potência $j$ explicada pelas restantes. x, x² e x³ estão fortemente correlacionados, e com o cubo o VIF passa de 100 (Welham, p. 457, 362). Isso não estraga o ajustamento, mas torna as estimativas instáveis; ajudam a centragem de x e os polinómios ortogonais — a opção «Base de potências»: a mesma curva, VIF menor (Welham, p. 458–459)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "+ x": "+ x",
+    "+ x^2": "+ x²",
+    "+ x^3": "+ x³",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "note": "Welham, Table 17.3 e Example 17.1B: produção de cevada (t/ha) e Olsen P, ⟦n⟧ parcelas. A ANOVA sequencial do polinómio cúbico — como no livro; $R^2$ ajustado: cúbico ⟦c_adj_r_squared:.3f⟧, quadrático ⟦adj_r_squared:.3f⟧ (o livro: 0.810 e 0.808), grau 8 — ⟦o8_adj_r_squared:.3f⟧ (AIC ⟦o8_aic:.1f⟧, SBC ⟦o8_sbc:.1f⟧ contra ⟦aic:.1f⟧ e ⟦sbc:.1f⟧ do quadrático; Welham, p. 476, Table 17.12). Quadrático: ⟦pr1_fitted:.2f⟧ em x = ⟦pr1_x:g⟧ (limite dos dados), ⟦pr2_fitted:.2f⟧ (IC 95 % ⟦pr2_mean_lower:.2f⟧…⟦pr2_mean_upper:.2f⟧) em x = ⟦pr2_x:g⟧ — fora dos dados.",
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   }
+  },
+  "pros": [
+   "**Continua a ser um modelo linear:** estimativas, erros padrão, IC e testes como na regressão múltipla, sem iterações (Welham, p. 456–457).",
+   "**Flexibilidade:** descreve tanto uma curvatura monótona como uma subida seguida de descida (Welham, p. 456).",
+   "**O grau escolhe-se por um teste:** a ANOVA sequencial e o F marginal do termo de maior grau (Welham, p. 457, 459).",
+   "**A falta de ajuste com x repetidos** testa-se em cada passo (Welham, p. 459)."
+  ],
+  "cons": [
+   "**Sobreajustamento com grau elevado:** um polinómio de grau k − 1 passa pelas médias de cada um dos k valores de x; no exemplo o grau 8 dá $R^2$ ajustado ⟦o8_adj_r_squared:.2f⟧, mas uma forma irrealista entre os pontos (Welham, p. 459, Fig. 17.7).",
+   "**Não se extrapola** — fora do intervalo de x a forma não tem qualquer restrição (Welham, p. 459).",
+   "**Os coeficientes são difíceis de interpretar,** e com uma base ortogonal nem sequer pertencem a potências isoladas; o modelo é descritivo (Welham, p. 458–459).",
+   "**Colinearidade das potências** — VIF > 100 no cúbico; resolve-se com centragem ou polinómios ortogonais (Welham, p. 457–459)."
+  ],
+  "assumptions": [
+   {
+    "name": "A forma é um polinómio de grau baixo",
+    "meaning": "A relação descreve-se com poucas potências de x.",
+    "biostat": "ANOVA sequencial, teste do termo de maior grau; com x repetidos — falta de ajuste; a curva com IC numa grelha densa — para ver o sobreajustamento (Welham, p. 459)."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Independentes, normais, com uma só variância.",
+    "biostat": "Gráficos de resíduos estandardizados contra x; no exemplo há sinais de forma errada nos Olsen P mais baixos, tanto no quadrático como no cúbico (Welham, p. 457)."
+   },
+   {
+    "name": "Mais x distintos do que o grau",
+    "meaning": "O grau q exige pelo menos q + 1 valores distintos de x.",
+    "biostat": "Verifica-se: caso contrário — um erro; com q = k − 1 — um aviso de sobreajustamento."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis `A2.3` — os resíduos da reta formam um arco — e `A2.2` — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao $R^2$ ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).",
+   "O sinal `A2.3` é ele próprio o termo quadrático acrescentado à reta, por isso o polinómio quadrático é a resposta mais direta a ele. Mas a folha da bifurcação escolhe-a o utilizador: os dados não decidem se é precisa uma fórmula com assíntota, uma única função de x ou uma curva descritiva."
+  ],
+  "neighbours": [
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a relação endireita-se com uma função de x (log, √, 1/x)",
+    "advantage": "Dois parâmetros; interpretação simples",
+    "cost": "Não serve para qualquer curvatura"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a relação estabiliza num patamar — é precisa uma assíntota",
+    "advantage": "Parâmetros com significado biológico; não desce para lá do limite dos dados",
+    "cost": "Ajustamento iterativo, erros padrão aproximados"
+   },
+   {
+    "method": "smooth_curve",
+    "signals": [],
+    "when": "bifurcação «Curva»: a forma é desconhecida, um polinómio de grau baixo não acompanha os dados",
+    "advantage": "Flexibilidade sem sobreajustamento: uma penalização da rugosidade",
+    "cost": "Sem equação com parâmetros interpretáveis"
+   },
+   {
+    "method": "curve_comparison",
+    "signals": [],
+    "when": "bifurcação «Curva»: escolher entre um polinómio, log x e um modelo não linear",
+    "advantage": "Uma tabela de ResMS, $R^2$ ajustado, AIC e SBC (Table 17.12)",
+    "cost": "Os critérios não substituem o gráfico de resíduos"
+   },
+   {
+    "method": "trigonometric_regression",
+    "signals": [
+     "A2.5"
+    ],
+    "when": "x é o tempo, e os resíduos da reta formam ondas",
+    "advantage": "Período, amplitude e fase em vez de muitas potências",
+    "cost": "Exige um período conhecido"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao $R^2$ ajustado — um sinal fiável que conduz à bifurcação «Curva»."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Só um valor de x se repete: a falta de ajuste testa-se com 1 gl de erro puro — quase sem potência."
+   },
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "A linha 18 (Olsen P = 13.8) é um x extremo com grande alavanca; num polinómio são precisamente os extremos que determinam a curvatura."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "As médias das duas colunas são próximas por acaso — a sugestão de «medidas repetidas» pode ser recusada: Olsen P e a produção são grandezas diferentes."
+   }
+  ],
+  "next": "No relatório — o grau e porque foi escolhido (ANOVA sequencial, teste do termo de maior grau), a equação em potências simples, o $R^2$ ajustado, o gráfico da curva com IC e o intervalo de x fora do qual o modelo não se aplica (Welham, p. 457–459). Se a curva deve estabilizar num patamar, é mais honesto um [modelo não linear com assíntota](method:nonlinear_regression); comparar candidatos — [comparação de curvas](method:curve_comparison).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 456–459 (Example 17.1B, Tables 17.3–17.4), 362, 476 (Table 17.12).",
+   "pros_cons": "Welham et al. (2015), p. 456–459, 476 (Fig. 17.7, Table 17.12).",
+   "assumptions": "Welham et al. (2015), p. 457, 459."
+  },
+  "symbols": [
+   "xy_i",
+   "beta_poly",
+   "e_curve",
+   "dSS_k",
+   "s2_res_p",
+   "vif",
+   "R2_adj_model",
+   "P"
+  ]
  }
 }

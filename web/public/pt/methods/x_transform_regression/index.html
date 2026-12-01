@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curva: regressão em x transformado — BioStat</title>
-    <meta name="description" content="Reta em log x, √x, x², exp x ou 1/x: a curva na escala original e comparação das transformações." />
+    <meta name="description" content="Regressão com x transformado: reta em log x, √x, x², exp x ou 1/x, a curva na escala original e a comparação de transformações — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/x_transform_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/x_transform_regression/" />
@@ -22,36 +22,111 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Curva: regressão em x transformado</nav>
   <h1>Curva: regressão em x transformado</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Reta em log x, √x, x², exp x ou 1/x: a curva na escala original e comparação das transformações.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>X (explicativa)</li>
-      <li>Y (resposta)</li>
+  <p class="lead">A relação é curva, mas talvez fique reta se x for substituído pelo seu logaritmo, raiz ou inverso? O método ajusta uma reta no x transformado e mostra-a como curva na escala original.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Transformar x muda só a forma da relação, enquanto transformar a resposta muda também as propriedades dos desvios (homogeneidade da variância). Por isso transforma-se x para endireitar a relação, e a resposta para cumprir os pressupostos (Welham, p. 451). Os passos: encontrar uma escala <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">w = f(x)</annotation></semantics></math></span> em que os pontos fiquem sobre uma reta, ajustar em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span> uma regressão simples comum e verificar os resíduos (Welham, p. 451–452).</p>
+    <p>O exemplo do livro é a produção de cevada de primavera em 20 parcelas com diferente fósforo no solo (Olsen P): a produção sobe depressa com pouco fósforo e quase não muda com muito. Contra <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span> Olsen P os pontos ficam sobre uma reta: o declive 2.644 significa que multiplicar Olsen P por dez acrescenta 2.64 t/ha, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.797 contra 0.601 da reta no próprio x (Welham, p. 453–454).</p>
+    <p>Uma boa escala não é necessariamente a melhor pelos números. O BioStat ajusta todas as transformações admissíveis: aqui 1/x dá <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.832 — uma curva com assíntota horizontal, como o modelo linear inverso do livro (Welham, p. 476, Table 17.12). O livro escolhe log pelo gráfico; a escolha faz-se pelo gráfico de resíduos, pelo significado e pelos critérios em conjunto (Welham, p. 455–456).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>resposta e variável explicativa da observação <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — número de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">w = f(x + c)</annotation></semantics></math></span></td><td>variável explicativa transformada: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> é log, √, x², exp ou 1/x; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> é um desvio, se x tiver zeros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta</annotation></semantics></math></span></td><td>ordenada na origem (valor da reta em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x = 0</annotation></semantics></math></span>) e declive (variação de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> por unidade de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>desvio da observação <i>i</i> em relação à reta (na vertical)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>β</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha,\ \hat\beta</annotation></semantics></math></span></td><td>estimativas de mínimos quadrados da ordenada na origem e do declive</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>variância residual — estimativa de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2</annotation></semantics></math></span> com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N-2</annotation></semantics></math></span> graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x_0)</annotation></semantics></math></span></td><td>estimativa da resposta média no ponto <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>proporção da variação total de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> descrita pela reta; ajustado — corrigido pelo número de parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{AIC},\ \mathrm{SBC}</annotation></semantics></math></span></td><td>critérios de informação de Akaike e de Schwarz: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">N\,\ln\,\mathrm{ResSS}</annotation></semantics></math></span> mais uma penalização pelo número de parâmetros <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">p\,\ln N</annotation></semantics></math></span>); menor é melhor</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>A variável explicativa substitui-se por uma função <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span> dela, na qual a relação é reta:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><mi>c</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><mi>β</mi><mtext> </mtext><msub><mi>w</mi><mi>i</mi></msub><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>f</mi><mo>∈</mo><mo stretchy="false">{</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mo separator="true">,</mo><mtext> </mtext><msqrt><mtext> </mtext></msqrt><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msup><mi>e</mi><mi>x</mi></msup><mo separator="true">,</mo><mtext> </mtext><mn>1</mn><mi mathvariant="normal">/</mi><mi>x</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">w_i = f(x_i + c),\qquad y_i = \alpha + \beta\,w_i + e_i,\qquad f \in \{\log_{10},\ \ln,\ \sqrt{\ },\ x^2,\ e^{x},\ 1/x\}</annotation></semantics></math></span></div>
+    <p>log e 1/x exigem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c &gt; 0</annotation></semantics></math></span>, a raiz <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c \ge 0</annotation></semantics></math></span>; o desvio <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> é preciso se x tiver zeros e muda a forma da curva — verifica-se pelo gráfico e pelos critérios (Welham, p. 453). Depois é a regressão simples comum em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span> (Welham, capítulo 12).</p>
+    <h3>O modelo na escala original</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi><mo>=</mo><mn>1.674</mn><mo>+</mo><mn>2.644</mn><mtext> </mtext><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mn>18</mn></mrow></msub><mo>=</mo><mn>75.41</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>&lt;</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">\hat\mu(x) = \hat\alpha + \hat\beta\log_{10}x = 1.674 + 2.644\,\log_{10}x,\qquad F_{1,\,18} = 75.41,\qquad P &lt; 0.001</annotation></semantics></math></span></div>
+    <p>Erros padrão: 0.2518 e 0.3044; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.1191 (o livro: 1.674 e 2.644, erros padrão 0.2518 e 0.3044, F = 75.410, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.1191; Welham, p. 454–455, Table 17.2). O declive é o ganho de produção por unidade de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi></mrow><annotation encoding="application/x-tex">\log_{10}x</annotation></semantics></math></span>, isto é, por cada multiplicação de Olsen P por dez; a ordenada na origem é a produção em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x = 1</annotation></semantics></math></span>.</p>
+    <h3>Previsão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>7.095</mn><mo stretchy="false">)</mo><mo>=</mo><mn>1.674</mn><mo>+</mo><mn>2.644</mn><mo>×</mo><mn>0.8510</mn><mo>=</mo><mn>3.923</mn><mo separator="true">,</mo><mspace width="2em"/><mn>95</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mtext> IC </mtext><mo stretchy="false">(</mo><mn>3.756</mn><mo separator="true">;</mo><mtext> </mtext><mn>4.090</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(7.095) = 1.674 + 2.644 \times 0.8510 = 3.923,\qquad 95\ \%\ \text{IC}\ (3.756;\ 4.090)</annotation></semantics></math></span></div>
+    <p>A previsão, o seu erro padrão e o IC calculam-se em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span>, como na regressão simples, e passam sem alteração para a escala de x: num gráfico contra x a reta torna-se curva, e a largura do IC nos pontos correspondentes é a mesma (Welham, p. 453, 455). O livro: 3.923, IC (3.756, 4.090).</p>
+    <h3>Comparação de transformações</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mn>2</mn><mi>p</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mi>N</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mi>p</mi><mtext> </mtext><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">R^2_{adj} = 1 - \frac{\mathrm{ResMS}}{\mathrm{TotMS}},\qquad \mathrm{AIC} = N\,\ln\,\mathrm{ResSS} + 2p,\qquad \mathrm{SBC} = N\,\ln\,\mathrm{ResSS} + p\,\ln N</annotation></semantics></math></span></div>
+    <p>Todas as transformações têm <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">p = 2</annotation></semantics></math></span>, por isso a ordem é a mesma pelos três critérios; AIC e SBC menores são melhores (Welham, p. 305, 365–366, Table 14.11). No exemplo, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado: x — 0.601, √x — 0.707, log x — 0.797, 1/x — 0.832, x² — 0.413, exp x — 0.020; AIC de log x — 19.2 (o livro: 19.2; Welham, p. 476).</p>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Table 17.1 e Example 17.1A: produção de cevada de primavera (t/ha) e Olsen P em 20 parcelas, Rothamsted, 1986; x de 1.5 a 13.8. Reta em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mi>x</mi></mrow><annotation encoding="application/x-tex">\log_{10}x</annotation></semantics></math></span>: 1.674 + 2.644·log x, F = 75.41 com 1 e 18 gl, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.797, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.1191, AIC = 19.2, SBC = 21.2. Em x = 7.095: 3.923 (IC 95 % 3.756…4.090). Falta de ajuste com o único x repetido: P = 0.47 com 1 gl de erro puro — um teste quase sem potência.</p>
+    <p class="src">Welham et al. (2015), p. 451–456 (Example 17.1A, Tables 17.1–17.2), 305, 365–366 (Table 14.11), 476 (Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Continua a ser uma regressão simples:</b> estimativas, erros padrão, testes e intervalos como numa reta, sem iterações (Welham, p. 451–453).</li>
+      <li><b>Dois parâmetros</b> — menos do que um polinómio ou um modelo não linear com assíntota (Welham, p. 476, Table 17.12).</li>
+      <li><b>Interpretação simples se a transformação tiver significado:</b> log — o efeito de um aumento relativo de x (Welham, p. 454, 456).</li>
+      <li><b>Comparação de todas as transformações de uma vez</b> por <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, AIC e SBC [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Transformação de x</li>
-      <li>Desvio c para x</li>
-      <li>Pontos de previsão x (separados por ;)</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Pode não haver escala adequada:</b> uma só função de x não traduz qualquer curvatura, por exemplo uma subida seguida de descida (Welham, p. 455–456).</li>
+      <li><b>Os critérios não substituem o gráfico de resíduos:</b> no exemplo a reta em log passa acima das observações em ambos os extremos do intervalo — sinal de forma errada (Welham, p. 455).</li>
+      <li><b>Fora do intervalo de x o modelo não foi verificado:</b> a forma da curva para além dos dados é um pressuposto, não um resultado (Welham, p. 454).</li>
+      <li><b>O desvio <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> muda a forma da curva</b> — tem de ser justificado pelo gráfico e pelos critérios (Welham, p. 453).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 451–456, 476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Reta em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">w</annotation></semantics></math></span></td><td>Depois de transformar x, a relação é uma reta.</td><td>Vê-se nos gráficos de resíduos contra x e contra os valores ajustados; com x repetidos — o teste de falta de ajuste (Welham, p. 455, 308–312).</td></tr>
+<tr><td>Desvios</td><td>Independentes, normais, com uma só variância — como na regressão simples.</td><td>Gráficos de resíduos; se a dispersão cresce com a média, a resposta transforma-se com a opção «Transformação» (Welham, p. 451).</td></tr>
+<tr><td>Domínio da transformação</td><td>log e 1/x só para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c &gt; 0</annotation></semantics></math></span>, a raiz para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>+</mo><mi>c</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x + c \ge 0</annotation></semantics></math></span>.</td><td>Verifica-se: fora do domínio — um erro com explicação; na comparação entram só as transformações admissíveis.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 308–312, 451–455.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Um x</span>›<span>Curva</span>›<span class="here">Transformar x</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis <span class="sig">A2.3</span> — os resíduos da reta formam um arco — e <span class="sig">A2.2</span> — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).</p>
+    <p>A bifurcação tem cinco folhas: transformar x, polinómio, modelo não linear, suavização e comparação de curvas. Que forma usar não se decide pelos dados — escolhe o utilizador; se uma função adequada de x é conhecida ou visível no gráfico, começa-se por esta folha (Welham, p. 451–452).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></td><td>bifurcação «Curva»: uma função de x não chega — a relação sobe e depois desce, ou curva de forma mais complexa</td><td>Forma flexível, incluindo não monótona</td><td>Mais parâmetros; ainda mais perigosa fora do intervalo de x</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></td><td>bifurcação «Curva»: a relação tem uma forma conhecida com assíntota, saturação ou ponto de inflexão</td><td>Parâmetros com significado biológico (assíntota, taxa)</td><td>Ajustamento iterativo, erros padrão aproximados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/smooth_curve/" title="Abrir a descrição do método">Curva: splines e loess</a></td><td>bifurcação «Curva»: a forma é desconhecida, só é preciso descrever o andamento da curva</td><td>Não impõe uma fórmula</td><td>Sem equação com parâmetros interpretáveis</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/simple_linear_regression/" title="Abrir a descrição do método">Regressão linear simples</a></td><td>nó «Um x: forma da relação»: sem sinais de curva — bifurcação «Reta»</td><td>O modelo mais simples</td><td>Não serve se houver curvatura</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></li>
-      <li><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></li>
-      <li><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></li>
-      <li><a class="mlink" href="/pt/methods/smooth_curve/" title="Abrir a descrição do método">Curva: splines e loess</a></li>
+      <li><span class="sig">A2.3</span> No exemplo: o termo quadrático acrescentado à reta em x é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado — um sinal fiável que conduz à bifurcação «Curva».</li>
+      <li><span class="sig">A2.1</span> Só um valor de x se repete (6.1): o teste de falta de ajuste existe formalmente, mas com 1 gl de erro puro quase nada distingue.</li>
+      <li><span class="sig">DIAG.4</span> A linha 18 (Olsen P = 13.8, o x extremo) tem grande alavanca para a reta em x; depois da transformação as alavancas são outras. Análise de alavanca e influência — <a class="mlink" href="/pt/methods/regression_diagnostics/" title="Abrir a descrição do método">diagnóstico da regressão</a> (Welham, p. 332–338).</li>
+      <li><span class="sig">B0.2</span> (sugestão) As médias de Olsen P e da produção são próximas por acaso, e ambas as colunas crescem juntas — o mapa sugere «medidas repetidas». Aqui são grandezas diferentes; a sugestão pode ser recusada.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — que transformação e porquê (gráfico, critérios, significado), a equação na escala original, o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, o intervalo de x e os gráficos de resíduos (Welham, p. 454–456). Se a reta em log falha claramente nos extremos — um <a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">polinómio</a> ou um <a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">modelo não linear com assíntota</a>; comparar candidatos — <a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">comparação de curvas</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +137,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=x_transform_regression&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#x_transform_regression">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/regression_cross_validation/"><small>← Anterior</small>Regressão: validação cruzada</a><a class="next" href="/pt/methods/polynomial_regression/"><small>Seguinte →</small>Curva: regressão polinomial</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=x_transform_regression&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#x_transform_regression">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#x_transform_regression" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

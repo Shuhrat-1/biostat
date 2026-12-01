@@ -129,5 +129,249 @@
    "R2_adj_model",
    "P"
   ]
+ },
+ "en": {
+  "description": "Smoothing: a regression B-spline, a smoothing spline and loess — a flexible curve without a given formula and without overfitting; the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Need a curve that follows the data, but not a formula with parameters? Smoothers build a flexible curve and limit its roughness so that it does not chase the noise.",
+  "idea": [
+   "Welham names smoothing as an alternative to polynomials: the curve follows the relation flexibly, and a limit on “roughness” almost removes overfitting. The book itself does not cover these methods and refers to Ruppert et al. (Welham, p. 460) — the computations here are [proposed: Ruppert et al. 2003].",
+   "BioStat offers three smoothers. A **regression B-spline** — piecewise cubic polynomials joined smoothly at a few knots; it is an ordinary multiple regression with CIs and an F-test against the line. A **smoothing spline** — a knot at every x, but with a penalty on curvature; the strength of the penalty is chosen by generalized cross-validation [proposed: Craven & Wahba 1979]. **Loess** — at each point its own line from the nearest neighbors with weights; the curve is descriptive only, without SEs and tests [proposed: Cleveland 1979].",
+   "On the barley yield a B-spline with ⟦n_knots⟧ knots (⟦knots⟧) is significantly better than the line: F = ⟦bs_F_vs_line:.2f⟧ on ⟦bs_df_vs_line⟧ and ⟦bs_df_resid⟧ df, P = ⟦p:.3f⟧. Its adj $R^2$ = ⟦bs_adj_r_squared:.3f⟧ and AIC = ⟦bs_aic:.1f⟧ are close to those of the line on log x (⟦log_adj_r_squared:.3f⟧ and ⟦log_aic:.1f⟧), and at the mean x = ⟦bs_pred_x:g⟧ all three smoothers and the log line predict the same: ⟦bs_pred_fitted:.2f⟧, ⟦ss_pred_fitted:.2f⟧, ⟦lo_pred_fitted:.2f⟧ and ⟦log_pred:.2f⟧ t/ha. Here smoothing confirms the bend and its shape without imposing a formula."
+  ],
+  "formulas": [
+   {
+    "title": "Regression B-spline",
+    "tex": "y_i = \\sum_{j=1}^{K+d+1}\\gamma_j B_j(x_i) + e_i,\\qquad F = \\frac{(\\mathrm{ResSS}_{line} - \\mathrm{ResSS})/(K+d-1)}{s^2} = ⟦bs_F_vs_line:.2f⟧,\\qquad P = ⟦p:.3f⟧",
+    "text_after": "$B_j$ are B-splines of degree $d = 3$ with $K$ = ⟦n_knots⟧ interior knots at quantiles of the distinct x [BioStat]; ⟦bs_n_basis⟧ parameters in all, $s^2$ = ⟦bs_ms_resid:.4f⟧ on ⟦bs_df_resid⟧ df. With $K = 0$ and $d = 1$ the spline is a line, so F compares nested models [proposed: Ruppert et al. 2003]."
+   },
+   {
+    "title": "Smoothing spline",
+    "tex": "\\min_f\\ \\sum_i \\big(y_i - f(x_i)\\big)^2 + \\lambda\\int f''(x)^2\\,dx,\\qquad \\mathrm{GCV}(\\lambda) = \\frac{N\\cdot\\mathrm{ResSS}}{(N - \\mathrm{edf})^2}",
+    "text_after": "The penalty $\\lambda$ smooths: as $\\lambda \\to \\infty$ the curve becomes a line, as $\\lambda \\to 0$ it passes through the points. BioStat chooses $\\lambda$ by the minimum of GCV: here $\\lambda$ = ⟦ss_lambda:.3f⟧, effective number of parameters edf = ⟦ss_edf:.2f⟧, $R^2$ = ⟦ss_r_squared:.3f⟧ [proposed: Craven & Wahba 1979; Ruppert et al. 2003]."
+   },
+   {
+    "title": "Loess",
+    "tex": "\\hat f(x_0):\\quad \\min_{a,\\,b}\\ \\sum_i w_i(x_0)\\,\\big(y_i - a - b\\,(x_i - x_0)\\big)^2,\\qquad w_i(x_0) = \\Big(1 - \\big|\\tfrac{x_i - x_0}{h(x_0)}\\big|^3\\Big)^3",
+    "text_after": "$h(x_0)$ is the distance to the farthest of the fraction ⟦lo_frac:.3f⟧ of the nearest points; robust iterations (⟦lo_iterations⟧) lower the weight of large residuals. $R^2$ = ⟦lo_r_squared:.3f⟧; SEs and tests are not computed [proposed: Cleveland 1979]."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 17.1: barley yield (t/ha) and Olsen P on ⟦n⟧ plots — the same data set as for [transforming x](method:x_transform_regression) and the [polynomial](method:polynomial_regression); the book has no numerical smoothing example. B-spline, ⟦n_knots⟧ knots: F against the line = ⟦bs_F_vs_line:.2f⟧, P = ⟦p:.3f⟧, adj $R^2$ = ⟦bs_adj_r_squared:.3f⟧, AIC = ⟦bs_aic:.1f⟧, at x = ⟦bs_pred_x:g⟧ — ⟦bs_pred_fitted:.3f⟧ (95 % CI ⟦bs_pred_lower:.2f⟧…⟦bs_pred_upper:.2f⟧). Smoothing spline: edf = ⟦ss_edf:.2f⟧, $R^2$ = ⟦ss_r_squared:.3f⟧. Loess (fraction ⟦lo_frac:.3f⟧): $R^2$ = ⟦lo_r_squared:.3f⟧."
+  },
+  "pros": [
+   "**No formula needed:** the curve follows the data, not a chosen function (Welham, p. 460).",
+   "**Without the overfitting of polynomials:** a penalty or a few knots limit the roughness (Welham, p. 460; [proposed: Ruppert et al. 2003]).",
+   "**A B-spline is ordinary regression:** a CI for the curve, F against the line, adj $R^2$ and AIC for comparison with other curves [proposed: Ruppert et al. 2003].",
+   "**Loess is robust to outliers** thanks to robust iterations [proposed: Cleveland 1979]."
+  ],
+  "cons": [
+   "**No parameters with a biological meaning:** an asymptote or a rate cannot be taken from a smoother — for that use a [nonlinear model](method:nonlinear_regression).",
+   "**The result depends on the settings:** the number of knots, $\\lambda$ or the loess span; GCV chooses $\\lambda$ automatically, the rest is up to the user [proposed: Ruppert et al. 2003].",
+   "**Does not extrapolate:** beyond the ends of x the curve stays at its value at the boundary [BioStat].",
+   "**Loess is descriptive only:** no SEs, CIs or tests [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A smooth relation",
+    "meaning": "The mean response changes with x smoothly, without jumps.",
+    "biostat": "Not checked; visible on the plot of the curve with the points."
+   },
+   {
+    "name": "Deviations (B-spline, smoothing spline)",
+    "meaning": "Independent, with one variance; for CIs and F — normal.",
+    "biostat": "Residual plots; if the scatter grows with the mean — the “Transformation” option."
+   },
+   {
+    "name": "Enough points",
+    "meaning": "For a B-spline — more than the K + d + 1 parameters; for a smoothing spline — at least 5 distinct x.",
+    "biostat": "Checked: otherwise an error with an explanation."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch point “Curve” in the node “One x: shape of the relation”. The reliable signs `A2.3` — the residuals of the line bend in an arc — and `A2.2` — the lack of fit of the line is significant with repeated x — lead here; both only if the curve adds 0.05 or more to adj $R^2$, otherwise they are just hints (Welham, p. 312, 326; threshold [BioStat]).",
+   "The leaf “Smoothing, no fixed form” is chosen by the user: when the formula of the curve is unknown and what is needed is the course of the relation rather than a model with parameters — or to check whether the chosen formula imposes too much."
+  ],
+  "neighbours": [
+   {
+    "method": "polynomial_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the bend is simple, a square or a cube is enough",
+    "advantage": "An equation, the sequential ANOVA",
+    "cost": "Overfitting at high order; falls beyond the edge of the data"
+   },
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the relation is straightened by one function of x",
+    "advantage": "Two parameters, simple interpretation",
+    "cost": "Does not suit every bend"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [],
+    "when": "branch point “Curve”: the form is known — saturation, growth to an asymptote",
+    "advantage": "Parameters with a biological meaning",
+    "cost": "Iterative fitting, approximate SEs"
+   },
+   {
+    "method": "curve_comparison",
+    "signals": [],
+    "when": "branch point “Curve”: choose between curves by one set of criteria",
+    "advantage": "ResMS, adj $R^2$, AIC, SBC in one table",
+    "cost": "Criteria do not replace the residual plot"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "In the example the quadratic term added to the line is significant (P ≈ 0.0003), the curve adds 0.21 to adj $R^2$ — a reliable sign leading to the branch point “Curve”."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Only one value of x repeats: the lack of fit of the B-spline is computed, but on 1 df of pure error it has almost no power."
+   }
+  ],
+  "next": "Report which smoother and with which settings (knots, $\\lambda$ or span), a plot of the curve with its CI and the points, and for a B-spline the F against the line (Welham, p. 460; [proposed: Ruppert et al. 2003]). If a formula with interpretable parameters is needed — a [nonlinear model](method:nonlinear_regression) or a [polynomial](method:polynomial_regression).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 460; [proposed: Ruppert et al. 2003; Craven & Wahba 1979; Cleveland 1979]; knots at quantiles — [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 460; [BioStat]; [proposed: Ruppert et al. 2003; Cleveland 1979].",
+   "assumptions": "[proposed: Ruppert et al. 2003]; [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "bspline",
+   "e_curve",
+   "s2_res_p",
+   "lambda_edf",
+   "gcv",
+   "R2_adj_model",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Suavização: B-spline de regressão, spline de suavização e loess — uma curva flexível sem fórmula dada e sem sobreajustamento; a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "É precisa uma curva que acompanhe os dados, mas não uma fórmula com parâmetros? Os suavizadores constroem uma curva flexível e limitam a sua rugosidade para que não persiga o ruído.",
+  "idea": [
+   "Welham apresenta a suavização como alternativa aos polinómios: a curva acompanha a relação com flexibilidade, e um limite à «rugosidade» quase elimina o sobreajustamento. O próprio livro não trata estes métodos e remete para Ruppert et al. (Welham, p. 460) — os cálculos aqui são [proposta: Ruppert et al. 2003].",
+   "O BioStat oferece três suavizadores. A **B-spline de regressão** — polinómios cúbicos por troços, unidos suavemente em poucos nós; é uma regressão múltipla comum, com IC e teste F contra a reta. A **spline de suavização** — um nó em cada x, mas com uma penalização da curvatura; a força da penalização escolhe-a a validação cruzada generalizada [proposta: Craven & Wahba 1979]. O **loess** — em cada ponto, uma reta própria pelos vizinhos mais próximos, com pesos; a curva é apenas descritiva, sem erros padrão nem testes [proposta: Cleveland 1979].",
+   "Na produção de cevada, uma B-spline com ⟦n_knots⟧ nós (⟦knots⟧) é significativamente melhor do que a reta: F = ⟦bs_F_vs_line:.2f⟧ com ⟦bs_df_vs_line⟧ e ⟦bs_df_resid⟧ gl, P = ⟦p:.3f⟧. O seu $R^2$ ajustado = ⟦bs_adj_r_squared:.3f⟧ e AIC = ⟦bs_aic:.1f⟧ são próximos dos da reta em log x (⟦log_adj_r_squared:.3f⟧ e ⟦log_aic:.1f⟧), e no x médio = ⟦bs_pred_x:g⟧ os três suavizadores e a reta em log preveem o mesmo: ⟦bs_pred_fitted:.2f⟧, ⟦ss_pred_fitted:.2f⟧, ⟦lo_pred_fitted:.2f⟧ e ⟦log_pred:.2f⟧ t/ha. Aqui a suavização confirma a curvatura e a sua forma, sem impor uma fórmula."
+  ],
+  "formulas": [
+   {
+    "title": "B-spline de regressão",
+    "tex": "y_i = \\sum_{j=1}^{K+d+1}\\gamma_j B_j(x_i) + e_i,\\qquad F = \\frac{(\\mathrm{ResSS}_{line} - \\mathrm{ResSS})/(K+d-1)}{s^2} = ⟦bs_F_vs_line:.2f⟧,\\qquad P = ⟦p:.3f⟧",
+    "text_after": "$B_j$ são B-splines de grau $d = 3$ com $K$ = ⟦n_knots⟧ nós interiores nos quantis dos x distintos [BioStat]; ao todo ⟦bs_n_basis⟧ parâmetros, $s^2$ = ⟦bs_ms_resid:.4f⟧ com ⟦bs_df_resid⟧ gl. Com $K = 0$ e $d = 1$ a spline é uma reta, por isso F compara modelos encaixados [proposta: Ruppert et al. 2003]."
+   },
+   {
+    "title": "Spline de suavização",
+    "tex": "\\min_f\\ \\sum_i \\big(y_i - f(x_i)\\big)^2 + \\lambda\\int f''(x)^2\\,dx,\\qquad \\mathrm{GCV}(\\lambda) = \\frac{N\\cdot\\mathrm{ResSS}}{(N - \\mathrm{edf})^2}",
+    "text_after": "A penalização $\\lambda$ suaviza: com $\\lambda \\to \\infty$ a curva torna-se uma reta, com $\\lambda \\to 0$ passa pelos pontos. O BioStat escolhe $\\lambda$ pelo mínimo do GCV: aqui $\\lambda$ = ⟦ss_lambda:.3f⟧, número efetivo de parâmetros edf = ⟦ss_edf:.2f⟧, $R^2$ = ⟦ss_r_squared:.3f⟧ [proposta: Craven & Wahba 1979; Ruppert et al. 2003]."
+   },
+   {
+    "title": "Loess",
+    "tex": "\\hat f(x_0):\\quad \\min_{a,\\,b}\\ \\sum_i w_i(x_0)\\,\\big(y_i - a - b\\,(x_i - x_0)\\big)^2,\\qquad w_i(x_0) = \\Big(1 - \\big|\\tfrac{x_i - x_0}{h(x_0)}\\big|^3\\Big)^3",
+    "text_after": "$h(x_0)$ é a distância ao mais afastado da fração ⟦lo_frac:.3f⟧ de pontos mais próximos; as iterações robustas (⟦lo_iterations⟧) baixam o peso dos resíduos grandes. $R^2$ = ⟦lo_r_squared:.3f⟧; erros padrão e testes não se calculam [proposta: Cleveland 1979]."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 17.1: produção de cevada (t/ha) e Olsen P em ⟦n⟧ parcelas — o mesmo conjunto que na [transformação de x](method:x_transform_regression) e no [polinómio](method:polynomial_regression); o livro não tem exemplo numérico de suavização. B-spline, ⟦n_knots⟧ nós: F contra a reta = ⟦bs_F_vs_line:.2f⟧, P = ⟦p:.3f⟧, $R^2$ ajustado = ⟦bs_adj_r_squared:.3f⟧, AIC = ⟦bs_aic:.1f⟧, em x = ⟦bs_pred_x:g⟧ — ⟦bs_pred_fitted:.3f⟧ (IC 95 % ⟦bs_pred_lower:.2f⟧…⟦bs_pred_upper:.2f⟧). Spline de suavização: edf = ⟦ss_edf:.2f⟧, $R^2$ = ⟦ss_r_squared:.3f⟧. Loess (fração ⟦lo_frac:.3f⟧): $R^2$ = ⟦lo_r_squared:.3f⟧."
+  },
+  "pros": [
+   "**Não é precisa uma fórmula:** a curva acompanha os dados, não uma função escolhida (Welham, p. 460).",
+   "**Sem o sobreajustamento dos polinómios:** uma penalização ou poucos nós limitam a rugosidade (Welham, p. 460; [proposta: Ruppert et al. 2003]).",
+   "**A B-spline é uma regressão comum:** IC da curva, F contra a reta, $R^2$ ajustado e AIC para comparar com outras curvas [proposta: Ruppert et al. 2003].",
+   "**O loess é robusto a observações atípicas** graças às iterações robustas [proposta: Cleveland 1979]."
+  ],
+  "cons": [
+   "**Sem parâmetros com significado biológico:** de um suavizador não se tira uma assíntota nem uma taxa — para isso, um [modelo não linear](method:nonlinear_regression).",
+   "**O resultado depende das opções:** o número de nós, $\\lambda$ ou a fração da janela do loess; o GCV escolhe $\\lambda$ automaticamente, o resto fica a cargo do utilizador [proposta: Ruppert et al. 2003].",
+   "**Não extrapola:** para lá dos extremos de x a curva fica no valor da fronteira [BioStat].",
+   "**O loess é apenas descritivo:** sem erros padrão, IC nem testes [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Relação suave",
+    "meaning": "A resposta média varia com x de forma suave, sem saltos.",
+    "biostat": "Não se verifica; vê-se no gráfico da curva com os pontos."
+   },
+   {
+    "name": "Desvios (B-spline, spline de suavização)",
+    "meaning": "Independentes, com uma só variância; para IC e F — normais.",
+    "biostat": "Gráficos de resíduos; se a dispersão cresce com a média — a opção «Transformação»."
+   },
+   {
+    "name": "Pontos suficientes",
+    "meaning": "Para a B-spline — mais do que os K + d + 1 parâmetros; para a spline de suavização — pelo menos 5 x distintos.",
+    "biostat": "Verifica-se: caso contrário — um erro com explicação."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis `A2.3` — os resíduos da reta formam um arco — e `A2.2` — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao $R^2$ ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).",
+   "A folha «Suavização sem forma fixa» escolhe-a o utilizador: quando a fórmula da curva é desconhecida e o que interessa é o andamento da relação, e não um modelo com parâmetros — ou para verificar se a fórmula escolhida impõe demasiado."
+  ],
+  "neighbours": [
+   {
+    "method": "polynomial_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a curvatura é simples, basta um quadrado ou um cubo",
+    "advantage": "Uma equação, a ANOVA sequencial",
+    "cost": "Sobreajustamento com grau elevado; desce para lá do limite dos dados"
+   },
+   {
+    "method": "x_transform_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a relação endireita-se com uma função de x",
+    "advantage": "Dois parâmetros, interpretação simples",
+    "cost": "Não serve para qualquer curvatura"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [],
+    "when": "bifurcação «Curva»: a forma é conhecida — saturação, crescimento até uma assíntota",
+    "advantage": "Parâmetros com significado biológico",
+    "cost": "Ajustamento iterativo, erros padrão aproximados"
+   },
+   {
+    "method": "curve_comparison",
+    "signals": [],
+    "when": "bifurcação «Curva»: escolher entre curvas com um mesmo conjunto de critérios",
+    "advantage": "ResMS, $R^2$ ajustado, AIC e SBC numa tabela",
+    "cost": "Os critérios não substituem o gráfico de resíduos"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.3"
+    ],
+    "text": "No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao $R^2$ ajustado — um sinal fiável que conduz à bifurcação «Curva»."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Só um valor de x se repete: a falta de ajuste da B-spline calcula-se, mas com 1 gl de erro puro quase não tem potência."
+   }
+  ],
+  "next": "No relatório — que suavizador e com que opções (nós, $\\lambda$ ou fração da janela), o gráfico da curva com IC e os pontos, e para a B-spline o F contra a reta (Welham, p. 460; [proposta: Ruppert et al. 2003]). Se for precisa uma fórmula com parâmetros interpretáveis — um [modelo não linear](method:nonlinear_regression) ou um [polinómio](method:polynomial_regression).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 460; [proposta: Ruppert et al. 2003; Craven & Wahba 1979; Cleveland 1979]; nós nos quantis — [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 460; [BioStat]; [proposta: Ruppert et al. 2003; Cleveland 1979].",
+   "assumptions": "[proposta: Ruppert et al. 2003]; [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "bspline",
+   "e_curve",
+   "s2_res_p",
+   "lambda_edf",
+   "gcv",
+   "R2_adj_model",
+   "P"
+  ]
  }
 }

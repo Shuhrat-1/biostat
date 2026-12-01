@@ -83,14 +83,19 @@
    },
    {
     "method": "polynomial_regression",
-    "signals": ["A2.3", "A2.2"],
+    "signals": [
+     "A2.3",
+     "A2.2"
+    ],
     "when": "влиятельные точки — на краях x, и кривая заметно лучше прямой (adj R² + 0.05 и больше)",
     "advantage": "Описывает изгиб, из-за которого крайние точки выглядят влиятельными",
     "cost": "Параметры труднее толковать"
    },
    {
     "method": "multiple_regression",
-    "signals": ["A1.1"],
+    "signals": [
+     "A1.1"
+    ],
     "when": "в файле есть ещё числовые колонки — влиятельные точки может объяснить другая x (Welham, стр. 337)",
     "advantage": "Учитывает несколько x сразу",
     "cost": "Нужны проверка коллинеарности и отбор"
@@ -98,15 +103,22 @@
   ],
   "checks": [
    {
-    "signals": ["DIAG.4"],
+    "signals": [
+     "DIAG.4"
+    ],
     "text": "Если сигнал сработал, строки из него проверяют здесь первыми. На данных примера он молчит: рычаг нигде не больше 0.2, D нигде не больше медианы F."
    },
    {
-    "signals": ["DIAG.1"],
+    "signals": [
+     "DIAG.1"
+    ],
     "text": "|Стандартизованный остаток| > 2 у заметно большей доли, чем 5 %, или остаток за порогом Бонферрони — проверить записи этих строк."
    },
    {
-    "signals": ["A2.2#small", "A2.3#small"],
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
     "text": "Влиятельные семена примера — самые короткие и длинные, там же, где прямая отходит от данных; кривизна значима, но мала (Welham, стр. 338)."
    }
   ],
@@ -116,6 +128,284 @@
    "pros_cons": "Welham et al. (2015), стр. 329, 332–338.",
    "assumptions": "Welham et al. (2015), стр. 325–326, 330–331; пороги карты — [BioStat]."
   },
-  "symbols": ["xy_i", "xbar_ybar", "SS_xy", "p_params", "h_ii", "e_hat_i", "s2_res", "r_del", "cook"]
+  "symbols": [
+   "xy_i",
+   "xbar_ybar",
+   "SS_xy",
+   "p_params",
+   "h_ii",
+   "e_hat_i",
+   "s2_res",
+   "r_del",
+   "cook"
+  ]
+ },
+ "en": {
+  "description": "Regression diagnostics: leverage, deletion residuals and Cook's statistics — which observations stand out and whether they change the line; the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Does the line rest on a few points? Diagnostics find observations with an extreme x (leverage), with a large deviation from the line (an outlier) and with a real influence on it — and show what becomes of the line without them.",
+  "idea": [
+   "Three different notions. **Leverage** — how far the x of a point is from the mean: such a point can strongly affect the line, but only if it disagrees with it. **Outlier** — a large deviation of y from the line. **Influence** — how much the fitted values change if the point is removed; an influential point may not look like an outlier, because it has pulled the line toward itself (Welham, p. 332–333, Figure 13.4).",
+   "The book's example is the same line for the weight of ⟦n⟧ Triticum seeds on length. Leverage is above the threshold for the ⟦n_high_leverage⟧ shortest and longest seeds, Cook's statistic above the threshold for ⟦n_influential⟧. But if these ⟦n_omitted⟧ seeds are removed, the intercept changes by ⟦intercept_change:.2f⟧ and the slope by ⟦slope_change:.3f⟧ — little compared with their SEs: together they hardly affect the line (Welham, p. 337–338).",
+   "A flagged point is checked against the raw records — both x and y — and the error is corrected if one is found. Deleting without a found error is not allowed, and any deletion is documented; influential points without errors may mean that the model is wrong — another x or another form of relation is needed (Welham, p. 337)."
+  ],
+  "formulas": [
+   {
+    "title": "Leverage",
+    "tex": "h_{ii} = \\frac1N + \\frac{(x_i - \\bar x)^2}{SS_{xx}},\\qquad \\sum_i h_{ii} = p,\\qquad h_{ii} > \\frac{2p}{N} = \\frac{2\\cdot⟦n_params⟧}{⟦n⟧} = ⟦lim_leverage:.3f⟧",
+    "text_after": "The threshold 2p/N is the book's rule of thumb (Welham, p. 333–334). Here ⟦n_high_leverage⟧ seeds are above it, the maximum is ⟦max_leverage:.3f⟧ (the book: 0.021 and 0.042). Leverage is only a potential to influence: a high-leverage point that lies on the common line is harmless."
+   },
+   {
+    "title": "Standardized and deletion residuals",
+    "tex": "r_i = \\frac{\\hat e_i}{\\sqrt{s^2(1-h_{ii})}},\\qquad r_{(i)} = r_i\\sqrt{\\frac{N-p-1}{N-p-r_i^2}}",
+    "text_after": "$r_{(i)}$ is standardized by the line fitted without observation *i*: a point that has pulled the line toward itself cannot hide this way (Welham, p. 329, 335). $|r_{(i)}| > 2$ for ⟦n_outlier⟧ of ⟦n⟧ seeds. The largest, ⟦max_abs_deletion_residual:.2f⟧, belongs to the seed in row ⟦worst_row⟧ with fitted weight ⟦worst_fitted:.2f⟧ mg; the book: a fitted value “just less than 37”, the record is worth checking (Welham, p. 331)."
+   },
+   {
+    "title": "Cook's statistics",
+    "tex": "D_i = \\frac{r_i^2}{p}\\cdot\\frac{h_{ii}}{1-h_{ii}},\\qquad C_i = \\sqrt{\\frac{N-p}{p}\\cdot\\frac{h_{ii}}{1-h_{ii}}}\\;\\big|r_{(i)}\\big|,\\qquad C_i > 2\\sqrt{\\frac{N-p}{N}} = ⟦lim_modified_cook:.2f⟧",
+    "text_after": "D is the change in the fitted values without the point; a guide threshold is D > 1. The modified C is built on the deletion residual and suits a half-normal plot (Welham, p. 336). Here D > 1 for ⟦n_cook_d_gt_1⟧ seeds, C above the threshold for ⟦n_influential⟧ (rows ⟦influential_rows⟧), almost all of them the shortest and longest (the book: threshold 1.99, “six to eight”)."
+   },
+   {
+    "title": "The line without the influential points",
+    "text_before": "The fit without the ⟦n_omitted⟧ observations with C above the threshold:",
+    "tex": "\\Delta\\hat\\alpha = ⟦intercept_change:.3f⟧,\\qquad \\Delta\\hat\\beta = ⟦slope_change:.4f⟧",
+    "text_after": "Against SEs of 2.2078 and 0.6669 (Welham, Table 12.4) the changes are small. The book: intercept −0.15, slope +0.006; the computation gives −0.139 (Welham, p. 338)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 13.2A–C: the line weight = ⟦intercept_full:.3f⟧ + ⟦slope_full:.3f⟧ · length on ⟦n⟧ Triticum seeds, p = ⟦n_params⟧, $s^2$ = ⟦ms_resid:.3f⟧ on ⟦df_resid⟧ df. The method flags: leverage > ⟦lim_leverage:.3f⟧ — ⟦n_high_leverage⟧, $|r_{(i)}| > 2$ — ⟦n_outlier⟧, C > ⟦lim_modified_cook:.2f⟧ — ⟦n_influential⟧, D > 1 — ⟦n_cook_d_gt_1⟧. The map signal `DIAG.4` is silent on these data: its thresholds are stricter than the book's [BioStat]; the book also concludes that the influence of these points is small."
+  },
+  "pros": [
+   "**Separates three different notions** — an outlier in y, leverage in x and influence on the line (Welham, p. 332–333).",
+   "**Deletion residuals** find a point that has pulled the line toward itself (Welham, p. 329, 336).",
+   "**Refitting without the influential points** shows directly whether they change the conclusion (Welham, p. 337–338).",
+   "**Plots:** C against the fitted values and a half-normal plot of C — a tail that stands out is visible by eye (Welham, p. 336–337)."
+  ],
+  "cons": [
+   "**The thresholds are rules of thumb, not tests:** with large data a few points always exceed them (Welham, p. 334, 337–338).",
+   "**Does not decide what to do with a point:** it is checked against the records; deletion without a found error is not allowed and is documented (Welham, p. 337).",
+   "**Influential points may mean a wrong model,** not bad data (Welham, p. 337).",
+   "**The method is for one x:** with several x the leverage formulas are more complex (Welham, p. 334)."
+  ],
+  "assumptions": [
+   {
+    "name": "The model is a straight line",
+    "meaning": "Diagnostics judge the points relative to the line; if the form of the relation is wrong, the flagged points will be where the line departs from the data.",
+    "biostat": "The map, before the choice: `A2.2`, `A2.3`; small curvature gives a hint [BioStat]."
+   },
+   {
+    "name": "Normal deviations",
+    "meaning": "The threshold |r(i)| > 2 rests on this: under normality about 5 % of points exceed it.",
+    "biostat": "The result includes a quantile plot of the deletion residuals; the map — `DIAG.1`."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Each point is a separate unit.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the step “Check the regression”: it is chosen after fitting the line, to examine single observations. The reliable sign `DIAG.4` (points with large leverage or influence) points to this leaf by itself; its thresholds are stricter than the book's — leverage must also exceed 0.2, D must exceed the median of F [BioStat] — so on the example data it is silent.",
+   "The rules on the shape of the relation (`A2.2`, `A2.3`) and on outliers (`DIAG.1`) notice what the method examines point by point."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_cross_validation",
+    "signals": [],
+    "when": "step “Check the regression”: the question is not about single points but about prediction quality on new data",
+    "advantage": "Discrepancies on data that took no part in the fit",
+    "cost": "Does not show which point pulls the line"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.3",
+     "A2.2"
+    ],
+    "when": "the influential points are at the ends of x, and a curve is clearly better than the line (adj R² + 0.05 or more)",
+    "advantage": "Describes the bend that makes the extreme points look influential",
+    "cost": "Parameters are harder to interpret"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "the file has more numeric columns — another x may explain the influential points (Welham, p. 337)",
+    "advantage": "Allows for several x at once",
+    "cost": "Needs a collinearity check and selection"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "If the signal fired, its rows are checked here first. On the example data it is silent: leverage is nowhere above 0.2, D nowhere above the median of F."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "|Standardized residual| > 2 for a share clearly larger than 5 %, or a residual beyond the Bonferroni threshold — check the records of these rows."
+   },
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "The influential seeds of the example are the shortest and longest, where the line departs from the data; the curvature is significant but small (Welham, p. 338)."
+   }
+  ],
+  "next": "Report how many points exceed each threshold, which rows they are and whether excluding them changes the estimates (Welham, p. 337–338). Prediction quality on new data — [cross-validation](method:regression_cross_validation).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 328–338 (Examples 13.2A–C, Figures 13.4–13.7).",
+   "pros_cons": "Welham et al. (2015), p. 329, 332–338.",
+   "assumptions": "Welham et al. (2015), p. 325–326, 330–331; map thresholds — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "xbar_ybar",
+   "SS_xy",
+   "p_params",
+   "h_ii",
+   "e_hat_i",
+   "s2_res",
+   "r_del",
+   "cook"
+  ]
+ },
+ "pt": {
+  "description": "Diagnóstico da regressão: alavanca, resíduos de eliminação e estatísticas de Cook — que observações se destacam e se mudam a reta; a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A reta assenta em poucos pontos? O diagnóstico encontra observações com x extremo (alavanca), com grande desvio em relação à reta (observação atípica) e com influência real sobre ela — e mostra o que acontece à reta sem elas.",
+  "idea": [
+   "Três noções diferentes. **Alavanca** — quão afastado está o x de um ponto da média: esse ponto pode influenciar muito a reta, mas só se discordar dela. **Observação atípica** — um grande desvio de y em relação à reta. **Influência** — quanto mudam os valores ajustados se o ponto for retirado; um ponto influente pode não parecer atípico, porque puxou a reta para si (Welham, p. 332–333, Figure 13.4).",
+   "O exemplo do livro é a mesma reta do peso de ⟦n⟧ sementes de Triticum em função do comprimento. A alavanca está acima do limiar nas ⟦n_high_leverage⟧ sementes mais curtas e mais compridas, a estatística de Cook acima do limiar em ⟦n_influential⟧. Mas, se estas ⟦n_omitted⟧ sementes forem retiradas, a ordenada na origem muda ⟦intercept_change:.2f⟧ e o declive ⟦slope_change:.3f⟧ — pouco face aos seus erros padrão: em conjunto quase não afetam a reta (Welham, p. 337–338).",
+   "Um ponto assinalado confirma-se nos registos originais — x e y — e corrige-se o erro, se for encontrado. Não se elimina sem um erro encontrado, e qualquer eliminação é documentada; pontos influentes sem erros podem indicar que o modelo não é o certo — é preciso outro x ou outra forma da relação (Welham, p. 337)."
+  ],
+  "formulas": [
+   {
+    "title": "Alavanca",
+    "tex": "h_{ii} = \\frac1N + \\frac{(x_i - \\bar x)^2}{SS_{xx}},\\qquad \\sum_i h_{ii} = p,\\qquad h_{ii} > \\frac{2p}{N} = \\frac{2\\cdot⟦n_params⟧}{⟦n⟧} = ⟦lim_leverage:.3f⟧",
+    "text_after": "O limiar 2p/N é a regra prática do livro (Welham, p. 333–334). Aqui ⟦n_high_leverage⟧ sementes estão acima dele, o máximo é ⟦max_leverage:.3f⟧ (o livro: 0.021 e 0.042). A alavanca é só a possibilidade de influenciar: um ponto com alavanca grande que está sobre a reta comum é inofensivo."
+   },
+   {
+    "title": "Resíduos estandardizados e de eliminação",
+    "tex": "r_i = \\frac{\\hat e_i}{\\sqrt{s^2(1-h_{ii})}},\\qquad r_{(i)} = r_i\\sqrt{\\frac{N-p-1}{N-p-r_i^2}}",
+    "text_after": "$r_{(i)}$ é estandardizado pela reta ajustada sem a observação *i*: um ponto que puxou a reta para si não se esconde assim (Welham, p. 329, 335). $|r_{(i)}| > 2$ em ⟦n_outlier⟧ de ⟦n⟧ sementes. O maior, ⟦max_abs_deletion_residual:.2f⟧, é o da semente da linha ⟦worst_row⟧, com peso ajustado ⟦worst_fitted:.2f⟧ mg; o livro: um valor ajustado «pouco abaixo de 37», o registo merece verificação (Welham, p. 331)."
+   },
+   {
+    "title": "Estatísticas de Cook",
+    "tex": "D_i = \\frac{r_i^2}{p}\\cdot\\frac{h_{ii}}{1-h_{ii}},\\qquad C_i = \\sqrt{\\frac{N-p}{p}\\cdot\\frac{h_{ii}}{1-h_{ii}}}\\;\\big|r_{(i)}\\big|,\\qquad C_i > 2\\sqrt{\\frac{N-p}{N}} = ⟦lim_modified_cook:.2f⟧",
+    "text_after": "D é a variação dos valores ajustados sem o ponto; um limiar de referência é D > 1. O C modificado assenta no resíduo de eliminação e serve para um gráfico semi-normal (Welham, p. 336). Aqui D > 1 em ⟦n_cook_d_gt_1⟧ sementes, C acima do limiar em ⟦n_influential⟧ (linhas ⟦influential_rows⟧), quase todas as mais curtas e mais compridas (o livro: limiar 1.99, «seis a oito»)."
+   },
+   {
+    "title": "A reta sem os pontos influentes",
+    "text_before": "O ajustamento sem as ⟦n_omitted⟧ observações com C acima do limiar:",
+    "tex": "\\Delta\\hat\\alpha = ⟦intercept_change:.3f⟧,\\qquad \\Delta\\hat\\beta = ⟦slope_change:.4f⟧",
+    "text_after": "Face aos erros padrão 2.2078 e 0.6669 (Welham, Table 12.4) as variações são pequenas. O livro: ordenada na origem −0.15, declive +0.006; o cálculo dá −0.139 (Welham, p. 338)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 13.2A–C: a reta peso = ⟦intercept_full:.3f⟧ + ⟦slope_full:.3f⟧ · comprimento com ⟦n⟧ sementes de Triticum, p = ⟦n_params⟧, $s^2$ = ⟦ms_resid:.3f⟧ com ⟦df_resid⟧ gl. O método assinala: alavanca > ⟦lim_leverage:.3f⟧ — ⟦n_high_leverage⟧, $|r_{(i)}| > 2$ — ⟦n_outlier⟧, C > ⟦lim_modified_cook:.2f⟧ — ⟦n_influential⟧, D > 1 — ⟦n_cook_d_gt_1⟧. O sinal do mapa `DIAG.4` fica calado nestes dados: os seus limiares são mais estritos do que os do livro [BioStat]; o livro também conclui que a influência destes pontos é pequena."
+  },
+  "pros": [
+   "**Separa três noções diferentes** — observação atípica em y, alavanca em x e influência sobre a reta (Welham, p. 332–333).",
+   "**Os resíduos de eliminação** encontram um ponto que puxou a reta para si (Welham, p. 329, 336).",
+   "**Reajustar sem os pontos influentes** mostra diretamente se eles mudam a conclusão (Welham, p. 337–338).",
+   "**Gráficos:** C contra os valores ajustados e gráfico semi-normal de C — uma cauda que se destaca vê-se a olho (Welham, p. 336–337)."
+  ],
+  "cons": [
+   "**Os limiares são regras práticas, não testes:** com muitos dados há sempre alguns pontos que os ultrapassam (Welham, p. 334, 337–338).",
+   "**Não decide o que fazer com o ponto:** confirma-se nos registos; eliminar sem um erro encontrado não é admissível e é documentado (Welham, p. 337).",
+   "**Pontos influentes podem indicar um modelo errado,** e não dados maus (Welham, p. 337).",
+   "**O método é para um x:** com vários x as fórmulas da alavanca são mais complexas (Welham, p. 334)."
+  ],
+  "assumptions": [
+   {
+    "name": "O modelo é uma reta",
+    "meaning": "O diagnóstico avalia os pontos em relação à reta; se a forma da relação estiver errada, os pontos assinalados serão aqueles onde a reta se afasta dos dados.",
+    "biostat": "O mapa, antes da escolha: `A2.2`, `A2.3`; uma curvatura pequena dá uma sugestão [BioStat]."
+   },
+   {
+    "name": "Normalidade dos desvios",
+    "meaning": "É nela que assenta o limiar |r(i)| > 2: sob normalidade cerca de 5 % dos pontos ultrapassam-no.",
+    "biostat": "O resultado inclui um gráfico de quantis dos resíduos de eliminação; o mapa — `DIAG.1`."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Cada ponto é uma unidade separada.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha do passo «Verificar a regressão»: escolhe-se depois de ajustar a reta, para examinar observações isoladas. O sinal fiável `DIAG.4` (pontos com grande alavanca ou influência) aponta ele próprio para esta folha; os seus limiares são mais estritos do que os do livro — a alavanca tem também de exceder 0.2, D tem de exceder a mediana de F [BioStat] —, por isso nos dados do exemplo fica calado.",
+   "As regras sobre a forma da relação (`A2.2`, `A2.3`) e sobre observações atípicas (`DIAG.1`) notam aquilo que o método examina ponto a ponto."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_cross_validation",
+    "signals": [],
+    "when": "passo «Verificar a regressão»: a pergunta não é sobre pontos isolados, mas sobre a qualidade da previsão em dados novos",
+    "advantage": "Discrepâncias em dados que não entraram no ajustamento",
+    "cost": "Não mostra que ponto puxa a reta"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.3",
+     "A2.2"
+    ],
+    "when": "os pontos influentes estão nos extremos de x, e uma curva é claramente melhor do que a reta (R² ajustado + 0.05 ou mais)",
+    "advantage": "Descreve a curvatura que faz os pontos extremos parecerem influentes",
+    "cost": "Parâmetros mais difíceis de interpretar"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "o ficheiro tem mais colunas numéricas — outro x pode explicar os pontos influentes (Welham, p. 337)",
+    "advantage": "Tem em conta vários x ao mesmo tempo",
+    "cost": "Exige verificação da colinearidade e seleção"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "Se o sinal disparou, as suas linhas verificam-se aqui primeiro. Nos dados do exemplo fica calado: a alavanca nunca passa de 0.2, D nunca passa da mediana de F."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "|Resíduo estandardizado| > 2 numa proporção claramente acima de 5 %, ou um resíduo além do limiar de Bonferroni — confirme os registos dessas linhas."
+   },
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "As sementes influentes do exemplo são as mais curtas e mais compridas, onde a reta se afasta dos dados; a curvatura é significativa, mas pequena (Welham, p. 338)."
+   }
+  ],
+  "next": "No relatório — quantos pontos ultrapassam cada limiar, que linhas são e se a sua exclusão muda as estimativas (Welham, p. 337–338). Qualidade da previsão em dados novos — [validação cruzada](method:regression_cross_validation).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 328–338 (Examples 13.2A–C, Figures 13.4–13.7).",
+   "pros_cons": "Welham et al. (2015), p. 329, 332–338.",
+   "assumptions": "Welham et al. (2015), p. 325–326, 330–331; limiares do mapa — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "xbar_ybar",
+   "SS_xy",
+   "p_params",
+   "h_ii",
+   "e_hat_i",
+   "s2_res",
+   "r_del",
+   "cook"
+  ]
  }
 }

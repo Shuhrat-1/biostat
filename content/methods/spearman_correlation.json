@@ -84,15 +84,21 @@
   ],
   "checks": [
    {
-    "signals": ["DIAG.4"],
+    "signals": [
+     "DIAG.4"
+    ],
     "text": "Строка 1 (13 отправленных и 14 полученных открыток) — точка с большим рычагом для прямой. Witte на этой точке показывает, как одна далёкая точка меняет r Пирсона (Witte, стр. 119, Fig. 6.6)."
    },
    {
-    "signals": ["B0.2"],
+    "signals": [
+     "B0.2"
+    ],
     "text": "Обе колонки — число открыток в одной шкале, и карта подсказывает пару «до/после». Здесь это два разных признака одних людей, а не повторное измерение: подсказку можно отклонить."
    },
    {
-    "signals": ["R2.2"],
+    "signals": [
+     "R2.2"
+    ],
     "text": "Неотрицательные целые карта видит как счёты; для ранговой корреляции это не мешает."
    }
   ],
@@ -102,6 +108,241 @@
    "pros_cons": "Witte & Witte (2017), стр. 119; Welham et al. (2015), стр. 37; [предл.: Siegel & Castellan 1988]; [BioStat].",
    "assumptions": "[предл.: Siegel & Castellan 1988]; порог N < 10 — [BioStat]."
   },
-  "symbols": ["xy_i", "ranks_D", "rho_s", "r_rho", "H0", "t_param", "P", "z_fisher"]
+  "symbols": [
+   "xy_i",
+   "ranks_D",
+   "rho_s",
+   "r_rho",
+   "H0",
+   "t_param",
+   "P",
+   "z_fisher"
+  ]
+ },
+ "en": {
+  "description": "Spearman's rank correlation: the monotonic association of two variables by ranks, a test and a confidence interval — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Does one quantity increase with the other, even if not along a straight line? Spearman's rank correlation is Pearson's coefficient computed not on the values themselves but on their ranks; it measures a monotonic association and does not require normality.",
+  "idea": [
+   "The values of each variable are replaced by ranks from 1 to N (ties get the average rank), and the usual Pearson r is computed on the ranks (Witte, p. 119). Ranks do not feel the form of the relation: if y increases with x, whether along a line or along a curve, $\\rho_s = 1$. So $\\rho_s$ answers the question “does y increase with x”, and r answers “how straight-line is the association”.",
+   "Witte's example: five friends sent ⟦xs⟧ cards and received ⟦ys⟧ (Witte, Table 6.1). The ranks ⟦rx⟧ and ⟦ry⟧ differ only for the first two: $\\sum D_i^2$ = ⟦sum_d_squared:g⟧, $\\rho_s$ = ⟦rho:.2f⟧, whereas Pearson's r on the numbers themselves = ⟦r:.2f⟧.",
+   "Five pairs are very few. With N up to 9 the method computes P exactly, by enumerating all N! permutations of the ranks [BioStat]: here ⟦n_extreme⟧ of the ⟦n_perm⟧ permutations give an equally extreme $|\\rho_s|$, P = ⟦p:.3f⟧. The usual t approximation would give ⟦p_t:.3f⟧ — understating P by more than half."
+  ],
+  "formulas": [
+   {
+    "title": "The coefficient on ranks",
+    "tex": "\\rho_s = r\\big(R(x),\\,R(y)\\big),\\qquad D_i = R(x_i) - R(y_i)",
+    "text_after": "Pearson's r computed on ranks (Witte, p. 119). Ties get the average rank."
+   },
+   {
+    "title": "The formula without ties",
+    "tex": "\\rho_s = 1 - \\frac{6\\sum D_i^2}{N(N^2-1)} = 1 - \\frac{6\\cdot⟦sum_d_squared:g⟧}{⟦n⟧\\,(⟦n⟧^2-1)} = ⟦rho_no_ties_formula:.2f⟧",
+    "text_after": "Without ties it gives the same as r on ranks [proposed: Siegel & Castellan 1988]; with ties it is only an approximation, and BioStat computes $\\rho_s$ as r on the average ranks."
+   },
+   {
+    "title": "Test",
+    "text_before": "The test is of $H_0$: there is no monotonic association:",
+    "tex": "P = \\frac{\\#\\{\\text{permutations}:\\ |\\rho_s^{*}| \\ge |\\rho_s|\\}}{N!} = \\frac{⟦n_extreme⟧}{⟦n_perm⟧} = ⟦p:.3f⟧,\\qquad t = \\rho_s\\sqrt{\\frac{N-2}{1-\\rho_s^2}} = ⟦t:.3f⟧",
+    "text_after": "With N up to 9 — an exact P: under $H_0$ all N! matchings of the ranks of y to the ranks of x are equally likely [BioStat]. From 10 pairs — t on $N-2$ df [proposed: Siegel & Castellan 1988]; here it would give P = ⟦p_t:.3f⟧."
+   },
+   {
+    "title": "Confidence interval",
+    "tex": "\\tanh\\Big(\\operatorname{artanh}\\,\\rho_s \\pm z_{0.975}\\sqrt{\\frac{1.06}{N-3}}\\Big) = (⟦ci_lower:.3f⟧;\\ ⟦ci_upper:.3f⟧)",
+    "text_after": "As for Pearson's r, but with the variance correction 1.06 [proposed: Fieller, Hartley & Pearson 1957]. With five pairs an interval from ⟦ci_lower:.2f⟧ to ⟦ci_upper:.2f⟧ says almost nothing about the strength of the association."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 6.1 (p. 108) and p. 119: cards sent (x) and received (y) by five friends. Ranks of x — ⟦rx⟧, of y — ⟦ry⟧; $\\sum D_i^2$ = ⟦sum_d_squared:g⟧, $\\rho_s$ = ⟦rho:.2f⟧. Pearson's r on the same numbers is ⟦r:.2f⟧, P = ⟦p_r:.3f⟧ (Witte, p. 118, 121: .80 and .104). The example is not biological: the books have no biological data for the rank coefficient."
+  },
+  "pros": [
+   "**Catches any monotonic association**, not only a straight-line one [proposed: Siegel & Castellan 1988].",
+   "**Suits ranks and scores,** where differences between values have no meaning (Witte, p. 119).",
+   "**Does not require normality** and depends less on one distant point: its rank is no more than N [proposed: Siegel & Castellan 1988].",
+   "**The same language as r:** from −1 to 1, the sign gives the direction of the association (Witte, p. 119)."
+  ],
+  "cons": [
+   "**Says nothing about the form and slope** — there is no equation of the relation.",
+   "**With small N the test is weak:** even $\\rho_s$ = ⟦rho:.1f⟧ on five pairs is not significant (P = ⟦p:.3f⟧) — there are only ⟦n_perm⟧ possible permutations [BioStat].",
+   "**Many ties** (a short score scale) — the ranks are averages, and the formula without ties is inaccurate [proposed: Siegel & Castellan 1988].",
+   "**Says nothing about cause** — like any correlation (Welham, p. 37)."
+  ],
+  "assumptions": [
+   {
+    "name": "Independent pairs",
+    "meaning": "Each pair (x, y) is a separate unit.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   },
+   {
+    "name": "Monotonicity",
+    "meaning": "If there is an association, it goes one way: it does not rise and then fall.",
+    "biostat": "Not checked; the result includes a scatter plot of the ranks."
+   },
+   {
+    "name": "Enough pairs for P",
+    "meaning": "The t approximation of P is reliable only when N is not too small.",
+    "biostat": "With N up to 9, P is exact, by enumerating permutations — the method reports this [BioStat]; from 10 pairs — the t approximation."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user at the branch point “Relationship of quantitative variables”: the branch “Rank correlation (ranks or monotonic association)”. There is no signal for the leaf: the map cannot tell a monotonic nonlinear association from a straight-line one from the data.",
+   "If x and y are assigned in the form, the regression rules — on influential points and the shape of the relation — work; they bear on the rank coefficient only indirectly."
+  ],
+  "neighbours": [
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "branch point “Relationship of quantitative variables”: both variables are measurements, the association is straight-line, the distributions are close to normal",
+    "advantage": "Measures the strength of the linear association on the original scale; $r^2$ is the share of predictable variation",
+    "cost": "Sensitive to distant points and to curvature"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "Row 1 (13 cards sent and 14 received) is a point with large leverage for the line. On this point Witte shows how one distant point changes Pearson's r (Witte, p. 119, Fig. 6.6)."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "Both columns are numbers of cards on one scale, and the map hints at a “before/after” pair. Here they are two different traits of the same people, not a repeated measurement: the hint can be dismissed."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "The map sees non-negative integers as counts; for the rank correlation this does not matter."
+   }
+  ],
+  "next": "Report $\\rho_s$, N and P (marked as exact or not) and the scatter plot. If the association is straight-line and its strength on the original scale is needed — [Pearson correlation](method:pearson_correlation).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 108 (Table 6.1), 118–121; formula without ties and t — [proposed: Siegel & Castellan 1988]; CI — [proposed: Fieller, Hartley & Pearson 1957]; exact P with N up to 9 — [BioStat].",
+   "pros_cons": "Witte & Witte (2017), p. 119; Welham et al. (2015), p. 37; [proposed: Siegel & Castellan 1988]; [BioStat].",
+   "assumptions": "[proposed: Siegel & Castellan 1988]; threshold N < 10 — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "ranks_D",
+   "rho_s",
+   "r_rho",
+   "H0",
+   "t_param",
+   "P",
+   "z_fisher"
+  ]
+ },
+ "pt": {
+  "description": "Correlação de postos de Spearman: a associação monótona de duas variáveis por postos, um teste e um intervalo de confiança — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Uma grandeza cresce com a outra, ainda que não ao longo de uma reta? A correlação de postos de Spearman é o coeficiente de Pearson calculado não com os próprios valores, mas com os seus postos; mede uma associação monótona e não exige normalidade.",
+  "idea": [
+   "Os valores de cada variável substituem-se por postos de 1 a N (empates recebem o posto médio) e calcula-se o r de Pearson habitual com os postos (Witte, p. 119). Os postos não sentem a forma da relação: se y cresce com x, seja ao longo de uma reta, seja de uma curva, $\\rho_s = 1$. Por isso $\\rho_s$ responde a «y cresce com x?», e r a «quão retilínea é a associação?».",
+   "O exemplo de Witte: cinco amigos enviaram ⟦xs⟧ postais e receberam ⟦ys⟧ (Witte, Table 6.1). Os postos ⟦rx⟧ e ⟦ry⟧ só diferem nos dois primeiros: $\\sum D_i^2$ = ⟦sum_d_squared:g⟧, $\\rho_s$ = ⟦rho:.2f⟧, enquanto o r de Pearson com os próprios números = ⟦r:.2f⟧.",
+   "Cinco pares são muito poucos. Com N até 9 o método calcula P exatamente, enumerando todas as N! permutações dos postos [BioStat]: aqui ⟦n_extreme⟧ das ⟦n_perm⟧ permutações dão um $|\\rho_s|$ igualmente extremo, P = ⟦p:.3f⟧. A aproximação t habitual daria ⟦p_t:.3f⟧ — subestimaria P em mais de metade."
+  ],
+  "formulas": [
+   {
+    "title": "O coeficiente por postos",
+    "tex": "\\rho_s = r\\big(R(x),\\,R(y)\\big),\\qquad D_i = R(x_i) - R(y_i)",
+    "text_after": "O r de Pearson calculado com os postos (Witte, p. 119). Empates recebem o posto médio."
+   },
+   {
+    "title": "A fórmula sem empates",
+    "tex": "\\rho_s = 1 - \\frac{6\\sum D_i^2}{N(N^2-1)} = 1 - \\frac{6\\cdot⟦sum_d_squared:g⟧}{⟦n⟧\\,(⟦n⟧^2-1)} = ⟦rho_no_ties_formula:.2f⟧",
+    "text_after": "Sem empates dá o mesmo que r com postos [proposta: Siegel & Castellan 1988]; com empates é apenas uma aproximação, e o BioStat calcula $\\rho_s$ como r com os postos médios."
+   },
+   {
+    "title": "Teste",
+    "text_before": "Testa-se $H_0$: não há associação monótona:",
+    "tex": "P = \\frac{\\#\\{\\text{permutações}:\\ |\\rho_s^{*}| \\ge |\\rho_s|\\}}{N!} = \\frac{⟦n_extreme⟧}{⟦n_perm⟧} = ⟦p:.3f⟧,\\qquad t = \\rho_s\\sqrt{\\frac{N-2}{1-\\rho_s^2}} = ⟦t:.3f⟧",
+    "text_after": "Com N até 9 — P exato: sob $H_0$ todas as N! correspondências dos postos de y aos postos de x são igualmente prováveis [BioStat]. A partir de 10 pares — t com $N-2$ gl [proposta: Siegel & Castellan 1988]; aqui daria P = ⟦p_t:.3f⟧."
+   },
+   {
+    "title": "Intervalo de confiança",
+    "tex": "\\tanh\\Big(\\operatorname{artanh}\\,\\rho_s \\pm z_{0.975}\\sqrt{\\frac{1.06}{N-3}}\\Big) = (⟦ci_lower:.3f⟧;\\ ⟦ci_upper:.3f⟧)",
+    "text_after": "Como para o r de Pearson, mas com a correção de variância 1.06 [proposta: Fieller, Hartley & Pearson 1957]. Com cinco pares, um intervalo de ⟦ci_lower:.2f⟧ a ⟦ci_upper:.2f⟧ quase nada diz sobre a força da associação."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 6.1 (p. 108) e p. 119: postais enviados (x) e recebidos (y) por cinco amigos. Postos de x — ⟦rx⟧, de y — ⟦ry⟧; $\\sum D_i^2$ = ⟦sum_d_squared:g⟧, $\\rho_s$ = ⟦rho:.2f⟧. O r de Pearson com os mesmos números é ⟦r:.2f⟧, P = ⟦p_r:.3f⟧ (Witte, p. 118, 121: .80 e .104). O exemplo não é biológico: os livros não têm dados biológicos para o coeficiente de postos."
+  },
+  "pros": [
+   "**Deteta qualquer associação monótona**, não só a retilínea [proposta: Siegel & Castellan 1988].",
+   "**Serve para postos e pontuações,** em que as diferenças entre valores não têm significado (Witte, p. 119).",
+   "**Não exige normalidade** e depende menos de um ponto afastado: o seu posto não passa de N [proposta: Siegel & Castellan 1988].",
+   "**A mesma linguagem que r:** de −1 a 1, o sinal dá o sentido da associação (Witte, p. 119)."
+  ],
+  "cons": [
+   "**Nada diz sobre a forma e o declive** — não há equação da relação.",
+   "**Com N pequeno o teste é fraco:** mesmo $\\rho_s$ = ⟦rho:.1f⟧ em cinco pares não é significativo (P = ⟦p:.3f⟧) — há apenas ⟦n_perm⟧ permutações possíveis [BioStat].",
+   "**Muitos empates** (escala de pontuação curta) — os postos são médios e a fórmula sem empates é imprecisa [proposta: Siegel & Castellan 1988].",
+   "**Nada diz sobre a causa** — como qualquer correlação (Welham, p. 37)."
+  ],
+  "assumptions": [
+   {
+    "name": "Pares independentes",
+    "meaning": "Cada par (x, y) é uma unidade separada.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Monotonia",
+    "meaning": "Se há associação, tem um só sentido: não sobe para depois descer.",
+    "biostat": "Não se verifica; o resultado inclui um diagrama de dispersão dos postos."
+   },
+   {
+    "name": "Pares suficientes para P",
+    "meaning": "A aproximação t de P só é fiável quando N não é demasiado pequeno.",
+    "biostat": "Com N até 9, P é exato, por enumeração de permutações — o método indica-o [BioStat]; a partir de 10 pares — a aproximação t."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha na bifurcação «Relação entre variáveis quantitativas»: o ramo «Correlação de postos (postos ou associação monótona)». Não há sinal a favor da folha: pelos dados, o mapa não distingue uma associação monótona não linear de uma retilínea.",
+   "Se x e y estiverem atribuídos no formulário, funcionam as regras da regressão — sobre pontos influentes e a forma da relação; para o coeficiente de postos importam apenas indiretamente."
+  ],
+  "neighbours": [
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "bifurcação «Relação entre variáveis quantitativas»: ambas as variáveis são medições, a associação é retilínea, as distribuições são próximas da normal",
+    "advantage": "Mede a força da associação linear na escala original; $r^2$ é a proporção da variação previsível",
+    "cost": "Sensível a pontos afastados e à curvatura"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.4"
+    ],
+    "text": "A linha 1 (13 postais enviados e 14 recebidos) é um ponto com grande alavanca para a reta. Com este ponto Witte mostra como um ponto afastado muda o r de Pearson (Witte, p. 119, Fig. 6.6)."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "Ambas as colunas são números de postais na mesma escala, e o mapa sugere um par «antes/depois». Aqui são duas características diferentes das mesmas pessoas, não uma medição repetida: a sugestão pode ser recusada."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "O mapa vê inteiros não negativos como contagens; para a correlação de postos isso não importa."
+   }
+  ],
+  "next": "No relatório — $\\rho_s$, N e P (indicando se é exato) e o diagrama de dispersão. Se a associação é retilínea e interessa a sua força na escala original — a [correlação de Pearson](method:pearson_correlation).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 108 (Table 6.1), 118–121; fórmula sem empates e t — [proposta: Siegel & Castellan 1988]; IC — [proposta: Fieller, Hartley & Pearson 1957]; P exato com N até 9 — [BioStat].",
+   "pros_cons": "Witte & Witte (2017), p. 119; Welham et al. (2015), p. 37; [proposta: Siegel & Castellan 1988]; [BioStat].",
+   "assumptions": "[proposta: Siegel & Castellan 1988]; limiar N < 10 — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "ranks_D",
+   "rho_s",
+   "r_rho",
+   "H0",
+   "t_param",
+   "P",
+   "z_fisher"
+  ]
  }
 }

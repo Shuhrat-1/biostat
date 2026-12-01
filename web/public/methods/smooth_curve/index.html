@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curve: splines and loess — BioStat</title>
-    <meta name="description" content="Flexible curve without over-fitting: B-spline with an F test against a line, smoothing spline (GCV), loess." />
+    <meta name="description" content="Smoothing: a regression B-spline, a smoothing spline and loess — a flexible curve without a given formula and without overfitting; the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/smooth_curve/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/smooth_curve/" />
@@ -22,40 +22,104 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Curve: splines and loess</nav>
   <h1>Curve: splines and loess</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Flexible curve without over-fitting: B-spline with an F test against a line, smoothing spline (GCV), loess.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>X (explanatory)</li>
-      <li>Y (response)</li>
+  <p class="lead">Need a curve that follows the data, but not a formula with parameters? Smoothers build a flexible curve and limit its roughness so that it does not chase the noise.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Welham names smoothing as an alternative to polynomials: the curve follows the relation flexibly, and a limit on “roughness” almost removes overfitting. The book itself does not cover these methods and refers to Ruppert et al. (Welham, p. 460) — the computations here are [proposed: Ruppert et al. 2003].</p>
+    <p>BioStat offers three smoothers. A <b>regression B-spline</b> — piecewise cubic polynomials joined smoothly at a few knots; it is an ordinary multiple regression with CIs and an F-test against the line. A <b>smoothing spline</b> — a knot at every x, but with a penalty on curvature; the strength of the penalty is chosen by generalized cross-validation [proposed: Craven &amp; Wahba 1979]. <b>Loess</b> — at each point its own line from the nearest neighbors with weights; the curve is descriptive only, without SEs and tests [proposed: Cleveland 1979].</p>
+    <p>On the barley yield a B-spline with 3 knots (4.55, 6.6, 9.65) is significantly better than the line: F = 6.12 on 5 and 13 df, P = 0.004. Its adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.835 and AIC = 18.5 are close to those of the line on log x (0.797 and 19.2), and at the mean x = 7.095 all three smoothers and the log line predict the same: 3.94, 3.99, 3.95 and 3.92 t/ha. Here smoothing confirms the bend and its shape without imposing a formula.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>response and explanatory variable of observation <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>K</mi><mo separator="true">,</mo><mtext> </mtext><mi>d</mi></mrow><annotation encoding="application/x-tex">B_j(x),\ \gamma_j,\ K,\ d</annotation></semantics></math></span></td><td>B-splines — piecewise polynomials of degree <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> joined smoothly at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> interior knots — and their coefficients</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>deviation of observation <i>i</i> from the curve (vertical)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>residual variance of a model with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mrow><annotation encoding="application/x-tex">\lambda,\ \mathrm{edf}</annotation></semantics></math></span></td><td>curvature penalty of the smoothing spline and the effective number of parameters (trace of the smoother matrix)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false">(</mo><mi>λ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{GCV}(\lambda)</annotation></semantics></math></span></td><td>generalized cross-validation: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>⋅</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N\cdot\mathrm{ResSS}/(N - \mathrm{edf})^2</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> is chosen at its minimum</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>share of the total variation of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> explained by the model; adjusted — corrected for the number of parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Regression B-spline</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>K</mi><mo>+</mo><mi>d</mi><mo>+</mo><mn>1</mn></mrow></munderover><msub><mi>γ</mi><mi>j</mi></msub><msub><mi>B</mi><mi>j</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>l</mi><mi>i</mi><mi>n</mi><mi>e</mi></mrow></msub><mo>−</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>K</mi><mo>+</mo><mi>d</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>6.12</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.004</mn></mrow><annotation encoding="application/x-tex">y_i = \sum_{j=1}^{K+d+1}\gamma_j B_j(x_i) + e_i,\qquad F = \frac{(\mathrm{ResSS}_{line} - \mathrm{ResSS})/(K+d-1)}{s^2} = 6.12,\qquad P = 0.004</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">B_j</annotation></semantics></math></span> are B-splines of degree <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">d = 3</annotation></semantics></math></span> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> = 3 interior knots at quantiles of the distinct x [BioStat]; 7 parameters in all, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.0965 on 13 df. With <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K = 0</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d = 1</annotation></semantics></math></span> the spline is a line, so F compares nested models [proposed: Ruppert et al. 2003].</p>
+    <h3>Smoothing spline</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi>f</mi></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup><mo>+</mo><mi>λ</mi><mo>∫</mo><msup><mi>f</mi><mrow><mo mathvariant="normal">′</mo><mo mathvariant="normal">′</mo></mrow></msup><mo stretchy="false">(</mo><mi>x</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mtext> </mtext><mi>d</mi><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false">(</mo><mi>λ</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>N</mi><mo>⋅</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\min_f\ \sum_i \big(y_i - f(x_i)\big)^2 + \lambda\int f&#x27;&#x27;(x)^2\,dx,\qquad \mathrm{GCV}(\lambda) = \frac{N\cdot\mathrm{ResSS}}{(N - \mathrm{edf})^2}</annotation></semantics></math></span></div>
+    <p>The penalty <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> smooths: as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mi mathvariant="normal">∞</mi></mrow><annotation encoding="application/x-tex">\lambda \to \infty</annotation></semantics></math></span> the curve becomes a line, as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda \to 0</annotation></semantics></math></span> it passes through the points. BioStat chooses <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> by the minimum of GCV: here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> = 0.280, effective number of parameters edf = 7.56, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.916 [proposed: Craven &amp; Wahba 1979; Ruppert et al. 2003].</p>
+    <h3>Loess</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>:</mo><mspace width="1em"/><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mi>a</mi><mo separator="true">,</mo><mtext> </mtext><mi>b</mi></mrow></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mtext> </mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>a</mi><mo>−</mo><mi>b</mi><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>1</mn><mo>−</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∣</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub></mrow><mrow><mi>h</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow></mfrac></mstyle><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∣</mo><mn>3</mn></msup><msup><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\hat f(x_0):\quad \min_{a,\,b}\ \sum_i w_i(x_0)\,\big(y_i - a - b\,(x_i - x_0)\big)^2,\qquad w_i(x_0) = \Big(1 - \big|\tfrac{x_i - x_0}{h(x_0)}\big|^3\Big)^3</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h(x_0)</annotation></semantics></math></span> is the distance to the farthest of the fraction 0.667 of the nearest points; robust iterations (3) lower the weight of large residuals. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.787; SEs and tests are not computed [proposed: Cleveland 1979].</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Table 17.1: barley yield (t/ha) and Olsen P on 20 plots — the same data set as for <a class="mlink" href="/methods/x_transform_regression/" title="Open the method description">transforming x</a> and the <a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">polynomial</a>; the book has no numerical smoothing example. B-spline, 3 knots: F against the line = 6.12, P = 0.004, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.835, AIC = 18.5, at x = 7.095 — 3.941 (95 % CI 3.58…4.30). Smoothing spline: edf = 7.56, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.916. Loess (fraction 0.667): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.787.</p>
+    <p class="src">Welham et al. (2015), p. 460; [proposed: Ruppert et al. 2003; Craven &amp; Wahba 1979; Cleveland 1979]; knots at quantiles — [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>No formula needed:</b> the curve follows the data, not a chosen function (Welham, p. 460).</li>
+      <li><b>Without the overfitting of polynomials:</b> a penalty or a few knots limit the roughness (Welham, p. 460; [proposed: Ruppert et al. 2003]).</li>
+      <li><b>A B-spline is ordinary regression:</b> a CI for the curve, F against the line, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> and AIC for comparison with other curves [proposed: Ruppert et al. 2003].</li>
+      <li><b>Loess is robust to outliers</b> thanks to robust iterations [proposed: Cleveland 1979].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Smoother</li>
-      <li>Interior knots (B-spline)</li>
-      <li>B-spline degree</li>
-      <li>Smoothing-spline penalty λ (0 — by GCV)</li>
-      <li>Fraction of points in the loess window</li>
-      <li>Robust loess iterations</li>
-      <li>Prediction points x (separated by ;)</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>No parameters with a biological meaning:</b> an asymptote or a rate cannot be taken from a smoother — for that use a <a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">nonlinear model</a>.</li>
+      <li><b>The result depends on the settings:</b> the number of knots, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> or the loess span; GCV chooses <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> automatically, the rest is up to the user [proposed: Ruppert et al. 2003].</li>
+      <li><b>Does not extrapolate:</b> beyond the ends of x the curve stays at its value at the boundary [BioStat].</li>
+      <li><b>Loess is descriptive only:</b> no SEs, CIs or tests [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 460; [BioStat]; [proposed: Ruppert et al. 2003; Cleveland 1979].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>A smooth relation</td><td>The mean response changes with x smoothly, without jumps.</td><td>Not checked; visible on the plot of the curve with the points.</td></tr>
+<tr><td>Deviations (B-spline, smoothing spline)</td><td>Independent, with one variance; for CIs and F — normal.</td><td>Residual plots; if the scatter grows with the mean — the “Transformation” option.</td></tr>
+<tr><td>Enough points</td><td>For a B-spline — more than the K + d + 1 parameters; for a smoothing spline — at least 5 distinct x.</td><td>Checked: otherwise an error with an explanation.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Ruppert et al. 2003]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>One x</span>›<span>Curve</span>›<span class="here">Smoothing, no fixed form</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the branch point “Curve” in the node “One x: shape of the relation”. The reliable signs <span class="sig">A2.3</span> — the residuals of the line bend in an arc — and <span class="sig">A2.2</span> — the lack of fit of the line is significant with repeated x — lead here; both only if the curve adds 0.05 or more to adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, otherwise they are just hints (Welham, p. 312, 326; threshold [BioStat]).</p>
+    <p>The leaf “Smoothing, no fixed form” is chosen by the user: when the formula of the curve is unknown and what is needed is the course of the relation rather than a model with parameters — or to check whether the chosen formula imposes too much.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">Curve: polynomial regression</a></td><td>branch point “Curve”: the bend is simple, a square or a cube is enough</td><td>An equation, the sequential ANOVA</td><td>Overfitting at high order; falls beyond the edge of the data</td></tr>
+<tr><td><a class="mlink" href="/methods/x_transform_regression/" title="Open the method description">Curve: regression on a transformed x</a></td><td>branch point “Curve”: the relation is straightened by one function of x</td><td>Two parameters, simple interpretation</td><td>Does not suit every bend</td></tr>
+<tr><td><a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">Curve: nonlinear regression</a></td><td>branch point “Curve”: the form is known — saturation, growth to an asymptote</td><td>Parameters with a biological meaning</td><td>Iterative fitting, approximate SEs</td></tr>
+<tr><td><a class="mlink" href="/methods/curve_comparison/" title="Open the method description">Curve: model comparison</a></td><td>branch point “Curve”: choose between curves by one set of criteria</td><td>ResMS, adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC in one table</td><td>Criteria do not replace the residual plot</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/x_transform_regression/" title="Open the method description">Curve: regression on a transformed x</a></li>
-      <li><a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">Curve: polynomial regression</a></li>
-      <li><a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">Curve: nonlinear regression</a></li>
-      <li><a class="mlink" href="/methods/curve_comparison/" title="Open the method description">Curve: model comparison</a></li>
+      <li><span class="sig">A2.3</span> In the example the quadratic term added to the line is significant (P ≈ 0.0003), the curve adds 0.21 to adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> — a reliable sign leading to the branch point “Curve”.</li>
+      <li><span class="sig">A2.1</span> Only one value of x repeats: the lack of fit of the B-spline is computed, but on 1 df of pure error it has almost no power.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report which smoother and with which settings (knots, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> or span), a plot of the curve with its CI and the points, and for a B-spline the F against the line (Welham, p. 460; [proposed: Ruppert et al. 2003]). If a formula with interpretable parameters is needed — a <a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">nonlinear model</a> or a <a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">polynomial</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -66,10 +130,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=smooth_curve&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#smooth_curve">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/polynomial_regression/"><small>← Previous</small>Curve: polynomial regression</a><a class="next" href="/methods/contingency_test/"><small>Next →</small>Contingency table: χ² and Fisher&#x27;s exact test</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=smooth_curve&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#smooth_curve">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#smooth_curve" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

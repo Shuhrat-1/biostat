@@ -105,14 +105,19 @@
    },
    {
     "method": "polynomial_regression",
-    "signals": ["A2.3", "A2.2"],
+    "signals": [
+     "A2.3",
+     "A2.2"
+    ],
     "when": "остатки прямой изогнуты дугой или неадекватность значима, и кривая добавляет к adj R² 0.05 и больше",
     "advantage": "Описывает изгиб; точнее на краях диапазона x",
     "cost": "Параметры труднее толковать; вне диапазона x ещё опаснее прямой"
    },
    {
     "method": "multiple_regression",
-    "signals": ["A1.1"],
+    "signals": [
+     "A1.1"
+    ],
     "when": "в файле есть ещё числовые колонки — кандидаты в x",
     "advantage": "Учитывает несколько x сразу",
     "cost": "Нужны проверка коллинеарности и отбор переменных"
@@ -127,19 +132,29 @@
   ],
   "checks": [
    {
-    "signals": ["A2.2#small", "A2.3#small"],
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
     "text": "На данных примера кривизна значима (N = 190), но кривая добавляет к adj R² лишь 0.015 — прямая годится как простое описание; для точных предсказаний у самых коротких и длинных семян нужна кривая (Welham, стр. 326, 330)."
    },
    {
-    "signals": ["A2.1"],
+    "signals": [
+     "A2.1"
+    ],
     "text": "Значения x повторяются: неадекватность прямой можно проверить формально, по чистой ошибке — в [подробном анализе прямой](method:regression_details) (Welham, стр. 308–312)."
    },
    {
-    "signals": ["A2.4"],
+    "signals": [
+     "A2.4"
+    ],
     "text": "Разброс y растёт вместе с подогнанным значением — подсказка трансформировать отклик (Welham, стр. 330)."
    },
    {
-    "signals": ["DIAG.1", "DIAG.4"],
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
     "text": "Большие стандартизованные остатки и точки с большим влиянием: проверить записи по первичным данным, удалять без причины нельзя; разбор — [диагностика регрессии](method:regression_diagnostics) (Welham, стр. 332–338)."
    }
   ],
@@ -149,6 +164,374 @@
    "pros_cons": "Welham et al. (2015), стр. 288–308, 325–338, гл. 14, 15, 17; Witte & Witte (2017), стр. 119, 133–141.",
    "assumptions": "Welham et al. (2015), стр. 291–292, 306–308, 326, 330; порог кривизны — [BioStat]."
   },
-  "symbols": ["xy_i", "alpha_beta", "e_i", "sigma2_line", "hat_ab", "xbar_ybar", "SS_xy", "SS_line", "s2_res", "se_beta", "t_param", "t_quant_N2", "H0", "P", "R2_adj"]
+  "symbols": [
+   "xy_i",
+   "alpha_beta",
+   "e_i",
+   "sigma2_line",
+   "hat_ab",
+   "xbar_ybar",
+   "SS_xy",
+   "SS_line",
+   "s2_res",
+   "se_beta",
+   "t_param",
+   "t_quant_N2",
+   "H0",
+   "P",
+   "R2_adj"
+  ]
+ },
+ "en": {
+  "description": "Simple linear regression: the line y = α + βx by least squares — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "How does the response change on average with one quantitative variable? Simple linear regression draws through the cloud of points the line with the smallest sum of squared vertical deviations and estimates its slope with a confidence interval.",
+  "idea": [
+   "The model is the line $y = \\alpha + \\beta x$ plus a random deviation $e_i$ of each point. The slope $\\beta$ is how many units $y$ changes when $x$ increases by one unit; the intercept $\\alpha$ is the value of the line at $x = 0$. Least squares chooses $\\alpha$ and $\\beta$ so that the sum of squared deviations is smallest; such a line always passes through the point of means $(\\bar x, \\bar y)$ (Welham, p. 288, 292–294).",
+   "The book's example: the weight of ⟦n⟧ seeds of diploid wheat as a function of their length. Each extra millimeter of length adds on average ⟦slope:.2f⟧ mg (95 % CI ⟦slope_lo:.1f⟧…⟦slope_hi:.1f⟧), and length accounts for ⟦adj_r_squared:.3f⟧ of the total variation in weight (adjusted R²). The intercept ⟦intercept:.1f⟧ mg — “the weight of a seed of zero length” — is biologically impossible, but this is not a fault of the model: x = 0 lies far outside the observed lengths ⟦x_min:g⟧…⟦x_max:g⟧ mm, and the line was not checked there (Welham, p. 294).",
+   "Regression is not symmetric: it predicts y from x, and the equation for x from y is a different line. Prediction does not mean causation: the “explained” share of variation is the predictable share, not the share caused by x (Witte, p. 127–133, 136–141). If neither variable is a response and only the strength of association is needed, use [correlation](method:pearson_correlation)."
+  ],
+  "formulas": [
+   {
+    "text_before": "The model for each observation; the deviations are independent, normal and with one variance at all x:",
+    "tex": "y_i = \\alpha + \\beta x_i + e_i,\\qquad e_i \\sim N(0,\\ \\sigma^2),\\qquad i = 1,\\dots,N"
+   },
+   {
+    "title": "Least squares estimates",
+    "tex": "\\hat\\beta = \\frac{SS_{xy}}{SS_{xx}} = \\frac{⟦sxy:.3f⟧}{⟦sxx:.3f⟧} = ⟦slope:.3f⟧,\\qquad \\hat\\alpha = \\bar y - \\hat\\beta\\,\\bar x = ⟦y_mean:.3f⟧ - ⟦slope:.3f⟧\\cdot⟦x_mean:.3f⟧ = ⟦intercept:.3f⟧",
+    "text_after": "$SS_{xy} = \\sum(x_i - \\bar x)(y_i - \\bar y)$, $SS_{xx} = \\sum(x_i - \\bar x)^2$. The slope is in “mg per mm”, the intercept in mg. The book: the same 17.173 and −27.931 (Welham, Example 12.1B, p. 294)."
+   },
+   {
+    "title": "Residual variance",
+    "tex": "s^2 = \\frac{\\mathrm{ResSS}}{N-2} = \\frac{SS_{yy} - SS_{xy}^2/SS_{xx}}{N-2} = \\frac{⟦res_ss:.2f⟧}{⟦df_resid⟧} = ⟦s2:.3f⟧",
+    "text_after": "Two degrees of freedom went to estimating $\\alpha$ and $\\beta$. $s$ = ⟦residual_std_error:.2f⟧ mg is the typical deviation of a seed from the line; Witte calls it the standard error of estimate and treats it as a rough measure of prediction accuracy (Witte, p. 133–135; Welham, p. 297–299)."
+   },
+   {
+    "title": "Test and confidence interval for the slope",
+    "text_before": "The test is of $H_0:\\ \\beta = 0$ — y does not change with x:",
+    "tex": "\\mathrm{SE}(\\hat\\beta) = \\sqrt{\\frac{s^2}{SS_{xx}}} = \\sqrt{\\frac{⟦s2:.3f⟧}{⟦sxx:.3f⟧}} = ⟦slope_se:.4f⟧,\\qquad t = \\frac{\\hat\\beta}{\\mathrm{SE}(\\hat\\beta)} = ⟦slope_t:.2f⟧,\\ ⟦df_resid⟧\\ \\text{df},\\qquad P = ⟦slope_p:sci1⟧",
+    "text_after": "95 % CI: $\\hat\\beta \\pm t_{0.975;\\,N-2}\\,\\mathrm{SE}(\\hat\\beta) = ⟦slope:.3f⟧ \\pm ⟦t_crit:.3f⟧\\cdot⟦slope_se:.4f⟧$ = (⟦slope_lo:.2f⟧; ⟦slope_hi:.2f⟧). The book: SE = 0.6669, t = 25.751, CI (15.858; 18.489) (Welham, Table 12.4, p. 300–301). The F row in the result is the same test: $F = t^2$ = ⟦f_statistic:.1f⟧ (Welham, p. 301)."
+   },
+   {
+    "title": "Share of variation accounted for",
+    "tex": "R^2 = \\frac{\\mathrm{ModSS}}{\\mathrm{TotSS}} = \\frac{⟦mod_ss:.1f⟧}{⟦syy:.1f⟧} = ⟦r_squared:.3f⟧,\\qquad R^2_{adj} = 1 - \\frac{s^2}{\\mathrm{TotSS}/(N-1)} = ⟦adj_r_squared:.3f⟧",
+    "text_after": "Welham advises reporting adjusted $R^2$: it allows for the number of parameters; with N = ⟦n⟧ the adjustment is small (Welham, p. 305–306). The book: 0.779 and 0.778. $R^2$ describes the whole data set, not the accuracy of single predictions (Witte, p. 136–141)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 12.1A–F: weight (mg) and length (mm) of ⟦n⟧ seeds of *Triticum monococcum*, lengths ⟦x_min:g⟧…⟦x_max:g⟧ mm. $\\bar x$ = ⟦x_mean:.3f⟧ mm, $\\bar y$ = ⟦y_mean:.3f⟧ mg. The line: weight = ⟦intercept:.3f⟧ + ⟦slope:.3f⟧ · length; SE of the intercept ⟦intercept_se:.4f⟧, of the slope ⟦slope_se:.4f⟧ (the book: 2.2078 and 0.6669); s = ⟦residual_std_error:.3f⟧ mg on ⟦df_resid⟧ df; R² = ⟦r_squared:.3f⟧, adjusted R² = ⟦adj_r_squared:.3f⟧. The book notes a slight curvature: for the shortest and the longest seeds all points lie above the line, but as a simple description the line will do (Welham, p. 294, 326, 330)."
+  },
+  "pros": [
+   "**A simple, readable model:** the slope is the change in the response per unit of x in the units of the data (here mg per mm) (Welham, p. 288, 294).",
+   "**Estimates with a measure of precision:** CIs for the slope and intercept, the residual SD as the typical prediction error (Welham, p. 299–301; Witte, p. 133–135).",
+   "**One number for the quality of fit** — adjusted R², the share of variation accounted for (Welham, p. 305–306).",
+   "**The basis for extensions:** several x, lines by groups and curves are built from the same model (Welham, ch. 14, 15, 17)."
+  ],
+  "cons": [
+   "**A straight line only.** If the relation is curved, the deviations contain a systematic part, and s, the CIs and P are distorted; look at the scatter plot before fitting (Welham, p. 288–289, 325–326).",
+   "**Outside the observed range of x the line is unchecked:** the intercept of the example — the weight of a seed of zero length — is an example of such extrapolation (Welham, p. 294, 304).",
+   "**Measurement error in x weakens the slope:** the estimate is biased toward zero and the residual variance grows (Welham, p. 306–308).",
+   "**Sensitive to single points:** one distant point can change the line noticeably (Welham, p. 332–338; Witte, p. 119).",
+   "**Association is not causation.** The “explained” share of variation is predictable, not caused by x (Witte, p. 136–141)."
+  ],
+  "assumptions": [
+   {
+    "name": "The relation is a straight line",
+    "meaning": "The mean response changes linearly with x over the whole range.",
+    "biostat": "The map checks before choosing the leaf: lack of fit from repeated x (`A2.2`) and an arc in the residuals (`A2.3`); curvature that adds less than 0.05 to adj R² gives a hint [BioStat]."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Each point is a separate unit; no repeated measurements of one subject over time.",
+    "biostat": "Not checked by computation — it is a property of the design (Welham, p. 291). For an x that looks like time, the map looks for waves in the residuals (`A2.5`)."
+   },
+   {
+    "name": "One variance",
+    "meaning": "The scatter about the line is the same at all x.",
+    "biostat": "The map: scatter growing with the fitted value (`A2.4`) gives a hint to transform the response. The result includes a residual plot."
+   },
+   {
+    "name": "Normal deviations",
+    "meaning": "The deviations from the line are normally distributed — t, P and the CIs rest on this.",
+    "biostat": "The result includes a quantile plot of the standardized residuals; there is no separate test. A detailed check — [regression diagnostics](method:regression_diagnostics)."
+   },
+   {
+    "name": "x without error",
+    "meaning": "The values of x are known exactly, or their error is small compared with their spread.",
+    "biostat": "Not checked — it is a property of the measurements (Welham, p. 291–292, 306–308)."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user at the branch point “Straight line”: the map leads here when the response is continuous, there is one explanatory variable, and the rules on the shape of the relation (node “One x: shape of the relation”) found no reliable signs of a curve or periodicity. At the branch point the task is chosen: describe the line (this leaf), detailed checks with prediction intervals, or calibration.",
+   "There is no positive signal for the leaf: which of the three tasks is needed cannot be learned from the data. On the example data the signals on the shape of the relation are hints: the curvature is significant but small."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_details",
+    "signals": [],
+    "when": "branch point “Straight line”: an ANOVA table, tests of parameters against given values, prediction intervals, lack of fit or a line through the origin are needed",
+    "advantage": "The full set of Welham's chapter 12 on the same line",
+    "cost": "More settings; not needed to estimate the slope"
+   },
+   {
+    "method": "inverse_prediction",
+    "signals": [],
+    "when": "branch point “Straight line”: x must be estimated from a new measurement of y (calibration)",
+    "advantage": "An estimate of x with Fieller limits",
+    "cost": "Needs a well-fitted line and x known exactly"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.3",
+     "A2.2"
+    ],
+    "when": "the residuals of the line bend in an arc or the lack of fit is significant, and the curve adds 0.05 or more to adj R²",
+    "advantage": "Describes the bend; more accurate at the ends of the range of x",
+    "cost": "Parameters are harder to interpret; outside the range of x even more dangerous than the line"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "the file has more numeric columns — candidate x",
+    "advantage": "Allows for several x at once",
+    "cost": "Needs a collinearity check and variable selection"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "branch point “Relationship of quantitative variables”: neither variable is a response, only the strength of association is needed",
+    "advantage": "A symmetric measure; no need to decide what depends on what",
+    "cost": "No equation and no predictions"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "On the example data the curvature is significant (N = 190), but the curve adds only 0.015 to adj R² — the line will do as a simple description; accurate predictions for the shortest and longest seeds need a curve (Welham, p. 326, 330)."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Values of x repeat: the lack of fit of the line can be tested formally against pure error — in the [detailed analysis of the line](method:regression_details) (Welham, p. 308–312)."
+   },
+   {
+    "signals": [
+     "A2.4"
+    ],
+    "text": "The scatter of y grows with the fitted value — a hint to transform the response (Welham, p. 330)."
+   },
+   {
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
+    "text": "Large standardized residuals and points with large influence: check the records against the raw data, do not delete without a reason; analysis — [regression diagnostics](method:regression_diagnostics) (Welham, p. 332–338)."
+   }
+  ],
+  "next": "Report the equation with units, the 95 % CI of the slope, adjusted R², N and the range of x outside which the line is unchecked (Welham, p. 294, 304, 306). Tests against a given value, prediction intervals and lack of fit — the [detailed analysis of the line](method:regression_details); residuals and influence of points — [regression diagnostics](method:regression_diagnostics).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 288–306 (Examples 12.1A–F, Tables 12.3–12.4); Witte & Witte (2017), p. 127–141.",
+   "pros_cons": "Welham et al. (2015), p. 288–308, 325–338, ch. 14, 15, 17; Witte & Witte (2017), p. 119, 133–141.",
+   "assumptions": "Welham et al. (2015), p. 291–292, 306–308, 326, 330; curvature threshold — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "alpha_beta",
+   "e_i",
+   "sigma2_line",
+   "hat_ab",
+   "xbar_ybar",
+   "SS_xy",
+   "SS_line",
+   "s2_res",
+   "se_beta",
+   "t_param",
+   "t_quant_N2",
+   "H0",
+   "P",
+   "R2_adj"
+  ]
+ },
+ "pt": {
+  "description": "Regressão linear simples: a reta y = α + βx pelo método dos mínimos quadrados — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Como varia, em média, a resposta com uma variável quantitativa? A regressão linear simples traça pela nuvem de pontos a reta com a menor soma de quadrados dos desvios verticais e estima o seu declive com um intervalo de confiança.",
+  "idea": [
+   "O modelo é a reta $y = \\alpha + \\beta x$ mais um desvio aleatório $e_i$ de cada ponto. O declive $\\beta$ indica quantas unidades varia $y$ quando $x$ aumenta uma unidade; a ordenada na origem $\\alpha$ é o valor da reta em $x = 0$. O método dos mínimos quadrados escolhe $\\alpha$ e $\\beta$ de modo a minimizar a soma de quadrados dos desvios; essa reta passa sempre pelo ponto das médias $(\\bar x, \\bar y)$ (Welham, p. 288, 292–294).",
+   "O exemplo do livro: o peso de ⟦n⟧ sementes de trigo diploide em função do seu comprimento. Cada milímetro a mais de comprimento acrescenta, em média, ⟦slope:.2f⟧ mg (IC 95 % ⟦slope_lo:.1f⟧…⟦slope_hi:.1f⟧), e o comprimento explica ⟦adj_r_squared:.3f⟧ da variação total do peso (R² ajustado). A ordenada na origem, ⟦intercept:.1f⟧ mg — «o peso de uma semente de comprimento zero» — é biologicamente impossível, mas não é um defeito do modelo: x = 0 está muito fora dos comprimentos observados, ⟦x_min:g⟧…⟦x_max:g⟧ mm, e aí a reta não foi verificada (Welham, p. 294).",
+   "A regressão não é simétrica: prevê y a partir de x, e a equação de x a partir de y é outra reta. Prever não significa causar: a parte «explicada» da variação é a parte previsível, não a causada por x (Witte, p. 127–133, 136–141). Se nenhuma das variáveis é resposta e só interessa a força da associação, é a [correlação](method:pearson_correlation)."
+  ],
+  "formulas": [
+   {
+    "text_before": "O modelo para cada observação; os desvios são independentes, normais e com uma só variância para todos os x:",
+    "tex": "y_i = \\alpha + \\beta x_i + e_i,\\qquad e_i \\sim N(0,\\ \\sigma^2),\\qquad i = 1,\\dots,N"
+   },
+   {
+    "title": "Estimativas de mínimos quadrados",
+    "tex": "\\hat\\beta = \\frac{SS_{xy}}{SS_{xx}} = \\frac{⟦sxy:.3f⟧}{⟦sxx:.3f⟧} = ⟦slope:.3f⟧,\\qquad \\hat\\alpha = \\bar y - \\hat\\beta\\,\\bar x = ⟦y_mean:.3f⟧ - ⟦slope:.3f⟧\\cdot⟦x_mean:.3f⟧ = ⟦intercept:.3f⟧",
+    "text_after": "$SS_{xy} = \\sum(x_i - \\bar x)(y_i - \\bar y)$, $SS_{xx} = \\sum(x_i - \\bar x)^2$. O declive está em «mg por mm», a ordenada na origem em mg. O livro: os mesmos 17.173 e −27.931 (Welham, Example 12.1B, p. 294)."
+   },
+   {
+    "title": "Variância residual",
+    "tex": "s^2 = \\frac{\\mathrm{ResSS}}{N-2} = \\frac{SS_{yy} - SS_{xy}^2/SS_{xx}}{N-2} = \\frac{⟦res_ss:.2f⟧}{⟦df_resid⟧} = ⟦s2:.3f⟧",
+    "text_after": "Dois graus de liberdade foram gastos na estimação de $\\alpha$ e $\\beta$. $s$ = ⟦residual_std_error:.2f⟧ mg é o desvio típico de uma semente em relação à reta; Witte chama-lhe erro padrão da estimativa e considera-o uma medida grosseira da precisão da previsão (Witte, p. 133–135; Welham, p. 297–299)."
+   },
+   {
+    "title": "Teste e intervalo de confiança do declive",
+    "text_before": "Testa-se $H_0:\\ \\beta = 0$ — y não varia com x:",
+    "tex": "\\mathrm{SE}(\\hat\\beta) = \\sqrt{\\frac{s^2}{SS_{xx}}} = \\sqrt{\\frac{⟦s2:.3f⟧}{⟦sxx:.3f⟧}} = ⟦slope_se:.4f⟧,\\qquad t = \\frac{\\hat\\beta}{\\mathrm{SE}(\\hat\\beta)} = ⟦slope_t:.2f⟧,\\ ⟦df_resid⟧\\ \\text{gl},\\qquad P = ⟦slope_p:sci1⟧",
+    "text_after": "IC 95 %: $\\hat\\beta \\pm t_{0.975;\\,N-2}\\,\\mathrm{SE}(\\hat\\beta) = ⟦slope:.3f⟧ \\pm ⟦t_crit:.3f⟧\\cdot⟦slope_se:.4f⟧$ = (⟦slope_lo:.2f⟧; ⟦slope_hi:.2f⟧). O livro: erro padrão 0.6669, t = 25.751, IC (15.858; 18.489) (Welham, Table 12.4, p. 300–301). A linha F do resultado é o mesmo teste: $F = t^2$ = ⟦f_statistic:.1f⟧ (Welham, p. 301)."
+   },
+   {
+    "title": "Proporção da variação explicada",
+    "tex": "R^2 = \\frac{\\mathrm{ModSS}}{\\mathrm{TotSS}} = \\frac{⟦mod_ss:.1f⟧}{⟦syy:.1f⟧} = ⟦r_squared:.3f⟧,\\qquad R^2_{adj} = 1 - \\frac{s^2}{\\mathrm{TotSS}/(N-1)} = ⟦adj_r_squared:.3f⟧",
+    "text_after": "Welham aconselha reportar o $R^2$ ajustado: tem em conta o número de parâmetros; com N = ⟦n⟧ a correção é pequena (Welham, p. 305–306). O livro: 0.779 e 0.778. O $R^2$ descreve o conjunto de dados, não a precisão de cada previsão (Witte, p. 136–141)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 12.1A–F: peso (mg) e comprimento (mm) de ⟦n⟧ sementes de *Triticum monococcum*, comprimentos ⟦x_min:g⟧…⟦x_max:g⟧ mm. $\\bar x$ = ⟦x_mean:.3f⟧ mm, $\\bar y$ = ⟦y_mean:.3f⟧ mg. A reta: peso = ⟦intercept:.3f⟧ + ⟦slope:.3f⟧ · comprimento; erro padrão da ordenada na origem ⟦intercept_se:.4f⟧, do declive ⟦slope_se:.4f⟧ (o livro: 2.2078 e 0.6669); s = ⟦residual_std_error:.3f⟧ mg com ⟦df_resid⟧ gl; R² = ⟦r_squared:.3f⟧, R² ajustado = ⟦adj_r_squared:.3f⟧. O livro nota uma ligeira curvatura: nas sementes mais curtas e mais compridas todos os pontos ficam acima da reta, mas como descrição simples a reta serve (Welham, p. 294, 326, 330)."
+  },
+  "pros": [
+   "**Modelo simples e legível:** o declive é a variação da resposta por unidade de x, nas unidades dos dados (aqui mg por mm) (Welham, p. 288, 294).",
+   "**Estimativas com medida de precisão:** IC do declive e da ordenada na origem, desvio padrão residual como erro típico de previsão (Welham, p. 299–301; Witte, p. 133–135).",
+   "**Um só número para a qualidade do ajustamento** — o R² ajustado, a proporção da variação explicada (Welham, p. 305–306).",
+   "**Base para extensões:** vários x, retas por grupos e curvas constroem-se a partir do mesmo modelo (Welham, capítulos 14, 15, 17)."
+  ],
+  "cons": [
+   "**Só uma reta.** Se a relação é curva, os desvios têm uma parte sistemática e s, os IC e P ficam distorcidos; veja a nuvem de pontos antes de ajustar (Welham, p. 288–289, 325–326).",
+   "**Fora do intervalo observado de x a reta não foi verificada:** a ordenada na origem do exemplo — o peso de uma semente de comprimento zero — é um exemplo dessa extrapolação (Welham, p. 294, 304).",
+   "**O erro de medição de x enfraquece o declive:** a estimativa fica enviesada para zero e a variância residual aumenta (Welham, p. 306–308).",
+   "**Sensível a pontos isolados:** um ponto afastado pode mudar a reta de forma visível (Welham, p. 332–338; Witte, p. 119).",
+   "**Associação não é causa.** A parte «explicada» da variação é previsível, não causada por x (Witte, p. 136–141)."
+  ],
+  "assumptions": [
+   {
+    "name": "A relação é uma reta",
+    "meaning": "A resposta média varia linearmente com x em todo o intervalo.",
+    "biostat": "O mapa verifica antes de escolher a folha: falta de ajuste com x repetidos (`A2.2`) e arco nos resíduos (`A2.3`); uma curvatura que acrescenta menos de 0.05 ao R² ajustado dá uma sugestão [BioStat]."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Cada ponto é uma unidade separada; não há medições repetidas do mesmo sujeito ao longo do tempo.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento (Welham, p. 291). Para um x que parece tempo, o mapa procura ondas nos resíduos (`A2.5`)."
+   },
+   {
+    "name": "Uma só variância",
+    "meaning": "A dispersão em torno da reta é igual para todos os x.",
+    "biostat": "O mapa: dispersão que cresce com o valor ajustado (`A2.4`) dá uma sugestão de transformar a resposta. O resultado inclui um gráfico de resíduos."
+   },
+   {
+    "name": "Normalidade dos desvios",
+    "meaning": "Os desvios em relação à reta têm distribuição normal — é nisso que assentam t, P e os IC.",
+    "biostat": "O resultado inclui um gráfico de quantis dos resíduos estandardizados; não há teste separado. Verificação detalhada — [diagnóstico da regressão](method:regression_diagnostics)."
+   },
+   {
+    "name": "x sem erro",
+    "meaning": "Os valores de x são conhecidos com exatidão, ou o seu erro é pequeno face à sua dispersão.",
+    "biostat": "Não se verifica — é uma propriedade das medições (Welham, p. 291–292, 306–308)."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha na bifurcação «Reta»: o mapa conduz a esta folha quando a resposta é contínua, há uma variável explicativa e as regras sobre a forma da relação (nó «Um x: forma da relação») não encontraram sinais fiáveis de curva ou periodicidade. Na bifurcação escolhe-se a tarefa: descrever a reta (esta folha), verificações detalhadas com intervalos de previsão, ou calibração.",
+   "Não há sinal positivo a favor da folha: qual das três tarefas é necessária não se descobre pelos dados. Nos dados do exemplo os sinais sobre a forma da relação são sugestões: a curvatura é significativa, mas pequena."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_details",
+    "signals": [],
+    "when": "bifurcação «Reta»: são precisos a tabela ANOVA, testes de parâmetros contra valores dados, intervalos de previsão, falta de ajuste ou uma reta pela origem",
+    "advantage": "O conjunto completo do capítulo 12 de Welham sobre a mesma reta",
+    "cost": "Mais opções; desnecessário para estimar o declive"
+   },
+   {
+    "method": "inverse_prediction",
+    "signals": [],
+    "when": "bifurcação «Reta»: é preciso estimar x a partir de uma nova medição de y (calibração)",
+    "advantage": "Estimativa de x com limites de Fieller",
+    "cost": "Exige uma reta bem ajustada e x conhecido com exatidão"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.3",
+     "A2.2"
+    ],
+    "when": "os resíduos da reta formam um arco ou a falta de ajuste é significativa, e a curva acrescenta 0.05 ou mais ao R² ajustado",
+    "advantage": "Descreve a curvatura; mais exata nos extremos do intervalo de x",
+    "cost": "Parâmetros mais difíceis de interpretar; fora do intervalo de x ainda mais perigosa do que a reta"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "o ficheiro tem mais colunas numéricas — candidatas a x",
+    "advantage": "Tem em conta vários x ao mesmo tempo",
+    "cost": "Exige verificação da colinearidade e seleção de variáveis"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "bifurcação «Relação entre variáveis quantitativas»: nenhuma variável é resposta, só interessa a força da associação",
+    "advantage": "Medida simétrica; não é preciso decidir o que depende de quê",
+    "cost": "Sem equação nem previsões"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "Nos dados do exemplo a curvatura é significativa (N = 190), mas a curva acrescenta apenas 0.015 ao R² ajustado — a reta serve como descrição simples; previsões exatas para as sementes mais curtas e mais compridas exigem uma curva (Welham, p. 326, 330)."
+   },
+   {
+    "signals": [
+     "A2.1"
+    ],
+    "text": "Os valores de x repetem-se: a falta de ajuste da reta pode ser testada formalmente contra o erro puro — na [análise detalhada da reta](method:regression_details) (Welham, p. 308–312)."
+   },
+   {
+    "signals": [
+     "A2.4"
+    ],
+    "text": "A dispersão de y cresce com o valor ajustado — sugestão de transformar a resposta (Welham, p. 330)."
+   },
+   {
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
+    "text": "Resíduos estandardizados grandes e pontos com grande influência: confirme os registos nos dados originais, não elimine sem motivo; análise — [diagnóstico da regressão](method:regression_diagnostics) (Welham, p. 332–338)."
+   }
+  ],
+  "next": "No relatório — a equação com unidades, o IC 95 % do declive, o R² ajustado, N e o intervalo de x fora do qual a reta não foi verificada (Welham, p. 294, 304, 306). Testes contra um valor dado, intervalos de previsão e falta de ajuste — a [análise detalhada da reta](method:regression_details); resíduos e influência dos pontos — o [diagnóstico da regressão](method:regression_diagnostics).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 288–306 (Examples 12.1A–F, Tables 12.3–12.4); Witte & Witte (2017), p. 127–141.",
+   "pros_cons": "Welham et al. (2015), p. 288–308, 325–338, capítulos 14, 15, 17; Witte & Witte (2017), p. 119, 133–141.",
+   "assumptions": "Welham et al. (2015), p. 291–292, 306–308, 326, 330; limiar de curvatura — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "alpha_beta",
+   "e_i",
+   "sigma2_line",
+   "hat_ab",
+   "xbar_ybar",
+   "SS_xy",
+   "SS_line",
+   "s2_res",
+   "se_beta",
+   "t_param",
+   "t_quant_N2",
+   "H0",
+   "P",
+   "R2_adj"
+  ]
  }
 }

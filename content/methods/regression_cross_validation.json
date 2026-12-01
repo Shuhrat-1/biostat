@@ -40,13 +40,106 @@
   ],
   "checks": [
    {
-    "signals": ["A2.2#small", "A2.3#small"],
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
     "text": "Кривизна значима, но мала: график расхождений от x покажет, систематичны ли ошибки прогноза на краях. В книге расхождения убывают с длиной семени — прямая чуть не успевает за трендом проверочных данных (Welham, стр. 341)."
    }
   ],
   "next": "В отчёте — схема (разбиение и доли, leave-1-out или k-fold), PB, MAD и RMSE в единицах отклика и в процентах, рядом — остаточное SD модели (Welham, стр. 340–341). Если модель приемлема, окончательную прямую подгоняют по всем данным (Welham, стр. 339).",
   "sources": {
    "model": "Welham et al. (2015), стр. 338–342 (Example 13.2D)."
+  }
+ },
+ "en": {
+  "description": "Cross-validation of a regression: how well the line predicts observations that took no part in the fit — the idea, an example, and how the BioStat map chooses this method.",
+  "lead": "How well does the line predict new observations? Cross-validation fits the line on part of the data and checks its predictions on the rest, which took no part in the fit.",
+  "idea": [
+   "The residuals of a model are measured on the same data it was fitted to, and so they are optimistic: the model adapts to the peculiarities of this particular sample. An honest check uses independent data; if there are none, the data are split at random into a training part (usually at least half) and a validation part. Variants: **leave-1-out** — each observation in turn is the validation set, and the discrepancies equal the predictive residuals; **k-fold** — k roughly equal parts in turn (Welham, p. 338–339).",
+   "The discrepancies $Y - \\hat Y$ on the validation data are summarized by three numbers: **PB** — their mean (above zero, the line under-predicts; below zero, it over-predicts), **MAD** — the mean of their absolute values, **RMSE** — the square root of their mean square. It is convenient to express them as percentages of the mean response. If prediction is good, the RMSE is close to the residual SD of the model (Welham, p. 339–340).",
+   "The book's example, Triticum seeds: a split in half (95 and 95, seed = ⟦seed⟧). On the training seeds the line is weight = ⟦train_intercept:.2f⟧ + ⟦train_slope:.2f⟧ · length, s = ⟦train_s:.2f⟧ mg. On the validation seeds: PB = ⟦pb:.2f⟧ mg (⟦pb_pct:.1f⟧ %), MAD = ⟦mad:.2f⟧ (⟦mad_pct:.1f⟧ %), RMSE = ⟦rmse:.2f⟧ (⟦rmse_pct:.1f⟧ %) — close to s: the line has no big problems. The book's split is different: PB −1.07 (−3.9 %), MAD 2.62, RMSE 3.22 with s = 2.76 (Welham, Example 13.2D) — the conclusion is the same.",
+   "The result depends on which observations fall into the validation set — especially with small data (Welham, p. 339). Leave-1-out does not depend on chance: here RMSE = ⟦loo_rmse:.2f⟧ mg, and the sum of squared predictive residuals PRESS = ⟦loo_press:.0f⟧ (Welham, p. 342)."
+  ],
+  "example_table": {
+   "note": "Welham, Example 13.2D: ⟦n⟧ Triticum seeds, weight on length. Split in half, seed = ⟦seed⟧: training on ⟦train_n⟧ seeds (adj R² = ⟦train_adj_r2:.3f⟧, s = ⟦train_s:.2f⟧), validation on ⟦n_validation⟧ seeds with mean weight ⟦validation_mean:.2f⟧ mg; PB = ⟦pb:.2f⟧, MAD = ⟦mad:.2f⟧, RMSE = ⟦rmse:.2f⟧. The residual SD of the line on all seeds is ⟦s_full:.2f⟧ mg. The book's random split cannot be reproduced, so the numbers differ from the book's."
+  },
+  "map_intro": [
+   "This is a leaf of the step “Check the regression”: it is chosen after fitting the line, when the accuracy of prediction on new data matters. There is no signal for the leaf: whether a prediction check is needed is decided by the task."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_diagnostics",
+    "signals": [],
+    "when": "step “Check the regression”: the question is about single observations — outliers, leverage, influence",
+    "advantage": "Shows which points pull the line",
+    "cost": "Judges the fit on the same data, not prediction"
+   },
+   {
+    "method": "model_cross_validation",
+    "signals": [],
+    "when": "several x: compare models with different sets of x by prediction",
+    "advantage": "Choice of model by prediction quality",
+    "cost": "Needs multiple regression"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "The curvature is significant but small: the plot of discrepancies against x will show whether the prediction errors at the ends are systematic. In the book the discrepancies decrease with seed length — the line slightly lags behind the trend of the validation data (Welham, p. 341)."
+   }
+  ],
+  "next": "Report the scheme (the split and its proportions, leave-1-out or k-fold), PB, MAD and RMSE in the units of the response and as percentages, alongside the residual SD of the model (Welham, p. 340–341). If the model is acceptable, the final line is fitted to all the data (Welham, p. 339).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 338–342 (Example 13.2D)."
+  }
+ },
+ "pt": {
+  "description": "Validação cruzada de uma regressão: quão bem a reta prevê observações que não entraram no ajustamento — a ideia, um exemplo e como o mapa do BioStat escolhe este método.",
+  "lead": "Quão bem prevê a reta observações novas? A validação cruzada ajusta a reta numa parte dos dados e verifica as suas previsões nas restantes, que não entraram no ajustamento.",
+  "idea": [
+   "Os resíduos de um modelo medem-se nos mesmos dados a que foi ajustado e por isso são otimistas: o modelo adapta-se às particularidades desta amostra. Uma verificação honesta usa dados independentes; se não os há, os dados dividem-se ao acaso numa parte de treino (em geral pelo menos metade) e numa parte de validação. Variantes: **leave-1-out** — cada observação, à vez, é a de validação, e as discrepâncias são os resíduos preditivos; **k-fold** — k partes aproximadamente iguais, à vez (Welham, p. 338–339).",
+   "As discrepâncias $Y - \\hat Y$ nos dados de validação resumem-se em três números: **PB** — a sua média (acima de zero, a reta subestima; abaixo, sobrestima), **MAD** — a média dos valores absolutos, **RMSE** — a raiz da média dos quadrados. É cómodo exprimi-los em percentagem da resposta média. Se a previsão é boa, o RMSE fica próximo do desvio padrão residual do modelo (Welham, p. 339–340).",
+   "O exemplo do livro, sementes de Triticum: divisão a meio (95 e 95, seed = ⟦seed⟧). Nas sementes de treino a reta é peso = ⟦train_intercept:.2f⟧ + ⟦train_slope:.2f⟧ · comprimento, s = ⟦train_s:.2f⟧ mg. Nas de validação: PB = ⟦pb:.2f⟧ mg (⟦pb_pct:.1f⟧ %), MAD = ⟦mad:.2f⟧ (⟦mad_pct:.1f⟧ %), RMSE = ⟦rmse:.2f⟧ (⟦rmse_pct:.1f⟧ %) — próximo de s: a reta não tem grandes problemas. A divisão do livro é outra: PB −1.07 (−3.9 %), MAD 2.62, RMSE 3.22 com s = 2.76 (Welham, Example 13.2D) — a conclusão é a mesma.",
+   "O resultado depende de que observações caem na validação — sobretudo com poucos dados (Welham, p. 339). O leave-1-out não depende do acaso: aqui RMSE = ⟦loo_rmse:.2f⟧ mg, e a soma de quadrados dos resíduos preditivos PRESS = ⟦loo_press:.0f⟧ (Welham, p. 342)."
+  ],
+  "example_table": {
+   "note": "Welham, Example 13.2D: ⟦n⟧ sementes de Triticum, peso em função do comprimento. Divisão a meio, seed = ⟦seed⟧: treino com ⟦train_n⟧ sementes (R² ajustado = ⟦train_adj_r2:.3f⟧, s = ⟦train_s:.2f⟧), validação com ⟦n_validation⟧ sementes de peso médio ⟦validation_mean:.2f⟧ mg; PB = ⟦pb:.2f⟧, MAD = ⟦mad:.2f⟧, RMSE = ⟦rmse:.2f⟧. O desvio padrão residual da reta com todas as sementes é ⟦s_full:.2f⟧ mg. A divisão aleatória do livro não é reproduzível, por isso os números diferem dos do livro."
+  },
+  "map_intro": [
+   "Esta é uma folha do passo «Verificar a regressão»: escolhe-se depois de ajustar a reta, quando importa a exatidão da previsão em dados novos. Não há sinal a favor da folha: se é preciso verificar a previsão, decide-o a tarefa."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_diagnostics",
+    "signals": [],
+    "when": "passo «Verificar a regressão»: a pergunta é sobre observações isoladas — atípicas, alavanca, influência",
+    "advantage": "Mostra que pontos puxam a reta",
+    "cost": "Avalia o ajustamento nos mesmos dados, não a previsão"
+   },
+   {
+    "method": "model_cross_validation",
+    "signals": [],
+    "when": "vários x: comparar pela previsão modelos com conjuntos diferentes de x",
+    "advantage": "Escolha do modelo pela qualidade da previsão",
+    "cost": "Exige regressão múltipla"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "A curvatura é significativa, mas pequena: o gráfico das discrepâncias contra x mostra se os erros de previsão nos extremos são sistemáticos. No livro as discrepâncias diminuem com o comprimento da semente — a reta não acompanha bem a tendência dos dados de validação (Welham, p. 341)."
+   }
+  ],
+  "next": "No relatório — o esquema (divisão e proporções, leave-1-out ou k-fold), PB, MAD e RMSE nas unidades da resposta e em percentagem, ao lado do desvio padrão residual do modelo (Welham, p. 340–341). Se o modelo for aceitável, a reta final ajusta-se com todos os dados (Welham, p. 339).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 338–342 (Example 13.2D)."
   }
  }
 }

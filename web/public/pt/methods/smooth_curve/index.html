@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curva: splines e loess — BioStat</title>
-    <meta name="description" content="Curva flexível sem sobreajustamento: B-spline com teste F contra a reta, spline de suavização (GCV), loess." />
+    <meta name="description" content="Suavização: B-spline de regressão, spline de suavização e loess — uma curva flexível sem fórmula dada e sem sobreajustamento; a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/smooth_curve/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/smooth_curve/" />
@@ -22,40 +22,104 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Curva: splines e loess</nav>
   <h1>Curva: splines e loess</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Curva flexível sem sobreajustamento: B-spline com teste F contra a reta, spline de suavização (GCV), loess.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>X (explicativa)</li>
-      <li>Y (resposta)</li>
+  <p class="lead">É precisa uma curva que acompanhe os dados, mas não uma fórmula com parâmetros? Os suavizadores constroem uma curva flexível e limitam a sua rugosidade para que não persiga o ruído.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Welham apresenta a suavização como alternativa aos polinómios: a curva acompanha a relação com flexibilidade, e um limite à «rugosidade» quase elimina o sobreajustamento. O próprio livro não trata estes métodos e remete para Ruppert et al. (Welham, p. 460) — os cálculos aqui são [proposta: Ruppert et al. 2003].</p>
+    <p>O BioStat oferece três suavizadores. A <b>B-spline de regressão</b> — polinómios cúbicos por troços, unidos suavemente em poucos nós; é uma regressão múltipla comum, com IC e teste F contra a reta. A <b>spline de suavização</b> — um nó em cada x, mas com uma penalização da curvatura; a força da penalização escolhe-a a validação cruzada generalizada [proposta: Craven &amp; Wahba 1979]. O <b>loess</b> — em cada ponto, uma reta própria pelos vizinhos mais próximos, com pesos; a curva é apenas descritiva, sem erros padrão nem testes [proposta: Cleveland 1979].</p>
+    <p>Na produção de cevada, uma B-spline com 3 nós (4.55, 6.6, 9.65) é significativamente melhor do que a reta: F = 6.12 com 5 e 13 gl, P = 0.004. O seu <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.835 e AIC = 18.5 são próximos dos da reta em log x (0.797 e 19.2), e no x médio = 7.095 os três suavizadores e a reta em log preveem o mesmo: 3.94, 3.99, 3.95 e 3.92 t/ha. Aqui a suavização confirma a curvatura e a sua forma, sem impor uma fórmula.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>resposta e variável explicativa da observação <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — número de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>K</mi><mo separator="true">,</mo><mtext> </mtext><mi>d</mi></mrow><annotation encoding="application/x-tex">B_j(x),\ \gamma_j,\ K,\ d</annotation></semantics></math></span></td><td>B-splines — polinómios por troços de grau <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>, unidos suavemente em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> nós interiores — e os seus coeficientes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>desvio da observação <i>i</i> em relação à curva (na vertical)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>variância residual de um modelo com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mrow><annotation encoding="application/x-tex">\lambda,\ \mathrm{edf}</annotation></semantics></math></span></td><td>penalização da curvatura do spline de suavização e número efetivo de parâmetros (traço da matriz de suavização)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false">(</mo><mi>λ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{GCV}(\lambda)</annotation></semantics></math></span></td><td>validação cruzada generalizada: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>⋅</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N\cdot\mathrm{ResSS}/(N - \mathrm{edf})^2</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> escolhe-se no seu mínimo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>fração da variação total de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> explicada pelo modelo; ajustado — corrigido para o número de parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>B-spline de regressão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>K</mi><mo>+</mo><mi>d</mi><mo>+</mo><mn>1</mn></mrow></munderover><msub><mi>γ</mi><mi>j</mi></msub><msub><mi>B</mi><mi>j</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>l</mi><mi>i</mi><mi>n</mi><mi>e</mi></mrow></msub><mo>−</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>K</mi><mo>+</mo><mi>d</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>6.12</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.004</mn></mrow><annotation encoding="application/x-tex">y_i = \sum_{j=1}^{K+d+1}\gamma_j B_j(x_i) + e_i,\qquad F = \frac{(\mathrm{ResSS}_{line} - \mathrm{ResSS})/(K+d-1)}{s^2} = 6.12,\qquad P = 0.004</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">B_j</annotation></semantics></math></span> são B-splines de grau <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">d = 3</annotation></semantics></math></span> com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> = 3 nós interiores nos quantis dos x distintos [BioStat]; ao todo 7 parâmetros, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.0965 com 13 gl. Com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K = 0</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d = 1</annotation></semantics></math></span> a spline é uma reta, por isso F compara modelos encaixados [proposta: Ruppert et al. 2003].</p>
+    <h3>Spline de suavização</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mi>f</mi></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup><mo>+</mo><mi>λ</mi><mo>∫</mo><msup><mi>f</mi><mrow><mo mathvariant="normal">′</mo><mo mathvariant="normal">′</mo></mrow></msup><mo stretchy="false">(</mo><mi>x</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mtext> </mtext><mi>d</mi><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="false">(</mo><mi>λ</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>N</mi><mo>⋅</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\min_f\ \sum_i \big(y_i - f(x_i)\big)^2 + \lambda\int f&#x27;&#x27;(x)^2\,dx,\qquad \mathrm{GCV}(\lambda) = \frac{N\cdot\mathrm{ResSS}}{(N - \mathrm{edf})^2}</annotation></semantics></math></span></div>
+    <p>A penalização <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> suaviza: com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mi mathvariant="normal">∞</mi></mrow><annotation encoding="application/x-tex">\lambda \to \infty</annotation></semantics></math></span> a curva torna-se uma reta, com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda \to 0</annotation></semantics></math></span> passa pelos pontos. O BioStat escolhe <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> pelo mínimo do GCV: aqui <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> = 0.280, número efetivo de parâmetros edf = 7.56, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.916 [proposta: Craven &amp; Wahba 1979; Ruppert et al. 2003].</p>
+    <h3>Loess</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>f</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>:</mo><mspace width="1em"/><munder><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mi>a</mi><mo separator="true">,</mo><mtext> </mtext><mi>b</mi></mrow></munder><mtext> </mtext><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mtext> </mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>a</mi><mo>−</mo><mi>b</mi><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi>w</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>1</mn><mo>−</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∣</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><msub><mi>x</mi><mn>0</mn></msub></mrow><mrow><mi>h</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow></mfrac></mstyle><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">∣</mo><mn>3</mn></msup><msup><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\hat f(x_0):\quad \min_{a,\,b}\ \sum_i w_i(x_0)\,\big(y_i - a - b\,(x_i - x_0)\big)^2,\qquad w_i(x_0) = \Big(1 - \big|\tfrac{x_i - x_0}{h(x_0)}\big|^3\Big)^3</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h(x_0)</annotation></semantics></math></span> é a distância ao mais afastado da fração 0.667 de pontos mais próximos; as iterações robustas (3) baixam o peso dos resíduos grandes. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.787; erros padrão e testes não se calculam [proposta: Cleveland 1979].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Table 17.1: produção de cevada (t/ha) e Olsen P em 20 parcelas — o mesmo conjunto que na <a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">transformação de x</a> e no <a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">polinómio</a>; o livro não tem exemplo numérico de suavização. B-spline, 3 nós: F contra a reta = 6.12, P = 0.004, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.835, AIC = 18.5, em x = 7.095 — 3.941 (IC 95 % 3.58…4.30). Spline de suavização: edf = 7.56, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.916. Loess (fração 0.667): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.787.</p>
+    <p class="src">Welham et al. (2015), p. 460; [proposta: Ruppert et al. 2003; Craven &amp; Wahba 1979; Cleveland 1979]; nós nos quantis — [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Não é precisa uma fórmula:</b> a curva acompanha os dados, não uma função escolhida (Welham, p. 460).</li>
+      <li><b>Sem o sobreajustamento dos polinómios:</b> uma penalização ou poucos nós limitam a rugosidade (Welham, p. 460; [proposta: Ruppert et al. 2003]).</li>
+      <li><b>A B-spline é uma regressão comum:</b> IC da curva, F contra a reta, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado e AIC para comparar com outras curvas [proposta: Ruppert et al. 2003].</li>
+      <li><b>O loess é robusto a observações atípicas</b> graças às iterações robustas [proposta: Cleveland 1979].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Suavizador</li>
-      <li>Nós interiores (B-spline)</li>
-      <li>Grau do B-spline</li>
-      <li>Penalização λ do spline de suavização (0 — por GCV)</li>
-      <li>Fração de pontos na janela loess</li>
-      <li>Iterações robustas do loess</li>
-      <li>Pontos de previsão x (separados por ;)</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Sem parâmetros com significado biológico:</b> de um suavizador não se tira uma assíntota nem uma taxa — para isso, um <a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">modelo não linear</a>.</li>
+      <li><b>O resultado depende das opções:</b> o número de nós, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> ou a fração da janela do loess; o GCV escolhe <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> automaticamente, o resto fica a cargo do utilizador [proposta: Ruppert et al. 2003].</li>
+      <li><b>Não extrapola:</b> para lá dos extremos de x a curva fica no valor da fronteira [BioStat].</li>
+      <li><b>O loess é apenas descritivo:</b> sem erros padrão, IC nem testes [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 460; [BioStat]; [proposta: Ruppert et al. 2003; Cleveland 1979].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Relação suave</td><td>A resposta média varia com x de forma suave, sem saltos.</td><td>Não se verifica; vê-se no gráfico da curva com os pontos.</td></tr>
+<tr><td>Desvios (B-spline, spline de suavização)</td><td>Independentes, com uma só variância; para IC e F — normais.</td><td>Gráficos de resíduos; se a dispersão cresce com a média — a opção «Transformação».</td></tr>
+<tr><td>Pontos suficientes</td><td>Para a B-spline — mais do que os K + d + 1 parâmetros; para a spline de suavização — pelo menos 5 x distintos.</td><td>Verifica-se: caso contrário — um erro com explicação.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Ruppert et al. 2003]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Um x</span>›<span>Curva</span>›<span class="here">Suavização sem forma fixa</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis <span class="sig">A2.3</span> — os resíduos da reta formam um arco — e <span class="sig">A2.2</span> — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).</p>
+    <p>A folha «Suavização sem forma fixa» escolhe-a o utilizador: quando a fórmula da curva é desconhecida e o que interessa é o andamento da relação, e não um modelo com parâmetros — ou para verificar se a fórmula escolhida impõe demasiado.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></td><td>bifurcação «Curva»: a curvatura é simples, basta um quadrado ou um cubo</td><td>Uma equação, a ANOVA sequencial</td><td>Sobreajustamento com grau elevado; desce para lá do limite dos dados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">Curva: regressão em x transformado</a></td><td>bifurcação «Curva»: a relação endireita-se com uma função de x</td><td>Dois parâmetros, interpretação simples</td><td>Não serve para qualquer curvatura</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></td><td>bifurcação «Curva»: a forma é conhecida — saturação, crescimento até uma assíntota</td><td>Parâmetros com significado biológico</td><td>Ajustamento iterativo, erros padrão aproximados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></td><td>bifurcação «Curva»: escolher entre curvas com um mesmo conjunto de critérios</td><td>ResMS, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, AIC e SBC numa tabela</td><td>Os critérios não substituem o gráfico de resíduos</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">Curva: regressão em x transformado</a></li>
-      <li><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></li>
-      <li><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></li>
-      <li><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></li>
+      <li><span class="sig">A2.3</span> No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado — um sinal fiável que conduz à bifurcação «Curva».</li>
+      <li><span class="sig">A2.1</span> Só um valor de x se repete: a falta de ajuste da B-spline calcula-se, mas com 1 gl de erro puro quase não tem potência.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — que suavizador e com que opções (nós, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> ou fração da janela), o gráfico da curva com IC e os pontos, e para a B-spline o F contra a reta (Welham, p. 460; [proposta: Ruppert et al. 2003]). Se for precisa uma fórmula com parâmetros interpretáveis — um <a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">modelo não linear</a> ou um <a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">polinómio</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -66,10 +130,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=smooth_curve&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#smooth_curve">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/polynomial_regression/"><small>← Anterior</small>Curva: regressão polinomial</a><a class="next" href="/pt/methods/contingency_test/"><small>Seguinte →</small>Tabela de contingência: χ² e teste exato de Fisher</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=smooth_curve&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#smooth_curve">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#smooth_curve" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

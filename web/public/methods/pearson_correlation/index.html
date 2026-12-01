@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pearson correlation — BioStat</title>
-    <meta name="description" content="Strength and direction of the linear relationship between two variables (r) and a test of ρ = 0." />
+    <meta name="description" content="Pearson correlation: the strength and direction of the linear association of two quantitative variables, the test of ρ = 0 and a confidence interval — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/pearson_correlation/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/pearson_correlation/" />
@@ -22,29 +22,107 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Pearson correlation</nav>
   <h1>Pearson correlation</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Strength and direction of the linear relationship between two variables (r) and a test of ρ = 0.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Variable X</li>
-      <li>Variable Y</li>
+  <p class="lead">Are two measured quantities related, and how strongly? Pearson&#x27;s correlation coefficient r measures the strength and direction of a linear association on a scale from −1 to 1 and does not depend on the units of measurement.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The covariance shows whether two quantities increase together, but it depends on the units: converting millimeters to inches changes it, although the association stays the same. r is the covariance divided by the product of the standard deviations: a unitless number from −1 to 1; ±1 means the points lie exactly on a line (Welham, p. 36–37).</p>
+    <p>The book&#x27;s example: in 50 beetles from a willow plantation length and width are positively associated, r = 0.553 — longer beetles are on average wider. The test of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math></span>: t = 4.60 on 48 df, P &lt; 0.001 (Welham, Example 2.3B). Yet <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>r</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">r^2</annotation></semantics></math></span> = 0.31: the association is certainly there, but only about a third of the scatter in width is predictable from it (Witte, p. 136–141).</p>
+    <p>Correlation is symmetric — neither variable is a response. r catches only a linear association: r ≈ 0 can occur with a strong nonlinear dependence, so r is read together with the scatter plot. Correlation is not causation: x may affect y, y may affect x, both may depend on a third quantity, or the sample may be atypical by chance (Welham, p. 37).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>response and explanatory variable of observation <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x,\ \bar y</annotation></semantics></math></span></td><td>means of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> over all observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">s_{xy}</annotation></semantics></math></span></td><td>sample covariance of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> (divisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>s</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">s_x,\ s_y</annotation></semantics></math></span></td><td>sample standard deviations of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo separator="true">,</mo><mtext> </mtext><mi>ρ</mi></mrow><annotation encoding="application/x-tex">r,\ \rho</annotation></semantics></math></span></td><td>Pearson correlation coefficient: sample and population</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td><td>null hypothesis; its form is given in the formula on the page</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> statistic of a parameter: (estimate − tested value) in units of its standard error</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mi mathvariant="normal">artanh</mi><mo>⁡</mo><mtext> </mtext><mi>r</mi><mo separator="true">,</mo><mtext>  </mtext><msub><mi>z</mi><mn>0.975</mn></msub></mrow><annotation encoding="application/x-tex">z = \operatorname{artanh}\, r,\ \ z_{0.975}</annotation></semantics></math></span></td><td>Fisher transformation (approximately normally distributed) and the normal quantile, 1.96</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Covariance</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>s</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mo stretchy="false">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mn>0.00586</mn></mrow><annotation encoding="application/x-tex">s_{xy} = \frac{1}{N-1}\sum_{i=1}^{N}(x_i - \bar x)(y_i - \bar y) = 0.00586</annotation></semantics></math></span></div>
+    <p>In mm²; the book: 0.0059 (exactly 0.00586) (Welham, p. 36, 38).</p>
+    <h3>Correlation coefficient</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><msub><mi>s</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mrow><msub><mi>s</mi><mi>x</mi></msub><mtext> </mtext><msub><mi>s</mi><mi>y</mi></msub></mrow></mfrac><mo>=</mo><mfrac><mn>0.00586</mn><mrow><mn>0.1611</mn><mo>⋅</mo><mn>0.0659</mn></mrow></mfrac><mo>=</mo><mn>0.5528</mn></mrow><annotation encoding="application/x-tex">r = \frac{s_{xy}}{s_x\,s_y} = \frac{0.00586}{0.1611\cdot0.0659} = 0.5528</annotation></semantics></math></span></div>
+    <p>The book: 0.5528 (Welham, p. 39). Unitless, from −1 to 1 (Welham, p. 37).</p>
+    <h3>Test: is there an association</h3>
+    <p>The test is of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext> </mtext><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">H_0:\ \rho = 0</annotation></semantics></math></span> — there is no linear association in the population:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mi>r</mi><msqrt><mfrac><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow><mrow><mn>1</mn><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac></msqrt><mo>=</mo><mn>0.5528</mn><msqrt><mfrac><mn>48</mn><mrow><mn>1</mn><mo>−</mo><mn>0.552</mn><msup><mn>8</mn><mn>2</mn></msup></mrow></mfrac></msqrt><mo>=</mo><mn>4.596</mn><mo separator="true">,</mo><mspace width="2em"/><mn>48</mn><mtext> df</mtext><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>3.1</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">t = r\sqrt{\frac{N-2}{1-r^2}} = 0.5528\sqrt{\frac{48}{1-0.5528^2}} = 4.596,\qquad 48\ \text{df},\qquad P = 3.1\cdot10^{-5}</annotation></semantics></math></span></div>
+    <p>The book: t = 4.596, P &lt; 0.001 (Welham, p. 39). The t distribution is exact if both variables are normal; otherwise it is approximate and may be inaccurate with small N (Welham, p. 38). The same r is more significant the larger N is.</p>
+    <h3>Confidence interval</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>tanh</mi><mo>⁡</mo><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mi mathvariant="normal">artanh</mi><mo>⁡</mo><mtext> </mtext><mi>r</mi><mo>±</mo><mfrac><msub><mi>z</mi><mn>0.975</mn></msub><msqrt><mrow><mi>N</mi><mo>−</mo><mn>3</mn></mrow></msqrt></mfrac><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>0.324</mn><mo separator="true">;</mo><mtext> </mtext><mn>0.720</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\tanh\Big(\operatorname{artanh}\, r \pm \frac{z_{0.975}}{\sqrt{N-3}}\Big) = (0.324;\ 0.720)</annotation></semantics></math></span></div>
+    <p>The interval for ρ is built on the scale <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mi mathvariant="normal">artanh</mi><mo>⁡</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">z = \operatorname{artanh}\, r</annotation></semantics></math></span>, where the distribution is almost normal, and transformed back; the book does not give it [proposed: Fisher 1921]. It is asymmetric about r: compressed toward ±1.</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Table 2.1 and Examples 2.3A–B: length (4.10…4.95 mm) and width (mm) of 50 beetles <i>Phratora vulgatissima</i>. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">s_x</annotation></semantics></math></span> = 0.1611, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">s_y</annotation></semantics></math></span> = 0.0659 mm; r = 0.5528, t = 4.596 on 48 df (the book: 0.5528 and 4.596), 95 % CI 0.32…0.72. Shapiro–Wilk: length P = 0.38, width P = 0.053. Spearman&#x27;s rank correlation on the same data is 0.54.</p>
+    <p class="src">Welham et al. (2015), p. 36–39 (Examples 2.3A–B, Table 2.1); Witte &amp; Witte (2017), p. 136–141; CI — [proposed: Fisher 1921].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Unitless:</b> from −1 to 1 and independent of scale, so it is comparable across different pairs of traits (Welham, p. 36–37).</li>
+      <li><b>Symmetric:</b> no need to decide which variable is the response (Welham, p. 36).</li>
+      <li><b>A simple test</b> of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math></span> by t on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N-2</annotation></semantics></math></span> df (Welham, p. 37–38).</li>
+      <li><b><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>r</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">r^2</annotation></semantics></math></span> is a clear measure of strength:</b> the share of total variation predictable from the linear association (Witte, p. 136–141).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Alternative</li>
-      <li>Confidence level</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Linear association only:</b> a curved dependence can give r near zero (Welham, p. 37, Figure 2.7).</li>
+      <li><b>Says nothing about cause</b> (Welham, p. 37).</li>
+      <li><b>Sensitive to single points:</b> one distant point can change r sharply (Witte, p. 119, Fig. 6.6).</li>
+      <li><b>The test rests on normality:</b> with non-normal data and small N, P is approximate (Welham, p. 38).</li>
+      <li><b>Significance is not strength:</b> with large N even a weak r becomes significant (Welham, p. 38).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 36–38; Witte &amp; Witte (2017), p. 119, 136–141.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Independent pairs</td><td>Each pair (x, y) is a separate unit.</td><td>Not checked by computation — it is a property of the design.</td></tr>
+<tr><td>Linearity</td><td>The association, if there is one, is straight-line.</td><td>The method does not check it and reminds in the result to look at the scatter plot. If x and y are assigned in the form, the map checks the curvature (<span class="sig">A2.2</span>, <span class="sig">A2.3</span>).</td></tr>
+<tr><td>Normality (for the test)</td><td>Both variables are normally distributed; otherwise P is approximate.</td><td>Shapiro–Wilk for each variable: with N above 30 — only together with skewness &gt; 0.5 [BioStat]; on violation — a warning.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 37–38; normality rule — [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span class="here">Correlation (symmetric)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf chosen by the user at the branch point “Relationship of quantitative variables”: two numeric variables, and the question is about the strength of association, not about predicting one from the other. At the same branch point one chooses rank correlation (scores, ranks, a monotonic nonlinear association) or regression — if one variable is a response.</p>
+    <p>There is no positive signal for the leaf. If x and y are assigned in the form, the regression rules — on the shape of the relation and on influential points — work; for r they are useful as a check of linearity and outliers.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/spearman_correlation/" title="Open the method description">Spearman correlation (rank)</a></td><td>branch point “Relationship of quantitative variables”: ranks or scores, a monotonic but not straight-line association, distant points</td><td>Needs neither normality nor linearity; more robust to single points</td><td>Measures a monotonic association, not a linear one; with small N the P from t is rough</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/spearman_correlation/" title="Open the method description">Spearman correlation (rank)</a></li>
+      <li><span class="sig">DIAG.1</span> / <span class="sig">DIAG.4</span> The beetle in row 7 (length 4.2, width 1.7 mm) stands out: the book also notes one beetle much wider than expected from its length (Welham, p. 38). Without it r = 0.69 instead of 0.55 — check the record; do not delete without a found error.</li>
+      <li><span class="sig">A2.1</span> / <span class="sig">A2.2</span> (hint) The sizes are recorded in steps of 0.05 mm and repeat; the lack of fit of the line is formally significant, but a curve adds nothing to adj R² — the association can be taken as linear.</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report r with its 95 % CI, N and P, alongside the scatter plot (Welham, p. 37). If one variable is a response and an equation for prediction is needed, that is <a class="mlink" href="/methods/simple_linear_regression/" title="Open the method description">simple regression</a>; its R² equals <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>r</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">r^2</annotation></semantics></math></span>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -57,10 +135,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=pearson_correlation&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#pearson_correlation">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/spearman_correlation/"><small>← Previous</small>Spearman correlation (rank)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=pearson_correlation&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#pearson_correlation">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#pearson_correlation" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

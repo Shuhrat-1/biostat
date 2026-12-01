@@ -120,7 +120,10 @@
    },
    {
     "method": "polynomial_regression",
-    "signals": ["A2.2", "A2.3"],
+    "signals": [
+     "A2.2",
+     "A2.3"
+    ],
     "when": "неадекватность значима или остатки изогнуты дугой, и кривая добавляет к adj R² 0.05 и больше",
     "advantage": "Описывает изгиб; точнее на краях x",
     "cost": "Параметры труднее толковать; вне диапазона x ещё опаснее прямой"
@@ -128,19 +131,29 @@
   ],
   "checks": [
    {
-    "signals": ["A2.2#small", "A2.3#small"],
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
     "text": "На данных примера кривизна значима, но кривая добавляет к adj R² лишь 0.005 — прямая годится как описание; на краях диапазона термистор от неё отходит (Welham, стр. 319)."
    },
    {
-    "signals": ["DIAG.1", "DIAG.4"],
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
     "text": "Два больших остатка — по одному на краях диапазона: строка 43 (28.4 °C у ртутного, 23 °C у термистора) и строка 100 (0 и −3.2 °C); книга видит их же (Welham, стр. 319). Проверить записи; разбор влияния — [диагностика регрессии](method:regression_diagnostics)."
    },
    {
-    "signals": ["B0.2"],
+    "signals": [
+     "B0.2"
+    ],
     "text": "Два прибора в одной шкале на одних днях — карта подсказывает повторные измерения. [Парный t-тест](method:paired_t) проверит только средний сдвиг между приборами; регрессия показывает и то, меняется ли расхождение с температурой — наклон ⟦o_estimate:.3f⟧ вместо 1 (Welham, стр. 317)."
    },
    {
-    "signals": ["A2.6"],
+    "signals": [
+     "A2.6"
+    ],
     "text": "Точки предсказания вне наблюдённого диапазона x метод отмечает предупреждением: форма связи там не проверена (Welham, стр. 304)."
    }
   ],
@@ -150,6 +163,380 @@
    "pros_cons": "Welham et al. (2015), стр. 291, 300–319; Witte & Witte (2017), стр. 132–134.",
    "assumptions": "Welham et al. (2015), стр. 291, 306–308, 314–315, 319; порог кривизны — [BioStat]."
   },
-  "symbols": ["xy_i", "alpha_beta", "hat_ab", "xbar_ybar", "SS_xy", "SS_line", "s2_res", "theta_c", "se_theta", "t_param", "H0", "P", "USS_xy", "mu_hat_x0", "y_new_x0", "t_quant_N2", "lof_pe", "k_levels_x", "R2_adj"]
+  "symbols": [
+   "xy_i",
+   "alpha_beta",
+   "hat_ab",
+   "xbar_ybar",
+   "SS_xy",
+   "SS_line",
+   "s2_res",
+   "theta_c",
+   "se_theta",
+   "t_param",
+   "H0",
+   "P",
+   "USS_xy",
+   "mu_hat_x0",
+   "y_new_x0",
+   "t_quant_N2",
+   "lof_pe",
+   "k_levels_x",
+   "R2_adj"
+  ]
+ },
+ "en": {
+  "description": "Detailed analysis of a straight line: the ANOVA table, t-tests of parameters against given values, the line through the origin, prediction intervals and the lack-of-fit test — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "The same line y = α + βx, but with questions beyond “is there a relation”: is the slope equal to 1, is the intercept needed, how precisely does the line predict the mean and a single new observation, does the line describe data with repeated x.",
+  "idea": [
+   "Simple regression estimates the line and tests $H_0:\\ \\beta = 0$. This method collects the other tools of Welham's chapter 12: the ANOVA table, a t-test of any parameter against a given value, the line through the origin, two kinds of prediction interval, the lack-of-fit test from repeated x, and the centered and standardized x (Welham, p. 296–318).",
+   "The book's example: air temperature at 9 a.m. on ⟦n⟧ days by a mercury thermometer (the standard) and a new thermistor. The question is whether the instruments are equivalent, that is, whether the line passes through the origin with slope 1. The intercept does not differ from zero (P = ⟦a_p:.3f⟧), so it is dropped; the line through the origin has slope ⟦o_estimate:.3f⟧, and against 1 this gives t = ⟦o_t:.2f⟧, P ⟦o_p:rel⟧: on average the thermistor reads about 2 % lower (Welham, p. 316–318).",
+   "Statistically significant is not necessarily important. The book concludes: as a replacement for the “gold standard” the thermistor will not do, but if the required precision is lower and the working range is 5–20 °C, the departure from 1:1 may be of no practical importance (Welham, p. 319)."
+  ],
+  "formulas": [
+   {
+    "title": "ANOVA table",
+    "tex": "\\mathrm{TotSS} = \\mathrm{ModSS} + \\mathrm{ResSS},\\qquad F = \\frac{\\mathrm{ModSS}/1}{\\mathrm{ResSS}/(N-2)}",
+    "text_after": "F tests $H_0:\\ \\beta = 0$ and equals $t^2$ of the slope (Welham, p. 296–301). For a line through the origin the sums are uncorrected: TotUSS = $\\sum y_i^2$, residual df $N-1$ (Welham, p. 315–316). The table in the example below is for the line through the origin (the book: Table 12.10)."
+   },
+   {
+    "title": "Test of a parameter against a given value",
+    "text_before": "For the intercept or the slope the test is of $H_0:\\ \\theta = c$; $c$ is set in the form (0 by default):",
+    "tex": "t = \\frac{\\hat\\theta - c}{\\mathrm{SE}(\\hat\\theta)} = \\frac{⟦a_estimate:.3f⟧ - 0}{⟦a_se:.4f⟧} = ⟦a_t:.3f⟧,\\qquad ⟦df_resid⟧\\ \\text{df},\\qquad P = ⟦a_p:.3f⟧",
+    "text_after": "Here — the intercept of the line with α. The book: −0.262/0.1625 = −1.613, P = 0.110 (Welham, p. 318). Dropping α is sensible only if zero of x lies within the range of the data or the line certainly continues down to zero (Welham, p. 314–315); here the mercury thermometer read from ⟦x_min:g⟧ to ⟦x_max:g⟧ °C."
+   },
+   {
+    "title": "Line through the origin",
+    "tex": "\\hat\\beta = \\frac{\\mathrm{USS}_{xy}}{\\mathrm{USS}_{xx}} = \\frac{⟦uss_xy:.2f⟧}{⟦uss_xx:.2f⟧} = ⟦o_estimate:.4f⟧,\\qquad t = \\frac{⟦o_estimate:.4f⟧ - 1}{⟦o_se:.4f⟧} = ⟦o_t:.3f⟧,\\ ⟦o_df⟧\\ \\text{df},\\ P = ⟦o_p:.4f⟧",
+    "text_after": "The book: $\\hat\\beta$ = 0.979 (SE = 0.0059), t = −3.597 on 99 df, P < 0.001 (Welham, p. 315, 318). The 95 % CI of the slope, ⟦o_ci_lower:.3f⟧…⟦o_ci_upper:.3f⟧, does not contain 1."
+   },
+   {
+    "title": "Prediction intervals",
+    "tex": "\\widehat{\\mathrm{Var}}\\big[\\hat\\mu(x_0)\\big] = s^2\\Big(\\frac1N + \\frac{(x_0-\\bar x)^2}{SS_{xx}}\\Big),\\qquad \\widehat{\\mathrm{Var}}\\big[\\hat y_{new}(x_0)\\big] = s^2\\Big(1 + \\frac1N + \\frac{(x_0-\\bar x)^2}{SS_{xx}}\\Big)",
+    "text_after": "The interval is the estimate ± $t_{0.975;\\,N-2}$ · SE. At $x_0$ = ⟦pr_x:g⟧ °C (line with α): $\\hat\\mu$ = ⟦pr_fitted:.2f⟧, 95 % CI of the mean ⟦pr_mean_lower:.2f⟧…⟦pr_mean_upper:.2f⟧; the interval for the reading on one new day is ⟦pr_new_lower:.2f⟧…⟦pr_new_upper:.2f⟧ — almost 10 times wider, since it contains the whole day-to-day scatter $s^2$. Both widen toward the ends of x; the method warns about points outside the range of x (Welham, p. 301–304)."
+   },
+   {
+    "title": "Lack of fit and pure error",
+    "text_before": "If x values repeat, the residual splits into the deviation of the means at each x from the line and the scatter within levels; $k$ is the number of distinct x:",
+    "tex": "\\mathrm{ResSS} = \\mathrm{LoF} + \\mathrm{PE},\\qquad F = \\frac{\\mathrm{LoF}/(k-2)}{\\mathrm{PE}/(N-k)} = ⟦F_lack_of_fit:.2f⟧,\\quad (⟦lof_df⟧,\\ ⟦pe_df⟧)\\ \\text{df},\\quad P = ⟦p_lack_of_fit:.4f⟧",
+    "text_after": "The book does not compute this test for the temperatures (Welham, p. 308–312 — on beetle counts). The means depart from the line significantly, but the adjusted R² of the model of means is ⟦adj_r_squared_groups:.3f⟧ against ⟦adj_r_squared:.3f⟧ for the line: the departure is real and small — the same that the book sees on the residual plot: a bend and two large residuals at the ends of the range (Welham, p. 319)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Model": "Model (through the origin)",
+    "Residual": "Residual",
+    "Total": "Total (uncorrected)"
+   },
+   "note": "Welham, Example 12.3: temperature (°C) on ⟦n⟧ days in 2006, x — the mercury thermometer, y — the thermistor. Line with α: thermistor = ⟦a_estimate:.3f⟧ + ⟦b_estimate:.3f⟧ · mercury, adjusted R² = ⟦adj_r_squared:.3f⟧ (the book: −0.262, 0.996, 0.986). Through the origin: $\\hat\\beta$ = ⟦o_estimate:.3f⟧, ResMS = ⟦o_ms:.3f⟧ on ⟦o_df⟧ df (the book, Table 12.10: 17 698.267; 63.953; 0.646; F = 27 397.119). The R² of a line through the origin is computed differently ($R^2_{emp}$ = ⟦o_r2_emp:.3f⟧) and is not compared with the usual R² (Welham, p. 316).",
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".1f"
+   }
+  },
+  "pros": [
+   "**A test against any value:** slope 1 and intercept 0 — the question of whether two ways of measuring are equivalent (Welham, p. 300, 317–318).",
+   "**Two prediction intervals:** for the mean response and for one new observation; the second is always wider (Welham, p. 301–303). Witte's estimate ± $s$ ignores how far x is from the mean (Witte, p. 132–134).",
+   "**A formal check of the straight line** from repeated x: lack of fit against pure error (Welham, p. 308–312).",
+   "**A line through the origin**, when zero x by its meaning corresponds to zero y (Welham, p. 314–318).",
+   "**Centered and standardized x:** the intercept becomes the mean response, the slope the change in y per one SD of x (Welham, p. 313–314)."
+  ],
+  "cons": [
+   "**A line through the origin is a strong assumption:** the line must run from zero across the whole range; if zero is far from the data, α must not be dropped on the strength of one P (Welham, p. 314–315).",
+   "**Lack of fit can be tested only with repeated x** and at least 3 levels; a replicate is a different unit, not a repeated measurement of the same one (Welham, p. 308).",
+   "**Significant does not mean important:** with N = 100 a 2 % departure of the slope from 1 is significant; whether it matters is decided by the subject (Welham, p. 319).",
+   "**The intervals rest on normality and one variance** and do not hold outside the range of x (Welham, p. 291, 303–304).",
+   "**If the “standard” is also measured with error,** the slope is biased toward zero (Welham, p. 306–308)."
+  ],
+  "assumptions": [
+   {
+    "name": "The relation is a straight line",
+    "meaning": "The mean response changes linearly with x over the whole range.",
+    "biostat": "The method tests lack of fit from repeated x (a form option); the map, before choosing the leaf — `A2.2` and `A2.3`, small curvature (less than 0.05 of adj R²) gives a hint [BioStat]."
+   },
+   {
+    "name": "Independence",
+    "meaning": "The deviations of different observations are unrelated; most often violated when the data come from one source at different times.",
+    "biostat": "Not checked by computation — it is a property of the design (Welham, p. 291)."
+   },
+   {
+    "name": "One variance and normality",
+    "meaning": "The scatter about the line is the same at all x and normally distributed.",
+    "biostat": "The result includes plots of standardized residuals and the number of observations with |residual| > 2; the map — `A2.4`, `DIAG.1`."
+   },
+   {
+    "name": "Zero at zero (for the line through the origin)",
+    "meaning": "At x = 0 the mean response is 0, and the line runs that way from zero to the end of the range.",
+    "biostat": "Checked by the t-test of the intercept of the line with α in this same method; the choice of model is the user's (Welham, p. 314–315)."
+   },
+   {
+    "name": "x without error",
+    "meaning": "The values of x are known exactly, or their error is small compared with their spread.",
+    "biostat": "Not checked — it is a property of the measurements (Welham, p. 306–308)."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user at the branch point “Straight line”: the map leads here when the response is continuous, there is one explanatory variable, and the rules on the shape of the relation (node “One x: shape of the relation”) found no reliable signs of a curve or periodicity. The detailed analysis is chosen when the question is wider than estimating the slope.",
+   "There is no positive signal for the leaf: whether a test against 1 or a line through the origin is needed cannot be learned from the data. The map marks repeated x (`A2.1`) — then lack of fit can be tested here."
+  ],
+  "neighbours": [
+   {
+    "method": "simple_linear_regression",
+    "signals": [],
+    "when": "branch point “Straight line”: only the line, the CI of the slope and R² are needed",
+    "advantage": "Fewer settings, a shorter report",
+    "cost": "No tests against given values, no line through the origin, no prediction intervals"
+   },
+   {
+    "method": "inverse_prediction",
+    "signals": [],
+    "when": "branch point “Straight line”: x must be estimated from a new y (calibration)",
+    "advantage": "An estimate of x with Fieller limits",
+    "cost": "Needs a well-fitted line and x known exactly"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.2",
+     "A2.3"
+    ],
+    "when": "the lack of fit is significant or the residuals bend in an arc, and the curve adds 0.05 or more to adj R²",
+    "advantage": "Describes the bend; more accurate at the ends of x",
+    "cost": "Parameters are harder to interpret; outside the range of x even more dangerous than the line"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "On the example data the curvature is significant, but the curve adds only 0.005 to adj R² — the line will do as a description; at the ends of the range the thermistor departs from it (Welham, p. 319)."
+   },
+   {
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
+    "text": "Two large residuals — one at each end of the range: row 43 (28.4 °C on the mercury thermometer, 23 °C on the thermistor) and row 100 (0 and −3.2 °C); the book sees the same ones (Welham, p. 319). Check the records; influence analysis — [regression diagnostics](method:regression_diagnostics)."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "Two instruments on one scale on the same days — the map hints at repeated measurements. The [paired t-test](method:paired_t) checks only the mean shift between the instruments; regression also shows whether the discrepancy changes with temperature — slope ⟦o_estimate:.3f⟧ instead of 1 (Welham, p. 317)."
+   },
+   {
+    "signals": [
+     "A2.6"
+    ],
+    "text": "The method warns about prediction points outside the observed range of x: the shape of the relation is unchecked there (Welham, p. 304)."
+   }
+  ],
+  "next": "Report the line with the CIs of the parameters, the value tested and P, the prediction intervals marked as for the mean or for a new observation, and adjusted R² (Welham, p. 300–306). To estimate the mercury reading from the thermistor — [calibration](method:inverse_prediction).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 296–318 (Examples 12.1C–F, 12.2B, 12.3; Tables 12.3, 12.7, 12.10); Witte & Witte (2017), p. 132–134.",
+   "pros_cons": "Welham et al. (2015), p. 291, 300–319; Witte & Witte (2017), p. 132–134.",
+   "assumptions": "Welham et al. (2015), p. 291, 306–308, 314–315, 319; curvature threshold — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "alpha_beta",
+   "hat_ab",
+   "xbar_ybar",
+   "SS_xy",
+   "SS_line",
+   "s2_res",
+   "theta_c",
+   "se_theta",
+   "t_param",
+   "H0",
+   "P",
+   "USS_xy",
+   "mu_hat_x0",
+   "y_new_x0",
+   "t_quant_N2",
+   "lof_pe",
+   "k_levels_x",
+   "R2_adj"
+  ]
+ },
+ "pt": {
+  "description": "Análise detalhada de uma reta: tabela ANOVA, testes t dos parâmetros contra valores dados, reta pela origem, intervalos de previsão e teste de falta de ajuste — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A mesma reta y = α + βx, mas com perguntas para além de «há relação?»: o declive é igual a 1, a ordenada na origem é necessária, com que precisão a reta prevê a média e uma nova observação isolada, a reta descreve dados com x repetidos.",
+  "idea": [
+   "A regressão simples estima a reta e testa $H_0:\\ \\beta = 0$. Este método reúne as restantes ferramentas do capítulo 12 de Welham: a tabela ANOVA, o teste t de qualquer parâmetro contra um valor dado, a reta pela origem, dois tipos de intervalo de previsão, o teste de falta de ajuste com x repetidos, e o x centrado e estandardizado (Welham, p. 296–318).",
+   "O exemplo do livro: a temperatura do ar às 9 da manhã em ⟦n⟧ dias, medida por um termómetro de mercúrio (o padrão) e por um termístor novo. A questão é se os aparelhos são equivalentes, isto é, se a reta passa pela origem com declive 1. A ordenada na origem não difere de zero (P = ⟦a_p:.3f⟧) e é retirada; a reta pela origem tem declive ⟦o_estimate:.3f⟧, e contra 1 isso dá t = ⟦o_t:.2f⟧, P ⟦o_p:rel⟧: em média o termístor indica cerca de 2 % menos (Welham, p. 316–318).",
+   "Estatisticamente significativo não é necessariamente importante. O livro conclui: como substituto do «padrão de ouro» o termístor não serve, mas se a precisão exigida for menor e o intervalo de trabalho for 5–20 °C, o desvio em relação a 1:1 pode não ter importância prática (Welham, p. 319)."
+  ],
+  "formulas": [
+   {
+    "title": "Tabela ANOVA",
+    "tex": "\\mathrm{TotSS} = \\mathrm{ModSS} + \\mathrm{ResSS},\\qquad F = \\frac{\\mathrm{ModSS}/1}{\\mathrm{ResSS}/(N-2)}",
+    "text_after": "F testa $H_0:\\ \\beta = 0$ e é igual ao $t^2$ do declive (Welham, p. 296–301). Na reta pela origem as somas não são corrigidas: TotUSS = $\\sum y_i^2$, gl do resíduo $N-1$ (Welham, p. 315–316). A tabela do exemplo abaixo é a da reta pela origem (o livro: Table 12.10)."
+   },
+   {
+    "title": "Teste de um parâmetro contra um valor dado",
+    "text_before": "Para a ordenada na origem ou o declive testa-se $H_0:\\ \\theta = c$; $c$ define-se no formulário (por omissão 0):",
+    "tex": "t = \\frac{\\hat\\theta - c}{\\mathrm{SE}(\\hat\\theta)} = \\frac{⟦a_estimate:.3f⟧ - 0}{⟦a_se:.4f⟧} = ⟦a_t:.3f⟧,\\qquad ⟦df_resid⟧\\ \\text{gl},\\qquad P = ⟦a_p:.3f⟧",
+    "text_after": "Aqui — a ordenada na origem da reta com α. O livro: −0.262/0.1625 = −1.613, P = 0.110 (Welham, p. 318). Retirar α só é razoável se o zero de x estiver dentro do intervalo dos dados ou se a reta continuar com certeza até zero (Welham, p. 314–315); aqui o termómetro de mercúrio indicou de ⟦x_min:g⟧ a ⟦x_max:g⟧ °C."
+   },
+   {
+    "title": "Reta pela origem",
+    "tex": "\\hat\\beta = \\frac{\\mathrm{USS}_{xy}}{\\mathrm{USS}_{xx}} = \\frac{⟦uss_xy:.2f⟧}{⟦uss_xx:.2f⟧} = ⟦o_estimate:.4f⟧,\\qquad t = \\frac{⟦o_estimate:.4f⟧ - 1}{⟦o_se:.4f⟧} = ⟦o_t:.3f⟧,\\ ⟦o_df⟧\\ \\text{gl},\\ P = ⟦o_p:.4f⟧",
+    "text_after": "O livro: $\\hat\\beta$ = 0.979 (erro padrão 0.0059), t = −3.597 com 99 gl, P < 0.001 (Welham, p. 315, 318). O IC 95 % do declive, ⟦o_ci_lower:.3f⟧…⟦o_ci_upper:.3f⟧, não contém 1."
+   },
+   {
+    "title": "Intervalos de previsão",
+    "tex": "\\widehat{\\mathrm{Var}}\\big[\\hat\\mu(x_0)\\big] = s^2\\Big(\\frac1N + \\frac{(x_0-\\bar x)^2}{SS_{xx}}\\Big),\\qquad \\widehat{\\mathrm{Var}}\\big[\\hat y_{new}(x_0)\\big] = s^2\\Big(1 + \\frac1N + \\frac{(x_0-\\bar x)^2}{SS_{xx}}\\Big)",
+    "text_after": "O intervalo é a estimativa ± $t_{0.975;\\,N-2}$ · erro padrão. Em $x_0$ = ⟦pr_x:g⟧ °C (reta com α): $\\hat\\mu$ = ⟦pr_fitted:.2f⟧, IC 95 % da média ⟦pr_mean_lower:.2f⟧…⟦pr_mean_upper:.2f⟧; o intervalo para a leitura de um novo dia é ⟦pr_new_lower:.2f⟧…⟦pr_new_upper:.2f⟧ — quase 10 vezes mais largo, porque inclui toda a dispersão entre dias, $s^2$. Ambos alargam para os extremos de x; o método emite um aviso para pontos fora do intervalo de x (Welham, p. 301–304)."
+   },
+   {
+    "title": "Falta de ajuste e erro puro",
+    "text_before": "Se os x se repetem, o resíduo divide-se no desvio das médias de cada x em relação à reta e na dispersão dentro dos níveis; $k$ é o número de x distintos:",
+    "tex": "\\mathrm{ResSS} = \\mathrm{LoF} + \\mathrm{PE},\\qquad F = \\frac{\\mathrm{LoF}/(k-2)}{\\mathrm{PE}/(N-k)} = ⟦F_lack_of_fit:.2f⟧,\\quad (⟦lof_df⟧,\\ ⟦pe_df⟧)\\ \\text{gl},\\quad P = ⟦p_lack_of_fit:.4f⟧",
+    "text_after": "O livro não calcula este teste para as temperaturas (Welham, p. 308–312 — em contagens de escaravelhos). As médias afastam-se significativamente da reta, mas o R² ajustado do modelo das médias é ⟦adj_r_squared_groups:.3f⟧ contra ⟦adj_r_squared:.3f⟧ da reta: o desvio é real e pequeno — o mesmo que o livro vê no gráfico de resíduos: uma curvatura e dois resíduos grandes nos extremos do intervalo (Welham, p. 319)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Model": "Modelo (pela origem)",
+    "Residual": "Resíduo",
+    "Total": "Total (não corrigido)"
+   },
+   "note": "Welham, Example 12.3: temperatura (°C) em ⟦n⟧ dias de 2006, x — termómetro de mercúrio, y — termístor. Reta com α: termístor = ⟦a_estimate:.3f⟧ + ⟦b_estimate:.3f⟧ · mercúrio, R² ajustado = ⟦adj_r_squared:.3f⟧ (o livro: −0.262, 0.996, 0.986). Pela origem: $\\hat\\beta$ = ⟦o_estimate:.3f⟧, QMRE = ⟦o_ms:.3f⟧ com ⟦o_df⟧ gl (o livro, Table 12.10: 17 698.267; 63.953; 0.646; F = 27 397.119). O R² da reta pela origem calcula-se de outra forma ($R^2_{emp}$ = ⟦o_r2_emp:.3f⟧) e não se compara com o R² habitual (Welham, p. 316).",
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".1f"
+   }
+  },
+  "pros": [
+   "**Teste contra qualquer valor:** declive 1 e ordenada na origem 0 — a questão da equivalência de dois métodos de medição (Welham, p. 300, 317–318).",
+   "**Dois intervalos de previsão:** para a resposta média e para uma nova observação; o segundo é sempre mais largo (Welham, p. 301–303). A estimativa ± $s$ de Witte ignora a distância de x à média (Witte, p. 132–134).",
+   "**Verificação formal da reta** com x repetidos: falta de ajuste contra erro puro (Welham, p. 308–312).",
+   "**Reta pela origem**, quando a x nulo corresponde, pelo seu significado, y nulo (Welham, p. 314–318).",
+   "**x centrado e estandardizado:** a ordenada na origem passa a ser a resposta média, o declive a variação de y por um desvio padrão de x (Welham, p. 313–314)."
+  ],
+  "cons": [
+   "**A reta pela origem é um pressuposto forte:** a reta tem de ir do zero por todo o intervalo; se o zero está longe dos dados, não se retira α com base num único P (Welham, p. 314–315).",
+   "**A falta de ajuste só se testa com x repetidos** e pelo menos 3 níveis; uma repetição é outra unidade, não uma nova medição da mesma (Welham, p. 308).",
+   "**Significativo não quer dizer importante:** com N = 100, um desvio de 2 % do declive em relação a 1 é significativo; se importa, decide-o o problema em estudo (Welham, p. 319).",
+   "**Os intervalos assentam na normalidade e numa só variância** e não valem fora do intervalo de x (Welham, p. 291, 303–304).",
+   "**Se o «padrão» também tem erro de medição,** o declive fica enviesado para zero (Welham, p. 306–308)."
+  ],
+  "assumptions": [
+   {
+    "name": "A relação é uma reta",
+    "meaning": "A resposta média varia linearmente com x em todo o intervalo.",
+    "biostat": "O método testa a falta de ajuste com x repetidos (opção do formulário); o mapa, antes de escolher a folha — `A2.2` e `A2.3`; uma curvatura pequena (menos de 0.05 de R² ajustado) dá uma sugestão [BioStat]."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Os desvios de observações diferentes não estão relacionados; o mais comum é falhar quando os dados vêm de uma mesma fonte em momentos diferentes.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento (Welham, p. 291)."
+   },
+   {
+    "name": "Uma só variância e normalidade",
+    "meaning": "A dispersão em torno da reta é igual para todos os x e tem distribuição normal.",
+    "biostat": "O resultado inclui gráficos de resíduos estandardizados e o número de observações com |resíduo| > 2; o mapa — `A2.4`, `DIAG.1`."
+   },
+   {
+    "name": "Zero em zero (para a reta pela origem)",
+    "meaning": "Em x = 0 a resposta média é 0, e a reta segue assim desde zero até ao fim do intervalo.",
+    "biostat": "Verifica-se pelo teste t da ordenada na origem da reta com α, neste mesmo método; a escolha do modelo é do utilizador (Welham, p. 314–315)."
+   },
+   {
+    "name": "x sem erro",
+    "meaning": "Os valores de x são conhecidos com exatidão, ou o seu erro é pequeno face à sua dispersão.",
+    "biostat": "Não se verifica — é uma propriedade das medições (Welham, p. 306–308)."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha na bifurcação «Reta»: o mapa conduz a esta folha quando a resposta é contínua, há uma variável explicativa e as regras sobre a forma da relação (nó «Um x: forma da relação») não encontraram sinais fiáveis de curva ou periodicidade. A análise detalhada escolhe-se quando a pergunta vai além da estimativa do declive.",
+   "Não há sinal positivo a favor da folha: se é preciso um teste contra 1 ou uma reta pela origem não se descobre pelos dados. O mapa assinala x repetidos (`A2.1`) — nesse caso pode testar-se aqui a falta de ajuste."
+  ],
+  "neighbours": [
+   {
+    "method": "simple_linear_regression",
+    "signals": [],
+    "when": "bifurcação «Reta»: só são precisos a reta, o IC do declive e o R²",
+    "advantage": "Menos opções, relatório mais curto",
+    "cost": "Sem testes contra valores dados, sem reta pela origem e sem intervalos de previsão"
+   },
+   {
+    "method": "inverse_prediction",
+    "signals": [],
+    "when": "bifurcação «Reta»: é preciso estimar x a partir de um novo y (calibração)",
+    "advantage": "Estimativa de x com limites de Fieller",
+    "cost": "Exige uma reta bem ajustada e x conhecido com exatidão"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.2",
+     "A2.3"
+    ],
+    "when": "a falta de ajuste é significativa ou os resíduos formam um arco, e a curva acrescenta 0.05 ou mais ao R² ajustado",
+    "advantage": "Descreve a curvatura; mais exata nos extremos de x",
+    "cost": "Parâmetros mais difíceis de interpretar; fora do intervalo de x ainda mais perigosa do que a reta"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "Nos dados do exemplo a curvatura é significativa, mas a curva acrescenta apenas 0.005 ao R² ajustado — a reta serve como descrição; nos extremos do intervalo o termístor afasta-se dela (Welham, p. 319)."
+   },
+   {
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
+    "text": "Dois resíduos grandes — um em cada extremo do intervalo: a linha 43 (28.4 °C no termómetro de mercúrio, 23 °C no termístor) e a linha 100 (0 e −3.2 °C); o livro vê os mesmos (Welham, p. 319). Confirme os registos; análise da influência — [diagnóstico da regressão](method:regression_diagnostics)."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "Dois aparelhos na mesma escala nos mesmos dias — o mapa sugere medidas repetidas. O [teste t emparelhado](method:paired_t) verifica só o desvio médio entre os aparelhos; a regressão mostra também se a discrepância varia com a temperatura — declive ⟦o_estimate:.3f⟧ em vez de 1 (Welham, p. 317)."
+   },
+   {
+    "signals": [
+     "A2.6"
+    ],
+    "text": "O método emite um aviso para pontos de previsão fora do intervalo observado de x: aí a forma da relação não foi verificada (Welham, p. 304)."
+   }
+  ],
+  "next": "No relatório — a reta com os IC dos parâmetros, o valor testado e P, os intervalos de previsão com indicação de serem para a média ou para uma nova observação, e o R² ajustado (Welham, p. 300–306). Estimar a leitura do termómetro de mercúrio a partir do termístor — [calibração](method:inverse_prediction).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 296–318 (Examples 12.1C–F, 12.2B, 12.3; Tables 12.3, 12.7, 12.10); Witte & Witte (2017), p. 132–134.",
+   "pros_cons": "Welham et al. (2015), p. 291, 300–319; Witte & Witte (2017), p. 132–134.",
+   "assumptions": "Welham et al. (2015), p. 291, 306–308, 314–315, 319; limiar de curvatura — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "alpha_beta",
+   "hat_ab",
+   "xbar_ybar",
+   "SS_xy",
+   "SS_line",
+   "s2_res",
+   "theta_c",
+   "se_theta",
+   "t_param",
+   "H0",
+   "P",
+   "USS_xy",
+   "mu_hat_x0",
+   "y_new_x0",
+   "t_quant_N2",
+   "lof_pe",
+   "k_levels_x",
+   "R2_adj"
+  ]
  }
 }

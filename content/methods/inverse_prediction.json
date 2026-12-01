@@ -101,7 +101,10 @@
    },
    {
     "method": "polynomial_regression",
-    "signals": ["A2.2", "A2.3"],
+    "signals": [
+     "A2.2",
+     "A2.3"
+    ],
     "when": "калибровочная зависимость изогнута: кривая добавляет к adj R² 0.05 и больше",
     "advantage": "Описывает изгиб калибровочной кривой",
     "cost": "Обратного предсказания с пределами по кривой в BioStat нет"
@@ -109,19 +112,29 @@
   ],
   "checks": [
    {
-    "signals": ["A2.2#small", "A2.3#small"],
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
     "text": "На данных примера кривизна значима, но кривая добавляет к adj R² лишь 0.005; книга всё же отмечает, что у краёв диапазона термистор заметно отходит от прямой — калибровать там ненадёжно (Welham, стр. 319)."
    },
    {
-    "signals": ["DIAG.1", "DIAG.4"],
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
     "text": "Два больших остатка на краях диапазона (строки 43 и 100) — проверить записи; разбор влияния — [диагностика регрессии](method:regression_diagnostics)."
    },
    {
-    "signals": ["B0.2"],
+    "signals": [
+     "B0.2"
+    ],
     "text": "Два прибора в одной шкале — карта подсказывает повторные измерения. Если вопрос «одинаково ли показывают приборы», это [подробный анализ прямой](method:regression_details) (наклон против 1) или [парный t-тест](method:paired_t) (средний сдвиг); калибровка отвечает на другой вопрос — как пересчитать показание замены в шкалу стандарта."
    },
    {
-    "signals": ["A2.6"],
+    "signals": [
+     "A2.6"
+    ],
     "text": "Оценка x вне диапазона калибровки отмечается предупреждением (Welham, стр. 304, 320)."
    }
   ],
@@ -131,6 +144,315 @@
    "pros_cons": "Welham et al. (2015), стр. 291–292, 304, 306–308, 319–321.",
    "assumptions": "Welham et al. (2015), стр. 320–321; порог кривизны — [BioStat]."
   },
-  "symbols": ["xy_i", "hat_ab", "ybar_new", "x_hat_new", "xbar_ybar", "SS_xy", "s2_res", "se_beta", "t_quant_N2", "g_fieller"]
+  "symbols": [
+   "xy_i",
+   "hat_ab",
+   "ybar_new",
+   "x_hat_new",
+   "xbar_ybar",
+   "SS_xy",
+   "s2_res",
+   "se_beta",
+   "t_quant_N2",
+   "g_fieller"
+  ]
+ },
+ "en": {
+  "description": "Calibration (inverse prediction): estimating x from a new measurement of y with Fieller limits — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Is the target quantity hard to measure and a quick surrogate easy? Calibration fits the line “surrogate on target” on samples with known target values, then estimates the target from a new surrogate reading with confidence limits.",
+  "idea": [
+   "The surrogate is measured on samples with known target values covering the required range. The line is fitted in the “right” direction: the response is the surrogate (measured with error), x is the target (known exactly). A new surrogate reading is then put into the line, and the line is solved for x (Welham, p. 320–321).",
+   "The uncertainty of the estimate is given by the Fieller limits: the values of x at which the confidence band for the mean of $r$ new readings crosses the level of the new reading (Welham, p. 320–321, Figure 12.14). An example on the book's data: if the mercury thermometer is the standard and the thermistor the replacement, a thermistor reading of ⟦y2:g⟧ °C gives an estimate of ⟦x2:.2f⟧ °C on the mercury scale with 95 % limits ⟦lo2:.2f⟧…⟦hi2:.2f⟧. The width is almost entirely the scatter of a single reading: the mean of ⟦r⟧ independent readings narrows the limits to ⟦lo2r:.2f⟧…⟦hi2r:.2f⟧.",
+   "Calibration is precise only if the line fits well: adjusted R² close to 1 and no signs of a wrong form (Welham, p. 320). On these data adjusted R² = 0.986, but near the ends of the range the thermistor departs from the line (Welham, p. 319), so the example readings are taken from its middle."
+  ],
+  "formulas": [
+   {
+    "text_before": "The calibration line — surrogate $y$ on target $x$; the new reading (or the mean of $r$ readings) is solved for $x$:",
+    "tex": "\\hat y = \\hat\\alpha + \\hat\\beta x,\\qquad \\hat x_{new} = \\frac{\\bar y_{new} - \\hat\\alpha}{\\hat\\beta} = \\frac{⟦y2:g⟧ - ({⟦intercept:.3f⟧})}{⟦slope:.4f⟧} = ⟦x2:.2f⟧"
+   },
+   {
+    "title": "The variance the limits are built from",
+    "tex": "\\widehat{\\mathrm{Var}}\\big[\\bar y_{new}(x)\\big] = s^2\\Big(\\frac1r + \\frac1N + \\frac{(x - \\bar x)^2}{SS_{xx}}\\Big)",
+    "text_after": "$1/r$ is the error of the new reading itself, the rest is the error of the line. Here $s^2$ = ⟦ms_resid:.3f⟧, N = ⟦n⟧, $\\bar x$ = ⟦x_mean:.2f⟧ °C, $SS_{xx}$ = ⟦sxx:.1f⟧: with r = 1 the first term is tens of times larger than the others (Welham, p. 321)."
+   },
+   {
+    "title": "When the limits exist",
+    "tex": "g = \\frac{t_{0.975;\\,N-2}^2}{\\big(\\hat\\beta/\\mathrm{SE}(\\hat\\beta)\\big)^2} = \\frac{⟦t_crit:.3f⟧^2}{(⟦slope:.4f⟧/⟦se_beta:.5f⟧)^2} = ⟦g:.5f⟧",
+    "text_after": "The limits exist only when $g < 1$ — when the slope differs significantly from zero; otherwise the line is almost horizontal and y tells nothing about x (Welham, p. 321). With small $g$ the limits are almost symmetric about $\\hat x_{new}$."
+   },
+   {
+    "title": "Fieller limits",
+    "tex": "\\hat x_{new} + \\frac{g(\\hat x_{new} - \\bar x)}{1-g} \\pm \\frac{t_{0.975;\\,N-2}\\,s}{\\hat\\beta(1-g)}\\sqrt{\\frac{(\\hat x_{new} - \\bar x)^2}{SS_{xx}} + (1-g)\\Big(\\frac1r + \\frac1N\\Big)}",
+    "text_after": "For the reading ⟦y2:g⟧ °C: r = 1 — (⟦lo2:.2f⟧; ⟦hi2:.2f⟧), r = ⟦r⟧ — (⟦lo2r:.2f⟧; ⟦hi2r:.2f⟧). The core formula is checked in the tests against direct inversion of the confidence band — Fieller's definition (Welham, p. 321)."
+   }
+  ],
+  "example_table": {
+   "note": "Data — Welham, Example 12.3: temperature (°C) on ⟦n⟧ days, mercury thermometer (target, x) and thermistor (replacement, y). The calibration line: thermistor = ⟦intercept:.3f⟧ + ⟦slope:.4f⟧ · mercury, s = ⟦s:.3f⟧ °C on ⟦df_resid⟧ df. The book has no numerical calibration example: the thermistor readings ⟦y1:g⟧ and ⟦y2:g⟧ °C and r = ⟦r⟧ are ours, for illustration. ⟦y1:g⟧ °C → ⟦x1:.2f⟧ (95 %: ⟦lo1:.2f⟧…⟦hi1:.2f⟧; with r = ⟦r⟧ — ⟦lo1r:.2f⟧…⟦hi1r:.2f⟧); ⟦y2:g⟧ °C → ⟦x2:.2f⟧ (⟦lo2:.2f⟧…⟦hi2:.2f⟧; with r = ⟦r⟧ — ⟦lo2r:.2f⟧…⟦hi2r:.2f⟧)."
+  },
+  "pros": [
+   "**An honest uncertainty for the estimate of x:** the limits allow both for the error of the new measurement and for the error of the line itself (Welham, p. 321).",
+   "**Repeated measurements of the new sample narrow the limits** through the term $1/r$ (Welham, p. 321).",
+   "**The limits need not be symmetric:** with a poorly determined slope they spread unequally — a plain “estimate ± SE” would not show this (Welham, p. 321).",
+   "**Regression in the right direction:** the response is the surrogate with error, x is the target known exactly, as the assumption of exact x requires (Welham, p. 291–292, 320)."
+  ],
+  "cons": [
+   "**Needs a good line:** adjusted R² close to 1 and no signs of a wrong form (Welham, p. 320). BioStat has no calibration on a curve.",
+   "**With a non-significant slope ($g \\ge 1$) there are no limits** — the method reports this (Welham, p. 321).",
+   "**If the target is also measured with error,** the slope is weakened; the book then advises regressing the target on the surrogate and predicting directly (Welham, p. 321).",
+   "**Only within the calibration range:** the target values must cover the required range (Welham, p. 320); the method warns about estimates outside it.",
+   "**New readings by the same process** as the calibration readings, with the same error; otherwise the limits are wrong (Welham, p. 321)."
+  ],
+  "assumptions": [
+   {
+    "name": "The relation is a straight line",
+    "meaning": "The surrogate changes linearly with the target over the whole calibration range.",
+    "biostat": "The map, before choosing the leaf: `A2.2`, `A2.3`; small curvature (less than 0.05 of adj R²) gives a hint [BioStat]. The method itself does not check the form — look at it in the [detailed analysis of the line](method:regression_details)."
+   },
+   {
+    "name": "Target without error",
+    "meaning": "The x values of the calibration samples are known exactly.",
+    "biostat": "Not checked — it is a property of the calibration samples (Welham, p. 321)."
+   },
+   {
+    "name": "The same measurement process",
+    "meaning": "The new readings are obtained in the same way and with the same error as the calibration readings.",
+    "biostat": "Not checked (Welham, p. 321)."
+   },
+   {
+    "name": "Independent replicates",
+    "meaning": "The $r$ readings of the new sample are independent technical replicates.",
+    "biostat": "Not checked; $r$ is set in the form."
+   },
+   {
+    "name": "One variance and normality",
+    "meaning": "The scatter about the line is the same at all x and normal — the limits rest on this.",
+    "biostat": "The method does not check; the map — `A2.4`, `DIAG.1`."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user at the branch point “Straight line”: the map leads here when the response is continuous, there is one explanatory variable, and the rules on the shape of the relation (node “One x: shape of the relation”) found no reliable signs of a curve or periodicity. Calibration is chosen when the task is inverse: estimate x from y.",
+   "There is no positive signal for the leaf: which direction of prediction is needed cannot be learned from the data."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_details",
+    "signals": [],
+    "when": "branch point “Straight line”: the task is direct — predict the surrogate reading at a known x",
+    "advantage": "Intervals for the mean and for a new observation, a lack-of-fit test",
+    "cost": "Does not answer “which x does this y correspond to”"
+   },
+   {
+    "method": "simple_linear_regression",
+    "signals": [],
+    "when": "branch point “Straight line”: the target is also measured with error — regress the target on the surrogate and predict directly (Welham, p. 321)",
+    "advantage": "No weakening of the slope from error in the target",
+    "cost": "Needs pairs where the target is measured the same way as later"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.2",
+     "A2.3"
+    ],
+    "when": "the calibration relation is curved: the curve adds 0.05 or more to adj R²",
+    "advantage": "Describes the bend of the calibration curve",
+    "cost": "BioStat has no inverse prediction with limits on a curve"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "On the example data the curvature is significant, but the curve adds only 0.005 to adj R²; the book still notes that near the ends of the range the thermistor departs noticeably from the line — calibration there is unreliable (Welham, p. 319)."
+   },
+   {
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
+    "text": "Two large residuals at the ends of the range (rows 43 and 100) — check the records; influence analysis — [regression diagnostics](method:regression_diagnostics)."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "Two instruments on one scale — the map hints at repeated measurements. If the question is “do the instruments read the same”, that is the [detailed analysis of the line](method:regression_details) (slope against 1) or the [paired t-test](method:paired_t) (mean shift); calibration answers a different question — how to convert a reading of the replacement to the scale of the standard."
+   },
+   {
+    "signals": [
+     "A2.6"
+    ],
+    "text": "An estimate of x outside the calibration range is flagged with a warning (Welham, p. 304, 320)."
+   }
+  ],
+  "next": "Report the calibration line (N, range of the target, adjusted R²), the new reading, the number of replicates r, the estimate of x and the 95 % Fieller limits (Welham, p. 320–321). The form of the calibration line and the residuals are checked in the [detailed analysis of the line](method:regression_details).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 320–321 (Section 12.9.3, Figure 12.14); data — Example 12.3, p. 316–319.",
+   "pros_cons": "Welham et al. (2015), p. 291–292, 304, 306–308, 319–321.",
+   "assumptions": "Welham et al. (2015), p. 320–321; curvature threshold — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "hat_ab",
+   "ybar_new",
+   "x_hat_new",
+   "xbar_ybar",
+   "SS_xy",
+   "s2_res",
+   "se_beta",
+   "t_quant_N2",
+   "g_fieller"
+  ]
+ },
+ "pt": {
+  "description": "Calibração (previsão inversa): estimar x a partir de uma nova medição de y com limites de Fieller — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A grandeza alvo é difícil de medir e um substituto rápido é fácil? A calibração ajusta a reta «substituto em função do alvo» em amostras com alvo conhecido e depois estima o alvo a partir de uma nova leitura do substituto, com limites de confiança.",
+  "idea": [
+   "O substituto mede-se em amostras com valores conhecidos do alvo, que cobrem o intervalo necessário. A reta ajusta-se no sentido «certo»: a resposta é o substituto (medido com erro), x é o alvo (conhecido com exatidão). A nova leitura do substituto entra depois na reta, que se resolve em ordem a x (Welham, p. 320–321).",
+   "A incerteza da estimativa são os limites de Fieller: os valores de x em que a banda de confiança para a média de $r$ novas leituras cruza o nível da nova leitura (Welham, p. 320–321, Figure 12.14). Um exemplo com os dados do livro: se o termómetro de mercúrio é o padrão e o termístor o substituto, uma leitura do termístor de ⟦y2:g⟧ °C dá a estimativa ⟦x2:.2f⟧ °C na escala do mercúrio, com limites a 95 % ⟦lo2:.2f⟧…⟦hi2:.2f⟧. A largura é quase toda a dispersão de uma única leitura: a média de ⟦r⟧ leituras independentes estreita os limites para ⟦lo2r:.2f⟧…⟦hi2r:.2f⟧.",
+   "A calibração só é precisa se a reta estiver bem ajustada: R² ajustado próximo de 1 e sem sinais de forma errada (Welham, p. 320). Nestes dados o R² ajustado = 0.986, mas perto dos extremos do intervalo o termístor afasta-se da reta (Welham, p. 319), por isso as leituras do exemplo são do meio do intervalo."
+  ],
+  "formulas": [
+   {
+    "text_before": "A reta de calibração — substituto $y$ em função do alvo $x$; a nova leitura (ou a média de $r$ leituras) resolve-se em ordem a $x$:",
+    "tex": "\\hat y = \\hat\\alpha + \\hat\\beta x,\\qquad \\hat x_{new} = \\frac{\\bar y_{new} - \\hat\\alpha}{\\hat\\beta} = \\frac{⟦y2:g⟧ - ({⟦intercept:.3f⟧})}{⟦slope:.4f⟧} = ⟦x2:.2f⟧"
+   },
+   {
+    "title": "A variância a partir da qual se constroem os limites",
+    "tex": "\\widehat{\\mathrm{Var}}\\big[\\bar y_{new}(x)\\big] = s^2\\Big(\\frac1r + \\frac1N + \\frac{(x - \\bar x)^2}{SS_{xx}}\\Big)",
+    "text_after": "$1/r$ é o erro da própria nova leitura, o resto é o erro da reta. Aqui $s^2$ = ⟦ms_resid:.3f⟧, N = ⟦n⟧, $\\bar x$ = ⟦x_mean:.2f⟧ °C, $SS_{xx}$ = ⟦sxx:.1f⟧: com r = 1 o primeiro termo é dezenas de vezes maior do que os outros (Welham, p. 321)."
+   },
+   {
+    "title": "Quando existem limites",
+    "tex": "g = \\frac{t_{0.975;\\,N-2}^2}{\\big(\\hat\\beta/\\mathrm{SE}(\\hat\\beta)\\big)^2} = \\frac{⟦t_crit:.3f⟧^2}{(⟦slope:.4f⟧/⟦se_beta:.5f⟧)^2} = ⟦g:.5f⟧",
+    "text_after": "Os limites só existem com $g < 1$ — quando o declive difere significativamente de zero; caso contrário a reta é quase horizontal e y nada diz sobre x (Welham, p. 321). Com $g$ pequeno os limites são quase simétricos em torno de $\\hat x_{new}$."
+   },
+   {
+    "title": "Limites de Fieller",
+    "tex": "\\hat x_{new} + \\frac{g(\\hat x_{new} - \\bar x)}{1-g} \\pm \\frac{t_{0.975;\\,N-2}\\,s}{\\hat\\beta(1-g)}\\sqrt{\\frac{(\\hat x_{new} - \\bar x)^2}{SS_{xx}} + (1-g)\\Big(\\frac1r + \\frac1N\\Big)}",
+    "text_after": "Para a leitura ⟦y2:g⟧ °C: r = 1 — (⟦lo2:.2f⟧; ⟦hi2:.2f⟧), r = ⟦r⟧ — (⟦lo2r:.2f⟧; ⟦hi2r:.2f⟧). A fórmula do núcleo é confrontada nos testes com a inversão direta da banda de confiança — a definição de Fieller (Welham, p. 321)."
+   }
+  ],
+  "example_table": {
+   "note": "Dados — Welham, Example 12.3: temperatura (°C) em ⟦n⟧ dias, termómetro de mercúrio (alvo, x) e termístor (substituto, y). A reta de calibração: termístor = ⟦intercept:.3f⟧ + ⟦slope:.4f⟧ · mercúrio, s = ⟦s:.3f⟧ °C com ⟦df_resid⟧ gl. O livro não tem um exemplo numérico de calibração: as leituras do termístor ⟦y1:g⟧ e ⟦y2:g⟧ °C e r = ⟦r⟧ são nossas, para ilustração. ⟦y1:g⟧ °C → ⟦x1:.2f⟧ (95 %: ⟦lo1:.2f⟧…⟦hi1:.2f⟧; com r = ⟦r⟧ — ⟦lo1r:.2f⟧…⟦hi1r:.2f⟧); ⟦y2:g⟧ °C → ⟦x2:.2f⟧ (⟦lo2:.2f⟧…⟦hi2:.2f⟧; com r = ⟦r⟧ — ⟦lo2r:.2f⟧…⟦hi2r:.2f⟧)."
+  },
+  "pros": [
+   "**Uma incerteza honesta para a estimativa de x:** os limites têm em conta o erro da nova medição e o erro da própria reta (Welham, p. 321).",
+   "**Medições repetidas da nova amostra estreitam os limites** através do termo $1/r$ (Welham, p. 321).",
+   "**Os limites não têm de ser simétricos:** com um declive mal determinado afastam-se de forma desigual — um simples «estimativa ± erro padrão» não o mostraria (Welham, p. 321).",
+   "**Regressão no sentido certo:** a resposta é o substituto com erro, x é o alvo conhecido com exatidão, como exige o pressuposto de x exato (Welham, p. 291–292, 320)."
+  ],
+  "cons": [
+   "**Exige uma boa reta:** R² ajustado próximo de 1 e sem sinais de forma errada (Welham, p. 320). O BioStat não tem calibração por uma curva.",
+   "**Com um declive não significativo ($g \\ge 1$) não há limites** — o método informa disso (Welham, p. 321).",
+   "**Se o alvo também tem erro de medição,** o declive fica enfraquecido; o livro aconselha então regredir o alvo no substituto e prever diretamente (Welham, p. 321).",
+   "**Só dentro do intervalo de calibração:** os valores do alvo devem cobrir o intervalo necessário (Welham, p. 320); o método emite um aviso para estimativas fora dele.",
+   "**Novas leituras pelo mesmo processo** que as de calibração, com o mesmo erro; caso contrário os limites estão errados (Welham, p. 321)."
+  ],
+  "assumptions": [
+   {
+    "name": "A relação é uma reta",
+    "meaning": "O substituto varia linearmente com o alvo em todo o intervalo de calibração.",
+    "biostat": "O mapa, antes de escolher a folha: `A2.2`, `A2.3`; uma curvatura pequena (menos de 0.05 de R² ajustado) dá uma sugestão [BioStat]. O próprio método não verifica a forma — veja-a na [análise detalhada da reta](method:regression_details)."
+   },
+   {
+    "name": "Alvo sem erro",
+    "meaning": "Os valores de x das amostras de calibração são conhecidos com exatidão.",
+    "biostat": "Não se verifica — é uma propriedade das amostras de calibração (Welham, p. 321)."
+   },
+   {
+    "name": "O mesmo processo de medição",
+    "meaning": "As novas leituras obtêm-se da mesma forma e com o mesmo erro que as de calibração.",
+    "biostat": "Não se verifica (Welham, p. 321)."
+   },
+   {
+    "name": "Repetições independentes",
+    "meaning": "As $r$ leituras da nova amostra são repetições técnicas independentes.",
+    "biostat": "Não se verifica; $r$ define-se no formulário."
+   },
+   {
+    "name": "Uma só variância e normalidade",
+    "meaning": "A dispersão em torno da reta é igual para todos os x e normal — é nisso que assentam os limites.",
+    "biostat": "O método não verifica; o mapa — `A2.4`, `DIAG.1`."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha na bifurcação «Reta»: o mapa conduz a esta folha quando a resposta é contínua, há uma variável explicativa e as regras sobre a forma da relação (nó «Um x: forma da relação») não encontraram sinais fiáveis de curva ou periodicidade. A calibração escolhe-se quando a tarefa é inversa: estimar x a partir de y.",
+   "Não há sinal positivo a favor da folha: o sentido da previsão necessário não se descobre pelos dados."
+  ],
+  "neighbours": [
+   {
+    "method": "regression_details",
+    "signals": [],
+    "when": "bifurcação «Reta»: a tarefa é direta — prever a leitura do substituto para um x conhecido",
+    "advantage": "Intervalos para a média e para uma nova observação, teste de falta de ajuste",
+    "cost": "Não responde a «a que x corresponde este y?»"
+   },
+   {
+    "method": "simple_linear_regression",
+    "signals": [],
+    "when": "bifurcação «Reta»: o alvo também tem erro de medição — regredir o alvo no substituto e prever diretamente (Welham, p. 321)",
+    "advantage": "Sem enfraquecimento do declive por erro no alvo",
+    "cost": "Exige pares em que o alvo é medido da mesma forma que depois"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.2",
+     "A2.3"
+    ],
+    "when": "a relação de calibração é curva: a curva acrescenta 0.05 ou mais ao R² ajustado",
+    "advantage": "Descreve a curvatura da curva de calibração",
+    "cost": "O BioStat não tem previsão inversa com limites por uma curva"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A2.2#small",
+     "A2.3#small"
+    ],
+    "text": "Nos dados do exemplo a curvatura é significativa, mas a curva acrescenta apenas 0.005 ao R² ajustado; ainda assim o livro nota que perto dos extremos do intervalo o termístor se afasta visivelmente da reta — aí a calibração não é fiável (Welham, p. 319)."
+   },
+   {
+    "signals": [
+     "DIAG.1",
+     "DIAG.4"
+    ],
+    "text": "Dois resíduos grandes nos extremos do intervalo (linhas 43 e 100) — confirme os registos; análise da influência — [diagnóstico da regressão](method:regression_diagnostics)."
+   },
+   {
+    "signals": [
+     "B0.2"
+    ],
+    "text": "Dois aparelhos na mesma escala — o mapa sugere medidas repetidas. Se a pergunta é «os aparelhos indicam o mesmo?», é a [análise detalhada da reta](method:regression_details) (declive contra 1) ou o [teste t emparelhado](method:paired_t) (desvio médio); a calibração responde a outra pergunta — como converter a leitura do substituto para a escala do padrão."
+   },
+   {
+    "signals": [
+     "A2.6"
+    ],
+    "text": "Uma estimativa de x fora do intervalo de calibração é assinalada com um aviso (Welham, p. 304, 320)."
+   }
+  ],
+  "next": "No relatório — a reta de calibração (N, intervalo do alvo, R² ajustado), a nova leitura, o número de repetições r, a estimativa de x e os limites de Fieller a 95 % (Welham, p. 320–321). A forma da reta de calibração e os resíduos verificam-se na [análise detalhada da reta](method:regression_details).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 320–321 (secção 12.9.3, Figure 12.14); dados — Example 12.3, p. 316–319.",
+   "pros_cons": "Welham et al. (2015), p. 291–292, 304, 306–308, 319–321.",
+   "assumptions": "Welham et al. (2015), p. 320–321; limiar de curvatura — [BioStat]."
+  },
+  "symbols": [
+   "xy_i",
+   "hat_ab",
+   "ybar_new",
+   "x_hat_new",
+   "xbar_ybar",
+   "SS_xy",
+   "s2_res",
+   "se_beta",
+   "t_quant_N2",
+   "g_fieller"
+  ]
  }
 }

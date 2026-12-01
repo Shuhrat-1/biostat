@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Calibration (inverse prediction) — BioStat</title>
-    <meta name="description" content="Estimate x from a new measurement of y with Fieller limits." />
+    <meta name="description" content="Calibration (inverse prediction): estimating x from a new measurement of y with Fieller limits — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/inverse_prediction/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/inverse_prediction/" />
@@ -22,31 +22,112 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Calibration (inverse prediction)</nav>
   <h1>Calibration (inverse prediction)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Estimate x from a new measurement of y with Fieller limits.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>X (target variable)</li>
-      <li>Y (substitute measurement)</li>
+  <p class="lead">Is the target quantity hard to measure and a quick surrogate easy? Calibration fits the line “surrogate on target” on samples with known target values, then estimates the target from a new surrogate reading with confidence limits.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The surrogate is measured on samples with known target values covering the required range. The line is fitted in the “right” direction: the response is the surrogate (measured with error), x is the target (known exactly). A new surrogate reading is then put into the line, and the line is solved for x (Welham, p. 320–321).</p>
+    <p>The uncertainty of the estimate is given by the Fieller limits: the values of x at which the confidence band for the mean of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> new readings crosses the level of the new reading (Welham, p. 320–321, Figure 12.14). An example on the book&#x27;s data: if the mercury thermometer is the standard and the thermistor the replacement, a thermistor reading of 20 °C gives an estimate of 20.35 °C on the mercury scale with 95 % limits 18.75…21.97. The width is almost entirely the scatter of a single reading: the mean of 4 independent readings narrows the limits to 19.52…21.19.</p>
+    <p>Calibration is precise only if the line fits well: adjusted R² close to 1 and no signs of a wrong form (Welham, p. 320). On these data adjusted R² = 0.986, but near the ends of the range the thermistor departs from the line (Welham, p. 319), so the example readings are taken from its middle.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>response and explanatory variable of observation <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>β</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha,\ \hat\beta</annotation></semantics></math></span></td><td>least-squares estimates of the intercept and the slope</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">\bar y_{new},\ r</annotation></semantics></math></span></td><td>mean of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> new measurements of the substitute (on the new sample)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\hat x_{new}</annotation></semantics></math></span></td><td>estimate of the target quantity from the new measurement</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x,\ \bar y</annotation></semantics></math></span></td><td>means of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> over all observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">SS_{xx},\ SS_{xy},\ SS_{yy}</annotation></semantics></math></span></td><td>sums of squared deviations of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> from their means and the sum of cross-products of these deviations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>residual variance — the estimate of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2</annotation></semantics></math></span> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N-2</annotation></semantics></math></span> degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SE}(\hat\beta)</annotation></semantics></math></span></td><td>standard error of the slope estimate</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">t_{0.975;\,N-2}</annotation></semantics></math></span></td><td>quantile of the t distribution: 2.5 % in the upper tail, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N-2</annotation></semantics></math></span> degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi></mrow><annotation encoding="application/x-tex">g</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><msubsup><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>2</mn></mrow><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo stretchy="false">)</mo><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">g = t_{0.975;\,N-2}^2 / (\hat\beta/\mathrm{SE}(\hat\beta))^2</annotation></semantics></math></span>; Fieller limits exist when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">g &lt; 1</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>The calibration line — surrogate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> on target <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>; the new reading (or the mean of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> readings) is solved for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo>=</mo><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><mover accent="true"><mi>β</mi><mo>^</mo></mover></mfrac><mo>=</mo><mfrac><mrow><mn>20</mn><mo>−</mo><mo stretchy="false">(</mo><mrow><mo>−</mo><mn>0.262</mn></mrow><mo stretchy="false">)</mo></mrow><mn>0.9955</mn></mfrac><mo>=</mo><mn>20.35</mn></mrow><annotation encoding="application/x-tex">\hat y = \hat\alpha + \hat\beta x,\qquad \hat x_{new} = \frac{\bar y_{new} - \hat\alpha}{\hat\beta} = \frac{20 - ({-0.262})}{0.9955} = 20.35</annotation></semantics></math></span></div>
+    <h3>The variance the limits are built from</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="true">^</mo></mover><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">[</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">]</mo><mo>=</mo><msup><mi>s</mi><mn>2</mn></msup><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mfrac><mn>1</mn><mi>r</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mo>+</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mi>S</mi><msub><mi>S</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub></mrow></mfrac><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo></mrow><annotation encoding="application/x-tex">\widehat{\mathrm{Var}}\big[\bar y_{new}(x)\big] = s^2\Big(\frac1r + \frac1N + \frac{(x - \bar x)^2}{SS_{xx}}\Big)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">1/r</annotation></semantics></math></span> is the error of the new reading itself, the rest is the error of the line. Here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.636, N = 100, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> = 11.85 °C, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub></mrow><annotation encoding="application/x-tex">SS_{xx}</annotation></semantics></math></span> = 4445.4: with r = 1 the first term is tens of times larger than the others (Welham, p. 321).</p>
+    <h3>When the limits exist</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>g</mi><mo>=</mo><mfrac><msubsup><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>2</mn></mrow><mn>2</mn></msubsup><mrow><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo stretchy="false">)</mo><msup><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>1.98</mn><msup><mn>4</mn><mn>2</mn></msup></mrow><mrow><mo stretchy="false">(</mo><mn>0.9955</mn><mi mathvariant="normal">/</mi><mn>0.01196</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mn>0.00057</mn></mrow><annotation encoding="application/x-tex">g = \frac{t_{0.975;\,N-2}^2}{\big(\hat\beta/\mathrm{SE}(\hat\beta)\big)^2} = \frac{1.984^2}{(0.9955/0.01196)^2} = 0.00057</annotation></semantics></math></span></div>
+    <p>The limits exist only when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">g &lt; 1</annotation></semantics></math></span> — when the slope differs significantly from zero; otherwise the line is almost horizontal and y tells nothing about x (Welham, p. 321). With small <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi></mrow><annotation encoding="application/x-tex">g</annotation></semantics></math></span> the limits are almost symmetric about <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\hat x_{new}</annotation></semantics></math></span>.</p>
+    <h3>Fieller limits</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo>+</mo><mfrac><mrow><mi>g</mi><mo stretchy="false">(</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><mi>g</mi></mrow></mfrac><mo>±</mo><mfrac><mrow><msub><mi>t</mi><mrow><mn>0.975</mn><mo separator="true">;</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mn>2</mn></mrow></msub><mtext> </mtext><mi>s</mi></mrow><mrow><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>g</mi><mo stretchy="false">)</mo></mrow></mfrac><msqrt><mrow><mfrac><mrow><mo stretchy="false">(</mo><msub><mover accent="true"><mi>x</mi><mo>^</mo></mover><mrow><mi>n</mi><mi>e</mi><mi>w</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mi>S</mi><msub><mi>S</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub></mrow></mfrac><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>g</mi><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mfrac><mn>1</mn><mi>r</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\hat x_{new} + \frac{g(\hat x_{new} - \bar x)}{1-g} \pm \frac{t_{0.975;\,N-2}\,s}{\hat\beta(1-g)}\sqrt{\frac{(\hat x_{new} - \bar x)^2}{SS_{xx}} + (1-g)\Big(\frac1r + \frac1N\Big)}</annotation></semantics></math></span></div>
+    <p>For the reading 20 °C: r = 1 — (18.75; 21.97), r = 4 — (19.52; 21.19). The core formula is checked in the tests against direct inversion of the confidence band — Fieller&#x27;s definition (Welham, p. 321).</p>
+    <h3>On the example</h3>
+    <p class="note">Data — Welham, Example 12.3: temperature (°C) on 100 days, mercury thermometer (target, x) and thermistor (replacement, y). The calibration line: thermistor = −0.262 + 0.9955 · mercury, s = 0.797 °C on 98 df. The book has no numerical calibration example: the thermistor readings 5 and 20 °C and r = 4 are ours, for illustration. 5 °C → 5.29 (95 %: 3.68…6.89; with r = 4 — 4.46…6.11); 20 °C → 20.35 (18.75…21.97; with r = 4 — 19.52…21.19).</p>
+    <p class="src">Welham et al. (2015), p. 320–321 (Section 12.9.3, Figure 12.14); data — Example 12.3, p. 316–319.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>An honest uncertainty for the estimate of x:</b> the limits allow both for the error of the new measurement and for the error of the line itself (Welham, p. 321).</li>
+      <li><b>Repeated measurements of the new sample narrow the limits</b> through the term <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">1/r</annotation></semantics></math></span> (Welham, p. 321).</li>
+      <li><b>The limits need not be symmetric:</b> with a poorly determined slope they spread unequally — a plain “estimate ± SE” would not show this (Welham, p. 321).</li>
+      <li><b>Regression in the right direction:</b> the response is the surrogate with error, x is the target known exactly, as the assumption of exact x requires (Welham, p. 291–292, 320).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>New y values (separated by ;)</li>
-      <li>Replicates per new sample r</li>
-      <li>Significance level α</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Needs a good line:</b> adjusted R² close to 1 and no signs of a wrong form (Welham, p. 320). BioStat has no calibration on a curve.</li>
+      <li><b>With a non-significant slope (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">g \ge 1</annotation></semantics></math></span>) there are no limits</b> — the method reports this (Welham, p. 321).</li>
+      <li><b>If the target is also measured with error,</b> the slope is weakened; the book then advises regressing the target on the surrogate and predicting directly (Welham, p. 321).</li>
+      <li><b>Only within the calibration range:</b> the target values must cover the required range (Welham, p. 320); the method warns about estimates outside it.</li>
+      <li><b>New readings by the same process</b> as the calibration readings, with the same error; otherwise the limits are wrong (Welham, p. 321).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 291–292, 304, 306–308, 319–321.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The relation is a straight line</td><td>The surrogate changes linearly with the target over the whole calibration range.</td><td>The map, before choosing the leaf: <span class="sig">A2.2</span>, <span class="sig">A2.3</span>; small curvature (less than 0.05 of adj R²) gives a hint [BioStat]. The method itself does not check the form — look at it in the <a class="mlink" href="/methods/regression_details/" title="Open the method description">detailed analysis of the line</a>.</td></tr>
+<tr><td>Target without error</td><td>The x values of the calibration samples are known exactly.</td><td>Not checked — it is a property of the calibration samples (Welham, p. 321).</td></tr>
+<tr><td>The same measurement process</td><td>The new readings are obtained in the same way and with the same error as the calibration readings.</td><td>Not checked (Welham, p. 321).</td></tr>
+<tr><td>Independent replicates</td><td>The <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> readings of the new sample are independent technical replicates.</td><td>Not checked; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> is set in the form.</td></tr>
+<tr><td>One variance and normality</td><td>The scatter about the line is the same at all x and normal — the limits rest on this.</td><td>The method does not check; the map — <span class="sig">A2.4</span>, <span class="sig">DIAG.1</span>.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 320–321; curvature threshold — [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>One x</span>›<span>Straight line</span>›<span class="here">Calibration</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf chosen by the user at the branch point “Straight line”: the map leads here when the response is continuous, there is one explanatory variable, and the rules on the shape of the relation (node “One x: shape of the relation”) found no reliable signs of a curve or periodicity. Calibration is chosen when the task is inverse: estimate x from y.</p>
+    <p>There is no positive signal for the leaf: which direction of prediction is needed cannot be learned from the data.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/regression_details/" title="Open the method description">Regression: ANOVA, tests, predictions</a></td><td>branch point “Straight line”: the task is direct — predict the surrogate reading at a known x</td><td>Intervals for the mean and for a new observation, a lack-of-fit test</td><td>Does not answer “which x does this y correspond to”</td></tr>
+<tr><td><a class="mlink" href="/methods/simple_linear_regression/" title="Open the method description">Simple linear regression</a></td><td>branch point “Straight line”: the target is also measured with error — regress the target on the surrogate and predict directly (Welham, p. 321)</td><td>No weakening of the slope from error in the target</td><td>Needs pairs where the target is measured the same way as later</td></tr>
+<tr><td><a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">Curve: polynomial regression</a></td><td><span class="sig">A2.2</span> / <span class="sig">A2.3</span> the calibration relation is curved: the curve adds 0.05 or more to adj R²</td><td>Describes the bend of the calibration curve</td><td>BioStat has no inverse prediction with limits on a curve</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/simple_linear_regression/" title="Open the method description">Simple linear regression</a></li>
-      <li><a class="mlink" href="/methods/regression_details/" title="Open the method description">Regression: ANOVA, tests, predictions</a></li>
+      <li><span class="sig">A2.2</span> (hint) / <span class="sig">A2.3</span> (hint) On the example data the curvature is significant, but the curve adds only 0.005 to adj R²; the book still notes that near the ends of the range the thermistor departs noticeably from the line — calibration there is unreliable (Welham, p. 319).</li>
+      <li><span class="sig">DIAG.1</span> / <span class="sig">DIAG.4</span> Two large residuals at the ends of the range (rows 43 and 100) — check the records; influence analysis — <a class="mlink" href="/methods/regression_diagnostics/" title="Open the method description">regression diagnostics</a>.</li>
+      <li><span class="sig">B0.2</span> (hint) Two instruments on one scale — the map hints at repeated measurements. If the question is “do the instruments read the same”, that is the <a class="mlink" href="/methods/regression_details/" title="Open the method description">detailed analysis of the line</a> (slope against 1) or the <a class="mlink" href="/methods/paired_t/" title="Open the method description">paired t-test</a> (mean shift); calibration answers a different question — how to convert a reading of the replacement to the scale of the standard.</li>
+      <li><span class="sig">A2.6</span> An estimate of x outside the calibration range is flagged with a warning (Welham, p. 304, 320).</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the calibration line (N, range of the target, adjusted R²), the new reading, the number of replicates r, the estimate of x and the 95 % Fieller limits (Welham, p. 320–321). The form of the calibration line and the residuals are checked in the <a class="mlink" href="/methods/regression_details/" title="Open the method description">detailed analysis of the line</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -57,10 +138,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=inverse_prediction&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#inverse_prediction">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/regression_details/"><small>← Previous</small>Regression: ANOVA, tests, predictions</a><a class="next" href="/methods/regression_diagnostics/"><small>Next →</small>Regression: outliers, leverage, influence</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=inverse_prediction&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#inverse_prediction">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#inverse_prediction" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

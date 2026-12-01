@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Regression: cross-validation — BioStat</title>
-    <meta name="description" content="Predictive ability: bias PB, MAD and RMSE on validation data." />
+    <meta name="description" content="Cross-validation of a regression: how well the line predicts observations that took no part in the fit — the idea, an example, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/regression_cross_validation/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/regression_cross_validation/" />
@@ -22,36 +22,38 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Regression: cross-validation</nav>
   <h1>Regression: cross-validation</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Predictive ability: bias PB, MAD and RMSE on validation data.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>X (explanatory)</li>
-      <li>Y (response)</li>
-    </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Scheme</li>
-      <li>Training fraction</li>
-      <li>Number of folds k</li>
-      <li>Random split seed</li>
-      <li>Through the origin (α = 0)</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
-      <li>Transformation of x</li>
-      <li>Offset c for x</li>
-    </ul>
+  <p class="lead">How well does the line predict new observations? Cross-validation fits the line on part of the data and checks its predictions on the rest, which took no part in the fit.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The residuals of a model are measured on the same data it was fitted to, and so they are optimistic: the model adapts to the peculiarities of this particular sample. An honest check uses independent data; if there are none, the data are split at random into a training part (usually at least half) and a validation part. Variants: <b>leave-1-out</b> — each observation in turn is the validation set, and the discrepancies equal the predictive residuals; <b>k-fold</b> — k roughly equal parts in turn (Welham, p. 338–339).</p>
+    <p>The discrepancies <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>−</mo><mover accent="true"><mi>Y</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">Y - \hat Y</annotation></semantics></math></span> on the validation data are summarized by three numbers: <b>PB</b> — their mean (above zero, the line under-predicts; below zero, it over-predicts), <b>MAD</b> — the mean of their absolute values, <b>RMSE</b> — the square root of their mean square. It is convenient to express them as percentages of the mean response. If prediction is good, the RMSE is close to the residual SD of the model (Welham, p. 339–340).</p>
+    <p>The book&#x27;s example, Triticum seeds: a split in half (95 and 95, seed = 1). On the training seeds the line is weight = −30.90 + 18.00 · length, s = 2.73 mg. On the validation seeds: PB = 0.46 mg (1.6 %), MAD = 2.58 (8.8 %), RMSE = 3.15 (10.7 %) — close to s: the line has no big problems. The book&#x27;s split is different: PB −1.07 (−3.9 %), MAD 2.62, RMSE 3.22 with s = 2.76 (Welham, Example 13.2D) — the conclusion is the same.</p>
+    <p>The result depends on which observations fall into the validation set — especially with small data (Welham, p. 339). Leave-1-out does not depend on chance: here RMSE = 2.95 mg, and the sum of squared predictive residuals PRESS = 1650 (Welham, p. 342).</p>
+  </section>
+  <section id="model">
+    <h2>On the example</h2>
+    <p class="note">Welham, Example 13.2D: 190 Triticum seeds, weight on length. Split in half, seed = 1: training on 95 seeds (adj R² = 0.797, s = 2.73), validation on 95 seeds with mean weight 29.35 mg; PB = 0.46, MAD = 2.58, RMSE = 3.15. The residual SD of the line on all seeds is 2.93 mg. The book&#x27;s random split cannot be reproduced, so the numbers differ from the book&#x27;s.</p>
+    <p class="src">Welham et al. (2015), p. 338–342 (Example 13.2D).</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>Check the regression</span>›<span class="here">Cross-validation</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the step “Check the regression”: it is chosen after fitting the line, when the accuracy of prediction on new data matters. There is no signal for the leaf: whether a prediction check is needed is decided by the task.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/regression_diagnostics/" title="Open the method description">Regression: outliers, leverage, influence</a></td><td>step “Check the regression”: the question is about single observations — outliers, leverage, influence</td><td>Shows which points pull the line</td><td>Judges the fit on the same data, not prediction</td></tr>
+<tr><td><a class="mlink" href="/methods/model_cross_validation/" title="Open the method description">Regression: model comparison by cross-validation</a></td><td>several x: compare models with different sets of x by prediction</td><td>Choice of model by prediction quality</td><td>Needs multiple regression</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/regression_diagnostics/" title="Open the method description">Regression: outliers, leverage, influence</a></li>
+      <li><span class="sig">A2.2</span> (hint) / <span class="sig">A2.3</span> (hint) The curvature is significant but small: the plot of discrepancies against x will show whether the prediction errors at the ends are systematic. In the book the discrepancies decrease with seed length — the line slightly lags behind the trend of the validation data (Welham, p. 341).</li>
     </ul>
+    <h3>What next</h3>
+    <p>Report the scheme (the split and its proportions, leave-1-out or k-fold), PB, MAD and RMSE in the units of the response and as percentages, alongside the residual SD of the model (Welham, p. 340–341). If the model is acceptable, the final line is fitted to all the data (Welham, p. 339).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -62,10 +64,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=regression_cross_validation&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#regression_cross_validation">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/regression_diagnostics/"><small>← Previous</small>Regression: outliers, leverage, influence</a><a class="next" href="/methods/x_transform_regression/"><small>Next →</small>Curve: regression on a transformed x</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">On the example</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=regression_cross_validation&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#regression_cross_validation">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#regression_cross_validation" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

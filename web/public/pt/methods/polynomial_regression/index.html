@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curva: regressão polinomial — BioStat</title>
-    <meta name="description" content="ANOVA sequencial por potências de x, teste do termo de maior ordem, VIF, falta de ajustamento." />
+    <meta name="description" content="Regressão polinomial: uma curva feita de potências de x, a ANOVA sequencial e o teste do termo de maior grau, colinearidade e polinómios ortogonais — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/polynomial_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/polynomial_regression/" />
@@ -22,36 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Curva: regressão polinomial</nav>
   <h1>Curva: regressão polinomial</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>ANOVA sequencial por potências de x, teste do termo de maior ordem, VIF, falta de ajustamento.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>X (explicativa)</li>
-      <li>Y (resposta)</li>
+  <p class="lead">Uma relação curva pode descrever-se por uma soma de potências de x: reta, quadrado, cubo. A regressão polinomial junta as potências uma a uma e testa se cada nova é necessária.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um polinómio de grau q é uma regressão múltipla cujas variáveis explicativas são x, x², …, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">x^q</annotation></semantics></math></span> (Welham, p. 456). É flexível: descreve tanto uma subida como uma subida seguida de descida. O preço é o sobreajustamento: com q grande a curva persegue o ruído aleatório e entre os pontos não merece confiança; fora dos dados nem a quadrática merece (Welham, p. 456, 459).</p>
+    <p>As potências juntam-se por ordem crescente, e a ANOVA sequencial mostra o ganho de cada uma. O grau escolhe-se pelo termo de maior grau: se não for significativo, basta um grau abaixo; as potências inferiores ficam no modelo, mesmo que elas próprias não sejam significativas (Welham, p. 459). Na produção de cevada: os termos linear e quadrático são significativos, o cúbico não (P = 0.293), por isso fica a curva quadrática: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado = 0.808 (Welham, p. 457).</p>
+    <p>A curva quadrática sobe até um máximo e depois desce — junto ao limite dos dados e para lá dele. Dentro dos dados isso mal se nota (4.16 t/ha em x = 13.8), mas em x = 16 já prevê 3.64 t/ha — uma descida que não está nos dados; o livro também vê esta curvatura no limite do intervalo (Welham, p. 457, 459).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">y_i,\ x_i,\ i = 1,\dots,N</annotation></semantics></math></span></td><td>resposta e variável explicativa da observação <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — número de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>β</mi><mi>q</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>q</mi></mrow><annotation encoding="application/x-tex">\beta_1,\dots,\beta_q,\ q</annotation></semantics></math></span></td><td>coeficientes das potências de x e ordem do polinómio — a potência mais alta</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>desvio da observação <i>i</i> em relação à curva (na vertical)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\Delta\mathrm{SS}_k</annotation></semantics></math></span></td><td>aumento da soma de quadrados explicada ao acrescentar <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">x^k</annotation></semantics></math></span> às potências inferiores (ANOVA sequencial)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResSS}/(N - p)</annotation></semantics></math></span></td><td>variância residual de um modelo com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>=</mo><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{VIF}_j = 1/(1 - R_j^2)</annotation></semantics></math></span></td><td>fator de inflação da variância: quantas vezes a variância da estimativa de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span> é maior do que com variáveis explicativas não correlacionadas; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R_j^2</annotation></semantics></math></span> é a fração da variação da <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span>-ésima variável explicada pelas restantes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>R</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R^2,\ R^2_{adj}</annotation></semantics></math></span></td><td>fração da variação total de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> explicada pelo modelo; ajustado — corrigido para o número de parâmetros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Um polinómio de grau q — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">q + 1</annotation></semantics></math></span> parâmetros:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><mo>⋯</mo><mo>+</mo><msub><mi>β</mi><mi>q</mi></msub><msubsup><mi>x</mi><mi>i</mi><mi>q</mi></msubsup><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i = \alpha + \beta_1 x_i + \beta_2 x_i^2 + \dots + \beta_q x_i^q + e_i</annotation></semantics></math></span></div>
+    <h3>ANOVA sequencial e escolha do grau</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>k</mi></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">Δ</mi><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>:</mo><mspace width="2em"/><msub><mi>F</mi><mi>x</mi></msub><mo>=</mo><mn>62.06</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mi>F</mi><msup><mi>x</mi><mn>2</mn></msup></msub><mo>=</mo><mn>20.56</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mi>F</mi><msup><mi>x</mi><mn>3</mn></msup></msub><mo>=</mo><mn>1.183</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>P</mi><mo>=</mo><mn>0.293</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mfrac><mn>1.7829</mn><mn>16</mn></mfrac><mo>=</mo><mn>0.1114</mn></mrow><annotation encoding="application/x-tex">F_k = \frac{\Delta\mathrm{SS}_k}{s^2}:\qquad F_{x} = 62.06,\quad F_{x^2} = 20.56,\quad F_{x^3} = 1.183\ (P = 0.293),\qquad s^2 = \frac{1.7829}{16} = 0.1114</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\Delta\mathrm{SS}_k</annotation></semantics></math></span> é o ganho na soma de quadrados explicada ao juntar <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">x^k</annotation></semantics></math></span> às potências inferiores: 6.9157, 2.2909, 0.1318 (o livro: 6.9157, 2.2909, 0.1318; Table 17.3). O termo de maior grau entra em último lugar, por isso o seu F sequencial é também o marginal: pode ser retirado? (Welham, p. 457).</p>
+    <h3>O modelo quadrático</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>1.283</mn><mo>+</mo><mn>0.593</mn><mtext> </mtext><mi>x</mi><mo>−</mo><mn>0.0279</mn><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mn>0.00618</mn><mo separator="true">,</mo><mspace width="2em"/><mi>t</mi><mo>=</mo><mo>−</mo><mn>4.51</mn></mrow><annotation encoding="application/x-tex">\hat\mu(x) = 1.283 + 0.593\,x -0.0279\,x^2,\qquad \mathrm{SE}(\hat\beta_2) = 0.00618,\qquad t = -4.51</annotation></semantics></math></span></div>
+    <p>O livro: 1.283, 0.593, −0.0279; erros padrão 0.3290, 0.0964, 0.00618 (Welham, p. 458, Table 17.4). Os coeficientes isolados quase não se interpretam: o polinómio é um modelo descritivo (Welham, p. 459).</p>
+    <h3>Colinearidade das potências</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac><mo>:</mo><mspace width="2em"/><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>19.8</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>min</mi><mo>⁡</mo><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mn>163</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><msup><mi>x</mi><mn>3</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{VIF}_j = \frac{1}{1 - R_j^2}:\qquad \mathrm{VIF} = 19.8\ (x,\ x^2),\qquad \min\mathrm{VIF} = 163\ (x,\ x^2,\ x^3)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R_j^2</annotation></semantics></math></span> é a proporção da variação da potência <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span> explicada pelas restantes. x, x² e x³ estão fortemente correlacionados, e com o cubo o VIF passa de 100 (Welham, p. 457, 362). Isso não estraga o ajustamento, mas torna as estimativas instáveis; ajudam a centragem de x e os polinómios ortogonais — a opção «Base de potências»: a mesma curva, VIF menor (Welham, p. 458–459).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ x</td><td>1</td><td>6.9157</td><td>6.9157</td><td>62.063</td><td>&lt; 0.001</td></tr>
+<tr><td>+ x²</td><td>1</td><td>2.2909</td><td>2.2909</td><td>20.559</td><td>&lt; 0.001</td></tr>
+<tr><td>+ x³</td><td>1</td><td>0.1318</td><td>0.1318</td><td>1.183</td><td>0.293</td></tr>
+<tr><td>Resíduo</td><td>16</td><td>1.7829</td><td>0.1114</td><td></td><td></td></tr>
+<tr><td>Total</td><td>19</td><td>11.1213</td><td>0.5853</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 17.3 e Example 17.1B: produção de cevada (t/ha) e Olsen P, 20 parcelas. A ANOVA sequencial do polinómio cúbico — como no livro; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado: cúbico 0.810, quadrático 0.808 (o livro: 0.810 e 0.808), grau 8 — 0.863 (AIC 15.4, SBC 24.4 contra 19.0 e 22.0 do quadrático; Welham, p. 476, Table 17.12). Quadrático: 4.16 em x = 13.8 (limite dos dados), 3.64 (IC 95 % 2.76…4.52) em x = 16 — fora dos dados.</p>
+    <p class="src">Welham et al. (2015), p. 456–459 (Example 17.1B, Tables 17.3–17.4), 362, 476 (Table 17.12).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Continua a ser um modelo linear:</b> estimativas, erros padrão, IC e testes como na regressão múltipla, sem iterações (Welham, p. 456–457).</li>
+      <li><b>Flexibilidade:</b> descreve tanto uma curvatura monótona como uma subida seguida de descida (Welham, p. 456).</li>
+      <li><b>O grau escolhe-se por um teste:</b> a ANOVA sequencial e o F marginal do termo de maior grau (Welham, p. 457, 459).</li>
+      <li><b>A falta de ajuste com x repetidos</b> testa-se em cada passo (Welham, p. 459).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Ordem do polinómio q</li>
-      <li>Base de potências</li>
-      <li>Pontos de previsão x (separados por ;)</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Sobreajustamento com grau elevado:</b> um polinómio de grau k − 1 passa pelas médias de cada um dos k valores de x; no exemplo o grau 8 dá <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado 0.86, mas uma forma irrealista entre os pontos (Welham, p. 459, Fig. 17.7).</li>
+      <li><b>Não se extrapola</b> — fora do intervalo de x a forma não tem qualquer restrição (Welham, p. 459).</li>
+      <li><b>Os coeficientes são difíceis de interpretar,</b> e com uma base ortogonal nem sequer pertencem a potências isoladas; o modelo é descritivo (Welham, p. 458–459).</li>
+      <li><b>Colinearidade das potências</b> — VIF &gt; 100 no cúbico; resolve-se com centragem ou polinómios ortogonais (Welham, p. 457–459).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 456–459, 476 (Fig. 17.7, Table 17.12).</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>A forma é um polinómio de grau baixo</td><td>A relação descreve-se com poucas potências de x.</td><td>ANOVA sequencial, teste do termo de maior grau; com x repetidos — falta de ajuste; a curva com IC numa grelha densa — para ver o sobreajustamento (Welham, p. 459).</td></tr>
+<tr><td>Desvios</td><td>Independentes, normais, com uma só variância.</td><td>Gráficos de resíduos estandardizados contra x; no exemplo há sinais de forma errada nos Olsen P mais baixos, tanto no quadrático como no cúbico (Welham, p. 457).</td></tr>
+<tr><td>Mais x distintos do que o grau</td><td>O grau q exige pelo menos q + 1 valores distintos de x.</td><td>Verifica-se: caso contrário — um erro; com q = k − 1 — um aviso de sobreajustamento.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 457, 459.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Um x</span>›<span>Curva</span>›<span class="here">Polinómio</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha da bifurcação «Curva» no nó «Um x: forma da relação». Conduzem aqui os sinais fiáveis <span class="sig">A2.3</span> — os resíduos da reta formam um arco — e <span class="sig">A2.2</span> — a falta de ajuste da reta é significativa com x repetidos; ambos só se a curva acrescentar 0.05 ou mais ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, caso contrário são apenas sugestões (Welham, p. 312, 326; limiar [BioStat]).</p>
+    <p>O sinal <span class="sig">A2.3</span> é ele próprio o termo quadrático acrescentado à reta, por isso o polinómio quadrático é a resposta mais direta a ele. Mas a folha da bifurcação escolhe-a o utilizador: os dados não decidem se é precisa uma fórmula com assíntota, uma única função de x ou uma curva descritiva.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">Curva: regressão em x transformado</a></td><td>bifurcação «Curva»: a relação endireita-se com uma função de x (log, √, 1/x)</td><td>Dois parâmetros; interpretação simples</td><td>Não serve para qualquer curvatura</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></td><td>bifurcação «Curva»: a relação estabiliza num patamar — é precisa uma assíntota</td><td>Parâmetros com significado biológico; não desce para lá do limite dos dados</td><td>Ajustamento iterativo, erros padrão aproximados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/smooth_curve/" title="Abrir a descrição do método">Curva: splines e loess</a></td><td>bifurcação «Curva»: a forma é desconhecida, um polinómio de grau baixo não acompanha os dados</td><td>Flexibilidade sem sobreajustamento: uma penalização da rugosidade</td><td>Sem equação com parâmetros interpretáveis</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></td><td>bifurcação «Curva»: escolher entre um polinómio, log x e um modelo não linear</td><td>Uma tabela de ResMS, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, AIC e SBC (Table 17.12)</td><td>Os critérios não substituem o gráfico de resíduos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/trigonometric_regression/" title="Abrir a descrição do método">Curva: regressão periódica (trigonométrica)</a></td><td><span class="sig">A2.5</span> (sugestão) x é o tempo, e os resíduos da reta formam ondas</td><td>Período, amplitude e fase em vez de muitas potências</td><td>Exige um período conhecido</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/x_transform_regression/" title="Abrir a descrição do método">Curva: regressão em x transformado</a></li>
-      <li><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></li>
-      <li><a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">Curva: comparação de modelos</a></li>
-      <li><a class="mlink" href="/pt/methods/smooth_curve/" title="Abrir a descrição do método">Curva: splines e loess</a></li>
+      <li><span class="sig">A2.3</span> No exemplo o termo quadrático acrescentado à reta é significativo (P ≈ 0.0003), a curva acrescenta 0.21 ao <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado — um sinal fiável que conduz à bifurcação «Curva».</li>
+      <li><span class="sig">A2.1</span> Só um valor de x se repete: a falta de ajuste testa-se com 1 gl de erro puro — quase sem potência.</li>
+      <li><span class="sig">DIAG.4</span> A linha 18 (Olsen P = 13.8) é um x extremo com grande alavanca; num polinómio são precisamente os extremos que determinam a curvatura.</li>
+      <li><span class="sig">B0.2</span> (sugestão) As médias das duas colunas são próximas por acaso — a sugestão de «medidas repetidas» pode ser recusada: Olsen P e a produção são grandezas diferentes.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — o grau e porque foi escolhido (ANOVA sequencial, teste do termo de maior grau), a equação em potências simples, o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> ajustado, o gráfico da curva com IC e o intervalo de x fora do qual o modelo não se aplica (Welham, p. 457–459). Se a curva deve estabilizar num patamar, é mais honesto um <a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">modelo não linear com assíntota</a>; comparar candidatos — <a class="mlink" href="/pt/methods/curve_comparison/" title="Abrir a descrição do método">comparação de curvas</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=polynomial_regression&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#polynomial_regression">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/x_transform_regression/"><small>← Anterior</small>Curva: regressão em x transformado</a><a class="next" href="/pt/methods/smooth_curve/"><small>Seguinte →</small>Curva: splines e loess</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=polynomial_regression&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#polynomial_regression">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#polynomial_regression" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>
