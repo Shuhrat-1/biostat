@@ -913,6 +913,84 @@ def _model_cv(cfg: dict) -> dict:
 
 
 
+def _groups(cfg: dict) -> dict:
+    """regression_with_groups: линии по группам (Examples 15.1A–J, Tables 15.2, 15.5, 15.6)."""
+    from core.stats.regression_groups import regression_with_groups
+
+    example = load_example(cfg["data"])
+    xs, ys = (numbers(column(example, cfg[k])) for k in ("x", "y"))
+    groups = column(example, cfg["group"])
+    res = regression_with_groups(ys, {cfg["y"]: ys, cfg["x"]: xs}, groups, cfg["y"], variables=cfg["x"],
+                                 column_names={"group": cfg["group"]})
+    levels = list(dict.fromkeys(groups))
+    models = {m["model"]: m for m in res.parameters["standard_models"]}
+    out = (_rows_by_term(res.parameters["sequential"], "s") | _rows_by_term(res.parameters["sequential_reverse"], "r")
+           | _rows_by_term(res.parameters["parameter_tests"], "b")
+           | _rows_by_term(res.parameters["intercept_differences"], "d")
+           | {f"d{i}_pct": 100 * (1 - np.exp(r["difference"])) for i, r in enumerate(res.parameters["intercept_differences"])}
+           | {f"m_{k}_{f}": v[f] for k, v in models.items() for f in ("adj_r_squared", "model_ss")}
+           | _scalars(res.statistics) | {"n": res.n, "k": len(levels)})
+    for i, g in enumerate(levels, 1):
+        gx = [v for v, lab in zip(xs, groups) if lab == g]
+        out |= {f"n{i}": len(gx), f"x{i}_min": min(gx), f"x{i}_max": max(gx)}
+    return out | {"anova_table": res.parameters["sequential"]}
+
+
+def _blocked(cfg: dict) -> dict:
+    """blocked_regression: прямая по дозе внутри блоков RCBD (Example 15.3, Tables 15.13–15.14)."""
+    from core.stats.ancova import blocked_regression
+
+    example = load_example(cfg["data"])
+    ys, xs = numbers(column(example, cfg["y"])), numbers(column(example, cfg["x"]))
+    res = blocked_regression(ys, xs, column(example, cfg["block"]),
+                             column_names={"x": cfg["x"], "block": cfg["block"]})
+    line = res.parameters["line"]
+    top = max(xs)
+    return (_rows_by_term(res.parameters["sequential"], "s") | _rows_by_term(res.parameters["parameter_tests"], "b")
+            | {f"line_{k}": v for k, v in line.items()} | _scalars(res.statistics)
+            | {"n": res.n, "x_max": top, "mu_0": line["intercept"], "mu_max": line["intercept"] + line["slope"] * top,
+               "anova_table": res.parameters["sequential"]})
+
+
+def _surface_fit(cfg: dict, order: str, selection: str, replicates: int):
+    """Поверхность отклика по средним вариантов с заданной чистой ошибкой."""
+    from core.stats.response_surface import response_surface
+
+    example = load_example(cfg["data"])
+    cols = {c: numbers(column(example, c)) for c in example["columns"]}
+    return response_surface(cols[cfg["y"]], cols, cfg["y"], cfg["variables"], order, "mean", selection,
+                            cfg["error_ms"], cfg["error_df"], replicates=replicates)
+
+
+def _surface(cfg: dict) -> dict:
+    """response_surface: хлопок (Example 17.3) — взаимодействие, второй порядок, третий с отбором;
+    с повторами r и, для сравнения, как в книге (r = 1, Tables 17.8–17.11)."""
+    from scipy import stats as st
+
+    r = cfg["replicates"]
+    inter, quad = _surface_fit(cfg, "interaction", "none", r), _surface_fit(cfg, "quadratic", "none", r)
+    final = _surface_fit(cfg, cfg["order"], "backward", r)
+    book = {k: _surface_fit(cfg, o, s, 1) for k, o, s in (("bi", "interaction", "none"),
+                                                            ("bf", cfg["order"], "backward"))}
+    out = {"n_cells": final.n, "r": r, "e_ms": cfg["error_ms"], "e_df": cfg["error_df"],
+           "n_selected": len(final.parameters["selected_terms"])}
+    for tag, res in (("i", inter), ("q", quad), ("f", final), *book.items()):
+        out |= {f"{tag}_{k}": v for k, v in _scalars(res.statistics).items()}
+        out[f"{tag}_tve_pct"] = 100 * res.statistics["treatment_variation_explained"]
+        out |= _rows_by_term([r for r in res.parameters["sequential"] if r["term"] == "Remainder"], f"{tag}_rem")
+    out["bf_n_selected"] = len(book["bf"].parameters["selected_terms"])
+    out |= _rows_by_term(final.parameters["sequential"], "s") | _rows_by_term(final.parameters["parameter_tests"], "b")
+    out |= _rows_by_term(final.parameters["selection_steps"], "st")
+    out |= _rows_by_term(final.parameters["raw_parameters"], "raw")
+    df = out["f_model_df"] - out["i_model_df"]
+    f = (out["f_model_ss"] - out["i_model_ss"]) / df / cfg["error_ms"]
+    bf = (out["bf_model_ss"] - out["bi_model_ss"]) / (out["bf_model_df"] - out["bi_model_df"]) / cfg["error_ms"]
+    out |= {"inc_df": df, "inc_F": f, "inc_p": float(st.f.sf(f, df, cfg["error_df"])), "binc_F": bf,
+            "binc_p": float(st.f.sf(bf, out["bf_model_df"] - out["bi_model_df"], cfg["error_df"]))}
+    return out | {"anova_table": final.parameters["sequential"]}
+
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -931,7 +1009,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "smooth_curve": _smooth, "nonlinear_regression": _nonlinear,
            "curve_comparison": _comparison, "trigonometric_regression": _trigonometric,
            "multiple_regression": _mlr, "regression_subsets": _subsets,
-           "stepwise_selection": _stepwise, "model_cross_validation": _model_cv}
+           "stepwise_selection": _stepwise, "model_cross_validation": _model_cv,
+           "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface}
 
 
 def example_values(method: str, cfg: dict) -> dict:

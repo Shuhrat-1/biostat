@@ -21,3 +21,9 @@ COTTON = [
     (1.5, 0, 36.25), (1.5, 20, 80.50), (1.5, 40, 65.75), (1.5, 60, 77.25), (1.5, 80, 69.25),
     (2, 0, 29.25), (2, 20, 72.00), (2, 40, 82.50), (2, 60, 68.25), (2, 80, 73.25),
 ]
+
+
+def cotton_columns() -> dict[str, list[float]]:
+    """Колонки примера content/examples/welham_cotton.json: H, I, средняя биомасса (Table 17.7)."""
+    return {"гербицид": [r[0] for r in COTTON], "инсектицид": [r[1] for r in COTTON],
+            "биомасса": [r[2] for r in COTTON]}

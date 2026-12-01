@@ -402,7 +402,8 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "spearman_correlation", "describe_all", "describe_by_group", "frequency_table",
                   "normality_test", "chi2_goodness_of_fit", "anova_residuals",
                   "x_transform_regression", "polynomial_regression", "smooth_curve",
-                  "nonlinear_regression", "curve_comparison", "model_cross_validation"}
+                  "nonlinear_regression", "curve_comparison", "model_cross_validation",
+                  "blocked_regression", "response_surface"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -442,9 +443,16 @@ def _example_signals(cfg: dict) -> list[dict]:
     elif "columns" in cfg:  # весь файл (describe_all): колонки без ролей
         names, roles = list(cfg["columns"].values()), {}
         rows = list(zip(*[[repr(v) for v in me.numbers(me.column(example, n))] for n in names]))
-    elif "x" in cfg:  # регрессия: x и y — роли формы методов регрессии
+    elif "x" in cfg:  # регрессия: x и y — роли формы методов регрессии; группы или блоки — метки
         names, roles = [cfg["x"], cfg["y"]], {"x": cfg["x"], "y": cfg["y"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
+        for slot in ("group", "block"):  # как в сценариях карты S30 и S31
+            if slot in cfg:
+                names.append(cfg[slot])
+                cols.append(me.column(example, cfg[slot]))
+                roles[slot] = cfg[slot]
+        if "block" in cfg:
+            roles = {"value": cfg["y"], "x": cfg["x"], "block": cfg["block"]}
         rows = list(zip(*cols))
     elif "y" in cfg:  # множественная регрессия: отклик в роли y, x — колонки модели или все
         names = [cfg["y"], *_regressors(cfg, example)]
@@ -597,6 +605,10 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_triticum_traits", {c: ("tests.book_ch12_data", "triticum_traits_columns")
                                 for c in ("масса", "длина", "диаметр", "влажность", "твёрдость")}),
     ("welham_examine", {c: ("tests.book_ch14_data", "examine_columns") for c in EXAMINE_COLUMNS}),
+    ("welham_forest", {c: ("tests.book_ch15_data", "forest_columns")
+                       for c in ("тип", "густота", "диаметр", "ln густоты", "ln диаметра")}),
+    ("welham_forage", {c: ("tests.book_ch15_data", "forage_columns") for c in ("блок", "азот", "урожай")}),
+    ("welham_cotton", {c: ("tests.book_ch17_data", "cotton_columns") for c in ("гербицид", "инсектицид", "биомасса")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""
@@ -609,6 +621,9 @@ def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> No
     for col, (module, attr) in columns.items():
         src = getattr(importlib.import_module(module), attr)
         values = src()[col] if callable(src) else src
+        if all(isinstance(v, str) for v in values):  # метки групп и блоков
+            assert me.column(example, col) == values, col
+            continue
         assert me.numbers(me.column(example, col)) == [float(v) for v in values], col
 
 

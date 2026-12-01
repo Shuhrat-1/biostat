@@ -181,3 +181,18 @@ TGW = [
     (23, "+", "B", "+B", 0, 3.756),
     (24, "-", "N", "-N", 0, 5.019),
 ]
+
+
+def forest_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_forest.json: тип, SD, QD и их ln (Example 15.1A)."""
+    import math
+
+    return {"тип": [r[0] for r in FOREST], "густота": [r[1] for r in FOREST],
+            "диаметр": [r[2] for r in FOREST], "ln густоты": [math.log(r[1]) for r in FOREST],
+            "ln диаметра": [math.log(r[2]) for r in FOREST]}
+
+
+def forage_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_forage.json: блок (B1–B3, как в сценарии S31), N, урожай."""
+    return {"блок": [f"B{r[0]}" for r in FORAGE], "азот": [r[2] for r in FORAGE],
+            "урожай": [r[3] for r in FORAGE]}

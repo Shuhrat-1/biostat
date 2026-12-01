@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Поверхность отклика (2–4 переменные) — BioStat</title>
-    <meta name="description" content="Полиномиальная поверхность по двум x: неадекватность против чистой ошибки, отбор членов." />
+    <meta name="description" content="Поверхность отклика: полином от двух–четырёх доз — взаимодействие, второй и третий порядок, неадекватность против чистой ошибки, отбор членов с маргинальностью — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/response_surface/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/response_surface/" />
@@ -22,37 +22,126 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Поверхность отклика (2–4 переменные)</nav>
   <h1>Поверхность отклика (2–4 переменные)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Полиномиальная поверхность по двум x: неадекватность против чистой ошибки, отбор членов.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Y (отклик)</li>
+  <p class="lead">Когда отклик зависит от двух доз и действие одной меняется с уровнем другой, плоскость множественной регрессии не годится: нужна изогнутая поверхность — полином от обеих доз.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Произведение <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_1 x_2</annotation></semantics></math></span> делает наклон по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span> зависящим от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span>: при каждой дозе второго препарата отклик на первый — своя прямая (Welham, стр. 463–464). Более общие поверхности — полиномы: модель порядка <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> содержит все произведения степеней с суммой степеней до <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span>; второй порядок добавляет квадраты, третий — кубы и смешанные члены (Welham, стр. 466–468). Переменные центрируют, чтобы степени меньше коррелировали. Члены проверяют с соблюдением маргинальности: член остаётся — остаются и все его подчлены (Welham, стр. 464, 468).</p>
+    <p>Пример — сухая биомасса корней хлопчатника при 5 дозах гербицида и 5 дозах инсектицида, по 4 повтора. Повторы дают чистую ошибку, ResMS = 174 на 75 df, — по ней проверяют и члены, и неадекватность: остаток средних вариантов вокруг поверхности (Welham, стр. 464–465). Взаимодействие значимо (F = 71.3), но поверхность с ним неадекватна: F = 3.61, P &lt; 0.001; второй порядок — тоже (P = 0.0002). Третий порядок с обратным отбором исключает кубы и оставляет 7 членов: неадекватности нет (P = 0.074), описано 75 % вариации вариантов против 46 % у модели со взаимодействием.</p>
+    <p>Книга применяет ResMS 174 к суммам квадратов средних, не умножив их на 4 повтора. Поэтому все её F вчетверо меньше: неадекватности модели со взаимодействием она не находит (P = 0.589), а итоговая модель у неё из 5 членов (Welham, стр. 465–470, Table 17.11). Систематические отклонения, которые книга видит на графиках (стр. 466), тест с учётом повторов подтверждает. Поверхностям нужны данные, покрывающие всю область доз, — в наблюдениях это редкость; предсказание вне её — экстраполяция (Welham, стр. 470).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_i,\ x_{1i},\ x_{2i}</annotation></semantics></math></span></td><td>отклик и две объясняющие переменные (дозы) у наблюдения или варианта <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mrow><mi>a</mi><mi>b</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\beta_{ab}</annotation></semantics></math></span></td><td>коэффициент члена <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>x</mi><mn>1</mn><mi>a</mi></msubsup><msubsup><mi>x</mi><mn>2</mn><mi>b</mi></msubsup></mrow><annotation encoding="application/x-tex">x_1^a x_2^b</annotation></semantics></math></span> полинома; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">a + b</annotation></semantics></math></span> — порядок члена</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">e_i</annotation></semantics></math></span></td><td>отклонение наблюдения <i>i</i> от значения модели (по вертикали)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>l</mi></msub><mo>=</mo><msub><mi>x</mi><mi>l</mi></msub><mo>−</mo><msub><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">c_l = x_l - \bar x_l</annotation></semantics></math></span></td><td>центрированная переменная: доза минус средняя доза плана</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">c,\ r</annotation></semantics></math></span></td><td>число вариантов (различных сочетаний доз) и число повторов каждого варианта</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{ModSS},\ \mathrm{ResSS},\ \mathrm{TotSS}</annotation></semantics></math></span></td><td>суммы квадратов: описанная моделью, остаточная и общая; TotSS = ModSS + ResSS</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">\mathrm{ModDF}</annotation></semantics></math></span></td><td>степени свободы модели: число параметров без свободного члена</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">F</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{LoF},\ \mathrm{PE}</annotation></semantics></math></span></td><td>неадекватность и чистая ошибка: части остатка — между средними по уровням <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> и прямой и внутри уровней <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Взаимодействие двух x</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mn>3</mn></msub><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo stretchy="false">)</mo><mo>+</mo><mo stretchy="false">(</mo><msub><mi>β</mi><mn>1</mn></msub><mo>+</mo><msub><mi>β</mi><mn>3</mn></msub><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>x</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i = \alpha + \beta_1 x_{1i} + \beta_2 x_{2i} + \beta_3 x_{1i} x_{2i} + e_i = (\alpha + \beta_2 x_{2i}) + (\beta_1 + \beta_3 x_{2i})\,x_{1i} + e_i</annotation></semantics></math></span></div>
+    <p>При фиксированной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span> это прямая по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span>; от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span> зависят и её сдвиг, и наклон (Welham, стр. 463–464, ур. 17.3–17.4).</p>
+    <h3>Второй и третий порядок</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>μ</mi><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>β</mi><mn>10</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>β</mi><mn>01</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>β</mi><mn>20</mn></msub><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>β</mi><mn>11</mn></msub><msub><mi>x</mi><mn>1</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>β</mi><mn>02</mn></msub><msubsup><mi>x</mi><mn>2</mn><mn>2</mn></msubsup><mtext>  </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">[</mo><mo>+</mo><mtext> </mtext><msub><mi>β</mi><mn>30</mn></msub><msubsup><mi>x</mi><mn>1</mn><mn>3</mn></msubsup><mo>+</mo><msub><mi>β</mi><mn>21</mn></msub><msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><msub><mi>β</mi><mn>12</mn></msub><msub><mi>x</mi><mn>1</mn></msub><msubsup><mi>x</mi><mn>2</mn><mn>2</mn></msubsup><mo>+</mo><msub><mi>β</mi><mn>03</mn></msub><msubsup><mi>x</mi><mn>2</mn><mn>3</mn></msubsup><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">]</mo></mrow><annotation encoding="application/x-tex">\mu = \alpha + \beta_{10}x_1 + \beta_{01}x_2 + \beta_{20}x_1^2 + \beta_{11}x_1x_2 + \beta_{02}x_2^2 \;\bigl[+\,\beta_{30}x_1^3 + \beta_{21}x_1^2x_2 + \beta_{12}x_1x_2^2 + \beta_{03}x_2^3\bigr]</annotation></semantics></math></span></div>
+    <p>Индексы — степени <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">x_2</annotation></semantics></math></span>; в скобках — члены третьего порядка. BioStat центрирует по среднему: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>H</mi></msub><mo>=</mo><mi>H</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c_H = H - 1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>I</mi></msub><mo>=</mo><mi>I</mi><mo>−</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">c_I = I - 40</annotation></semantics></math></span> (Welham, стр. 466–468, ур. 17.5–17.6).</p>
+    <h3>Неадекватность против чистой ошибки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">m</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>вариантов</mtext></msub><mo>−</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>c</mi><mo>−</mo><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>13179</mn><mi mathvariant="normal">/</mi><mn>21</mn></mrow><mn>174</mn></mfrac><mo>=</mo><mn>3.61</mn></mrow><annotation encoding="application/x-tex">F_{\mathrm{Rem}} = \frac{(\mathrm{SS}_{\text{вариантов}} - \mathrm{ModSS})/(c - 1 - \mathrm{ModDF})}{\mathrm{ResMS}} = \frac{13179/21}{174} = 3.61</annotation></semantics></math></span></div>
+    <p>Числа — у модели со взаимодействием. Средние вариантов входят в SS с весом <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> — числом повторов; ResMS — по повторам внутри вариантов (Welham, стр. 464–465; вес <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> — [BioStat]).</p>
+    <h3>Сравнение вложенных моделей</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>2</mn></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>1</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mn>2</mn></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mn>1</mn></msub><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mn>23036</mn><mo>−</mo><mn>14721</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>4</mn></mrow><mn>174</mn></mfrac><mo>=</mo><mn>11.95</mn><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>&lt;</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">F = \frac{(\mathrm{ModSS}_2 - \mathrm{ModSS}_1)/(\mathrm{ModDF}_2 - \mathrm{ModDF}_1)}{\mathrm{ResMS}} = \frac{(23036 - 14721)/4}{174} = 11.95,\qquad P &lt; 0.001</annotation></semantics></math></span></div>
+    <p>Итоговая модель против модели со взаимодействием (Welham, стр. 470). У книги, без учёта повторов, — 4.98, P = 0.009.</p>
+    <h3>Итоговая модель</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo>=</mo><mn>72.80</mn><mo>+</mo><mn>4.844</mn><mtext> </mtext><msub><mi>c</mi><mi>H</mi></msub><mo>+</mo><mn>0.1143</mn><mtext> </mtext><msub><mi>c</mi><mi>I</mi></msub><mo>+</mo><mn>4.986</mn><mtext> </mtext><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><mo>+</mo><mn>0.557</mn><mtext> </mtext><msub><mi>c</mi><mi>H</mi></msub><msub><mi>c</mi><mi>I</mi></msub><mo>−</mo><mn>0.00703</mn><mtext> </mtext><msubsup><mi>c</mi><mi>I</mi><mn>2</mn></msubsup><mo>−</mo><mn>0.260</mn><mtext> </mtext><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><msub><mi>c</mi><mi>I</mi></msub><mo>−</mo><mn>0.01452</mn><mtext> </mtext><msub><mi>c</mi><mi>H</mi></msub><msubsup><mi>c</mi><mi>I</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\hat\mu = 72.80 +4.844\,c_H +0.1143\,c_I +4.986\,c_H^2 +0.557\,c_Hc_I -0.00703\,c_I^2 -0.260\,c_H^2c_I -0.01452\,c_Hc_I^2</annotation></semantics></math></span></div>
+    <p>Проверять можно только старшие члены: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><msub><mi>c</mi><mi>I</mi></msub></mrow><annotation encoding="application/x-tex">c_H^2c_I</annotation></semantics></math></span> (P = 0.022) и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>H</mi></msub><msubsup><mi>c</mi><mi>I</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">c_Hc_I^2</annotation></semantics></math></span> (P &lt; 0.001); младшие оставлены по маргинальности. Отбор шёл так: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>H</mi><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">c_H^3</annotation></semantics></math></span> (P = 0.745) и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>I</mi><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">c_I^3</annotation></semantics></math></span> (P = 0.057) исключены, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>c</mi><mi>H</mi><mn>2</mn></msubsup><msub><mi>c</mi><mi>I</mi></msub></mrow><annotation encoding="application/x-tex">c_H^2c_I</annotation></semantics></math></span> — нет (Welham, стр. 468–469).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ c_H</td><td>1</td><td>2291.6</td><td>2291.6</td><td>13.17</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_I</td><td>1</td><td>19.8</td><td>19.8</td><td>0.11</td><td>0.737</td></tr>
+<tr><td>+ c_H²</td><td>1</td><td>435</td><td>435</td><td>2.5</td><td>0.118</td></tr>
+<tr><td>+ c_H·c_I</td><td>1</td><td>12410</td><td>12410</td><td>71.32</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_I²</td><td>1</td><td>2212</td><td>2212</td><td>12.71</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_H³</td><td>1</td><td>18.6</td><td>18.6</td><td>0.11</td><td>0.745</td></tr>
+<tr><td>+ c_H²·c_I</td><td>1</td><td>946.4</td><td>946.4</td><td>5.44</td><td>0.022</td></tr>
+<tr><td>+ c_H·c_I²</td><td>1</td><td>4721.2</td><td>4721.2</td><td>27.13</td><td>&lt; 0.001</td></tr>
+<tr><td>+ c_I³</td><td>1</td><td>651.6</td><td>651.6</td><td>3.74</td><td>0.057</td></tr>
+<tr><td>Неадекватность</td><td>15</td><td>4194.1</td><td>279.6</td><td>1.61</td><td>0.092</td></tr>
+<tr><td>Чистая ошибка</td><td>75</td><td>13050</td><td>174</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>99</td><td>40950.4</td><td>413.6</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Последовательная ANOVA полного третьего порядка — как Table 17.10 книги, но с весом <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> = 4: Welham, Example 17.3, 25 вариантов хлопчатника (Kuehl, 2000), средняя сухая биомасса корней (г на растение); гербицид H — 0…2, инсектицид I — 0…80 (в тексте Example 17.3A дозы препаратов переставлены, здесь — как в Table 17.7 и на рисунках). Итоговая модель: adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.529. У книги (без учёта повторов): adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span> = 0.232, 71.7 % вариации вариантов, неадекватность полной модели P = 0.975.</p>
+    <p class="src">Welham et al. (2015), стр. 463–470 (Example 17.3, Tables 17.7–17.11); вес повторов — [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Описывает изгиб и взаимодействие доз</b> одной гладкой поверхностью (Welham, стр. 463–468).</li>
+      <li><b>С повторами — тест неадекватности</b> против чистой ошибки (Welham, стр. 464–465).</li>
+      <li><b>Отбор членов с маргинальностью:</b> модель не зависит от сдвига шкал доз (Welham, стр. 468).</li>
+      <li><b>Уравнение и карта поверхности</b> — для поиска лучшего сочетания доз в пределах плана (Welham, стр. 466–470).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Две–четыре объясняющие переменные (через запятую)</li>
-      <li>Порядок поверхности</li>
-      <li>Центрировать переменные</li>
-      <li>Отбор членов (с маргинальностью)</li>
-      <li>ResMS чистой ошибки (0 — по повторам в данных)</li>
-      <li>df чистой ошибки</li>
-      <li>Повторов на строку (если строки — средние)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нужен план, покрывающий всю область доз;</b> в наблюдениях покрытия обычно нет (Welham, стр. 470).</li>
+      <li><b>Полиномы высоких порядков</b> коллинеарны и могут давать артефакты между точками плана (Welham, стр. 468).</li>
+      <li><b>Тест неадекватности бывает слаб;</b> систематические отклонения смотрят и на графиках (Welham, стр. 466, 470).</li>
+      <li><b>С тремя-четырьмя x</b> форму поверхности трудно увидеть и проверить (Welham, стр. 470–472).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 463–472.</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Форма поверхности</td><td>Средние вариантов лежат на полиноме выбранного порядка.</td><td>Проверяется: неадекватность против чистой ошибки; карта поверхности против средних (Welham, стр. 464–466).</td></tr>
+<tr><td>Чистая ошибка</td><td>Есть повторы вариантов или известен ResMS по повторам.</td><td>Проверяется: без повторов и без заданного ResMS — ошибка; для средних задают ResMS, его df и число повторов [BioStat].</td></tr>
+<tr><td>Отклонения</td><td>Независимы, нормальны, с одной дисперсией.</td><td>Графики остатков (Welham, стр. 464).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 464–466; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span class="here">Две дозы совместно</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист «Поверхность отклика» в узле «y как функция x». Сигнала за лист нет: две–четыре дозы в одном плане видит пользователь. На данных примера карта предлагает <a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">множественную регрессию</a> (<span class="sig">A1.1</span>, три числовые колонки) — это поверхность первого порядка, плоскость; изгиб и взаимодействие доз она не описывает (Welham, стр. 463).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/regression_subsets/" title="Открыть описание метода">Регрессия: все подмножества переменных</a></td><td><span class="sig">A1.5</span> x много, изгиба нет — какие x оставить</td><td>Все наборы x с критериями</td><td>Только линейные члены</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/regression_with_groups/" title="Открыть описание метода">Регрессия с группами (параллельные линии)</a></td><td><span class="sig">A1.2</span> (подсказка) одна доза и группы вместо второй дозы</td><td>Линии по группам</td><td>Вторая переменная — только категории</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/curve_in_blocks/" title="Открыть описание метода">Кривая в блоках и группах: полином или преобразованный x</a></td><td>одна доза в блочном опыте</td><td>Кривая по дозе с учётом блоков</td><td>Одна x</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/regression_with_groups/" title="Открыть описание метода">Регрессия с группами (параллельные линии)</a></li>
-      <li><a class="mlink" href="/ru/methods/ancova/" title="Открыть описание метода">Ковариационный анализ (ANCOVA)</a></li>
+      <li><span class="sig">A1.1</span> (подсказка) Три числовые колонки — подсказка множественной регрессии: плоскость без изгиба, для этих данных неадекватна.</li>
+      <li><span class="sig">B2.6</span> (подсказка) У инсектицида 5 повторяющихся значений — карта спрашивает, не коды ли это вариантов. Здесь это дозы: тип колонки «числовая» оставляют.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — план (дозы, повторы), чистая ошибка и её df, порядок поверхности и шаги отбора, тест неадекватности, уравнение с SE, карта поверхности против средних вариантов; область доз, где предсказание — интерполяция (Welham, стр. 464–470).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -63,10 +152,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=response_surface&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#response_surface">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/model_cross_validation/"><small>← Предыдущий</small>Регрессия: сравнение моделей кросс-валидацией</a><a class="next" href="/ru/methods/regression_with_groups/"><small>Следующий →</small>Регрессия с группами (параллельные линии)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=response_surface&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#response_surface">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#response_surface" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
