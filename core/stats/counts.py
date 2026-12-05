@@ -181,11 +181,24 @@ def count_regression(
     return result
 
 
+_FIT_FAILED = ("Модель не подгоняется: оценки вырождены (α ≤ 0, π = 1 или log L не определён) —"
+               " мало ненулевых счётов для этой модели. Возьмите модель проще (NB или ZIP).")
+
+
+def _degenerate(fit: dict, model_name: str) -> bool:
+    """Подгонка без смысла: log L или β не конечны, α модели NB не положителен."""
+    bad = not np.isfinite(fit["llf"]) or not np.all(np.isfinite(fit["beta"]))
+    return bad or (model_name in ("negbin", "zinb") and not fit["params"][-1] > 0)
+
+
 def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
           result: StatResult) -> None:
     """Подгонка, тесты, параметры, сравнение с Пуассоном, нули и средние уровней."""
     alpha, name = result.parameters["alpha"], cm.model_name
     fit, null = cm.fit(terms), cm.fit([])
+    if _degenerate(fit, name):  # α < 0, π = 1, log L = nan: оценок нет, а не числа ~1e255
+        result.add_warning("count_fit_failed", _FIT_FAILED, Severity.ERROR)
+        return
     if fit["infl"] and stats.logistic.cdf(fit["params"][0]) < 1e-4:
         result.add_warning("count_no_zero_inflation", "Доля структурных нулей π → 0: нулевого "
                            "раздувания нет, используй модель без него.")

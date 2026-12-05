@@ -471,6 +471,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The optimisation did not converge or the covariance is undefined: estimates are unreliable (few non-zero counts or an over-parameterised model).`,
     pt: `A otimização não convergiu ou a covariância não está definida: as estimativas não são fiáveis (poucas contagens não nulas ou modelo sobreparametrizado).`,
   },
+  count_fit_failed: {
+    ru: `Модель не подгоняется: оценки вырождены (α ≤ 0, π = 1 или log L не определён) — мало ненулевых счётов для этой модели. Возьмите модель проще (NB или ZIP).`,
+    en: `The model cannot be fitted: the estimates are degenerate (α ≤ 0, π = 1 or log L undefined) — too few non-zero counts for this model. Use a simpler model (NB or ZIP).`,
+    pt: `O modelo não se ajusta: as estimativas são degeneradas (α ≤ 0, π = 1 ou log L indefinido) — poucas contagens não nulas para este modelo. Use um modelo mais simples (NB ou ZIP).`,
+  },
   count_no_zero_inflation: {
     ru: `Доля структурных нулей π → 0: нулевого раздувания нет, используй модель без него.`,
     en: `The share of structural zeros π → 0: there is no zero inflation, use the model without it.`,

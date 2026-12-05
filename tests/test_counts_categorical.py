@@ -248,3 +248,23 @@ def test_zinb_without_inflation_warns():
     """Тли: у ZINB π → 0 — предупреждение «нулевого раздувания нет»."""
     res = count_regression(_Y, factor_a=_FIELD, model="zinb")
     assert any(w.code == "count_no_zero_inflation" for w in res.warnings)
+
+
+_TRAP = [t for t in ("edge", "mid", "core") for _ in range(12)]
+_BEETLES = [0, 0, 0, 3, 0, 0, 7, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 12, 0, 2, 0, 0, 0, 9,
+            0, 4, 0, 0, 15, 0, 0, 0, 6, 0, 0, 21]  # сценарий карты S37: 25 нулей из 36
+
+
+def test_degenerate_zinb_is_refused_not_reported():
+    """ZINB на 11 ненулевых счётах уходит в α < 0, π = 1, log L = nan и средние ~1e255.
+
+    Такие числа не показываются: отказ `count_fit_failed`, без оценок и средних; NB и ZIP
+    на тех же данных подгоняются.
+    """
+    res = count_regression(_BEETLES, factor_a=_TRAP, model="zinb")
+    assert [w.code for w in res.warnings if w.severity == "error"] == ["count_fit_failed"]
+    assert res.estimates == [] and "factor_predictions" not in res.parameters
+    for model in ("negbin", "zip"):
+        ok = count_regression(_BEETLES, factor_a=_TRAP, model=model)
+        assert not [w for w in ok.warnings if w.severity == "error"]
+        assert np.isfinite(ok.statistics["loglik"])
