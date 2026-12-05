@@ -161,5 +161,311 @@
    "SS",
    "P"
   ]
+ },
+ "en": {
+  "description": "Polynomial trend: a trend across the quantitative levels of a factor (doses, voltage, temperature) — the linear and quadratic parts and the remainder in the ANOVA table, orthogonal polynomials, the trend equation — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Are the levels of the factor doses on a numeric scale? Instead of pairwise comparisons, polynomial contrasts ask whether the response increases linearly with the dose, whether there is a bend, and whether something more complex is needed.",
+  "idea": [
+   "If the levels of a factor are points on a numeric scale, the treatment sum of squares can be split into a linear part of the trend, a quadratic part and a remainder. Orthogonal polynomials make these parts independent: each picks out what belongs only to its own degree (Welham, p. 190–192).",
+   "The book's example is the current through a sugar transporter protein in plant cells at voltages from −160 to 0 mV, ⟦n_levels⟧ levels in two replicates; the response is analyzed on the log scale (Welham, p. 192–193, Example 8.6). The linear part dominates (F = ⟦a2_F:.1f⟧, P ⟦a2_p:rel⟧), the quadratic part is borderline (F = ⟦a3_F:.2f⟧, P = ⟦a3_p:.3f⟧), the remainder is small (F = ⟦a4_F:.3f⟧, P = ⟦a4_p:.3f⟧) — higher degrees are not needed (Welham, p. 194–195, Table 8.25).",
+   "The quadratic part is small compared with the linear one, and the book keeps the straight line: $\\ln Km$ = ⟦lin_a:.3f⟧ + ⟦lin_b:.4f⟧ · V. It can be used for prediction between the tested voltages too (Welham, p. 191, 195)."
+  ],
+  "formulas": [
+   {
+    "text_before": "The RCBD model; the effects of the levels are split into a polynomial in $x_i$ and a remainder (Welham, p. 191, 193):",
+    "tex": "y_{ij} = \\mu + \\tau_i + \\beta_j + \\varepsilon_{ij},\\qquad \\tau_i = \\gamma_1 x_i + \\gamma_2 x_i^2 + \\text{remainder}_i",
+    "text_after": "Here $y$ is $\\ln Km$, $x_i$ is the voltage of level *i*, and the blocks are the two occasions of measurement."
+   },
+   {
+    "title": "Orthogonal polynomials",
+    "tex": "c_{1i} = x_i - \\bar x:\\ ⟦lin_coef0:.0f⟧, \\dots, 80;\\qquad c_{2i}:\\ 3733,\\ 933,\\ \\dots,\\ -2667,\\ \\dots,\\ 3733;\\qquad \\textstyle\\sum_i n_i\\, c_{1i} c_{2i} = 0",
+    "text_after": "The plain powers $x$ and $x^2$ are strongly correlated, and the contribution of each would depend on the order. Orthogonal coefficients depend on the levels and their replication; BioStat computes them itself (Welham, p. 191–192, Table 8.24)."
+   },
+   {
+    "title": "Trend contrasts",
+    "tex": "\\sum_i c_{1i}\\hat\\tau_i = ⟦k0_estimate:.1f⟧,\\qquad \\sum_i c_{2i}\\hat\\tau_i = ⟦k1_estimate:.1f⟧",
+    "text_after": "The raw values depend on the scale of the coefficients; for the trend equation they are rescaled (Welham, p. 193)."
+   },
+   {
+    "title": "Partition of the sum of squares",
+    "tex": "\\mathrm{SS}_V = \\mathrm{SS}_{\\text{lin}} + \\mathrm{SS}_{\\text{quad}} + \\mathrm{SS}_{\\text{rem}}:\\qquad ⟦a1_ss:.4f⟧ = ⟦a2_ss:.4f⟧ + ⟦a3_ss:.4f⟧ + ⟦a4_ss:.4f⟧",
+    "text_after": "Each part is tested against the residual of the model ($s^2$ = ⟦a5_ms:.5f⟧ on ⟦df_resid⟧ df). A non-significant remainder means that a trend of the chosen degree describes the levels; it is also called lack of fit (Welham, p. 192, 194–195)."
+   },
+   {
+    "title": "The trend equation",
+    "tex": "\\ln \\widehat{Km} = ⟦lin_a:.3f⟧ + ⟦lin_b:.4f⟧\\, V",
+    "text_after": "A slope of ⟦lin_b:.4f⟧ per 1 mV: a voltage step of 20 mV multiplies $Km$ by about $e^{20 \\cdot ⟦lin_b:.4f⟧}$ = ⟦ratio20:.2f⟧ (Welham, p. 195) [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Replicates (blocks)",
+    "напряжение": "Voltage",
+    "Linear": "Linear trend",
+    "Quadratic": "Quadratic trend",
+    "Remainder": "Remainder of the trend",
+    "Residual": "Residual"
+   },
+   "format": {
+    "ss": ".5f",
+    "ms": ".5f",
+    "F": ".3f"
+   },
+   "note": "Welham, Tables 8.23 and 8.25: $\\ln Km$, ⟦n_levels⟧ voltages from ⟦x_min:.0f⟧ to ⟦x_max:.0f⟧ mV × 2 replicates. The three rows under “Voltage” are its sum of squares split into the linear and quadratic parts and the remainder."
+  },
+  "pros": [
+   "**A trend instead of pairwise comparisons:** for doses the question “how does the response change” makes more sense than “which pairs differ” (Welham, p. 190–191).",
+   "**The structure of the experiment is kept:** blocks and strata stay in the model, which ordinary regression does not do (Welham, p. 195).",
+   "**The orthogonal parts are independent**, and the remainder tests whether the chosen degree is enough (Welham, p. 192).",
+   "**Unequal steps and unequal replication** are allowed for in the coefficients (Welham, p. 192)."
+  ],
+  "cons": [
+   "**The path to the trend equation is indirect:** regression is more convenient for describing the relation; polynomial contrasts are for finding whether there is a trend and how complex it is (Welham, p. 195).",
+   "**A polynomial of degree $t - 1$ reproduces the factor itself:** interpolation between levels loses its meaning, and a low degree is needed (Welham, p. 192).",
+   "**A polynomial is not always the shape of the biology:** a plateau or an optimum is better described by a nonlinear model (Welham, p. 190–191; ch. 17).",
+   "**With a transformation the equation is on its scale:** here for $\\ln Km$ [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Quantitative levels",
+    "meaning": "The level labels are numbers on a meaningful scale.",
+    "biostat": "Checked: non-numeric levels are an error; the degree is at most the number of levels minus 1."
+   },
+   {
+    "name": "Assumptions of ANOVA",
+    "meaning": "Additivity of blocks, normality and homogeneity of the residuals; here after the logarithm (Welham, p. 193).",
+    "biostat": "The transformation of the response is a parameter of the method; residual plots."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the hint `B5.1`: the levels of the factor are numbers, and instead of pairwise comparisons a trend over dose is suggested (Welham, p. 190–191).",
+   "A hint rather than a reliable sign: numeric labels can also be codes of treatments (1, 2, 3), and then a trend makes no sense."
+  ],
+  "neighbours": [
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "the question is about specified groups of levels, not the shape of a trend",
+    "advantage": "Any weights",
+    "cost": "The coefficients are set by hand"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.2"
+    ],
+    "when": "x is a measured variable, there is no experimental structure",
+    "advantage": "A direct equation with the SEs of the coefficients",
+    "cost": "Blocks and strata are not allowed for"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "a regression allowing for the structure of the experiment is needed",
+    "advantage": "Regression and random effects in one model",
+    "cost": "Approximate df"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "The levels of “voltage” are numbers from −160 to 0: the hint leads to a trend over dose."
+   },
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Each voltage occurs exactly once in each replicate — a model with blocks; the trend is computed within it."
+   },
+   {
+    "signals": [
+     "R2.7",
+     "R2.4"
+    ],
+    "text": "Km is positive and skewed — the map advises the logarithm, and the book does that. Values between 0 and 1 look like proportions, but this is a current, not a proportion: the hint R2.4 can be dismissed."
+   },
+   {
+    "signals": [
+     "DIAG.2",
+     "DIAG.3"
+    ],
+    "text": "Each voltage has two replicates, and their residuals are equal in size and opposite in sign: in row order this looks like serial correlation — the hint can be dismissed. Only 8 residual df — the power of the checks is low."
+   }
+  ],
+  "next": "In the report — the ANOVA table with the linear and quadratic parts and the remainder, the coefficients of the orthogonal polynomials, the estimates of the contrasts, the trend equations, the means of the levels.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 190–195 (Example 8.6, Tables 8.23–8.25).",
+   "pros_cons": "Welham et al. (2015), p. 190–195; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 191–193."
+  },
+  "symbols": [
+   "y_ij_block",
+   "mu",
+   "tau_i",
+   "beta_j",
+   "eps_ij",
+   "x_level",
+   "gamma_poly",
+   "poly_coef",
+   "SS",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Tendência polinomial: uma tendência ao longo dos níveis quantitativos de um fator (doses, tensão, temperatura) — as partes linear e quadrática e o resto na tabela da ANOVA, polinómios ortogonais, a equação da tendência — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Os níveis do fator são doses numa escala numérica? Em vez de comparações par a par, os contrastes polinomiais perguntam se a resposta cresce linearmente com a dose, se há uma curvatura e se é preciso algo mais complexo.",
+  "idea": [
+   "Se os níveis de um fator são pontos de uma escala numérica, a soma de quadrados dos tratamentos pode decompor-se numa parte linear da tendência, uma parte quadrática e um resto. Os polinómios ortogonais tornam estas partes independentes: cada uma capta o que pertence só ao seu grau (Welham, p. 190–192).",
+   "O exemplo do livro é a corrente através de uma proteína transportadora de açúcar em células vegetais, com tensões de −160 a 0 mV, ⟦n_levels⟧ níveis em duas repetições; a resposta analisa-se em logaritmos (Welham, p. 192–193, Example 8.6). A parte linear domina (F = ⟦a2_F:.1f⟧, P (valor de prova) ⟦a2_p:rel⟧), a quadrática está no limiar (F = ⟦a3_F:.2f⟧, P = ⟦a3_p:.3f⟧), o resto é pequeno (F = ⟦a4_F:.3f⟧, P = ⟦a4_p:.3f⟧) — graus mais altos não são precisos (Welham, p. 194–195, Table 8.25).",
+   "A parte quadrática é pequena em comparação com a linear, e o livro fica com a reta: $\\ln Km$ = ⟦lin_a:.3f⟧ + ⟦lin_b:.4f⟧ · V. Pode usar-se para prever também entre as tensões testadas (Welham, p. 191, 195)."
+  ],
+  "formulas": [
+   {
+    "text_before": "O modelo RCBD; os efeitos dos níveis decompõem-se num polinómio em $x_i$ e num resto (Welham, p. 191, 193):",
+    "tex": "y_{ij} = \\mu + \\tau_i + \\beta_j + \\varepsilon_{ij},\\qquad \\tau_i = \\gamma_1 x_i + \\gamma_2 x_i^2 + \\text{resto}_i",
+    "text_after": "Aqui $y$ é $\\ln Km$, $x_i$ é a tensão do nível *i*, e os blocos são as duas ocasiões de medição."
+   },
+   {
+    "title": "Polinómios ortogonais",
+    "tex": "c_{1i} = x_i - \\bar x:\\ ⟦lin_coef0:.0f⟧, \\dots, 80;\\qquad c_{2i}:\\ 3733,\\ 933,\\ \\dots,\\ -2667,\\ \\dots,\\ 3733;\\qquad \\textstyle\\sum_i n_i\\, c_{1i} c_{2i} = 0",
+    "text_after": "As potências simples $x$ e $x^2$ estão fortemente correlacionadas, e o contributo de cada uma dependeria da ordem. Os coeficientes ortogonais dependem dos níveis e da sua repetição; o BioStat calcula-os sozinho (Welham, p. 191–192, Table 8.24)."
+   },
+   {
+    "title": "Contrastes da tendência",
+    "tex": "\\sum_i c_{1i}\\hat\\tau_i = ⟦k0_estimate:.1f⟧,\\qquad \\sum_i c_{2i}\\hat\\tau_i = ⟦k1_estimate:.1f⟧",
+    "text_after": "Os valores brutos dependem da escala dos coeficientes; para a equação da tendência são recalculados (Welham, p. 193)."
+   },
+   {
+    "title": "Decomposição da soma de quadrados",
+    "tex": "\\mathrm{SS}_V = \\mathrm{SS}_{\\text{lin}} + \\mathrm{SS}_{\\text{quad}} + \\mathrm{SS}_{\\text{resto}}:\\qquad ⟦a1_ss:.4f⟧ = ⟦a2_ss:.4f⟧ + ⟦a3_ss:.4f⟧ + ⟦a4_ss:.4f⟧",
+    "text_after": "Cada parte testa-se contra o resíduo do modelo ($s^2$ = ⟦a5_ms:.5f⟧ com ⟦df_resid⟧ gl). Um resto não significativo quer dizer que a tendência do grau escolhido descreve os níveis; também se chama falta de ajuste (Welham, p. 192, 194–195)."
+   },
+   {
+    "title": "A equação da tendência",
+    "tex": "\\ln \\widehat{Km} = ⟦lin_a:.3f⟧ + ⟦lin_b:.4f⟧\\, V",
+    "text_after": "Um declive de ⟦lin_b:.4f⟧ por 1 mV: um passo de tensão de 20 mV multiplica $Km$ por cerca de $e^{20 \\cdot ⟦lin_b:.4f⟧}$ = ⟦ratio20:.2f⟧ (Welham, p. 195) [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Repetições (blocos)",
+    "напряжение": "Tensão",
+    "Linear": "Tendência linear",
+    "Quadratic": "Tendência quadrática",
+    "Remainder": "Resto da tendência",
+    "Residual": "Resíduo"
+   },
+   "format": {
+    "ss": ".5f",
+    "ms": ".5f",
+    "F": ".3f"
+   },
+   "note": "Welham, Tables 8.23 e 8.25: $\\ln Km$, ⟦n_levels⟧ tensões de ⟦x_min:.0f⟧ a ⟦x_max:.0f⟧ mV × 2 repetições. As três linhas sob «Tensão» são a sua soma de quadrados decomposta nas partes linear e quadrática e no resto."
+  },
+  "pros": [
+   "**Uma tendência em vez de comparações par a par:** para doses, a pergunta «como muda a resposta» faz mais sentido do que «que pares diferem» (Welham, p. 190–191).",
+   "**A estrutura do ensaio mantém-se:** blocos e estratos ficam no modelo, o que a regressão habitual não faz (Welham, p. 195).",
+   "**As partes ortogonais são independentes**, e o resto testa se o grau escolhido basta (Welham, p. 192).",
+   "**Passos desiguais e repetição desigual** são tidos em conta nos coeficientes (Welham, p. 192)."
+  ],
+  "cons": [
+   "**O caminho até à equação da tendência é indireto:** para descrever a relação a regressão é mais cómoda; os contrastes polinomiais servem para saber se há tendência e quão complexa é (Welham, p. 195).",
+   "**Um polinómio de grau $t - 1$ reproduz o próprio fator:** a interpolação entre níveis perde sentido, é preciso um grau baixo (Welham, p. 192).",
+   "**Um polinómio nem sempre é a forma da biologia:** um patamar ou um ótimo descreve-se melhor por um modelo não linear (Welham, p. 190–191; capítulo 17).",
+   "**Com uma transformação a equação fica na sua escala:** aqui para $\\ln Km$ [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Níveis quantitativos",
+    "meaning": "Os rótulos dos níveis são números numa escala com sentido.",
+    "biostat": "Verifica-se: níveis não numéricos são um erro; o grau é no máximo o número de níveis menos 1."
+   },
+   {
+    "name": "Pressupostos da ANOVA",
+    "meaning": "Aditividade dos blocos, normalidade e homogeneidade dos resíduos; aqui depois do logaritmo (Welham, p. 193).",
+    "biostat": "A transformação da resposta é um parâmetro do método; gráficos de resíduos."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pela sugestão `B5.1`: os níveis do fator são números, e em vez de comparações par a par propõe-se uma tendência com a dose (Welham, p. 190–191).",
+   "Uma sugestão e não um sinal fiável: rótulos numéricos também podem ser códigos de tratamentos (1, 2, 3), e então uma tendência não faz sentido."
+  ],
+  "neighbours": [
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "a pergunta é sobre grupos indicados de níveis, não sobre a forma da tendência",
+    "advantage": "Quaisquer pesos",
+    "cost": "Os coeficientes definem-se à mão"
+   },
+   {
+    "method": "polynomial_regression",
+    "signals": [
+     "A2.2"
+    ],
+    "when": "x é uma variável medida, não há estrutura de ensaio",
+    "advantage": "Uma equação direta com os erros padrão dos coeficientes",
+    "cost": "Blocos e estratos não são tidos em conta"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "é precisa uma regressão que tenha em conta a estrutura do ensaio",
+    "advantage": "Regressão e efeitos aleatórios num só modelo",
+    "cost": "gl aproximados"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "Os níveis da «tensão» são números de −160 a 0: a sugestão conduz a uma tendência com a dose."
+   },
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Cada tensão ocorre exatamente uma vez em cada repetição — um modelo com blocos; a tendência calcula-se dentro dele."
+   },
+   {
+    "signals": [
+     "R2.7",
+     "R2.4"
+    ],
+    "text": "Km é positivo e assimétrico — o mapa aconselha o logaritmo, e o livro assim faz. Valores entre 0 e 1 parecem proporções, mas é uma corrente, não uma proporção: a sugestão R2.4 pode ser recusada."
+   },
+   {
+    "signals": [
+     "DIAG.2",
+     "DIAG.3"
+    ],
+    "text": "Cada tensão tem duas repetições, e os seus resíduos são iguais em valor absoluto e de sinal oposto: pela ordem das linhas isto parece correlação serial — a sugestão pode ser recusada. Só 8 gl residuais — a potência das verificações é baixa."
+   }
+  ],
+  "next": "No relatório — a tabela da ANOVA com as partes linear e quadrática e o resto, os coeficientes dos polinómios ortogonais, as estimativas dos contrastes, as equações da tendência, as médias dos níveis.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 190–195 (Example 8.6, Tables 8.23–8.25).",
+   "pros_cons": "Welham et al. (2015), p. 190–195; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 191–193."
+  },
+  "symbols": [
+   "y_ij_block",
+   "mu",
+   "tau_i",
+   "beta_j",
+   "eps_ij",
+   "x_level",
+   "gamma_poly",
+   "poly_coef",
+   "SS",
+   "P"
+  ]
  }
 }

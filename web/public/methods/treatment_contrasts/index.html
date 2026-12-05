@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Treatment contrasts — BioStat</title>
-    <meta name="description" content="Pre-planned comparisons of treatment sets (A + C vs B) partitioning the treatment SS." />
+    <meta name="description" content="Treatment contrasts: comparisons specified in advance — a control against the mean of the treatments, one group against another — built into the ANOVA table; estimate, SE, F on 1 df, remainder, orthogonality, standardization — the idea, formulas, assumptions, strengths and weaknesses, and how to choose this method on the BioStat map." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/treatment_contrasts/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/treatment_contrasts/" />
@@ -22,37 +22,128 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Treatment contrasts</nav>
   <h1>Treatment contrasts</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Pre-planned comparisons of treatment sets (A + C vs B) partitioning the treatment SS.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Treatment column</li>
-      <li>Block column (optional)</li>
+  <p class="lead">Was the question put to the experiment in advance: does the control differ from the mean of all the fungicides, do two modes of action differ? A contrast turns such a question into one row of the ANOVA table with its own F and P.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>A contrast is a weighted sum of treatment effects with coefficients that sum to zero: “the mean of F1 and F4 minus the mean of F2 and F3” or “the control minus the mean of the four fungicides”. It takes from the treatment sum of squares one degree of freedom that answers exactly this question; what is left is the remainder (Welham, p. 182–184).</p>
+    <p>The book&#x27;s example is potatoes: 4 fungicides and an untreated control in an RCBD with 4 blocks; F1 and F4 act by one mode of action (A), F2 and F3 by another (B) (Welham, p. 180, 183, Example 8.4). The contrast of the modes of action is −36.75 (SE 29.51): F = 1.551, P = 0.237 — the modes of action do not differ. But the remainder is significant (F = 12.25, P &lt; 0.001): the main difference between treatments is not in the modes of action (Welham, p. 185, Table 8.17).</p>
+    <p>Four orthogonal contrasts partition the treatment sum of squares with nothing left over: control against fungicides, mode A against B, F1 against F4, F2 against F3. Only the first is significant (F = 35.97, P &lt; 0.001): the difference “control minus the mean of the fungicides” is −197.9 (SE 33.0), and this one contrast is enough to describe the experiment (Welham, p. 186–187, Table 8.19).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>response value of treatment <i>i</i> in block <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>group (treatment) index, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — number of groups</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">j = 1,\dots,b</annotation></semantics></math></span></td><td>block index, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> — number of blocks</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span></td><td>effect of group <i>i</i>: deviation of its mean from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span></td><td>effect of block <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{ij}</annotation></semantics></math></span></td><td>random error of the observation</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ψ</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\psi = \textstyle\sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></td><td>linear contrast: a weighted sum of treatment effects with coefficients <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">l_i</annotation></semantics></math></span> that sum to zero</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mtext> </mtext><msub><mi>l</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\textstyle\sum_i l_{1i}\, l_{2i} = 0</annotation></semantics></math></span></td><td>orthogonality of two contrasts: their sums of squares do not depend on each other or on the order in the table</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">s^2,\ n</annotation></semantics></math></span></td><td>residual mean square (ResMS) and the number of replicates of each treatment</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">SS_T,\ SS_B,\ SS_W</annotation></semantics></math></span></td><td>sums of squares: total, between groups, within groups</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>The RCBD model and a contrast (Welham, p. 182–183):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>ψ</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + \tau_i + \beta_j + \varepsilon_{ij},\qquad \psi = \sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></div>
+    <p>For example, the modes of action: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (0,\ \tfrac12,\ -\tfrac12,\ -\tfrac12,\ \tfrac12)</annotation></semantics></math></span> for the control and F1–F4.</p>
+    <h3>The estimate and its precision</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msqrt><mfrac><mrow><msup><mi>s</mi><mn>2</mn></msup><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mi>n</mi></mfrac></msqrt><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mrow><mi>A</mi><mo>−</mo><mi>B</mi></mrow></msub><mo>=</mo><mo>−</mo><mn>36.75</mn><mo separator="true">,</mo><mtext>  </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mrow><mn>3483</mn><mi mathvariant="normal">/</mi><mn>4</mn></mrow></msqrt><mo>=</mo><mn>29.51</mn></mrow><annotation encoding="application/x-tex">\hat\psi = \sum_i l_i \bar y_{i\cdot},\qquad \mathrm{SE}(\hat\psi) = \sqrt{\frac{s^2 \sum_i l_i^2}{n}}:\qquad \hat\psi_{A-B} = -36.75,\ \ \mathrm{SE} = \sqrt{3483/4} = 29.51</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">t = \hat\psi/\mathrm{SE}</annotation></semantics></math></span> = −1.245 on 12 residual df, P = 0.237 (Welham, p. 184–185).</p>
+    <h3>The contrast row and the remainder</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><mo>=</mo><mfrac><mrow><mi>n</mi><mtext> </mtext><msup><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>2</mn></msup></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>5402.25</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>ψ</mi></msub><mo>=</mo><mfrac><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>1.551</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi>F</mi><mtext>res</mtext></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>trt</mtext></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>12.25</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_\psi = \frac{n\,\hat\psi^2}{\sum_i l_i^2} = 5402.25,\qquad F_\psi = \frac{\mathrm{SS}_\psi}{s^2} = 1.551;\qquad F_{\text{res}} = \frac{(\mathrm{SS}_{\text{trt}} - \mathrm{SS}_\psi)/(t - 2)}{s^2} = 12.25</annotation></semantics></math></span></div>
+    <p>The ratio <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">\hat\psi/\mathrm{SE}</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_\psi</annotation></semantics></math></span> do not depend on the scale of the coefficients: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>ψ</mi></msub><mo>=</mo><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">F_\psi = t^2</annotation></semantics></math></span> (Welham, p. 184).</p>
+    <h3>An orthogonal set</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mtext> </mtext><msub><mi>l</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn><mo>:</mo><mspace width="2em"/><mn>125294.45</mn><mo>+</mo><mn>5402.25</mn><mo>+</mo><mn>2178.00</mn><mo>+</mo><mn>544.50</mn><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>trt</mtext></msub><mo>=</mo><mn>133419.2</mn></mrow><annotation encoding="application/x-tex">\sum_i l_{1i}\, l_{2i} = 0:\qquad 125294.45 + 5402.25 + 2178.00 + 544.50 = \mathrm{SS}_{\text{trt}} = 133419.2</annotation></semantics></math></span></div>
+    <p>Orthogonal contrasts are independent: each sum of squares does not depend on the order in the table, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t - 1</annotation></semantics></math></span> = 4 contrasts use up all the treatment df (Welham, p. 185–186, Table 8.18).</p>
+    <h3>A standardized contrast</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mtext>control</mtext></msub><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>4</mn></mfrac></mstyle><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>F</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mi>F</mi></msub><mo>=</mo><mo>−</mo><mn>197.875</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>1</mn></msub><mi mathvariant="normal">/</mi><msqrt><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mstyle></msqrt><mo>=</mo><mo>−</mo><mn>197.875</mn><mi mathvariant="normal">/</mi><msqrt><mn>1.25</mn></msqrt><mo>=</mo><mo>−</mo><mn>177.0</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>29.51</mn><mo stretchy="false">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\hat\psi_1 = \bar y_{\text{control}} - \tfrac14\textstyle\sum_{F} \bar y_{F} = -197.875;\qquad \hat\psi_1/\sqrt{\textstyle\sum l_i^2} = -197.875/\sqrt{1.25} = -177.0\ (\mathrm{SE}\ 29.51)</annotation></semantics></math></span></div>
+    <p>The book prints the standardized value: −177.0 (SE 29.51), CI from −241.3 to −112.7. The difference “control minus the mean of the fungicides” on the yield scale is −197.9 (SE 33.0); BioStat gives both (Welham, p. 184, 187).</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocks</td><td>3</td><td>14987.2</td><td>4995.73</td><td>1.434</td><td>0.281</td></tr>
+<tr><td>Treatments</td><td>4</td><td>133419.2</td><td>33354.8</td><td>9.576</td><td>0.001</td></tr>
+<tr><td>ψ₁: control − mean of F1–F4</td><td>1</td><td>125294.45</td><td>125294.45</td><td>35.972</td><td>&lt; 0.001</td></tr>
+<tr><td>ψ₂: mode A − mode B</td><td>1</td><td>5402.25</td><td>5402.25</td><td>1.551</td><td>0.237</td></tr>
+<tr><td>ψ₃: F1 − F4</td><td>1</td><td>2178</td><td>2178</td><td>0.625</td><td>0.444</td></tr>
+<tr><td>ψ₄: F2 − F3</td><td>1</td><td>544.5</td><td>544.5</td><td>0.156</td><td>0.699</td></tr>
+<tr><td>Residual</td><td>12</td><td>41796.8</td><td>3483.07</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 7.1 and 8.19: potato yield, 5 treatments × 4 blocks. The ψ rows are parts of the treatment sum of squares, each on 1 df. Means: control 404.5, F1 567.5, F2 612.5, F3 629.0, F4 600.5 (SE 29.51). P of blocks 0.281 — the book prints 0.283.</p>
+    <p class="src">Welham et al. (2015), p. 180–190 (Examples 8.4–8.5, Tables 8.15–8.22).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Answers the question that was asked:</b> the whole strength of the test is on one degree of freedom, not spread over the overall F (Welham, p. 182–185).</li>
+      <li><b>The remainder shows whether everything is explained:</b> a non-significant remainder means the contrast is enough to describe the treatments (Welham, p. 184).</li>
+      <li><b>An orthogonal set partitions the sum of squares</b> independently of order; BioStat flags non-orthogonal pairs (Welham, p. 185–186).</li>
+      <li><b>The same syntax in factorial ANOVA:</b> a contrast splits a main effect and its interactions — like the herbicide contrast across weed populations (Welham, p. 187–190, Example 8.5).</li>
+      <li><b>The estimate with SE and CI — also in standardized form, as in the book</b>; the Bonferroni adjustment is a parameter of the method [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Contrasts (A + C vs B; A vs C)</li>
-      <li>Multiplicity adjustment</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Contrasts must be set before the experiment.</b> The largest differences chosen from the data are no longer a plan; they need an adjustment for all conceivable comparisons, for example Scheffé (Welham, p. 201, 205–206; Witte, p. 314).</li>
+      <li><b>Non-orthogonal contrasts depend on the order</b> in the table and share information (Welham, p. 185–186).</li>
+      <li><b>Several contrasts are several tests:</b> without an adjustment the probability of a false finding increases (Welham, p. 195–196, 201).</li>
+      <li><b>A sensible orthogonal set does not always exist:</b> sometimes it is better to pick out one or two contrasts and keep the remainder (Welham, p. 187).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 182–190, 195–196, 201, 205–206; Witte &amp; Witte (2017), p. 314; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Assumptions of ANOVA</td><td>As for the model of treatments in blocks: additivity, normality and homogeneity of the residuals.</td><td>Residual plots; units with |standardized residual| &gt; 2 are reported (here 1).</td></tr>
+<tr><td>Valid contrasts</td><td>The coefficients sum to zero; the named levels are present in the data.</td><td>Checked: an invalid contrast is an error with an explanation; non-orthogonal pairs get a warning.</td></tr>
+<tr><td>Planned before the experiment</td><td>The questions are formulated before the data are seen (Welham, p. 201).</td><td>Not checked — it is a property of the study, not of the data.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 182–185, 201.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span>No blocks or complete blocks</span>›<span>One factor</span>›<span>Three or more groups</span>›<span>After ANOVA</span>›<span class="here">Planned contrasts</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>Contrasts have no signal of their own: the question is set before the experiment, and the leaf is chosen at the step “After ANOVA” (Welham, p. 201).</p>
+    <p>On these data the map leads to ANOVA with blocks (<span class="sig">B1.2</span>) and suggests comparisons with the control by Dunnett (<span class="sig">B5.2</span>): Dunnett compares each fungicide with the control, while contrasts compare specified groups of treatments.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/nested_anova/" title="Open the method description">Nested treatments: group / member (both factors fixed)</a></td><td><span class="sig">B2.3</span> “control against treatments” is more convenient as a second factor (type of treatment)</td><td>The same sum of squares as ψ₁, without contrast syntax</td><td>Only a nested structure, no arbitrary weights</td></tr>
+<tr><td><a class="mlink" href="/methods/polynomial_contrasts/" title="Open the method description">Polynomial trend across levels</a></td><td><span class="sig">B5.1</span> (hint) the levels are doses on a numeric scale</td><td>Linear and quadratic trend instead of hand-made weights</td><td>Only for quantitative levels</td></tr>
+<tr><td><a class="mlink" href="/methods/scheffe_test/" title="Open the method description">Scheffé method (pairs and complex contrasts)</a></td><td>the comparisons were chosen after looking at the data</td><td>Protects against false findings for any set of contrasts</td><td>Much more conservative than a contrast set in advance</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/treatment_means/" title="Open the method description">Group means with SED and LSD</a></li>
-      <li><a class="mlink" href="/methods/polynomial_contrasts/" title="Open the method description">Polynomial trend across levels</a></li>
-      <li><a class="mlink" href="/methods/tukey_hsd/" title="Open the method description">Post-hoc Tukey HSD</a></li>
-      <li><a class="mlink" href="/methods/scheffe_test/" title="Open the method description">Scheffé method (pairs and complex contrasts)</a></li>
-      <li><a class="mlink" href="/methods/mean_comparisons/" title="Open the method description">Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</a></li>
+      <li><span class="sig">B1.2</span> Each treatment occurs exactly once in each of the 4 blocks — the map leads to ANOVA with blocks; the contrasts are computed from the same model.</li>
+      <li><span class="sig">B2.4</span> (hint) / <span class="sig">B5.2</span> (hint) There is a level “Control” — the map suggests Dunnett. If the question is “each fungicide against the control”, that is the method; if it is “the control against the fungicides on average” — the contrast ψ₁.</li>
+      <li><span class="sig">B5.4</span> (hint) Comparisons go by the model with blocks: the contrasts use the residual of exactly this model.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the ANOVA table with the contrasts and the remainder, the estimates of the contrasts with SE, t and CI (ordinary and standardized), the treatment means, the non-orthogonal pairs; with an adjustment — the adjusted P.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -63,10 +154,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=treatment_contrasts&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#treatment_contrasts">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/nested_anova/"><small>← Previous</small>Nested treatments: group / member (both factors fixed)</a><a class="next" href="/methods/polynomial_contrasts/"><small>Next →</small>Polynomial trend across levels</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=treatment_contrasts&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#treatment_contrasts">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#treatment_contrasts" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

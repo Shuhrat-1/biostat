@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tendência polinomial entre níveis — BioStat</title>
-    <meta name="description" content="Tendência linear e quadrática entre níveis quantitativos, com teste da falta de ajuste." />
+    <meta name="description" content="Tendência polinomial: uma tendência ao longo dos níveis quantitativos de um fator (doses, tensão, temperatura) — as partes linear e quadrática e o resto na tabela da ANOVA, polinómios ortogonais, a equação da tendência — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/polynomial_contrasts/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/polynomial_contrasts/" />
@@ -22,36 +22,123 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Tendência polinomial entre níveis</nav>
   <h1>Tendência polinomial entre níveis</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Tendência linear e quadrática entre níveis quantitativos, com teste da falta de ajuste.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de níveis (doses, números)</li>
-      <li>Coluna de blocos (opcional)</li>
+  <p class="lead">Os níveis do fator são doses numa escala numérica? Em vez de comparações par a par, os contrastes polinomiais perguntam se a resposta cresce linearmente com a dose, se há uma curvatura e se é preciso algo mais complexo.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Se os níveis de um fator são pontos de uma escala numérica, a soma de quadrados dos tratamentos pode decompor-se numa parte linear da tendência, uma parte quadrática e um resto. Os polinómios ortogonais tornam estas partes independentes: cada uma capta o que pertence só ao seu grau (Welham, p. 190–192).</p>
+    <p>O exemplo do livro é a corrente através de uma proteína transportadora de açúcar em células vegetais, com tensões de −160 a 0 mV, 9 níveis em duas repetições; a resposta analisa-se em logaritmos (Welham, p. 192–193, Example 8.6). A parte linear domina (F = 152.4, P (valor de prova) &lt; 0.001), a quadrática está no limiar (F = 4.17, P = 0.075), o resto é pequeno (F = 0.826, P = 0.581) — graus mais altos não são precisos (Welham, p. 194–195, Table 8.25).</p>
+    <p>A parte quadrática é pequena em comparação com a linear, e o livro fica com a reta: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span> = −0.434 + 0.0068 · V. Pode usar-se para prever também entre as tensões testadas (Welham, p. 191, 195).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>valor da resposta do tratamento <i>i</i> no bloco <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span></td><td>efeito do grupo <i>i</i>: desvio da sua média em relação a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span></td><td>efeito do bloco <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{ij}</annotation></semantics></math></span></td><td>erro aleatório da observação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i</annotation></semantics></math></span></td><td>valor quantitativo do nível <i>i</i> (dose, voltagem, temperatura)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\gamma_1,\ \gamma_2</annotation></semantics></math></span></td><td>coeficientes das partes linear e quadrática da tendência ao longo dos níveis</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">c_{1i},\ c_{2i}</annotation></semantics></math></span></td><td>coeficientes dos polinómios ortogonais — linear e quadrático — para o nível <i>i</i>; dependem dos níveis e da sua replicação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">SS_T,\ SS_B,\ SS_W</annotation></semantics></math></span></td><td>somas de quadrados: total, entre grupos (between), dentro dos grupos (within)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>O modelo RCBD; os efeitos dos níveis decompõem-se num polinómio em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i</annotation></semantics></math></span> e num resto (Welham, p. 191, 193):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>τ</mi><mi>i</mi></msub><mo>=</mo><msub><mi>γ</mi><mn>1</mn></msub><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><msub><mi>γ</mi><mn>2</mn></msub><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><msub><mtext>resto</mtext><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + \tau_i + \beta_j + \varepsilon_{ij},\qquad \tau_i = \gamma_1 x_i + \gamma_2 x_i^2 + \text{resto}_i</annotation></semantics></math></span></div>
+    <p>Aqui <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> é <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i</annotation></semantics></math></span> é a tensão do nível <i>i</i>, e os blocos são as duas ocasiões de medição.</p>
+    <h3>Polinómios ortogonais</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>:</mo><mtext> </mtext><mo>−</mo><mn>80</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mn>80</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>:</mo><mtext> </mtext><mn>3733</mn><mo separator="true">,</mo><mtext> </mtext><mn>933</mn><mo separator="true">,</mo><mtext> </mtext><mo>…</mo><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mn>2667</mn><mo separator="true">,</mo><mtext> </mtext><mo>…</mo><mo separator="true">,</mo><mtext> </mtext><mn>3733</mn><mo separator="true">;</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">c_{1i} = x_i - \bar x:\ -80, \dots, 80;\qquad c_{2i}:\ 3733,\ 933,\ \dots,\ -2667,\ \dots,\ 3733;\qquad \textstyle\sum_i n_i\, c_{1i} c_{2i} = 0</annotation></semantics></math></span></div>
+    <p>As potências simples <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span> estão fortemente correlacionadas, e o contributo de cada uma dependeria da ordem. Os coeficientes ortogonais dependem dos níveis e da sua repetição; o BioStat calcula-os sozinho (Welham, p. 191–192, Table 8.24).</p>
+    <h3>Contrastes da tendência</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mn>162.6</mn><mo separator="true">,</mo><mspace width="2em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mn>1218.8</mn></mrow><annotation encoding="application/x-tex">\sum_i c_{1i}\hat\tau_i = 162.6,\qquad \sum_i c_{2i}\hat\tau_i = 1218.8</annotation></semantics></math></span></div>
+    <p>Os valores brutos dependem da escala dos coeficientes; para a equação da tendência são recalculados (Welham, p. 193).</p>
+    <h3>Decomposição da soma de quadrados</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>V</mi></msub><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>lin</mtext></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>quad</mtext></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>resto</mtext></msub><mo>:</mo><mspace width="2em"/><mn>2.3365</mn><mo>=</mo><mn>2.2046</mn><mo>+</mo><mn>0.0603</mn><mo>+</mo><mn>0.0717</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_V = \mathrm{SS}_{\text{lin}} + \mathrm{SS}_{\text{quad}} + \mathrm{SS}_{\text{resto}}:\qquad 2.3365 = 2.2046 + 0.0603 + 0.0717</annotation></semantics></math></span></div>
+    <p>Cada parte testa-se contra o resíduo do modelo (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.01446 com 8 gl). Um resto não significativo quer dizer que a tendência do grau escolhido descreve os níveis; também se chama falta de ajuste (Welham, p. 192, 194–195).</p>
+    <h3>A equação da tendência</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mover accent="true"><mrow><mi>K</mi><mi>m</mi></mrow><mo stretchy="true">^</mo></mover><mo>=</mo><mo>−</mo><mn>0.434</mn><mo>+</mo><mn>0.0068</mn><mtext> </mtext><mi>V</mi></mrow><annotation encoding="application/x-tex">\ln \widehat{Km} = -0.434 + 0.0068\, V</annotation></semantics></math></span></div>
+    <p>Um declive de 0.0068 por 1 mV: um passo de tensão de 20 mV multiplica <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">Km</annotation></semantics></math></span> por cerca de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>20</mn><mo>⋅</mo><mn>0.0068</mn></mrow></msup></mrow><annotation encoding="application/x-tex">e^{20 \cdot 0.0068}</annotation></semantics></math></span> = 1.15 (Welham, p. 195) [BioStat].</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Repetições (blocos)</td><td>1</td><td>0.17622</td><td>0.17622</td><td>12.185</td><td>0.008</td></tr>
+<tr><td>Tensão</td><td>8</td><td>2.33653</td><td>0.29207</td><td>20.195</td><td>&lt; 0.001</td></tr>
+<tr><td>Tendência linear</td><td>1</td><td>2.20458</td><td>2.20458</td><td>152.435</td><td>&lt; 0.001</td></tr>
+<tr><td>Tendência quadrática</td><td>1</td><td>0.06029</td><td>0.06029</td><td>4.169</td><td>0.075</td></tr>
+<tr><td>Resto da tendência</td><td>6</td><td>0.07166</td><td>0.01194</td><td>0.826</td><td>0.581</td></tr>
+<tr><td>Resíduo</td><td>8</td><td>0.1157</td><td>0.01446</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 8.23 e 8.25: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span>, 9 tensões de −160 a 0 mV × 2 repetições. As três linhas sob «Tensão» são a sua soma de quadrados decomposta nas partes linear e quadrática e no resto.</p>
+    <p class="src">Welham et al. (2015), p. 190–195 (Example 8.6, Tables 8.23–8.25).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Uma tendência em vez de comparações par a par:</b> para doses, a pergunta «como muda a resposta» faz mais sentido do que «que pares diferem» (Welham, p. 190–191).</li>
+      <li><b>A estrutura do ensaio mantém-se:</b> blocos e estratos ficam no modelo, o que a regressão habitual não faz (Welham, p. 195).</li>
+      <li><b>As partes ortogonais são independentes</b>, e o resto testa se o grau escolhido basta (Welham, p. 192).</li>
+      <li><b>Passos desiguais e repetição desigual</b> são tidos em conta nos coeficientes (Welham, p. 192).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Grau do polinómio</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>O caminho até à equação da tendência é indireto:</b> para descrever a relação a regressão é mais cómoda; os contrastes polinomiais servem para saber se há tendência e quão complexa é (Welham, p. 195).</li>
+      <li><b>Um polinómio de grau <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t - 1</annotation></semantics></math></span> reproduz o próprio fator:</b> a interpolação entre níveis perde sentido, é preciso um grau baixo (Welham, p. 192).</li>
+      <li><b>Um polinómio nem sempre é a forma da biologia:</b> um patamar ou um ótimo descreve-se melhor por um modelo não linear (Welham, p. 190–191; capítulo 17).</li>
+      <li><b>Com uma transformação a equação fica na sua escala:</b> aqui para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span> [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 190–195; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Níveis quantitativos</td><td>Os rótulos dos níveis são números numa escala com sentido.</td><td>Verifica-se: níveis não numéricos são um erro; o grau é no máximo o número de níveis menos 1.</td></tr>
+<tr><td>Pressupostos da ANOVA</td><td>Aditividade dos blocos, normalidade e homogeneidade dos resíduos; aqui depois do logaritmo (Welham, p. 193).</td><td>A transformação da resposta é um parâmetro do método; gráficos de resíduos.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 191–193.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span>Um fator</span>›<span>Três ou mais grupos</span>›<span>Após a ANOVA</span>›<span class="here">Tendência com a dose</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pela sugestão <span class="sig">B5.1</span>: os níveis do fator são números, e em vez de comparações par a par propõe-se uma tendência com a dose (Welham, p. 190–191).</p>
+    <p>Uma sugestão e não um sinal fiável: rótulos numéricos também podem ser códigos de tratamentos (1, 2, 3), e então uma tendência não faz sentido.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/treatment_contrasts/" title="Abrir a descrição do método">Contrastes de tratamentos</a></td><td>a pergunta é sobre grupos indicados de níveis, não sobre a forma da tendência</td><td>Quaisquer pesos</td><td>Os coeficientes definem-se à mão</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/polynomial_regression/" title="Abrir a descrição do método">Curva: regressão polinomial</a></td><td><span class="sig">A2.2</span> x é uma variável medida, não há estrutura de ensaio</td><td>Uma equação direta com os erros padrão dos coeficientes</td><td>Blocos e estratos não são tidos em conta</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> é precisa uma regressão que tenha em conta a estrutura do ensaio</td><td>Regressão e efeitos aleatórios num só modelo</td><td>gl aproximados</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/treatment_means/" title="Abrir a descrição do método">Médias dos grupos com SED e LSD</a></li>
-      <li><a class="mlink" href="/pt/methods/treatment_contrasts/" title="Abrir a descrição do método">Contrastes de tratamentos</a></li>
-      <li><a class="mlink" href="/pt/methods/tukey_hsd/" title="Abrir a descrição do método">Pós-hoc Tukey HSD</a></li>
-      <li><a class="mlink" href="/pt/methods/scheffe_test/" title="Abrir a descrição do método">Método de Scheffé (pares e contrastes complexos)</a></li>
-      <li><a class="mlink" href="/pt/methods/mean_comparisons/" title="Abrir a descrição do método">Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a></li>
+      <li><span class="sig">B5.1</span> (sugestão) Os níveis da «tensão» são números de −160 a 0: a sugestão conduz a uma tendência com a dose.</li>
+      <li><span class="sig">B1.2</span> Cada tensão ocorre exatamente uma vez em cada repetição — um modelo com blocos; a tendência calcula-se dentro dele.</li>
+      <li><span class="sig">R2.7</span> (sugestão) / <span class="sig">R2.4</span> (sugestão) Km é positivo e assimétrico — o mapa aconselha o logaritmo, e o livro assim faz. Valores entre 0 e 1 parecem proporções, mas é uma corrente, não uma proporção: a sugestão R2.4 pode ser recusada.</li>
+      <li><span class="sig">DIAG.2</span> (sugestão) / <span class="sig">DIAG.3</span> Cada tensão tem duas repetições, e os seus resíduos são iguais em valor absoluto e de sinal oposto: pela ordem das linhas isto parece correlação serial — a sugestão pode ser recusada. Só 8 gl residuais — a potência das verificações é baixa.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela da ANOVA com as partes linear e quadrática e o resto, os coeficientes dos polinómios ortogonais, as estimativas dos contrastes, as equações da tendência, as médias dos níveis.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +149,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=polynomial_contrasts&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#polynomial_contrasts">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/treatment_contrasts/"><small>← Anterior</small>Contrastes de tratamentos</a><a class="next" href="/pt/methods/mean_comparisons/"><small>Seguinte →</small>Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=polynomial_contrasts&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#polynomial_contrasts">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#polynomial_contrasts" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

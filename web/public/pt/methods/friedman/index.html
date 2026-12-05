@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Teste de Friedman (postos, medidas repetidas) — BioStat</title>
-    <meta name="description" content="Os mesmos sujeitos em todas as condições, postos dentro do sujeito: χ², W de Kendall, F de Iman–Davenport, pares de Wilcoxon." />
+    <meta name="description" content="O teste de Friedman: o análogo por postos da ANOVA de medidas repetidas — as condições ordenam-se dentro de cada sujeito; χ² corrigido para empates, W de Kendall, F de Iman–Davenport, pares de Wilcoxon com correção de Holm — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/friedman/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/friedman/" />
@@ -22,32 +22,107 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Teste de Friedman (postos, medidas repetidas)</nav>
   <h1>Teste de Friedman (postos, medidas repetidas)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Os mesmos sujeitos em todas as condições, postos dentro do sujeito: χ², W de Kendall, F de Iman–Davenport, pares de Wilcoxon.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de condições</li>
-      <li>Coluna de sujeitos</li>
+  <p class="lead">Cada provador, perito ou planta foi avaliado em todas as condições, mas a resposta é uma pontuação? O teste de Friedman compara as condições pelos postos dentro de cada sujeito e não exige normalidade nem esfericidade.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Dentro de cada sujeito os valores das condições são substituídos por postos de 1 a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>; se as condições não diferirem, cada condição recebe em média os mesmos postos, e as somas dos postos <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">R_j</annotation></semantics></math></span> ficam perto de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">n(k + 1)/2</annotation></semantics></math></span> [proposta: Friedman 1937]. É o análogo por postos da ANOVA de medidas repetidas — como Wilcoxon para pares e Kruskal–Wallis para grupos independentes; os testes de postos usam-se com dados ordinais ou quando os pressupostos estão gravemente violados (Witte, p. 386–387, 405, 408).</p>
+    <p>O exemplo é um conjunto ilustrativo do BioStat: 10 provadores avaliam 4 variedades numa escala de 1 a 9. As somas dos postos são 29, 38, 17 e 16 (variedades A–D): a variedade B é a melhor na maioria das vezes. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span> = 21.52 com 3 gl, P (valor de prova) &lt; 0.001; a concordância dos provadores W = 0.72.</p>
+    <p>Os pares comparam-se pelo teste de Wilcoxon dos postos sinalizados com correção de Holm: B é melhor do que todas as outras, A é melhor do que D, e A e C, C e D não se distinguem [proposta: Conover 1999]. A ANOVA de medidas repetidas sobre as mesmas pontuações também encontra uma diferença (F = 18.1, P &lt; 0.001), mas as pontuações são uma escala ordinal: «mais» faz sentido para elas, mas a igualdade das diferenças «7 − 6» e «5 − 4» não (Witte, p. 6–11).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>resposta do sujeito <i>i</i> na condição <i>j</i>; cada sujeito é medido em todas as condições</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">n,\ k</annotation></semantics></math></span></td><td>número de sujeitos e número de condições</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math></span></td><td>posto do valor da condição <i>j</i> entre os valores do sujeito <i>i</i> (de 1 a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>, empates recebem o posto médio)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>j</mi></msub><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mstyle></mrow><annotation encoding="application/x-tex">R_j = \textstyle\sum_i r_{ij}</annotation></semantics></math></span></td><td>soma dos postos da condição <i>j</i> em todos os sujeitos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span></td><td>estatística de Friedman; sob <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> verdadeira aproximadamente χ² com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span></td><td>correção para empates nos postos (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">C = 1</annotation></semantics></math></span> sem empates)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>=</mo><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">W = \chi^2_F / \bigl(n(k - 1)\bigr)</annotation></semantics></math></span></td><td>coeficiente de concordância de Kendall: 0 — a ordem das condições é aleatória entre sujeitos, 1 — é a mesma para todos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>θ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\theta</annotation></semantics></math></span></td><td>pseudomediana de Hodges–Lehmann: mediana das médias de Walsh <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mi>k</mi></msub><mo>+</mo><msub><mi>y</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(y_k + y_l)/2</annotation></semantics></math></span> — centro de uma distribuição simétrica</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Postos dentro do sujeito <i>i</i> e somas dos postos das condições [proposta: Friedman 1937; Conover 1999]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>k</mi><mo stretchy="false">}</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>R</mi><mi>j</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>:</mo><mspace width="1em"/><msub><mi>R</mi><mi>A</mi></msub><mo>=</mo><mn>29</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>B</mi></msub><mo>=</mo><mn>38</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>C</mi></msub><mo>=</mo><mn>17</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>D</mi></msub><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">r_{ij} \in \{1,\dots,k\},\qquad R_j = \sum_{i=1}^{n} r_{ij}:\quad R_A = 29,\ R_B = 38,\ R_C = 17,\ R_D = 16</annotation></semantics></math></span></div>
+    <p>Pontuações empatadas de um sujeito recebem o posto médio. A soma de todos os <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">R_j</annotation></semantics></math></span> é sempre <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>k</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">nk(k + 1)/2</annotation></semantics></math></span> = 100.</p>
+    <h3>A estatística de Friedman</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Q</mi><mo>=</mo><mfrac><mn>12</mn><mrow><mi>n</mi><mi>k</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><mo>−</mo><mn>3</mn><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>19.80</mn><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mi>Q</mi><mi>C</mi></mfrac><mo>=</mo><mfrac><mn>19.80</mn><mn>0.92</mn></mfrac><mo>=</mo><mn>21.52</mn></mrow><annotation encoding="application/x-tex">Q = \frac{12}{nk(k + 1)} \sum_j R_j^2 - 3n(k + 1) = 19.80,\qquad \chi^2_F = \frac{Q}{C} = \frac{19.80}{0.92} = 21.52</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span> é a correção para postos empatados; com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> verdadeira <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span> tem distribuição aproximadamente χ² com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> = 3 gl [proposta: Conover 1999].</p>
+    <h3>Concordância e amostras pequenas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>W</mi><mo>=</mo><mfrac><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mo>=</mo><mn>0.717</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi>I</mi><mi>D</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>−</mo><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>22.85</mn><mtext>  </mtext><mo stretchy="false">(</mo><mn>3</mn><mtext> e </mtext><mn>27</mn><mtext> </mtext><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">W = \frac{\chi^2_F}{n(k - 1)} = 0.717,\qquad F_{ID} = \frac{(n - 1)\,\chi^2_F}{n(k - 1) - \chi^2_F} = 22.85\ \ (3\ \text{e}\ 27\ df)</annotation></semantics></math></span></div>
+    <p>O W de Kendall vai de 0 (a ordem das variedades é aleatória entre provadores) a 1 (a mesma para todos). O F de Iman–Davenport é mais exato do que o χ² com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> pequeno; com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>&lt;</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">n &lt; 10</annotation></semantics></math></span> o BioStat aconselha apoiar-se nele [proposta: Iman &amp; Davenport 1980].</p>
+    <h3>Pares de condições</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>D</mi><mo>−</mo><mi>B</mi><mo>:</mo><mtext> </mtext><mover accent="true"><mi>θ</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>2.5</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mtext>Holm</mtext></msub><mo>=</mo><mn>0.0117</mn><mo separator="true">;</mo><mspace width="2em"/><mi>A</mi><mo>−</mo><mi>C</mi><mo>:</mo><mtext> </mtext><mi>P</mi><mo>=</mo><mn>0.0312</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mtext>Holm</mtext></msub><mo>=</mo><mn>0.0625</mn></mrow><annotation encoding="application/x-tex">D - B:\ \hat\theta = -2.5,\ P_{\text{Holm}} = 0.0117;\qquad A - C:\ P = 0.0312,\ P_{\text{Holm}} = 0.0625</annotation></semantics></math></span></div>
+    <p>Para cada par — o teste de Wilcoxon dos postos sinalizados sobre as diferenças dos sujeitos, o deslocamento de Hodges–Lehmann e a correção de Holm sobre todos os 6 pares. A diferença entre A e C é significativa sozinha, mas não depois da correção [proposta: Conover 1999].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Conjunto ilustrativo do BioStat: 10 provadores × 4 variedades, pontuações de 1 a 9; os dados foram inventados para esta página — os livros não têm exemplo para o teste de Friedman. Postos médios 2.9, 3.8, 1.7, 1.6; medianas das pontuações 6, 7, 4, 5. Sem a correção para empates <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi></mrow><annotation encoding="application/x-tex">Q</annotation></semantics></math></span> = 19.8 — a correção aumenta a estatística.</p>
+    <p class="src">[proposta: Friedman 1937; Conover 1999; Iman &amp; Davenport 1980]; testes de postos — Witte &amp; Witte (2017), p. 386–387, 405, 408.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Não precisa de normalidade nem de esfericidade:</b> só se usam os postos dentro de cada sujeito (Witte, p. 386–387) [proposta: Friedman 1937].</li>
+      <li><b>Serve para pontuações e postos</b>, onde a média está mal definida (Witte, p. 6–11, 386; Welham, p. 127).</li>
+      <li><b>As diferenças entre sujeitos não atrapalham:</b> um provador severo e um generoso ordenam as variedades em pé de igualdade.</li>
+      <li><b>O relatório tem o W de Kendall, o F de Iman–Davenport e pares de Wilcoxon com correção de Holm</b> [proposta: Iman &amp; Davenport 1980; Conover 1999].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Menos potente do que a ANOVA de medidas repetidas quando os seus pressupostos se cumprem:</b> os postos perdem a grandeza das diferenças (Witte, p. 387).</li>
+      <li><b>Responde sobre postos, não sobre médias:</b> sem erro padrão, EPD nem intervalos de confiança das diferenças de médias.</li>
+      <li><b>Com duas condições equivale ao teste dos sinais</b> — o teste de Wilcoxon dos postos sinalizados é mais potente; o BioStat avisa disso [proposta: Conover 1999].</li>
+      <li><b>Só sujeitos completos:</b> um sujeito com um valor em falta é excluído; com valores em falta — um modelo misto sobre uma resposta numérica (Welham, p. 427–428) [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 6–11, 386–387; Welham et al. (2015), p. 127, 427–428; [proposta: Conover 1999]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Tabela completa sujeito × condição</td><td>Cada sujeito é avaliado exatamente uma vez em cada condição.</td><td>Verifica-se: sujeitos com valores em falta são excluídos com um aviso; uma célula repetida é um erro.</td></tr>
+<tr><td>Independência dos sujeitos</td><td>Os sujeitos (provadores, plantas, blocos) não se influenciam.</td><td>Não se verifica: decorre do delineamento do ensaio.</td></tr>
+<tr><td>A ordem dentro do sujeito tem sentido</td><td>A resposta é pelo menos ordinal: uma pontuação maior é melhor (ou mais).</td><td>Não se verifica; com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>&lt;</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">n &lt; 10</annotation></semantics></math></span> — uma nota de que a aproximação χ² é grosseira.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Conover 1999]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span class="here">3+ medições, postos ou pressupostos gravemente violados → Friedman</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pela sugestão <span class="sig">B0.5</span>: estão atribuídos os papéis de sujeito e de condição, cada sujeito é avaliado em cada condição, e a resposta tem poucos valores inteiros: no máximo 10 distintos com amplitude no máximo 10 [BioStat]. Com uma resposta numérica o mesmo sinal é fiável e conduz à ANOVA de medidas repetidas.</p>
+    <p>Num ensaio com blocos o mesmo teste é proposto pelas sugestões <span class="sig">B4.8</span> (pontuações, cada tratamento uma vez por bloco) e <span class="sig">B4.6</span> (resíduos não normais): o bloco faz o papel de sujeito.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/rm_anova/" title="Abrir a descrição do método">ANOVA de medidas repetidas</a></td><td><span class="sig">B0.5</span> a resposta é numérica, a normalidade e a esfericidade são aceitáveis</td><td>Mais potente; médias, erro padrão, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\eta^2_p</annotation></semantics></math></span></td><td>Exige esfericidade; discutível para pontuações</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon (não paramétrico)</a></td><td><span class="sig">B0.1</span> (sugestão) há só duas condições</td><td>Mais potente do que o teste dos sinais, tem o deslocamento de Hodges–Lehmann</td><td>Uma só comparação</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/kruskal_wallis/" title="Abrir a descrição do método">Teste de Kruskal-Wallis (não paramétrico)</a></td><td><span class="sig">B4.8</span> (sugestão) os grupos são independentes — cada sujeito numa só condição</td><td>Não precisa de sujeitos em todas as condições</td><td>As diferenças entre sujeitos ficam no erro</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/one_sample_t/" title="Abrir a descrição do método">Teste t para uma amostra</a></li>
-      <li><a class="mlink" href="/pt/methods/one_sample_wilcoxon/" title="Abrir a descrição do método">Teste de Wilcoxon para uma amostra (não paramétrico)</a></li>
-      <li><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></li>
-      <li><a class="mlink" href="/pt/methods/rm_anova/" title="Abrir a descrição do método">ANOVA de medidas repetidas</a></li>
+      <li><span class="sig">B0.5</span> (sugestão) 10 provadores avaliaram as 4 variedades, as pontuações são 8 valores inteiros distintos: a sugestão conduz ao teste de Friedman.</li>
+      <li><span class="sig">R2.2</span> (sugestão) Inteiros não negativos também parecem contagens. Aqui são pontuações numa escala de 1 a 9, não números de acontecimentos: a sugestão pode ser recusada.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — as somas e os postos médios das condições, as medianas, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span> com e sem correção, o W de Kendall, o F de Iman–Davenport, os pares de Wilcoxon com o deslocamento de Hodges–Lehmann e a correção de Holm, os perfis dos sujeitos.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -58,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=friedman&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#friedman">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/rm_anova/"><small>← Anterior</small>ANOVA de medidas repetidas</a><a class="next" href="/pt/methods/welch_anova/"><small>Seguinte →</small>ANOVA de Welch (variâncias desiguais)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=friedman&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#friedman">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#friedman" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

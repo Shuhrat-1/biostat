@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Contrastes de tratamentos — BioStat</title>
-    <meta name="description" content="Comparações planeadas de conjuntos de tratamentos (A + C vs B), com partição da SS de tratamentos." />
+    <meta name="description" content="Contrastes de tratamentos: comparações definidas de antemão — um controlo contra a média dos tratamentos, um grupo contra outro — incorporadas na tabela da ANOVA; estimativa, erro padrão, F com 1 gl, resto, ortogonalidade, estandardização — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como escolher este método no mapa do BioStat." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/treatment_contrasts/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/treatment_contrasts/" />
@@ -22,37 +22,128 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Contrastes de tratamentos</nav>
   <h1>Contrastes de tratamentos</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Comparações planeadas de conjuntos de tratamentos (A + C vs B), com partição da SS de tratamentos.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de tratamentos</li>
-      <li>Coluna de blocos (opcional)</li>
+  <p class="lead">A pergunta ao ensaio foi feita de antemão: o controlo difere da média de todos os fungicidas, dois modos de ação diferem? Um contraste transforma essa pergunta numa linha da tabela da ANOVA, com o seu próprio F e P.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um contraste é uma soma ponderada dos efeitos dos tratamentos com coeficientes que somam zero: «a média de F1 e F4 menos a média de F2 e F3» ou «o controlo menos a média dos quatro fungicidas». Retira da soma de quadrados dos tratamentos um grau de liberdade que responde exatamente a essa pergunta; o que sobra é o resto (Welham, p. 182–184).</p>
+    <p>O exemplo do livro é a batata: 4 fungicidas e um controlo (testemunha) não tratado num RCBD com 4 blocos; F1 e F4 atuam por um modo de ação (A), F2 e F3 por outro (B) (Welham, p. 180, 183, Example 8.4). O contraste dos modos de ação é −36.75 (erro padrão 29.51): F = 1.551, P (valor de prova) = 0.237 — os modos de ação não diferem. Mas o resto é significativo (F = 12.25, P &lt; 0.001): a principal diferença entre tratamentos não está nos modos de ação (Welham, p. 185, Table 8.17).</p>
+    <p>Quatro contrastes ortogonais decompõem a soma de quadrados dos tratamentos sem resto: controlo contra fungicidas, modo A contra B, F1 contra F4, F2 contra F3. Só o primeiro é significativo (F = 35.97, P &lt; 0.001): a diferença «controlo menos a média dos fungicidas» é −197.9 (erro padrão 33.0), e este único contraste basta para descrever o ensaio (Welham, p. 186–187, Table 8.19).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>valor da resposta do tratamento <i>i</i> no bloco <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>índice do grupo (tratamento), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — número de grupos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">j = 1,\dots,b</annotation></semantics></math></span></td><td>índice do bloco, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> — número de blocos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span></td><td>efeito do grupo <i>i</i>: desvio da sua média em relação a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span></td><td>efeito do bloco <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{ij}</annotation></semantics></math></span></td><td>erro aleatório da observação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ψ</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\psi = \textstyle\sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></td><td>contraste linear: soma ponderada dos efeitos dos tratamentos com coeficientes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">l_i</annotation></semantics></math></span> de soma zero</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mtext> </mtext><msub><mi>l</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\textstyle\sum_i l_{1i}\, l_{2i} = 0</annotation></semantics></math></span></td><td>ortogonalidade de dois contrastes: as suas somas de quadrados não dependem uma da outra nem da ordem na tabela</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">s^2,\ n</annotation></semantics></math></span></td><td>quadrado médio residual (ResMS) e o número de repetições de cada tratamento</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>erro padrão da média</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">SS_T,\ SS_B,\ SS_W</annotation></semantics></math></span></td><td>somas de quadrados: total, entre grupos (between), dentro dos grupos (within)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>O modelo RCBD e um contraste (Welham, p. 182–183):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>ψ</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + \tau_i + \beta_j + \varepsilon_{ij},\qquad \psi = \sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></div>
+    <p>Por exemplo, os modos de ação: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (0,\ \tfrac12,\ -\tfrac12,\ -\tfrac12,\ \tfrac12)</annotation></semantics></math></span> para o controlo e F1–F4.</p>
+    <h3>A estimativa e a sua precisão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msqrt><mfrac><mrow><msup><mi>s</mi><mn>2</mn></msup><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mi>n</mi></mfrac></msqrt><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mrow><mi>A</mi><mo>−</mo><mi>B</mi></mrow></msub><mo>=</mo><mo>−</mo><mn>36.75</mn><mo separator="true">,</mo><mtext>  </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mrow><mn>3483</mn><mi mathvariant="normal">/</mi><mn>4</mn></mrow></msqrt><mo>=</mo><mn>29.51</mn></mrow><annotation encoding="application/x-tex">\hat\psi = \sum_i l_i \bar y_{i\cdot},\qquad \mathrm{SE}(\hat\psi) = \sqrt{\frac{s^2 \sum_i l_i^2}{n}}:\qquad \hat\psi_{A-B} = -36.75,\ \ \mathrm{SE} = \sqrt{3483/4} = 29.51</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">t = \hat\psi/\mathrm{SE}</annotation></semantics></math></span> = −1.245 com 12 gl residuais, P = 0.237 (Welham, p. 184–185).</p>
+    <h3>A linha do contraste e o resto</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><mo>=</mo><mfrac><mrow><mi>n</mi><mtext> </mtext><msup><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>2</mn></msup></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>5402.25</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>ψ</mi></msub><mo>=</mo><mfrac><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>1.551</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi>F</mi><mtext>res</mtext></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>trat</mtext></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>12.25</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_\psi = \frac{n\,\hat\psi^2}{\sum_i l_i^2} = 5402.25,\qquad F_\psi = \frac{\mathrm{SS}_\psi}{s^2} = 1.551;\qquad F_{\text{res}} = \frac{(\mathrm{SS}_{\text{trat}} - \mathrm{SS}_\psi)/(t - 2)}{s^2} = 12.25</annotation></semantics></math></span></div>
+    <p>A razão <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">\hat\psi/\mathrm{SE}</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_\psi</annotation></semantics></math></span> não dependem da escala dos coeficientes: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>ψ</mi></msub><mo>=</mo><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">F_\psi = t^2</annotation></semantics></math></span> (Welham, p. 184).</p>
+    <h3>Um conjunto ortogonal</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mtext> </mtext><msub><mi>l</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn><mo>:</mo><mspace width="2em"/><mn>125294.45</mn><mo>+</mo><mn>5402.25</mn><mo>+</mo><mn>2178.00</mn><mo>+</mo><mn>544.50</mn><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>trat</mtext></msub><mo>=</mo><mn>133419.2</mn></mrow><annotation encoding="application/x-tex">\sum_i l_{1i}\, l_{2i} = 0:\qquad 125294.45 + 5402.25 + 2178.00 + 544.50 = \mathrm{SS}_{\text{trat}} = 133419.2</annotation></semantics></math></span></div>
+    <p>Contrastes ortogonais são independentes: cada soma de quadrados não depende da ordem na tabela, e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t - 1</annotation></semantics></math></span> = 4 contrastes esgotam todos os gl dos tratamentos (Welham, p. 185–186, Table 8.18).</p>
+    <h3>Um contraste estandardizado</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mtext>controlo</mtext></msub><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>4</mn></mfrac></mstyle><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>F</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mi>F</mi></msub><mo>=</mo><mo>−</mo><mn>197.875</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>1</mn></msub><mi mathvariant="normal">/</mi><msqrt><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mstyle></msqrt><mo>=</mo><mo>−</mo><mn>197.875</mn><mi mathvariant="normal">/</mi><msqrt><mn>1.25</mn></msqrt><mo>=</mo><mo>−</mo><mn>177.0</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>29.51</mn><mo stretchy="false">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\hat\psi_1 = \bar y_{\text{controlo}} - \tfrac14\textstyle\sum_{F} \bar y_{F} = -197.875;\qquad \hat\psi_1/\sqrt{\textstyle\sum l_i^2} = -197.875/\sqrt{1.25} = -177.0\ (\mathrm{SE}\ 29.51)</annotation></semantics></math></span></div>
+    <p>O livro imprime o valor estandardizado: −177.0 (erro padrão 29.51), IC de −241.3 a −112.7. A diferença «controlo menos a média dos fungicidas» na escala da produção é −197.9 (erro padrão 33.0); o BioStat dá as duas (Welham, p. 184, 187).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocos</td><td>3</td><td>14987.2</td><td>4995.73</td><td>1.434</td><td>0.281</td></tr>
+<tr><td>Tratamentos</td><td>4</td><td>133419.2</td><td>33354.8</td><td>9.576</td><td>0.001</td></tr>
+<tr><td>ψ₁: controlo − média de F1–F4</td><td>1</td><td>125294.45</td><td>125294.45</td><td>35.972</td><td>&lt; 0.001</td></tr>
+<tr><td>ψ₂: modo A − modo B</td><td>1</td><td>5402.25</td><td>5402.25</td><td>1.551</td><td>0.237</td></tr>
+<tr><td>ψ₃: F1 − F4</td><td>1</td><td>2178</td><td>2178</td><td>0.625</td><td>0.444</td></tr>
+<tr><td>ψ₄: F2 − F3</td><td>1</td><td>544.5</td><td>544.5</td><td>0.156</td><td>0.699</td></tr>
+<tr><td>Resíduo</td><td>12</td><td>41796.8</td><td>3483.07</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 7.1 e 8.19: produção de batata, 5 tratamentos × 4 blocos. As linhas ψ são partes da soma de quadrados dos tratamentos, cada uma com 1 gl. Médias: controlo 404.5, F1 567.5, F2 612.5, F3 629.0, F4 600.5 (EP 29.51). P dos blocos 0.281 — o livro imprime 0.283.</p>
+    <p class="src">Welham et al. (2015), p. 180–190 (Examples 8.4–8.5, Tables 8.15–8.22).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Responde à pergunta feita:</b> toda a força do teste está num grau de liberdade, e não diluída no F global (Welham, p. 182–185).</li>
+      <li><b>O resto mostra se tudo está explicado:</b> um resto não significativo quer dizer que o contraste basta para descrever os tratamentos (Welham, p. 184).</li>
+      <li><b>Um conjunto ortogonal decompõe a soma de quadrados</b> independentemente da ordem; o BioStat assinala pares não ortogonais (Welham, p. 185–186).</li>
+      <li><b>A mesma sintaxe na ANOVA fatorial:</b> um contraste decompõe um efeito principal e as suas interações — como o contraste de herbicidas entre populações de infestantes (Welham, p. 187–190, Example 8.5).</li>
+      <li><b>A estimativa com erro padrão e IC — também na forma estandardizada, como no livro</b>; a correção de Bonferroni é um parâmetro do método [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Contrastes (A + C vs B; A vs C)</li>
-      <li>Correção para multiplicidade</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Os contrastes têm de ser definidos antes do ensaio.</b> As maiores diferenças escolhidas pelos dados já não são um plano; precisam de uma correção para todas as comparações concebíveis, por exemplo Scheffé (Welham, p. 201, 205–206; Witte, p. 314).</li>
+      <li><b>Contrastes não ortogonais dependem da ordem</b> na tabela e partilham informação (Welham, p. 185–186).</li>
+      <li><b>Vários contrastes são vários testes:</b> sem correção cresce a probabilidade de uma falsa descoberta (Welham, p. 195–196, 201).</li>
+      <li><b>Nem sempre existe um conjunto ortogonal com sentido:</b> às vezes é melhor destacar um ou dois contrastes e deixar o resto (Welham, p. 187).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 182–190, 195–196, 201, 205–206; Witte &amp; Witte (2017), p. 314; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Pressupostos da ANOVA</td><td>Como no modelo de tratamentos em blocos: aditividade, normalidade e homogeneidade dos resíduos.</td><td>Gráficos de resíduos; unidades com |resíduo estandardizado| &gt; 2 são indicadas (aqui 1).</td></tr>
+<tr><td>Contrastes válidos</td><td>Os coeficientes somam zero; os níveis indicados existem nos dados.</td><td>Verifica-se: um contraste inválido é um erro com explicação; pares não ortogonais recebem um aviso.</td></tr>
+<tr><td>Planeado antes do ensaio</td><td>As perguntas são formuladas antes de ver os dados (Welham, p. 201).</td><td>Não se verifica — é uma propriedade do estudo, não dos dados.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 182–185, 201.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span>Um fator</span>›<span>Três ou mais grupos</span>›<span>Após a ANOVA</span>›<span class="here">Contrastes planeados</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Os contrastes não têm sinal próprio: a pergunta faz-se antes do ensaio, e a folha escolhe-se no passo «Após a ANOVA» (Welham, p. 201).</p>
+    <p>Nestes dados o mapa conduz à ANOVA com blocos (<span class="sig">B1.2</span>) e sugere comparações com o controlo por Dunnett (<span class="sig">B5.2</span>): Dunnett compara cada fungicida com o controlo, os contrastes comparam grupos de tratamentos indicados.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></td><td><span class="sig">B2.3</span> «controlo contra tratamentos» é mais cómodo como segundo fator (tipo de tratamento)</td><td>A mesma soma de quadrados que ψ₁, sem sintaxe de contrastes</td><td>Só uma estrutura hierárquica, sem pesos arbitrários</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/polynomial_contrasts/" title="Abrir a descrição do método">Tendência polinomial entre níveis</a></td><td><span class="sig">B5.1</span> (sugestão) os níveis são doses numa escala numérica</td><td>Tendência linear e quadrática em vez de pesos feitos à mão</td><td>Só para níveis quantitativos</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/scheffe_test/" title="Abrir a descrição do método">Método de Scheffé (pares e contrastes complexos)</a></td><td>as comparações foram escolhidas depois de ver os dados</td><td>Protege contra falsas descobertas em qualquer conjunto de contrastes</td><td>Muito mais conservador do que um contraste definido de antemão</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/treatment_means/" title="Abrir a descrição do método">Médias dos grupos com SED e LSD</a></li>
-      <li><a class="mlink" href="/pt/methods/polynomial_contrasts/" title="Abrir a descrição do método">Tendência polinomial entre níveis</a></li>
-      <li><a class="mlink" href="/pt/methods/tukey_hsd/" title="Abrir a descrição do método">Pós-hoc Tukey HSD</a></li>
-      <li><a class="mlink" href="/pt/methods/scheffe_test/" title="Abrir a descrição do método">Método de Scheffé (pares e contrastes complexos)</a></li>
-      <li><a class="mlink" href="/pt/methods/mean_comparisons/" title="Abrir a descrição do método">Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a></li>
+      <li><span class="sig">B1.2</span> Cada tratamento ocorre exatamente uma vez em cada um dos 4 blocos — o mapa conduz à ANOVA com blocos; os contrastes calculam-se pelo mesmo modelo.</li>
+      <li><span class="sig">B2.4</span> (sugestão) / <span class="sig">B5.2</span> (sugestão) Há um nível «Control» — o mapa propõe Dunnett. Se a pergunta for «cada fungicida contra o controlo», é esse; se for «o controlo contra os fungicidas em média» — o contraste ψ₁.</li>
+      <li><span class="sig">B5.4</span> (sugestão) As comparações fazem-se pelo modelo com blocos: os contrastes usam o resíduo exatamente deste modelo.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela da ANOVA com os contrastes e o resto, as estimativas dos contrastes com erro padrão, t e IC (habituais e estandardizadas), as médias dos tratamentos, os pares não ortogonais; com correção — os P ajustados.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -63,10 +154,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=treatment_contrasts&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#treatment_contrasts">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/nested_anova/"><small>← Anterior</small>Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a><a class="next" href="/pt/methods/polynomial_contrasts/"><small>Seguinte →</small>Tendência polinomial entre níveis</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=treatment_contrasts&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#treatment_contrasts">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#treatment_contrasts" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Scheffé method (pairs and complex contrasts) — BioStat</title>
-    <meta name="description" content="All pairs and any contrasts (A vs B + C) with error control over the whole family." />
+    <meta name="description" content="The Scheffé method: pairwise comparisons and any complex contrasts after one-way ANOVA, with protection against false findings over the whole family; the critical multiplier S, the Scheffé F, a comparison with Tukey — the idea, formulas, assumptions, strengths and weaknesses, and how to choose this method on the BioStat map." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/scheffe_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/scheffe_test/" />
@@ -22,33 +22,106 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Scheffé method (pairs and complex contrasts)</nav>
   <h1>Scheffé method (pairs and complex contrasts)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>All pairs and any contrasts (A vs B + C) with error control over the whole family.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Grouping column</li>
+  <p class="lead">Do you want to compare not only pairs but also “0 hours against 24 and 48 together” — and did the question arise only after looking at the means? The Scheffé method allows any contrasts and controls the probability of a false finding for all of them at once.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The Scheffé method tests any contrast of means — a pair or a weighted group — with one critical multiplier computed for all conceivable contrasts at once. So contrasts can be chosen even after looking at the data. The price is caution: for pairs alone it is more conservative than Tukey (Witte, p. 314) [proposed: Scheffé 1953].</p>
+    <p>The example is aggression after 0, 24 and 48 hours without sleep, 3 subjects per group (Witte, Table 16.1, outcome B, p. 294). Means 2, 5 and 8; ANOVA F = 7.36, P = 0.024. Of the pairs only 0 — 48 h is significant (P = 0.024), as by Tukey (P = 0.020).</p>
+    <p>Witte&#x27;s complex contrast — “0 hours against the mean of 24 and 48” — equals −4.5 (SE 1.35) and is also significant: P = 0.044, CI from −8.84 to −0.16. Scheffé gives the pair 0 — 48 a P equal to the P of the overall F: it is the “strongest” contrast for these means, and no other can be more significant than F.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ψ</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\psi = \textstyle\sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></td><td>linear contrast: a weighted sum of treatment effects with coefficients <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">l_i</annotation></semantics></math></span> that sum to zero</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{i\cdot}</annotation></semantics></math></span></td><td>mean of group <i>i</i> (the dot means averaging over <i>j</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>mean square — a sum of squares divided by its degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><msqrt><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">S = \sqrt{(t - 1)\, F_{t-1,\ N-t}[\alpha]}</annotation></semantics></math></span></td><td>Scheffé critical multiplier: valid for all conceivable contrasts at once</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span></td><td>Studentized range quantile for t means and the residual df</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td>Cohen&#x27;s <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>: the difference of means in units of the pooled SD</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>A contrast of group means and its standard error [proposed: Scheffé 1953]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="1em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub><munder><mo>∑</mo><mi>i</mi></munder><mfrac><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup><msub><mi>n</mi><mi>i</mi></msub></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">\hat\psi = \sum_i l_i \bar y_{i\cdot},\quad \sum_i l_i = 0,\qquad \mathrm{SE}(\hat\psi) = \sqrt{MS_W \sum_i \frac{l_i^2}{n_i}}</annotation></semantics></math></span></div>
+    <p>For a pair <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (1, -1)</annotation></semantics></math></span>; for “0 against 24 and 48” — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (1, -\tfrac12, -\tfrac12)</annotation></semantics></math></span>.</p>
+    <h3>The critical multiplier</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>S</mi><mo>=</mo><msqrt><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>2</mn><mo>⋅</mo><msub><mi>F</mi><mrow><mn>2</mn><mo separator="true">,</mo><mtext> </mtext><mn>6</mn></mrow></msub><mo stretchy="false">[</mo><mn>0.05</mn><mo stretchy="false">]</mo></mrow></msqrt><mo>=</mo><mn>3.207</mn><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>±</mo><mi>S</mi><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">S = \sqrt{(t - 1)\, F_{t-1,\ N-t}[\alpha]} = \sqrt{2 \cdot F_{2,\ 6}[0.05]} = 3.207,\qquad \hat\psi \pm S \cdot \mathrm{SE}(\hat\psi)</annotation></semantics></math></span></div>
+    <p>One multiplier for all contrasts; for a pair with SE 1.563 the critical difference <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">S \cdot \mathrm{SE}</annotation></semantics></math></span> = 5.01 (Witte, p. 302, 306 — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mn>2</mn><mo separator="true">,</mo><mn>6</mn></mrow></msub></mrow><annotation encoding="application/x-tex">F_{2,6}</annotation></semantics></math></span> = 5.14) [proposed: Scheffé 1953].</p>
+    <h3>The Scheffé F and P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>S</mi></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mi>P</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo>≥</mo><msub><mi>F</mi><mi>S</mi></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>:</mo><mspace width="2em"/><msub><mi>F</mi><mi>S</mi></msub><mo stretchy="false">(</mo><mn>0</mn><mo>−</mo><mn>48</mn><mo stretchy="false">)</mo><mo>=</mo><mn>7.36</mn><mo>=</mo><msub><mi>F</mi><mtext>ANOVA</mtext></msub></mrow><annotation encoding="application/x-tex">F_S = \frac{(\hat\psi/\mathrm{SE})^2}{t - 1},\qquad P = P\bigl(F_{t-1,\ N-t} \ge F_S\bigr):\qquad F_S(0 - 48) = 7.36 = F_{\text{ANOVA}}</annotation></semantics></math></span></div>
+    <p>The maximum of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">F_S</annotation></semantics></math></span> over all contrasts equals the overall F; so with a non-significant F Scheffé will not find a single significant contrast [proposed: Scheffé 1953].</p>
+    <h3>Comparison with Tukey</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mtext>Tukey</mtext></msub><mo>=</mo><mi>q</mi><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt><mo>=</mo><mn>4.80</mn><mtext>  </mtext><mo>&lt;</mo><mtext>  </mtext><mi>S</mi><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><mn>5.01</mn></mrow><annotation encoding="application/x-tex">\mathrm{HSD}_{\text{Tukey}} = q\sqrt{MS_W/n} = 4.80 \;&lt;\; S \cdot \mathrm{SE} = 5.01</annotation></semantics></math></span></div>
+    <p>For pairs alone Tukey is more precise; Scheffé pays for the right to any contrasts. The book prints HSD = 4.77, rounding <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>1.22</mn></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{1.22}</annotation></semantics></math></span> (Witte, p. 313–314).</p>
+    <h3>On the example</h3>
+    <p class="note">Witte, Table 16.1 (outcome B): 3 subjects each after 0, 24 and 48 hours without sleep; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> = 3.67 on 6 df. Pairs by Scheffé: 0 — 24 and 24 — 48 — difference 3, P = 0.238 (by Tukey 0.214); 0 — 48 — difference 6, P = 0.024, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> = 3.13 (Witte, p. 314: 3.13).</p>
+    <p class="src">Witte &amp; Witte (2017), p. 294, 302, 306, 311–316; [proposed: Scheffé 1953].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Any contrasts, including those chosen after looking at the data:</b> the probability of a false finding is controlled over the whole family (Witte, p. 314) [proposed: Scheffé 1953].</li>
+      <li><b>Consistent with the overall F:</b> a significant F guarantees at least one significant contrast, a non-significant one guarantees none [proposed: Scheffé 1953].</li>
+      <li><b>Unequal groups</b> — without approximations: the SE of a contrast allows for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> [BioStat].</li>
+      <li><b>Cohen&#x27;s <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> for pairs</b> — as for Tukey in the book (Witte, p. 313–314).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Significance level α</li>
-      <li>Contrasts (A + C vs B; A vs C)</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>For pairs alone it is more conservative than Tukey:</b> a critical difference of 5.01 against 4.80 (Witte, p. 314).</li>
+      <li><b>For a few contrasts planned in advance</b> ordinary contrasts in the ANOVA table with a Bonferroni adjustment are more powerful (Welham, p. 201) [BioStat].</li>
+      <li><b>Comparisons on a structured set of treatments do not replace a model of its structure</b> — factors and contrasts first, then comparisons (Welham, p. 205).</li>
+      <li><b>One factor without blocks</b> — the common <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> of one-way ANOVA [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 313–316; Welham et al. (2015), p. 201, 205; [proposed: Scheffé 1953]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Assumptions of one-way ANOVA</td><td>Independent observations, normality, the same spread in the groups (Witte, p. 316).</td><td>Not checked in the method; the checks are in one-way ANOVA and on the map.</td></tr>
+<tr><td>Valid contrasts</td><td>The coefficients sum to zero; the named levels are present in the data.</td><td>Checked: an invalid contrast is an error with an explanation; a group of one observation gets a note.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 316.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span>No blocks or complete blocks</span>›<span>One factor</span>›<span>Three or more groups</span>›<span>After ANOVA</span>›<span class="here">Pairs and complex contrasts (Scheffé)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>Scheffé has no signal of its own: it is a choice at the step “After ANOVA” when pairs and complex contrasts are needed together, or the contrasts were chosen from the data (Witte, p. 314).</p>
+    <p>On these data the map leads to several groups (<span class="sig">B3.1</span>) and suggests rank methods (<span class="sig">B4.8</span>): aggression has few integer values. Witte analyzes it as a quantitative variable.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/tukey_hsd/" title="Open the method description">Post-hoc Tukey HSD</a></td><td>only pairs are needed</td><td>Narrower intervals for pairs</td><td>No complex contrasts</td></tr>
+<tr><td><a class="mlink" href="/methods/treatment_contrasts/" title="Open the method description">Treatment contrasts</a></td><td>the contrasts were set before the experiment</td><td>More powerful: F on 1 df without adjustment for all contrasts</td><td>Cannot be chosen from the data</td></tr>
+<tr><td><a class="mlink" href="/methods/mean_comparisons/" title="Open the method description">Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</a></td><td>a few planned pairs or comparisons against a control</td><td>Holm, FDR, Dunnett — more powerful for a small set</td><td>Pairs only</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/treatment_means/" title="Open the method description">Group means with SED and LSD</a></li>
-      <li><a class="mlink" href="/methods/treatment_contrasts/" title="Open the method description">Treatment contrasts</a></li>
-      <li><a class="mlink" href="/methods/polynomial_contrasts/" title="Open the method description">Polynomial trend across levels</a></li>
-      <li><a class="mlink" href="/methods/tukey_hsd/" title="Open the method description">Post-hoc Tukey HSD</a></li>
-      <li><a class="mlink" href="/methods/mean_comparisons/" title="Open the method description">Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</a></li>
+      <li><span class="sig">B3.1</span> Three levels of the factor — the branch of several groups; after ANOVA the comparison step is chosen by the user.</li>
+      <li><span class="sig">B4.8</span> (hint) / <span class="sig">R2.2</span> (hint) Aggression is nonnegative integers with repeats, and the map asks whether these are scores or counts. Witte treats it as a quantitative measure — the hints can be dismissed.</li>
+      <li><span class="sig">DIAG.3</span> Only 6 residual df: with groups this small any comparisons are weak.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the critical multiplier S, all pairs with the difference, SE, Scheffé F, P, CI and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>; the specified contrasts with the estimate, SE, CI and P.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -60,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=scheffe_test&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#scheffe_test">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/tukey_hsd/"><small>← Previous</small>Post-hoc Tukey HSD</a><a class="next" href="/methods/kruskal_wallis/"><small>Next →</small>Kruskal-Wallis test (nonparametric)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=scheffe_test&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#scheffe_test">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#scheffe_test" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

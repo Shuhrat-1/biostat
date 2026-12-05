@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Friedman test (ranks, repeated measures) — BioStat</title>
-    <meta name="description" content="Same subjects in every condition, ranks within subject: χ², Kendall&#x27;s W, Iman–Davenport F, Wilcoxon pairs." />
+    <meta name="description" content="The Friedman test: the rank analog of repeated-measures ANOVA — the conditions are ranked within each subject; χ² corrected for ties, Kendall&#x27;s W, the Iman–Davenport F, Wilcoxon pairs with the Holm adjustment — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/friedman/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/friedman/" />
@@ -22,32 +22,107 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Friedman test (ranks, repeated measures)</nav>
   <h1>Friedman test (ranks, repeated measures)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Same subjects in every condition, ranks within subject: χ², Kendall&#x27;s W, Iman–Davenport F, Wilcoxon pairs.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Condition column</li>
-      <li>Subject column</li>
+  <p class="lead">Was each taster, expert or plant rated under all conditions, but the response is a score? The Friedman test compares the conditions by ranks within each subject and requires neither normality nor sphericity.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Within each subject the values of the conditions are replaced by ranks from 1 to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>; if the conditions do not differ, each condition gets the same ranks on average, and the rank sums <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">R_j</annotation></semantics></math></span> are close to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">n(k + 1)/2</annotation></semantics></math></span> [proposed: Friedman 1937]. This is the rank analog of repeated-measures ANOVA — as Wilcoxon is for pairs and Kruskal–Wallis for independent groups; rank tests are used for ordinal data or when the assumptions are seriously violated (Witte, p. 386–387, 405, 408).</p>
+    <p>The example is a BioStat illustrative data set: 10 tasters rate 4 varieties on a 1–9 scale. The rank sums are 29, 38, 17 and 16 (varieties A–D): variety B is most often the best. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span> = 21.52 on 3 df, P &lt; 0.001; the agreement of the tasters W = 0.72.</p>
+    <p>Pairs are compared by the Wilcoxon signed-rank test with the Holm adjustment: B is better than all the others, A is better than D, while A and C, C and D cannot be told apart [proposed: Conover 1999]. Repeated-measures ANOVA on the same scores also finds a difference (F = 18.1, P &lt; 0.001), but scores are an ordinal scale: “more” makes sense for them, while the equality of the differences “7 − 6” and “5 − 4” does not (Witte, p. 6–11).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>response of subject <i>i</i> in condition <i>j</i>; every subject is measured in all conditions</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">n,\ k</annotation></semantics></math></span></td><td>number of subjects and number of conditions</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math></span></td><td>rank of the value of condition <i>j</i> among the values of subject <i>i</i> (from 1 to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>, ties get the average rank)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>j</mi></msub><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mstyle></mrow><annotation encoding="application/x-tex">R_j = \textstyle\sum_i r_{ij}</annotation></semantics></math></span></td><td>rank sum of condition <i>j</i> over all subjects</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span></td><td>Friedman statistic; under a true <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> approximately χ² on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span></td><td>correction for tied ranks (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">C = 1</annotation></semantics></math></span> without ties)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>=</mo><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">W = \chi^2_F / \bigl(n(k - 1)\bigr)</annotation></semantics></math></span></td><td>Kendall&#x27;s coefficient of concordance: 0 — the order of conditions is random across subjects, 1 — it is the same for all</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>θ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\theta</annotation></semantics></math></span></td><td>Hodges–Lehmann pseudomedian: median of the Walsh averages <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mi>k</mi></msub><mo>+</mo><msub><mi>y</mi><mi>l</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">(y_k + y_l)/2</annotation></semantics></math></span> — center of a symmetric distribution</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Ranks within subject <i>i</i> and the rank sums of the conditions [proposed: Friedman 1937; Conover 1999]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>k</mi><mo stretchy="false">}</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>R</mi><mi>j</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>:</mo><mspace width="1em"/><msub><mi>R</mi><mi>A</mi></msub><mo>=</mo><mn>29</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>B</mi></msub><mo>=</mo><mn>38</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>C</mi></msub><mo>=</mo><mn>17</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>R</mi><mi>D</mi></msub><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">r_{ij} \in \{1,\dots,k\},\qquad R_j = \sum_{i=1}^{n} r_{ij}:\quad R_A = 29,\ R_B = 38,\ R_C = 17,\ R_D = 16</annotation></semantics></math></span></div>
+    <p>Tied scores of one subject get the average rank. The sum of all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">R_j</annotation></semantics></math></span> is always <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>k</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">nk(k + 1)/2</annotation></semantics></math></span> = 100.</p>
+    <h3>The Friedman statistic</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Q</mi><mo>=</mo><mfrac><mn>12</mn><mrow><mi>n</mi><mi>k</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><mo>−</mo><mn>3</mn><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>19.80</mn><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mi>Q</mi><mi>C</mi></mfrac><mo>=</mo><mfrac><mn>19.80</mn><mn>0.92</mn></mfrac><mo>=</mo><mn>21.52</mn></mrow><annotation encoding="application/x-tex">Q = \frac{12}{nk(k + 1)} \sum_j R_j^2 - 3n(k + 1) = 19.80,\qquad \chi^2_F = \frac{Q}{C} = \frac{19.80}{0.92} = 21.52</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span> is the correction for tied ranks; under a true <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span> is approximately distributed as χ² on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> = 3 df [proposed: Conover 1999].</p>
+    <h3>Agreement and small samples</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>W</mi><mo>=</mo><mfrac><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mo>=</mo><mn>0.717</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi>I</mi><mi>D</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><mrow><mi>n</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>−</mo><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>22.85</mn><mtext>  </mtext><mo stretchy="false">(</mo><mn>3</mn><mtext> and </mtext><mn>27</mn><mtext> </mtext><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">W = \frac{\chi^2_F}{n(k - 1)} = 0.717,\qquad F_{ID} = \frac{(n - 1)\,\chi^2_F}{n(k - 1) - \chi^2_F} = 22.85\ \ (3\ \text{and}\ 27\ df)</annotation></semantics></math></span></div>
+    <p>Kendall&#x27;s W ranges from 0 (the order of the varieties is random across tasters) to 1 (the same for all). The Iman–Davenport F is more accurate than χ² for small <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span>; with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>&lt;</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">n &lt; 10</annotation></semantics></math></span> BioStat advises relying on it [proposed: Iman &amp; Davenport 1980].</p>
+    <h3>Pairs of conditions</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>D</mi><mo>−</mo><mi>B</mi><mo>:</mo><mtext> </mtext><mover accent="true"><mi>θ</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>2.5</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mtext>Holm</mtext></msub><mo>=</mo><mn>0.0117</mn><mo separator="true">;</mo><mspace width="2em"/><mi>A</mi><mo>−</mo><mi>C</mi><mo>:</mo><mtext> </mtext><mi>P</mi><mo>=</mo><mn>0.0312</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mtext>Holm</mtext></msub><mo>=</mo><mn>0.0625</mn></mrow><annotation encoding="application/x-tex">D - B:\ \hat\theta = -2.5,\ P_{\text{Holm}} = 0.0117;\qquad A - C:\ P = 0.0312,\ P_{\text{Holm}} = 0.0625</annotation></semantics></math></span></div>
+    <p>For each pair — the Wilcoxon signed-rank test on the differences of the subjects, the Hodges–Lehmann shift and the Holm adjustment over all 6 pairs. The difference between A and C is significant on its own, but not after the adjustment [proposed: Conover 1999].</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat illustrative data set: 10 tasters × 4 varieties, scores 1–9; the data were made up for this page — the books have no example for the Friedman test. Mean ranks 2.9, 3.8, 1.7, 1.6; median scores 6, 7, 4, 5. Without the correction for ties <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi></mrow><annotation encoding="application/x-tex">Q</annotation></semantics></math></span> = 19.8 — the correction increases the statistic.</p>
+    <p class="src">[proposed: Friedman 1937; Conover 1999; Iman &amp; Davenport 1980]; rank tests — Witte &amp; Witte (2017), p. 386–387, 405, 408.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Needs neither normality nor sphericity:</b> only the ranks within a subject are used (Witte, p. 386–387) [proposed: Friedman 1937].</li>
+      <li><b>Suits scores and ranks</b>, where the mean is poorly defined (Witte, p. 6–11, 386; Welham, p. 127).</li>
+      <li><b>Differences between subjects do not interfere:</b> a strict taster and a generous one rank the varieties on an equal footing.</li>
+      <li><b>The report has Kendall&#x27;s W, the Iman–Davenport F and Wilcoxon pairs with the Holm adjustment</b> [proposed: Iman &amp; Davenport 1980; Conover 1999].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Significance level α</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Weaker than repeated-measures ANOVA when its assumptions hold:</b> ranks lose the size of the differences (Witte, p. 387).</li>
+      <li><b>Answers about ranks, not means:</b> no SE, SED or confidence intervals for differences of means.</li>
+      <li><b>With two conditions it is equivalent to the sign test</b> — the Wilcoxon signed-rank test is more powerful; BioStat warns about this [proposed: Conover 1999].</li>
+      <li><b>Complete subjects only:</b> a subject with a missing value is excluded; with missing values — a mixed model on a numeric response (Welham, p. 427–428) [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 6–11, 386–387; Welham et al. (2015), p. 127, 427–428; [proposed: Conover 1999]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>A complete subject × condition table</td><td>Each subject is rated exactly once under each condition.</td><td>Checked: subjects with missing values are excluded with a warning; a repeated cell is an error.</td></tr>
+<tr><td>Independence of subjects</td><td>The subjects (tasters, plants, blocks) do not influence each other.</td><td>Not checked: it follows from the design of the experiment.</td></tr>
+<tr><td>The order within a subject is meaningful</td><td>The response is at least ordinal: a higher score is better (or more).</td><td>Not checked; with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>&lt;</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">n &lt; 10</annotation></semantics></math></span> — a note that the χ² approximation is crude.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Conover 1999]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span class="here">3+ measurements, ranks or seriously violated assumptions → Friedman</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the hint <span class="sig">B0.5</span>: the roles of subject and condition are assigned, each subject is rated under each condition, and the response has few integer values: at most 10 distinct ones with a range of at most 10 [BioStat]. With a numeric response the same signal is reliable and leads to repeated-measures ANOVA.</p>
+    <p>In an experiment with blocks the same test is suggested by the hints <span class="sig">B4.8</span> (scores, each treatment once per block) and <span class="sig">B4.6</span> (residuals not normal): the block plays the role of the subject.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/rm_anova/" title="Open the method description">Repeated-measures ANOVA</a></td><td><span class="sig">B0.5</span> the response is numeric, normality and sphericity are acceptable</td><td>More powerful; means, SE, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\eta^2_p</annotation></semantics></math></span></td><td>Requires sphericity; debatable for scores</td></tr>
+<tr><td><a class="mlink" href="/methods/wilcoxon/" title="Open the method description">Wilcoxon test (nonparametric)</a></td><td><span class="sig">B0.1</span> (hint) there are only two conditions</td><td>More powerful than the sign test, has the Hodges–Lehmann shift</td><td>Only one comparison</td></tr>
+<tr><td><a class="mlink" href="/methods/kruskal_wallis/" title="Open the method description">Kruskal-Wallis test (nonparametric)</a></td><td><span class="sig">B4.8</span> (hint) the groups are independent — each subject under only one condition</td><td>Does not need subjects under all conditions</td><td>Differences between subjects stay in the error</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/one_sample_t/" title="Open the method description">One-sample t-test</a></li>
-      <li><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></li>
-      <li><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></li>
-      <li><a class="mlink" href="/methods/rm_anova/" title="Open the method description">Repeated-measures ANOVA</a></li>
+      <li><span class="sig">B0.5</span> (hint) 10 tasters rated all 4 varieties, the scores are 8 distinct integer values: the hint leads to the Friedman test.</li>
+      <li><span class="sig">R2.2</span> (hint) Nonnegative integers also look like counts. Here they are scores on a 1–9 scale, not numbers of events: the hint can be dismissed.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the rank sums and mean ranks of the conditions, the medians, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>χ</mi><mi>F</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\chi^2_F</annotation></semantics></math></span> with and without the correction, Kendall&#x27;s W, the Iman–Davenport F, Wilcoxon pairs with the Hodges–Lehmann shift and the Holm adjustment, the profiles of the subjects.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -58,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=friedman&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#friedman">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/rm_anova/"><small>← Previous</small>Repeated-measures ANOVA</a><a class="next" href="/methods/welch_anova/"><small>Next →</small>Welch&#x27;s ANOVA (unequal variances)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=friedman&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#friedman">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#friedman" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

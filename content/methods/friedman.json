@@ -133,5 +133,259 @@
    "HL_location",
    "P"
   ]
+ },
+ "en": {
+  "description": "The Friedman test: the rank analog of repeated-measures ANOVA — the conditions are ranked within each subject; χ² corrected for ties, Kendall's W, the Iman–Davenport F, Wilcoxon pairs with the Holm adjustment — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Was each taster, expert or plant rated under all conditions, but the response is a score? The Friedman test compares the conditions by ranks within each subject and requires neither normality nor sphericity.",
+  "idea": [
+   "Within each subject the values of the conditions are replaced by ranks from 1 to $k$; if the conditions do not differ, each condition gets the same ranks on average, and the rank sums $R_j$ are close to $n(k + 1)/2$ [proposed: Friedman 1937]. This is the rank analog of repeated-measures ANOVA — as Wilcoxon is for pairs and Kruskal–Wallis for independent groups; rank tests are used for ordinal data or when the assumptions are seriously violated (Witte, p. 386–387, 405, 408).",
+   "The example is a BioStat illustrative data set: ⟦n_subjects⟧ tasters rate ⟦n_conditions⟧ varieties on a 1–9 scale. The rank sums are ⟦r0_rank_sum:.0f⟧, ⟦r1_rank_sum:.0f⟧, ⟦r2_rank_sum:.0f⟧ and ⟦r3_rank_sum:.0f⟧ (varieties A–D): variety B is most often the best. $\\chi^2_F$ = ⟦chi2:.2f⟧ on ⟦df⟧ df, P ⟦fr_p:rel⟧; the agreement of the tasters W = ⟦kendalls_w:.2f⟧.",
+   "Pairs are compared by the Wilcoxon signed-rank test with the Holm adjustment: B is better than all the others, A is better than D, while A and C, C and D cannot be told apart [proposed: Conover 1999]. Repeated-measures ANOVA on the same scores also finds a difference (F = ⟦rm_F:.1f⟧, P ⟦rm_p:rel⟧), but scores are an ordinal scale: “more” makes sense for them, while the equality of the differences “7 − 6” and “5 − 4” does not (Witte, p. 6–11)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Ranks within subject *i* and the rank sums of the conditions [proposed: Friedman 1937; Conover 1999]:",
+    "tex": "r_{ij} \\in \\{1,\\dots,k\\},\\qquad R_j = \\sum_{i=1}^{n} r_{ij}:\\quad R_A = ⟦r0_rank_sum:.0f⟧,\\ R_B = ⟦r1_rank_sum:.0f⟧,\\ R_C = ⟦r2_rank_sum:.0f⟧,\\ R_D = ⟦r3_rank_sum:.0f⟧",
+    "text_after": "Tied scores of one subject get the average rank. The sum of all $R_j$ is always $nk(k + 1)/2$ = ⟦rank_total:.0f⟧."
+   },
+   {
+    "title": "The Friedman statistic",
+    "tex": "Q = \\frac{12}{nk(k + 1)} \\sum_j R_j^2 - 3n(k + 1) = ⟦Q_uncorrected:.2f⟧,\\qquad \\chi^2_F = \\frac{Q}{C} = \\frac{⟦Q_uncorrected:.2f⟧}{⟦tie_correction:.2f⟧} = ⟦chi2:.2f⟧",
+    "text_after": "$C$ is the correction for tied ranks; under a true $H_0$ $\\chi^2_F$ is approximately distributed as χ² on $k - 1$ = ⟦df⟧ df [proposed: Conover 1999]."
+   },
+   {
+    "title": "Agreement and small samples",
+    "tex": "W = \\frac{\\chi^2_F}{n(k - 1)} = ⟦kendalls_w:.3f⟧,\\qquad F_{ID} = \\frac{(n - 1)\\,\\chi^2_F}{n(k - 1) - \\chi^2_F} = ⟦F_iman_davenport:.2f⟧\\ \\ (⟦df⟧\\ \\text{and}\\ ⟦df2_iman_davenport⟧\\ df)",
+    "text_after": "Kendall's W ranges from 0 (the order of the varieties is random across tasters) to 1 (the same for all). The Iman–Davenport F is more accurate than χ² for small $n$; with $n < 10$ BioStat advises relying on it [proposed: Iman & Davenport 1980]."
+   },
+   {
+    "title": "Pairs of conditions",
+    "tex": "D - B:\\ \\hat\\theta = ⟦c4_hl_shift:.1f⟧,\\ P_{\\text{Holm}} = ⟦c4_p_adj:.4f⟧;\\qquad A - C:\\ P = ⟦c1_p:.4f⟧,\\ P_{\\text{Holm}} = ⟦c1_p_adj:.4f⟧",
+    "text_after": "For each pair — the Wilcoxon signed-rank test on the differences of the subjects, the Hodges–Lehmann shift and the Holm adjustment over all ⟦n_pairs⟧ pairs. The difference between A and C is significant on its own, but not after the adjustment [proposed: Conover 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat illustrative data set: ⟦n_subjects⟧ tasters × ⟦n_conditions⟧ varieties, scores 1–9; the data were made up for this page — the books have no example for the Friedman test. Mean ranks ⟦r0_mean_rank:.1f⟧, ⟦r1_mean_rank:.1f⟧, ⟦r2_mean_rank:.1f⟧, ⟦r3_mean_rank:.1f⟧; median scores ⟦r0_median:.0f⟧, ⟦r1_median:.0f⟧, ⟦r2_median:.0f⟧, ⟦r3_median:.0f⟧. Without the correction for ties $Q$ = ⟦Q_uncorrected:.1f⟧ — the correction increases the statistic."
+  },
+  "pros": [
+   "**Needs neither normality nor sphericity:** only the ranks within a subject are used (Witte, p. 386–387) [proposed: Friedman 1937].",
+   "**Suits scores and ranks**, where the mean is poorly defined (Witte, p. 6–11, 386; Welham, p. 127).",
+   "**Differences between subjects do not interfere:** a strict taster and a generous one rank the varieties on an equal footing.",
+   "**The report has Kendall's W, the Iman–Davenport F and Wilcoxon pairs with the Holm adjustment** [proposed: Iman & Davenport 1980; Conover 1999]."
+  ],
+  "cons": [
+   "**Weaker than repeated-measures ANOVA when its assumptions hold:** ranks lose the size of the differences (Witte, p. 387).",
+   "**Answers about ranks, not means:** no SE, SED or confidence intervals for differences of means.",
+   "**With two conditions it is equivalent to the sign test** — the Wilcoxon signed-rank test is more powerful; BioStat warns about this [proposed: Conover 1999].",
+   "**Complete subjects only:** a subject with a missing value is excluded; with missing values — a mixed model on a numeric response (Welham, p. 427–428) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A complete subject × condition table",
+    "meaning": "Each subject is rated exactly once under each condition.",
+    "biostat": "Checked: subjects with missing values are excluded with a warning; a repeated cell is an error."
+   },
+   {
+    "name": "Independence of subjects",
+    "meaning": "The subjects (tasters, plants, blocks) do not influence each other.",
+    "biostat": "Not checked: it follows from the design of the experiment."
+   },
+   {
+    "name": "The order within a subject is meaningful",
+    "meaning": "The response is at least ordinal: a higher score is better (or more).",
+    "biostat": "Not checked; with $n < 10$ — a note that the χ² approximation is crude."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the hint `B0.5`: the roles of subject and condition are assigned, each subject is rated under each condition, and the response has few integer values: at most 10 distinct ones with a range of at most 10 [BioStat]. With a numeric response the same signal is reliable and leads to repeated-measures ANOVA.",
+   "In an experiment with blocks the same test is suggested by the hints `B4.8` (scores, each treatment once per block) and `B4.6` (residuals not normal): the block plays the role of the subject."
+  ],
+  "neighbours": [
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "the response is numeric, normality and sphericity are acceptable",
+    "advantage": "More powerful; means, SE, $\\eta^2_p$",
+    "cost": "Requires sphericity; debatable for scores"
+   },
+   {
+    "method": "wilcoxon",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "there are only two conditions",
+    "advantage": "More powerful than the sign test, has the Hodges–Lehmann shift",
+    "cost": "Only one comparison"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "the groups are independent — each subject under only one condition",
+    "advantage": "Does not need subjects under all conditions",
+    "cost": "Differences between subjects stay in the error"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5#scores"
+    ],
+    "text": "10 tasters rated all 4 varieties, the scores are 8 distinct integer values: the hint leads to the Friedman test."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Nonnegative integers also look like counts. Here they are scores on a 1–9 scale, not numbers of events: the hint can be dismissed."
+   }
+  ],
+  "next": "In the report — the rank sums and mean ranks of the conditions, the medians, $\\chi^2_F$ with and without the correction, Kendall's W, the Iman–Davenport F, Wilcoxon pairs with the Hodges–Lehmann shift and the Holm adjustment, the profiles of the subjects.",
+  "sources": {
+   "model": "[proposed: Friedman 1937; Conover 1999; Iman & Davenport 1980]; rank tests — Witte & Witte (2017), p. 386–387, 405, 408.",
+   "pros_cons": "Witte & Witte (2017), p. 6–11, 386–387; Welham et al. (2015), p. 127, 427–428; [proposed: Conover 1999]; [BioStat].",
+   "assumptions": "[proposed: Conover 1999]; [BioStat]."
+  },
+  "symbols": [
+   "y_ij_rm",
+   "n_k_rm",
+   "r_ij_rank",
+   "R_j_fr",
+   "chi2_F",
+   "C_ties",
+   "W_kendall",
+   "HL_location",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "O teste de Friedman: o análogo por postos da ANOVA de medidas repetidas — as condições ordenam-se dentro de cada sujeito; χ² corrigido para empates, W de Kendall, F de Iman–Davenport, pares de Wilcoxon com correção de Holm — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Cada provador, perito ou planta foi avaliado em todas as condições, mas a resposta é uma pontuação? O teste de Friedman compara as condições pelos postos dentro de cada sujeito e não exige normalidade nem esfericidade.",
+  "idea": [
+   "Dentro de cada sujeito os valores das condições são substituídos por postos de 1 a $k$; se as condições não diferirem, cada condição recebe em média os mesmos postos, e as somas dos postos $R_j$ ficam perto de $n(k + 1)/2$ [proposta: Friedman 1937]. É o análogo por postos da ANOVA de medidas repetidas — como Wilcoxon para pares e Kruskal–Wallis para grupos independentes; os testes de postos usam-se com dados ordinais ou quando os pressupostos estão gravemente violados (Witte, p. 386–387, 405, 408).",
+   "O exemplo é um conjunto ilustrativo do BioStat: ⟦n_subjects⟧ provadores avaliam ⟦n_conditions⟧ variedades numa escala de 1 a 9. As somas dos postos são ⟦r0_rank_sum:.0f⟧, ⟦r1_rank_sum:.0f⟧, ⟦r2_rank_sum:.0f⟧ e ⟦r3_rank_sum:.0f⟧ (variedades A–D): a variedade B é a melhor na maioria das vezes. $\\chi^2_F$ = ⟦chi2:.2f⟧ com ⟦df⟧ gl, P (valor de prova) ⟦fr_p:rel⟧; a concordância dos provadores W = ⟦kendalls_w:.2f⟧.",
+   "Os pares comparam-se pelo teste de Wilcoxon dos postos sinalizados com correção de Holm: B é melhor do que todas as outras, A é melhor do que D, e A e C, C e D não se distinguem [proposta: Conover 1999]. A ANOVA de medidas repetidas sobre as mesmas pontuações também encontra uma diferença (F = ⟦rm_F:.1f⟧, P ⟦rm_p:rel⟧), mas as pontuações são uma escala ordinal: «mais» faz sentido para elas, mas a igualdade das diferenças «7 − 6» e «5 − 4» não (Witte, p. 6–11)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Postos dentro do sujeito *i* e somas dos postos das condições [proposta: Friedman 1937; Conover 1999]:",
+    "tex": "r_{ij} \\in \\{1,\\dots,k\\},\\qquad R_j = \\sum_{i=1}^{n} r_{ij}:\\quad R_A = ⟦r0_rank_sum:.0f⟧,\\ R_B = ⟦r1_rank_sum:.0f⟧,\\ R_C = ⟦r2_rank_sum:.0f⟧,\\ R_D = ⟦r3_rank_sum:.0f⟧",
+    "text_after": "Pontuações empatadas de um sujeito recebem o posto médio. A soma de todos os $R_j$ é sempre $nk(k + 1)/2$ = ⟦rank_total:.0f⟧."
+   },
+   {
+    "title": "A estatística de Friedman",
+    "tex": "Q = \\frac{12}{nk(k + 1)} \\sum_j R_j^2 - 3n(k + 1) = ⟦Q_uncorrected:.2f⟧,\\qquad \\chi^2_F = \\frac{Q}{C} = \\frac{⟦Q_uncorrected:.2f⟧}{⟦tie_correction:.2f⟧} = ⟦chi2:.2f⟧",
+    "text_after": "$C$ é a correção para postos empatados; com $H_0$ verdadeira $\\chi^2_F$ tem distribuição aproximadamente χ² com $k - 1$ = ⟦df⟧ gl [proposta: Conover 1999]."
+   },
+   {
+    "title": "Concordância e amostras pequenas",
+    "tex": "W = \\frac{\\chi^2_F}{n(k - 1)} = ⟦kendalls_w:.3f⟧,\\qquad F_{ID} = \\frac{(n - 1)\\,\\chi^2_F}{n(k - 1) - \\chi^2_F} = ⟦F_iman_davenport:.2f⟧\\ \\ (⟦df⟧\\ \\text{e}\\ ⟦df2_iman_davenport⟧\\ df)",
+    "text_after": "O W de Kendall vai de 0 (a ordem das variedades é aleatória entre provadores) a 1 (a mesma para todos). O F de Iman–Davenport é mais exato do que o χ² com $n$ pequeno; com $n < 10$ o BioStat aconselha apoiar-se nele [proposta: Iman & Davenport 1980]."
+   },
+   {
+    "title": "Pares de condições",
+    "tex": "D - B:\\ \\hat\\theta = ⟦c4_hl_shift:.1f⟧,\\ P_{\\text{Holm}} = ⟦c4_p_adj:.4f⟧;\\qquad A - C:\\ P = ⟦c1_p:.4f⟧,\\ P_{\\text{Holm}} = ⟦c1_p_adj:.4f⟧",
+    "text_after": "Para cada par — o teste de Wilcoxon dos postos sinalizados sobre as diferenças dos sujeitos, o deslocamento de Hodges–Lehmann e a correção de Holm sobre todos os ⟦n_pairs⟧ pares. A diferença entre A e C é significativa sozinha, mas não depois da correção [proposta: Conover 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Conjunto ilustrativo do BioStat: ⟦n_subjects⟧ provadores × ⟦n_conditions⟧ variedades, pontuações de 1 a 9; os dados foram inventados para esta página — os livros não têm exemplo para o teste de Friedman. Postos médios ⟦r0_mean_rank:.1f⟧, ⟦r1_mean_rank:.1f⟧, ⟦r2_mean_rank:.1f⟧, ⟦r3_mean_rank:.1f⟧; medianas das pontuações ⟦r0_median:.0f⟧, ⟦r1_median:.0f⟧, ⟦r2_median:.0f⟧, ⟦r3_median:.0f⟧. Sem a correção para empates $Q$ = ⟦Q_uncorrected:.1f⟧ — a correção aumenta a estatística."
+  },
+  "pros": [
+   "**Não precisa de normalidade nem de esfericidade:** só se usam os postos dentro de cada sujeito (Witte, p. 386–387) [proposta: Friedman 1937].",
+   "**Serve para pontuações e postos**, onde a média está mal definida (Witte, p. 6–11, 386; Welham, p. 127).",
+   "**As diferenças entre sujeitos não atrapalham:** um provador severo e um generoso ordenam as variedades em pé de igualdade.",
+   "**O relatório tem o W de Kendall, o F de Iman–Davenport e pares de Wilcoxon com correção de Holm** [proposta: Iman & Davenport 1980; Conover 1999]."
+  ],
+  "cons": [
+   "**Menos potente do que a ANOVA de medidas repetidas quando os seus pressupostos se cumprem:** os postos perdem a grandeza das diferenças (Witte, p. 387).",
+   "**Responde sobre postos, não sobre médias:** sem erro padrão, EPD nem intervalos de confiança das diferenças de médias.",
+   "**Com duas condições equivale ao teste dos sinais** — o teste de Wilcoxon dos postos sinalizados é mais potente; o BioStat avisa disso [proposta: Conover 1999].",
+   "**Só sujeitos completos:** um sujeito com um valor em falta é excluído; com valores em falta — um modelo misto sobre uma resposta numérica (Welham, p. 427–428) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Tabela completa sujeito × condição",
+    "meaning": "Cada sujeito é avaliado exatamente uma vez em cada condição.",
+    "biostat": "Verifica-se: sujeitos com valores em falta são excluídos com um aviso; uma célula repetida é um erro."
+   },
+   {
+    "name": "Independência dos sujeitos",
+    "meaning": "Os sujeitos (provadores, plantas, blocos) não se influenciam.",
+    "biostat": "Não se verifica: decorre do delineamento do ensaio."
+   },
+   {
+    "name": "A ordem dentro do sujeito tem sentido",
+    "meaning": "A resposta é pelo menos ordinal: uma pontuação maior é melhor (ou mais).",
+    "biostat": "Não se verifica; com $n < 10$ — uma nota de que a aproximação χ² é grosseira."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pela sugestão `B0.5`: estão atribuídos os papéis de sujeito e de condição, cada sujeito é avaliado em cada condição, e a resposta tem poucos valores inteiros: no máximo 10 distintos com amplitude no máximo 10 [BioStat]. Com uma resposta numérica o mesmo sinal é fiável e conduz à ANOVA de medidas repetidas.",
+   "Num ensaio com blocos o mesmo teste é proposto pelas sugestões `B4.8` (pontuações, cada tratamento uma vez por bloco) e `B4.6` (resíduos não normais): o bloco faz o papel de sujeito."
+  ],
+  "neighbours": [
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "a resposta é numérica, a normalidade e a esfericidade são aceitáveis",
+    "advantage": "Mais potente; médias, erro padrão, $\\eta^2_p$",
+    "cost": "Exige esfericidade; discutível para pontuações"
+   },
+   {
+    "method": "wilcoxon",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "há só duas condições",
+    "advantage": "Mais potente do que o teste dos sinais, tem o deslocamento de Hodges–Lehmann",
+    "cost": "Uma só comparação"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "os grupos são independentes — cada sujeito numa só condição",
+    "advantage": "Não precisa de sujeitos em todas as condições",
+    "cost": "As diferenças entre sujeitos ficam no erro"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5#scores"
+    ],
+    "text": "10 provadores avaliaram as 4 variedades, as pontuações são 8 valores inteiros distintos: a sugestão conduz ao teste de Friedman."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Inteiros não negativos também parecem contagens. Aqui são pontuações numa escala de 1 a 9, não números de acontecimentos: a sugestão pode ser recusada."
+   }
+  ],
+  "next": "No relatório — as somas e os postos médios das condições, as medianas, $\\chi^2_F$ com e sem correção, o W de Kendall, o F de Iman–Davenport, os pares de Wilcoxon com o deslocamento de Hodges–Lehmann e a correção de Holm, os perfis dos sujeitos.",
+  "sources": {
+   "model": "[proposta: Friedman 1937; Conover 1999; Iman & Davenport 1980]; testes de postos — Witte & Witte (2017), p. 386–387, 405, 408.",
+   "pros_cons": "Witte & Witte (2017), p. 6–11, 386–387; Welham et al. (2015), p. 127, 427–428; [proposta: Conover 1999]; [BioStat].",
+   "assumptions": "[proposta: Conover 1999]; [BioStat]."
+  },
+  "symbols": [
+   "y_ij_rm",
+   "n_k_rm",
+   "r_ij_rank",
+   "R_j_fr",
+   "chi2_F",
+   "C_ties",
+   "W_kendall",
+   "HL_location",
+   "P"
+  ]
  }
 }

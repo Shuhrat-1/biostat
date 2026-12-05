@@ -133,5 +133,249 @@
    "SE",
    "P"
   ]
+ },
+ "en": {
+  "description": "The Scheffé method: pairwise comparisons and any complex contrasts after one-way ANOVA, with protection against false findings over the whole family; the critical multiplier S, the Scheffé F, a comparison with Tukey — the idea, formulas, assumptions, strengths and weaknesses, and how to choose this method on the BioStat map.",
+  "lead": "Do you want to compare not only pairs but also “0 hours against 24 and 48 together” — and did the question arise only after looking at the means? The Scheffé method allows any contrasts and controls the probability of a false finding for all of them at once.",
+  "idea": [
+   "The Scheffé method tests any contrast of means — a pair or a weighted group — with one critical multiplier computed for all conceivable contrasts at once. So contrasts can be chosen even after looking at the data. The price is caution: for pairs alone it is more conservative than Tukey (Witte, p. 314) [proposed: Scheffé 1953].",
+   "The example is aggression after 0, 24 and 48 hours without sleep, ⟦n_per⟧ subjects per group (Witte, Table 16.1, outcome B, p. 294). Means ⟦m0_mean:.0f⟧, ⟦m1_mean:.0f⟧ and ⟦m2_mean:.0f⟧; ANOVA F = ⟦one_F:.2f⟧, P = ⟦one_p:.3f⟧. Of the pairs only 0 — 48 h is significant (P = ⟦sc1_p_adj:.3f⟧), as by Tukey (P = ⟦tk1_p_adj:.3f⟧).",
+   "Witte's complex contrast — “0 hours against the mean of 24 and 48” — equals ⟦c0_estimate:.1f⟧ (SE ⟦c0_se:.2f⟧) and is also significant: P = ⟦c0_p_adjusted:.3f⟧, CI from ⟦c0_ci_lower:.2f⟧ to ⟦c0_ci_upper:.2f⟧. Scheffé gives the pair 0 — 48 a P equal to the P of the overall F: it is the “strongest” contrast for these means, and no other can be more significant than F."
+  ],
+  "formulas": [
+   {
+    "text_before": "A contrast of group means and its standard error [proposed: Scheffé 1953]:",
+    "tex": "\\hat\\psi = \\sum_i l_i \\bar y_{i\\cdot},\\quad \\sum_i l_i = 0,\\qquad \\mathrm{SE}(\\hat\\psi) = \\sqrt{MS_W \\sum_i \\frac{l_i^2}{n_i}}",
+    "text_after": "For a pair $l = (1, -1)$; for “0 against 24 and 48” — $l = (1, -\\tfrac12, -\\tfrac12)$."
+   },
+   {
+    "title": "The critical multiplier",
+    "tex": "S = \\sqrt{(t - 1)\\, F_{t-1,\\ N-t}[\\alpha]} = \\sqrt{⟦df_between⟧ \\cdot F_{⟦df_between⟧,\\ ⟦df_within⟧}[0.05]} = ⟦critical_S:.3f⟧,\\qquad \\hat\\psi \\pm S \\cdot \\mathrm{SE}(\\hat\\psi)",
+    "text_after": "One multiplier for all contrasts; for a pair with SE ⟦sc0_se:.3f⟧ the critical difference $S \\cdot \\mathrm{SE}$ = ⟦sc_crit:.2f⟧ (Witte, p. 302, 306 — $F_{2,6}$ = 5.14) [proposed: Scheffé 1953]."
+   },
+   {
+    "title": "The Scheffé F and P",
+    "tex": "F_S = \\frac{(\\hat\\psi/\\mathrm{SE})^2}{t - 1},\\qquad P = P\\bigl(F_{t-1,\\ N-t} \\ge F_S\\bigr):\\qquad F_S(0 - 48) = ⟦sc1_F_scheffe:.2f⟧ = F_{\\text{ANOVA}}",
+    "text_after": "The maximum of $F_S$ over all contrasts equals the overall F; so with a non-significant F Scheffé will not find a single significant contrast [proposed: Scheffé 1953]."
+   },
+   {
+    "title": "Comparison with Tukey",
+    "tex": "\\mathrm{HSD}_{\\text{Tukey}} = q\\sqrt{MS_W/n} = ⟦tk_hsd:.2f⟧ \\;<\\; S \\cdot \\mathrm{SE} = ⟦sc_crit:.2f⟧",
+    "text_after": "For pairs alone Tukey is more precise; Scheffé pays for the right to any contrasts. The book prints HSD = 4.77, rounding $\\sqrt{1.22}$ (Witte, p. 313–314)."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 16.1 (outcome B): ⟦n_per⟧ subjects each after 0, 24 and 48 hours without sleep; $MS_W$ = ⟦ms_within:.2f⟧ on ⟦df_within⟧ df. Pairs by Scheffé: 0 — 24 and 24 — 48 — difference ⟦sc0_mean_diff:.0f⟧, P = ⟦sc0_p_adj:.3f⟧ (by Tukey ⟦tk0_p_adj:.3f⟧); 0 — 48 — difference ⟦sc1_mean_diff:.0f⟧, P = ⟦sc1_p_adj:.3f⟧, $d$ = ⟦sc1_cohens_d:.2f⟧ (Witte, p. 314: 3.13)."
+  },
+  "pros": [
+   "**Any contrasts, including those chosen after looking at the data:** the probability of a false finding is controlled over the whole family (Witte, p. 314) [proposed: Scheffé 1953].",
+   "**Consistent with the overall F:** a significant F guarantees at least one significant contrast, a non-significant one guarantees none [proposed: Scheffé 1953].",
+   "**Unequal groups** — without approximations: the SE of a contrast allows for $n_i$ [BioStat].",
+   "**Cohen's $d$ for pairs** — as for Tukey in the book (Witte, p. 313–314)."
+  ],
+  "cons": [
+   "**For pairs alone it is more conservative than Tukey:** a critical difference of ⟦sc_crit:.2f⟧ against ⟦tk_hsd:.2f⟧ (Witte, p. 314).",
+   "**For a few contrasts planned in advance** ordinary contrasts in the ANOVA table with a Bonferroni adjustment are more powerful (Welham, p. 201) [BioStat].",
+   "**Comparisons on a structured set of treatments do not replace a model of its structure** — factors and contrasts first, then comparisons (Welham, p. 205).",
+   "**One factor without blocks** — the common $MS_W$ of one-way ANOVA [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Assumptions of one-way ANOVA",
+    "meaning": "Independent observations, normality, the same spread in the groups (Witte, p. 316).",
+    "biostat": "Not checked in the method; the checks are in one-way ANOVA and on the map."
+   },
+   {
+    "name": "Valid contrasts",
+    "meaning": "The coefficients sum to zero; the named levels are present in the data.",
+    "biostat": "Checked: an invalid contrast is an error with an explanation; a group of one observation gets a note."
+   }
+  ],
+  "map_intro": [
+   "Scheffé has no signal of its own: it is a choice at the step “After ANOVA” when pairs and complex contrasts are needed together, or the contrasts were chosen from the data (Witte, p. 314).",
+   "On these data the map leads to several groups (`B3.1`) and suggests rank methods (`B4.8`): aggression has few integer values. Witte analyzes it as a quantitative variable."
+  ],
+  "neighbours": [
+   {
+    "method": "tukey_hsd",
+    "signals": [],
+    "when": "only pairs are needed",
+    "advantage": "Narrower intervals for pairs",
+    "cost": "No complex contrasts"
+   },
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "the contrasts were set before the experiment",
+    "advantage": "More powerful: F on 1 df without adjustment for all contrasts",
+    "cost": "Cannot be chosen from the data"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [],
+    "when": "a few planned pairs or comparisons against a control",
+    "advantage": "Holm, FDR, Dunnett — more powerful for a small set",
+    "cost": "Pairs only"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B3.1"
+    ],
+    "text": "Three levels of the factor — the branch of several groups; after ANOVA the comparison step is chosen by the user."
+   },
+   {
+    "signals": [
+     "B4.8",
+     "R2.2"
+    ],
+    "text": "Aggression is nonnegative integers with repeats, and the map asks whether these are scores or counts. Witte treats it as a quantitative measure — the hints can be dismissed."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "Only 6 residual df: with groups this small any comparisons are weak."
+   }
+  ],
+  "next": "In the report — the critical multiplier S, all pairs with the difference, SE, Scheffé F, P, CI and $d$; the specified contrasts with the estimate, SE, CI and P.",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 294, 302, 306, 311–316; [proposed: Scheffé 1953].",
+   "pros_cons": "Witte & Witte (2017), p. 313–316; Welham et al. (2015), p. 201, 205; [proposed: Scheffé 1953]; [BioStat].",
+   "assumptions": "Witte & Witte (2017), p. 316."
+  },
+  "symbols": [
+   "psi_contrast",
+   "ybar_i",
+   "MS",
+   "S_scheffe",
+   "q_tukey",
+   "d_cohen",
+   "SE",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "O método de Scheffé: comparações par a par e quaisquer contrastes complexos depois de uma ANOVA a um fator, com proteção contra falsas descobertas em toda a família; o multiplicador crítico S, o F de Scheffé, uma comparação com Tukey — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como escolher este método no mapa do BioStat.",
+  "lead": "Quer comparar não só pares, mas também «0 horas contra 24 e 48 em conjunto» — e a pergunta só surgiu depois de olhar para as médias? O método de Scheffé admite quaisquer contrastes e controla a probabilidade de uma falsa descoberta para todos ao mesmo tempo.",
+  "idea": [
+   "O método de Scheffé testa qualquer contraste de médias — um par ou um grupo ponderado — com um único multiplicador crítico, calculado para todos os contrastes concebíveis de uma vez. Por isso os contrastes podem escolher-se mesmo depois de ver os dados. O preço é a cautela: só para pares é mais conservador do que Tukey (Witte, p. 314) [proposta: Scheffé 1953].",
+   "O exemplo é a agressividade depois de 0, 24 e 48 horas sem dormir, ⟦n_per⟧ sujeitos por grupo (Witte, Table 16.1, resultado B, p. 294). Médias ⟦m0_mean:.0f⟧, ⟦m1_mean:.0f⟧ e ⟦m2_mean:.0f⟧; ANOVA F = ⟦one_F:.2f⟧, P (valor de prova) = ⟦one_p:.3f⟧. Dos pares só 0 — 48 h é significativo (P = ⟦sc1_p_adj:.3f⟧), tal como por Tukey (P = ⟦tk1_p_adj:.3f⟧).",
+   "O contraste complexo de Witte — «0 horas contra a média de 24 e 48» — é igual a ⟦c0_estimate:.1f⟧ (erro padrão ⟦c0_se:.2f⟧) e também é significativo: P = ⟦c0_p_adjusted:.3f⟧, IC de ⟦c0_ci_lower:.2f⟧ a ⟦c0_ci_upper:.2f⟧. Scheffé dá ao par 0 — 48 um P igual ao P do F global: é o contraste «mais forte» para estas médias, e nenhum outro pode ser mais significativo do que o F."
+  ],
+  "formulas": [
+   {
+    "text_before": "Um contraste de médias de grupos e o seu erro padrão [proposta: Scheffé 1953]:",
+    "tex": "\\hat\\psi = \\sum_i l_i \\bar y_{i\\cdot},\\quad \\sum_i l_i = 0,\\qquad \\mathrm{SE}(\\hat\\psi) = \\sqrt{MS_W \\sum_i \\frac{l_i^2}{n_i}}",
+    "text_after": "Para um par $l = (1, -1)$; para «0 contra 24 e 48» — $l = (1, -\\tfrac12, -\\tfrac12)$."
+   },
+   {
+    "title": "O multiplicador crítico",
+    "tex": "S = \\sqrt{(t - 1)\\, F_{t-1,\\ N-t}[\\alpha]} = \\sqrt{⟦df_between⟧ \\cdot F_{⟦df_between⟧,\\ ⟦df_within⟧}[0.05]} = ⟦critical_S:.3f⟧,\\qquad \\hat\\psi \\pm S \\cdot \\mathrm{SE}(\\hat\\psi)",
+    "text_after": "Um multiplicador para todos os contrastes; para um par com erro padrão ⟦sc0_se:.3f⟧ a diferença crítica $S \\cdot \\mathrm{SE}$ = ⟦sc_crit:.2f⟧ (Witte, p. 302, 306 — $F_{2,6}$ = 5.14) [proposta: Scheffé 1953]."
+   },
+   {
+    "title": "O F de Scheffé e o P",
+    "tex": "F_S = \\frac{(\\hat\\psi/\\mathrm{SE})^2}{t - 1},\\qquad P = P\\bigl(F_{t-1,\\ N-t} \\ge F_S\\bigr):\\qquad F_S(0 - 48) = ⟦sc1_F_scheffe:.2f⟧ = F_{\\text{ANOVA}}",
+    "text_after": "O máximo de $F_S$ sobre todos os contrastes é igual ao F global; por isso, com um F não significativo, Scheffé não encontra nenhum contraste significativo [proposta: Scheffé 1953]."
+   },
+   {
+    "title": "Comparação com Tukey",
+    "tex": "\\mathrm{HSD}_{\\text{Tukey}} = q\\sqrt{MS_W/n} = ⟦tk_hsd:.2f⟧ \\;<\\; S \\cdot \\mathrm{SE} = ⟦sc_crit:.2f⟧",
+    "text_after": "Só para pares, Tukey é mais preciso; Scheffé paga pelo direito a quaisquer contrastes. O livro imprime HSD = 4.77, arredondando $\\sqrt{1.22}$ (Witte, p. 313–314)."
+   }
+  ],
+  "example_table": {
+   "note": "Witte, Table 16.1 (resultado B): ⟦n_per⟧ sujeitos em cada grupo, depois de 0, 24 e 48 horas sem dormir; $MS_W$ = ⟦ms_within:.2f⟧ com ⟦df_within⟧ gl. Pares por Scheffé: 0 — 24 e 24 — 48 — diferença ⟦sc0_mean_diff:.0f⟧, P = ⟦sc0_p_adj:.3f⟧ (por Tukey ⟦tk0_p_adj:.3f⟧); 0 — 48 — diferença ⟦sc1_mean_diff:.0f⟧, P = ⟦sc1_p_adj:.3f⟧, $d$ = ⟦sc1_cohens_d:.2f⟧ (Witte, p. 314: 3.13)."
+  },
+  "pros": [
+   "**Quaisquer contrastes, incluindo os escolhidos depois de ver os dados:** a probabilidade de uma falsa descoberta controla-se em toda a família (Witte, p. 314) [proposta: Scheffé 1953].",
+   "**Coerente com o F global:** um F significativo garante pelo menos um contraste significativo, um não significativo garante nenhum [proposta: Scheffé 1953].",
+   "**Grupos desiguais** — sem aproximações: o erro padrão de um contraste tem em conta $n_i$ [BioStat].",
+   "**$d$ de Cohen para pares** — como para Tukey no livro (Witte, p. 313–314)."
+  ],
+  "cons": [
+   "**Só para pares é mais conservador do que Tukey:** uma diferença crítica de ⟦sc_crit:.2f⟧ contra ⟦tk_hsd:.2f⟧ (Witte, p. 314).",
+   "**Para poucos contrastes planeados de antemão** os contrastes habituais na tabela da ANOVA com correção de Bonferroni são mais potentes (Welham, p. 201) [BioStat].",
+   "**Comparações num conjunto estruturado de tratamentos não substituem um modelo da sua estrutura** — primeiro fatores e contrastes, depois comparações (Welham, p. 205).",
+   "**Um fator sem blocos** — o $MS_W$ comum da ANOVA a um fator [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Pressupostos da ANOVA a um fator",
+    "meaning": "Observações independentes, normalidade, a mesma dispersão nos grupos (Witte, p. 316).",
+    "biostat": "Não se verifica no método; as verificações estão na ANOVA a um fator e no mapa."
+   },
+   {
+    "name": "Contrastes válidos",
+    "meaning": "Os coeficientes somam zero; os níveis indicados existem nos dados.",
+    "biostat": "Verifica-se: um contraste inválido é um erro com explicação; um grupo com uma só observação recebe uma nota."
+   }
+  ],
+  "map_intro": [
+   "Scheffé não tem sinal próprio: é uma escolha no passo «Após a ANOVA», quando são precisos pares e contrastes complexos em conjunto, ou os contrastes foram escolhidos pelos dados (Witte, p. 314).",
+   "Nestes dados o mapa conduz a vários grupos (`B3.1`) e sugere métodos de postos (`B4.8`): a agressividade tem poucos valores inteiros. Witte analisa-a como variável quantitativa."
+  ],
+  "neighbours": [
+   {
+    "method": "tukey_hsd",
+    "signals": [],
+    "when": "só são precisos pares",
+    "advantage": "Intervalos mais estreitos para pares",
+    "cost": "Sem contrastes complexos"
+   },
+   {
+    "method": "treatment_contrasts",
+    "signals": [],
+    "when": "os contrastes foram definidos antes do ensaio",
+    "advantage": "Mais potente: F com 1 gl sem correção para todos os contrastes",
+    "cost": "Não se podem escolher pelos dados"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [],
+    "when": "alguns pares planeados ou comparações contra um controlo (testemunha)",
+    "advantage": "Holm, FDR, Dunnett — mais potentes para um conjunto pequeno",
+    "cost": "Só pares"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B3.1"
+    ],
+    "text": "Três níveis do fator — o ramo de vários grupos; depois da ANOVA, o passo das comparações é escolhido pelo utilizador."
+   },
+   {
+    "signals": [
+     "B4.8",
+     "R2.2"
+    ],
+    "text": "A agressividade são inteiros não negativos com repetições, e o mapa pergunta se são pontuações ou contagens. Witte trata-a como medida quantitativa — as sugestões podem ser recusadas."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "Só 6 gl residuais: com grupos tão pequenos quaisquer comparações são fracas."
+   }
+  ],
+  "next": "No relatório — o multiplicador crítico S, todos os pares com a diferença, erro padrão, F de Scheffé, P, IC e $d$; os contrastes indicados com a estimativa, erro padrão, IC e P.",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 294, 302, 306, 311–316; [proposta: Scheffé 1953].",
+   "pros_cons": "Witte & Witte (2017), p. 313–316; Welham et al. (2015), p. 201, 205; [proposta: Scheffé 1953]; [BioStat].",
+   "assumptions": "Witte & Witte (2017), p. 316."
+  },
+  "symbols": [
+   "psi_contrast",
+   "ybar_i",
+   "MS",
+   "S_scheffe",
+   "q_tukey",
+   "d_cohen",
+   "SE",
+   "P"
+  ]
  }
 }

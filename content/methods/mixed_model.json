@@ -154,5 +154,291 @@
    "SED",
    "P"
   ]
+ },
+ "en": {
+  "description": "Linear mixed model (REML): fixed effects of treatments and random effects of the structure of the experiment — farms, fields, blocks; variance components, the Kenward–Roger F, a covariate and term selection, unbalanced data — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Fields on different farms, different numbers of fields per farm, missing values — and multi-stratum ANOVA can no longer be computed? A mixed model describes the structure by random effects and compares the treatments with any balance.",
+  "idea": [
+   "The model has two parts: the fixed part — treatments, years, covariates, what is being compared; the random part — the structure of the experiment: farms, fields, blocks, plots. The effects of the structure are taken as a sample from a normal distribution, and instead of them the variance components are estimated — by REML (Welham, p. 428–430). Balance is not needed; on balanced data the results are the same as those of multi-stratum ANOVA (Welham, p. 430, 432, 434–435).",
+   "The book's example is the evaluation of GM oilseed rape on farm fields: ⟦n_s2⟧ fields on ⟦n_s1⟧ farms over 3 years, each field split in half — the conventional system (C) and herbicide-tolerant rape (GM); the response is $\\log_{10}$ of the number of weeds (Welham, p. 438–439, Example 16.2). The treatments are compared within fields: F = ⟦inc1_F:.3f⟧ on 1 and ⟦inc1_ddf:.1f⟧ df, P = ⟦inc1_p:.3f⟧. The year is estimated partly between farms — its denominator has ⟦inc0_ddf:.1f⟧ df (Welham, p. 440–441, Table 16.6).",
+   "The conventional halves have more weeds: by ⟦dB_difference:.3f⟧ (SE ⟦dB_sed:.4f⟧) in $\\log_{10}$, that is ⟦dB_ratio:.2f⟧ times as many [BioStat]. With the seedbank as a covariate the difference is ⟦cdB_difference:.3f⟧ (SE ⟦cdB_sed:.4f⟧), ⟦cdB_ratio:.2f⟧ times, and the fixed part of the model accounts for ⟦cov_variance_accounted_pct:.0f⟧ % of the variance (Welham, p. 441–444)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Half *k* of field *j* on farm *i* (Welham, p. 438–439):",
+    "tex": "y_{ijk} = \\mu + \\alpha_{y} + \\tau_k + (\\alpha\\tau)_{yk} + f_i + g_{ij} + e_{ijk},\\qquad f_i \\sim N(0, \\sigma_f^2),\\ g_{ij} \\sim N(0, \\sigma_g^2),\\ e_{ijk} \\sim N(0, \\sigma^2)",
+    "text_after": "Fixed model: [1] + Year + Treatment + Year.Treatment; random model: Farm/Field/DHalf. The random effects of different terms are independent (Welham, p. 428–429)."
+   },
+   {
+    "title": "Variance components and covariances",
+    "tex": "\\hat\\sigma_f^2 = ⟦vc0_estimate:.4f⟧,\\quad \\hat\\sigma_g^2 = ⟦vc1_estimate:.4f⟧,\\quad \\hat\\sigma^2 = ⟦vc2_estimate:.4f⟧;\\qquad \\mathrm{Var}(y) = \\sigma_f^2 + \\sigma_g^2 + \\sigma^2 = ⟦total_variance:.4f⟧",
+    "text_after": "The two halves of one field are linked by the covariance $\\sigma_f^2 + \\sigma_g^2$, fields of one farm by $\\sigma_f^2$, different farms by zero (Welham, p. 432–433). The spread between the halves of a field is about twice that between farms or between fields (Welham, p. 439–440, Table 16.5)."
+   },
+   {
+    "title": "Testing fixed terms",
+    "tex": "\\text{treatment}:\\ \\text{Wald} = ⟦inc1_wald:.3f⟧\\ (P = ⟦inc1_p_wald:.3f⟧);\\qquad F_{1,\\ ⟦inc1_ddf:.1f⟧} = ⟦inc1_F:.3f⟧\\ (P = ⟦inc1_p:.3f⟧);\\qquad \\text{year}:\\ F_{2,\\ ⟦inc0_ddf:.1f⟧} = ⟦inc0_F:.3f⟧",
+    "text_after": "The Wald statistic is compared with χ² and ignores the fact that the variance components are estimated — it is too optimistic. The Kenward–Roger F estimates the denominator df, usually not integers; on balanced data they equal the df of the ANOVA strata (Welham, p. 431–432)."
+   },
+   {
+    "title": "A covariate and term selection",
+    "tex": "y_{ijk} = \\mu + \\tau_k + \\beta x_{ijk} + f_i + g_{ij} + e_{ijk}:\\qquad \\hat\\beta = ⟦fe1_estimate:.3f⟧\\ (⟦fe1_se:.4f⟧),\\quad \\hat\\tau_{GM} - \\hat\\tau_{C} = ⟦fe2_estimate:.3f⟧\\ (⟦fe2_se:.4f⟧)",
+    "text_after": "From the model [1] + LogSeedbank × Year × Treatment non-significant terms were removed one at a time, starting with the three-way one (F = ⟦s0_0_F:.3f⟧, P = ⟦s0_0_p:.3f⟧), respecting marginality; the year was dropped too (F = ⟦s4_1_F:.3f⟧, P = ⟦s4_1_p:.3f⟧). The book prints F = 0.698 for the year (Welham, p. 442–443, Tables 16.8–16.9)."
+   },
+   {
+    "title": "Share of the variance accounted for by the fixed model",
+    "tex": "100 \\cdot \\frac{⟦cov_total_variance_null:.4f⟧ - ⟦cov_total_variance:.4f⟧}{⟦cov_total_variance_null:.4f⟧} = ⟦cov_variance_accounted_pct:.1f⟧\\,\\%",
+    "text_after": "The sum of the components of the model with [1] only against the sum for the final model. The book prints 0.2328 in the denominator instead of 0.2318 and rounds to 30 % (Welham, p. 437–438, 444). The farm component fell from ⟦vc0_estimate:.4f⟧ to ⟦cvc0_estimate:.4f⟧: the seedbank explains almost all the difference between farms."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 16.4: ⟦N⟧ field halves ($\\log_{10}$ of the number of weeds after the last herbicide application), ⟦n_s2⟧ fields on ⟦n_s1⟧ farms, 3 years; only 5 farms appear in all three years. Variance components (Table 16.5): farms ⟦vc0_estimate:.4f⟧, fields ⟦vc1_estimate:.4f⟧, field halves ⟦vc2_estimate:.4f⟧. Kenward–Roger F (Table 16.6): year ⟦inc0_F:.3f⟧ on ⟦inc0_ddf:.1f⟧ df, treatment ⟦inc1_F:.3f⟧ on ⟦inc1_ddf:.1f⟧ df, interaction ⟦inc2_F:.3f⟧ (P = ⟦inc2_p:.3f⟧)."
+  },
+  "pros": [
+   "**Balance is not needed:** different numbers of fields per farm, missing values, observational data — the model can be fitted (Welham, p. 428).",
+   "**Factors and covariates together with the structure:** a covariate in an experiment with several strata is an ordinary fixed variable (Welham, p. 428, 442).",
+   "**On balanced data — the same as multi-stratum ANOVA:** the weed split-plot gives the same F as Table 9.12 and the same SED as Table 9.14 (Welham, p. 430, 432, 434–437).",
+   "**The variance components show where the spread is:** between farms, fields or field halves — a hint for planning (Welham, p. 439–440).",
+   "**The information of different strata is combined:** the estimate of the treatments uses both comparisons within and comparisons between units (Welham, p. 430)."
+  ],
+  "cons": [
+   "**The df are approximate, and the SEs do not allow for the imprecision of the variance components** (Welham, p. 432, 445).",
+   "**Few levels of a random term** — the component is estimated unreliably; with two or three blocks it is better to make them fixed (Welham, p. 434).",
+   "**A component can come out negative;** BioStat allows this, like GenStat — this keeps the agreement with ANOVA (Welham, p. 433–435).",
+   "**Only independent random effects** (variance component models): correlation in time and space and non-normal distributions are outside the method (Welham, p. 446–447) [BioStat].",
+   "**The fit may fail to converge** or give degenerate components if the structure and the fixed terms overlap (Welham, p. 444–445)."
+  ],
+  "assumptions": [
+   {
+    "name": "The structure is random, the treatments fixed",
+    "meaning": "Terms of the structure of the experiment go into the random model, explanatory terms into the fixed one (Welham, p. 428).",
+    "biostat": "Set by the form: factors A–C and up to three nested levels of structure."
+   },
+   {
+    "name": "Normality of the random effects",
+    "meaning": "The effects of each random term are independent, normal, with a common variance (Welham, p. 429).",
+    "biostat": "The BLUPs of the random effects and the residuals are in the output; residual plots."
+   },
+   {
+    "name": "Homogeneity and normality of the deviations",
+    "meaning": "As in an ordinary model; counts usually need a transformation (Welham, p. 438).",
+    "biostat": "Transformations of the response and the covariate are parameters of the method; in the example both are $\\log_{10}$."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `B1.9`: the top level of the structure (a random grouping) is assigned, the response is numeric, and there are at least 5 levels — here ⟦n_s1⟧ farms (Welham, p. 427–428). With fewer levels — a hint that they may be better made a fixed block.",
+   "The same method is the leaf “3+ measurements: missing values” in the branch of linked measurements: the hint `B0.5` leads there if the subjects have missing values or repeats."
+  ],
+  "neighbours": [
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "a standard split-plot design without missing values",
+    "advantage": "A multi-stratum table, exact df",
+    "cost": "Balance is needed"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "complete blocks, each treatment exactly once in each",
+    "advantage": "Simpler, the same result",
+    "cost": "A missing value breaks the design"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "the response is proportions or counts, and a transformation does not even out the spread",
+    "advantage": "A binomial or Poisson distribution with random effects",
+    "cost": "Approximate fitting, interpretation on the link scale"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.9"
+    ],
+    "text": "Years and treatments (factors), farms and fields (structure) are assigned; there are 37 farms — the signal fires as reliable."
+   },
+   {
+    "signals": [
+     "B2.2"
+    ],
+    "text": "Different years have different numbers of fields — an unbalanced factorial analysis. The signal leads within the branch “No blocks or complete blocks”, while the structure has already been chosen by `B1.9`."
+   },
+   {
+    "signals": [
+     "R2.7",
+     "B4.3"
+    ],
+    "text": "The weed counts are strongly skewed, and the spread increases with the mean — the map advises the logarithm. The book does just that: the response and the covariate are $\\log_{10}$, these are parameters of the method."
+   }
+  ],
+  "next": "In the report — the variance components with SE, the covariances of the observations, the Kenward–Roger F (incremental and marginal) and the Wald statistics, the parameters of the fixed model, predictions with SE and SED, the steps of term selection, the share of the variance accounted for, the BLUPs of the random effects (Welham, p. 430–444).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 427–447 (Examples 16.1–16.2, Tables 16.1–16.9).",
+   "pros_cons": "Welham et al. (2015), p. 428–447; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 428–429, 437–438."
+  },
+  "symbols": [
+   "y_ijk_fse",
+   "mu",
+   "fixed_yt",
+   "f_g_random",
+   "e_ijk_half",
+   "sigma_fge",
+   "F_KR",
+   "beta_cov",
+   "SE",
+   "SED",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Modelo linear misto (REML): efeitos fixos dos tratamentos e efeitos aleatórios da estrutura do ensaio — explorações, campos, blocos; componentes de variância, F de Kenward–Roger, uma covariável e seleção de termos, dados não equilibrados — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Campos em explorações diferentes, números diferentes de campos por exploração, valores em falta — e a ANOVA com vários estratos já não se calcula? Um modelo misto descreve a estrutura por efeitos aleatórios e compara os tratamentos com qualquer equilíbrio.",
+  "idea": [
+   "O modelo tem duas partes: a fixa — tratamentos, anos, covariáveis, aquilo que se compara; a aleatória — a estrutura do ensaio: explorações, campos, blocos, parcelas. Os efeitos da estrutura são tomados como uma amostra de uma distribuição normal, e em vez deles estimam-se as componentes de variância — por REML (Welham, p. 428–430). O equilíbrio não é necessário; com dados equilibrados os resultados são os mesmos da ANOVA com vários estratos (Welham, p. 430, 432, 434–435).",
+   "O exemplo do livro é a avaliação de colza GM em campos de explorações agrícolas: ⟦n_s2⟧ campos em ⟦n_s1⟧ explorações ao longo de 3 anos, cada campo dividido ao meio — o sistema convencional (C) e colza tolerante a herbicida (GM); a resposta é o $\\log_{10}$ do número de infestantes (Welham, p. 438–439, Example 16.2). Os tratamentos comparam-se dentro dos campos: F = ⟦inc1_F:.3f⟧ com 1 e ⟦inc1_ddf:.1f⟧ gl, P (valor de prova) = ⟦inc1_p:.3f⟧. O ano estima-se em parte entre explorações — o seu denominador tem ⟦inc0_ddf:.1f⟧ gl (Welham, p. 440–441, Table 16.6).",
+   "As metades convencionais têm mais infestantes: ⟦dB_difference:.3f⟧ a mais (erro padrão ⟦dB_sed:.4f⟧) em $\\log_{10}$, ou seja, ⟦dB_ratio:.2f⟧ vezes mais [BioStat]. Com o banco de sementes como covariável a diferença é ⟦cdB_difference:.3f⟧ (erro padrão ⟦cdB_sed:.4f⟧), ⟦cdB_ratio:.2f⟧ vezes, e a parte fixa do modelo explica ⟦cov_variance_accounted_pct:.0f⟧ % da variância (Welham, p. 441–444)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Metade *k* do campo *j* na exploração *i* (Welham, p. 438–439):",
+    "tex": "y_{ijk} = \\mu + \\alpha_{y} + \\tau_k + (\\alpha\\tau)_{yk} + f_i + g_{ij} + e_{ijk},\\qquad f_i \\sim N(0, \\sigma_f^2),\\ g_{ij} \\sim N(0, \\sigma_g^2),\\ e_{ijk} \\sim N(0, \\sigma^2)",
+    "text_after": "Modelo fixo: [1] + Year + Treatment + Year.Treatment; modelo aleatório: Farm/Field/DHalf. Os efeitos aleatórios de termos diferentes são independentes (Welham, p. 428–429)."
+   },
+   {
+    "title": "Componentes de variância e covariâncias",
+    "tex": "\\hat\\sigma_f^2 = ⟦vc0_estimate:.4f⟧,\\quad \\hat\\sigma_g^2 = ⟦vc1_estimate:.4f⟧,\\quad \\hat\\sigma^2 = ⟦vc2_estimate:.4f⟧;\\qquad \\mathrm{Var}(y) = \\sigma_f^2 + \\sigma_g^2 + \\sigma^2 = ⟦total_variance:.4f⟧",
+    "text_after": "As duas metades de um campo estão ligadas pela covariância $\\sigma_f^2 + \\sigma_g^2$, campos da mesma exploração por $\\sigma_f^2$, explorações diferentes por zero (Welham, p. 432–433). A dispersão entre metades de um campo é cerca do dobro da dispersão entre explorações ou entre campos (Welham, p. 439–440, Table 16.5)."
+   },
+   {
+    "title": "Teste dos termos fixos",
+    "tex": "\\text{tratamento}:\\ \\text{Wald} = ⟦inc1_wald:.3f⟧\\ (P = ⟦inc1_p_wald:.3f⟧);\\qquad F_{1,\\ ⟦inc1_ddf:.1f⟧} = ⟦inc1_F:.3f⟧\\ (P = ⟦inc1_p:.3f⟧);\\qquad \\text{ano}:\\ F_{2,\\ ⟦inc0_ddf:.1f⟧} = ⟦inc0_F:.3f⟧",
+    "text_after": "A estatística de Wald compara-se com χ² e ignora que as componentes de variância são estimadas — é otimista demais. O F de Kenward–Roger estima os gl do denominador, em geral não inteiros; com dados equilibrados são iguais aos gl dos estratos da ANOVA (Welham, p. 431–432)."
+   },
+   {
+    "title": "Uma covariável e a seleção de termos",
+    "tex": "y_{ijk} = \\mu + \\tau_k + \\beta x_{ijk} + f_i + g_{ij} + e_{ijk}:\\qquad \\hat\\beta = ⟦fe1_estimate:.3f⟧\\ (⟦fe1_se:.4f⟧),\\quad \\hat\\tau_{GM} - \\hat\\tau_{C} = ⟦fe2_estimate:.3f⟧\\ (⟦fe2_se:.4f⟧)",
+    "text_after": "Do modelo [1] + LogSeedbank × Year × Treatment retiraram-se um a um os termos não significativos, a começar pelo triplo (F = ⟦s0_0_F:.3f⟧, P = ⟦s0_0_p:.3f⟧), respeitando a marginalidade; o ano também saiu (F = ⟦s4_1_F:.3f⟧, P = ⟦s4_1_p:.3f⟧). O livro imprime F = 0.698 para o ano (Welham, p. 442–443, Tables 16.8–16.9)."
+   },
+   {
+    "title": "Fração da variância explicada pelo modelo fixo",
+    "tex": "100 \\cdot \\frac{⟦cov_total_variance_null:.4f⟧ - ⟦cov_total_variance:.4f⟧}{⟦cov_total_variance_null:.4f⟧} = ⟦cov_variance_accounted_pct:.1f⟧\\,\\%",
+    "text_after": "A soma das componentes do modelo só com [1] contra a soma para o modelo final. O livro imprime 0.2328 no denominador em vez de 0.2318 e arredonda para 30 % (Welham, p. 437–438, 444). A componente das explorações caiu de ⟦vc0_estimate:.4f⟧ para ⟦cvc0_estimate:.4f⟧: o banco de sementes explica quase toda a diferença entre explorações."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 16.4: ⟦N⟧ metades de campo ($\\log_{10}$ do número de infestantes depois da última aplicação de herbicida), ⟦n_s2⟧ campos em ⟦n_s1⟧ explorações, 3 anos; só 5 explorações aparecem nos três anos. Componentes de variância (Table 16.5): explorações ⟦vc0_estimate:.4f⟧, campos ⟦vc1_estimate:.4f⟧, metades de campo ⟦vc2_estimate:.4f⟧. F de Kenward–Roger (Table 16.6): ano ⟦inc0_F:.3f⟧ com ⟦inc0_ddf:.1f⟧ gl, tratamento ⟦inc1_F:.3f⟧ com ⟦inc1_ddf:.1f⟧ gl, interação ⟦inc2_F:.3f⟧ (P = ⟦inc2_p:.3f⟧)."
+  },
+  "pros": [
+   "**O equilíbrio não é necessário:** números diferentes de campos por exploração, valores em falta, dados observacionais — o modelo ajusta-se (Welham, p. 428).",
+   "**Fatores e covariáveis junto com a estrutura:** uma covariável num ensaio com vários estratos é uma variável fixa comum (Welham, p. 428, 442).",
+   "**Com dados equilibrados — o mesmo que a ANOVA com vários estratos:** o split-plot das infestantes dá os mesmos F da Table 9.12 e os mesmos EPD da Table 9.14 (Welham, p. 430, 432, 434–437). Nas fórmulas: SED e LSD.",
+   "**As componentes de variância mostram onde está a dispersão:** entre explorações, campos ou metades de campo — uma pista para o planeamento (Welham, p. 439–440).",
+   "**A informação de estratos diferentes junta-se:** a estimativa dos tratamentos usa tanto as comparações dentro como entre unidades (Welham, p. 430)."
+  ],
+  "cons": [
+   "**Os gl são aproximados, e os erros padrão não têm em conta a imprecisão das componentes de variância** (Welham, p. 432, 445).",
+   "**Poucos níveis num termo aleatório** — a componente estima-se de forma pouco fiável; com dois ou três blocos é melhor torná-los fixos (Welham, p. 434).",
+   "**Uma componente pode sair negativa;** o BioStat permite-o, como o GenStat — assim mantém-se a concordância com a ANOVA (Welham, p. 433–435).",
+   "**Só efeitos aleatórios independentes** (modelos de componentes de variância): a correlação no tempo e no espaço e as distribuições não normais ficam fora do método (Welham, p. 446–447) [BioStat].",
+   "**O ajustamento pode não convergir** ou dar componentes degeneradas, se a estrutura e os termos fixos se sobrepuserem (Welham, p. 444–445)."
+  ],
+  "assumptions": [
+   {
+    "name": "A estrutura é aleatória, os tratamentos são fixos",
+    "meaning": "Os termos da estrutura do ensaio vão para o modelo aleatório, os explicativos para o fixo (Welham, p. 428).",
+    "biostat": "Definido pelo formulário: fatores A–C e até três níveis hierarquizados de estrutura."
+   },
+   {
+    "name": "Normalidade dos efeitos aleatórios",
+    "meaning": "Os efeitos de cada termo aleatório são independentes, normais, com uma variância comum (Welham, p. 429).",
+    "biostat": "Os BLUP dos efeitos aleatórios e os resíduos estão no resultado; gráficos de resíduos."
+   },
+   {
+    "name": "Homogeneidade e normalidade dos desvios",
+    "meaning": "Como num modelo comum; as contagens costumam precisar de uma transformação (Welham, p. 438).",
+    "biostat": "As transformações da resposta e da covariável são parâmetros do método; no exemplo ambas são $\\log_{10}$."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pelo sinal `B1.9`: está atribuído o nível superior da estrutura (um agrupamento aleatório), a resposta é numérica, e há pelo menos 5 níveis — aqui ⟦n_s1⟧ explorações (Welham, p. 427–428). Com menos níveis — uma sugestão de que talvez seja melhor torná-los um bloco fixo.",
+   "O mesmo método é a folha «3+ medições: valores em falta» no ramo das medições ligadas: a sugestão `B0.5` conduz lá se os sujeitos tiverem valores em falta ou repetições."
+  ],
+  "neighbours": [
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "um split-plot padrão sem valores em falta",
+    "advantage": "Uma tabela com vários estratos, gl exatos",
+    "cost": "É preciso equilíbrio"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "blocos completos, cada tratamento exatamente uma vez em cada",
+    "advantage": "Mais simples, o mesmo resultado",
+    "cost": "Um valor em falta quebra o delineamento"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "a resposta são proporções ou contagens, e uma transformação não uniformiza a dispersão",
+    "advantage": "Distribuição binomial ou de Poisson com efeitos aleatórios",
+    "cost": "Ajustamento aproximado, interpretação na escala de ligação"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.9"
+    ],
+    "text": "Estão atribuídos anos e tratamentos (fatores), explorações e campos (estrutura); há 37 explorações — o sinal dispara como fiável."
+   },
+   {
+    "signals": [
+     "B2.2"
+    ],
+    "text": "Anos diferentes têm números diferentes de campos — uma análise fatorial não equilibrada. O sinal conduz dentro do ramo «Sem blocos ou blocos completos», e a estrutura já foi escolhida por `B1.9`."
+   },
+   {
+    "signals": [
+     "R2.7",
+     "B4.3"
+    ],
+    "text": "As contagens de infestantes são muito assimétricas, e a dispersão cresce com a média — o mapa aconselha o logaritmo. O livro faz exatamente isso: a resposta e a covariável estão em $\\log_{10}$, são parâmetros do método."
+   }
+  ],
+  "next": "No relatório — as componentes de variância com erro padrão, as covariâncias das observações, os F de Kenward–Roger (incrementais e marginais) e as estatísticas de Wald, os parâmetros do modelo fixo, previsões com erro padrão e EPD, os passos da seleção de termos, a fração da variância explicada, os BLUP dos efeitos aleatórios (Welham, p. 430–444).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 427–447 (Examples 16.1–16.2, Tables 16.1–16.9).",
+   "pros_cons": "Welham et al. (2015), p. 428–447; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 428–429, 437–438."
+  },
+  "symbols": [
+   "y_ijk_fse",
+   "mu",
+   "fixed_yt",
+   "f_g_random",
+   "e_ijk_half",
+   "sigma_fge",
+   "F_KR",
+   "beta_cov",
+   "SE",
+   "SED",
+   "P"
+  ]
  }
 }

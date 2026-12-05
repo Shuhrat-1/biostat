@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mixed model (REML) — BioStat</title>
-    <meta name="description" content="Unbalanced and hierarchical designs: variance components, F tests (Kenward–Roger)." />
+    <meta name="description" content="Linear mixed model (REML): fixed effects of treatments and random effects of the structure of the experiment — farms, fields, blocks; variance components, the Kenward–Roger F, a covariate and term selection, unbalanced data — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/mixed_model/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/mixed_model/" />
@@ -22,46 +22,115 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Mixed model (REML)</nav>
   <h1>Mixed model (REML)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Unbalanced and hierarchical designs: variance components, F tests (Kenward–Roger).</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Factor A</li>
-      <li>Factor B (optional)</li>
-      <li>Factor C (optional)</li>
-      <li>Structure: top level (block, farm)</li>
-      <li>Structure: level 2 within level 1 (optional)</li>
-      <li>Structure: level 3 within level 2 (optional)</li>
-      <li>Covariate (optional)</li>
+  <p class="lead">Fields on different farms, different numbers of fields per farm, missing values — and multi-stratum ANOVA can no longer be computed? A mixed model describes the structure by random effects and compares the treatments with any balance.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The model has two parts: the fixed part — treatments, years, covariates, what is being compared; the random part — the structure of the experiment: farms, fields, blocks, plots. The effects of the structure are taken as a sample from a normal distribution, and instead of them the variance components are estimated — by REML (Welham, p. 428–430). Balance is not needed; on balanced data the results are the same as those of multi-stratum ANOVA (Welham, p. 430, 432, 434–435).</p>
+    <p>The book&#x27;s example is the evaluation of GM oilseed rape on farm fields: 59 fields on 37 farms over 3 years, each field split in half — the conventional system (C) and herbicide-tolerant rape (GM); the response is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span> of the number of weeds (Welham, p. 438–439, Example 16.2). The treatments are compared within fields: F = 5.415 on 1 and 56.0 df, P = 0.024. The year is estimated partly between farms — its denominator has 34.7 df (Welham, p. 440–441, Table 16.6).</p>
+    <p>The conventional halves have more weeds: by 0.145 (SE 0.0719) in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span>, that is 1.40 times as many [BioStat]. With the seedbank as a covariate the difference is 0.173 (SE 0.0611), 1.49 times, and the fixed part of the model accounts for 30 % of the variance (Welham, p. 441–444).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>response of half <i>k</i> of field <i>j</i> on farm <i>i</i> (in the example, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span> of the weed count)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>y</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>τ</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>α</mi><mi>τ</mi><msub><mo stretchy="false">)</mo><mrow><mi>y</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\alpha_{y},\ \tau_k,\ (\alpha\tau)_{yk}</annotation></semantics></math></span></td><td>fixed effects: of year <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>, of treatment <i>k</i> and their interaction</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>g</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">f_i,\ g_{ij}</annotation></semantics></math></span></td><td>random effects of farm <i>i</i> and of field <i>j</i> on it — samples from Normal distributions with mean 0</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>deviation of a half-field — the random effect of the lowest level of the structure</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma_f^2,\ \sigma_g^2,\ \sigma^2</annotation></semantics></math></span></td><td>variance components: of farms, of fields within farms and of deviations (half-fields)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>ν</mi><mrow><mi>K</mi><mi>R</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F,\ \nu_{KR}</annotation></semantics></math></span></td><td>Kenward–Roger approximate F-test and its denominator df — usually not whole numbers</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\beta,\ x_{ijk}</annotation></semantics></math></span></td><td>slope on the covariate and the covariate itself (in the example, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span> of the half-field seedbank)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>standard error of the difference between two means (<i>i</i> and <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Half <i>k</i> of field <i>j</i> on farm <i>i</i> (Welham, p. 438–439):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>α</mi><mi>y</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>k</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>α</mi><mi>τ</mi><msub><mo stretchy="false">)</mo><mrow><mi>y</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>f</mi><mi>i</mi></msub><mo>+</mo><msub><mi>g</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>f</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>g</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msup><mi>σ</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + \alpha_{y} + \tau_k + (\alpha\tau)_{yk} + f_i + g_{ij} + e_{ijk},\qquad f_i \sim N(0, \sigma_f^2),\ g_{ij} \sim N(0, \sigma_g^2),\ e_{ijk} \sim N(0, \sigma^2)</annotation></semantics></math></span></div>
+    <p>Fixed model: [1] + Year + Treatment + Year.Treatment; random model: Farm/Field/DHalf. The random effects of different terms are independent (Welham, p. 428–429).</p>
+    <h3>Variance components and covariances</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mover accent="true"><mi>σ</mi><mo>^</mo></mover><mi>f</mi><mn>2</mn></msubsup><mo>=</mo><mn>0.0517</mn><mo separator="true">,</mo><mspace width="1em"/><msubsup><mover accent="true"><mi>σ</mi><mo>^</mo></mover><mi>g</mi><mn>2</mn></msubsup><mo>=</mo><mn>0.0628</mn><mo separator="true">,</mo><mspace width="1em"/><msup><mover accent="true"><mi>σ</mi><mo>^</mo></mover><mn>2</mn></msup><mo>=</mo><mn>0.1139</mn><mo separator="true">;</mo><mspace width="2em"/><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo>+</mo><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mn>0.2284</mn></mrow><annotation encoding="application/x-tex">\hat\sigma_f^2 = 0.0517,\quad \hat\sigma_g^2 = 0.0628,\quad \hat\sigma^2 = 0.1139;\qquad \mathrm{Var}(y) = \sigma_f^2 + \sigma_g^2 + \sigma^2 = 0.2284</annotation></semantics></math></span></div>
+    <p>The two halves of one field are linked by the covariance <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_f^2 + \sigma_g^2</annotation></semantics></math></span>, fields of one farm by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>f</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_f^2</annotation></semantics></math></span>, different farms by zero (Welham, p. 432–433). The spread between the halves of a field is about twice that between farms or between fields (Welham, p. 439–440, Table 16.5).</p>
+    <h3>Testing fixed terms</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>treatment</mtext><mo>:</mo><mtext> Wald</mtext><mo>=</mo><mn>5.415</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>P</mi><mo>=</mo><mn>0.020</mn><mo stretchy="false">)</mo><mo separator="true">;</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mn>56.0</mn></mrow></msub><mo>=</mo><mn>5.415</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>P</mi><mo>=</mo><mn>0.024</mn><mo stretchy="false">)</mo><mo separator="true">;</mo><mspace width="2em"/><mtext>year</mtext><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>2</mn><mo separator="true">,</mo><mtext> </mtext><mn>34.7</mn></mrow></msub><mo>=</mo><mn>1.068</mn></mrow><annotation encoding="application/x-tex">\text{treatment}:\ \text{Wald} = 5.415\ (P = 0.020);\qquad F_{1,\ 56.0} = 5.415\ (P = 0.024);\qquad \text{year}:\ F_{2,\ 34.7} = 1.068</annotation></semantics></math></span></div>
+    <p>The Wald statistic is compared with χ² and ignores the fact that the variance components are estimated — it is too optimistic. The Kenward–Roger F estimates the denominator df, usually not integers; on balanced data they equal the df of the ANOVA strata (Welham, p. 431–432).</p>
+    <h3>A covariate and term selection</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>τ</mi><mi>k</mi></msub><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>f</mi><mi>i</mi></msub><mo>+</mo><msub><mi>g</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>:</mo><mspace width="2em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mn>0.612</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>0.1055</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mrow><mi>G</mi><mi>M</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi>C</mi></msub><mo>=</mo><mo>−</mo><mn>0.173</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>0.0611</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + \tau_k + \beta x_{ijk} + f_i + g_{ij} + e_{ijk}:\qquad \hat\beta = 0.612\ (0.1055),\quad \hat\tau_{GM} - \hat\tau_{C} = -0.173\ (0.0611)</annotation></semantics></math></span></div>
+    <p>From the model [1] + LogSeedbank × Year × Treatment non-significant terms were removed one at a time, starting with the three-way one (F = 0.262, P = 0.770), respecting marginality; the year was dropped too (F = 0.699, P = 0.503). The book prints F = 0.698 for the year (Welham, p. 442–443, Tables 16.8–16.9).</p>
+    <h3>Share of the variance accounted for by the fixed model</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>100</mn><mo>⋅</mo><mfrac><mrow><mn>0.2318</mn><mo>−</mo><mn>0.1628</mn></mrow><mn>0.2318</mn></mfrac><mo>=</mo><mn>29.8</mn><mtext> </mtext><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">100 \cdot \frac{0.2318 - 0.1628}{0.2318} = 29.8\,\%</annotation></semantics></math></span></div>
+    <p>The sum of the components of the model with [1] only against the sum for the final model. The book prints 0.2328 in the denominator instead of 0.2318 and rounds to 30 % (Welham, p. 437–438, 444). The farm component fell from 0.0517 to 0.0040: the seedbank explains almost all the difference between farms.</p>
+    <h3>On the example</h3>
+    <p class="note">Welham, Table 16.4: 118 field halves (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span> of the number of weeds after the last herbicide application), 59 fields on 37 farms, 3 years; only 5 farms appear in all three years. Variance components (Table 16.5): farms 0.0517, fields 0.0628, field halves 0.1139. Kenward–Roger F (Table 16.6): year 1.068 on 34.7 df, treatment 5.415 on 56.0 df, interaction 0.048 (P = 0.953).</p>
+    <p class="src">Welham et al. (2015), p. 427–447 (Examples 16.1–16.2, Tables 16.1–16.9).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Balance is not needed:</b> different numbers of fields per farm, missing values, observational data — the model can be fitted (Welham, p. 428).</li>
+      <li><b>Factors and covariates together with the structure:</b> a covariate in an experiment with several strata is an ordinary fixed variable (Welham, p. 428, 442).</li>
+      <li><b>On balanced data — the same as multi-stratum ANOVA:</b> the weed split-plot gives the same F as Table 9.12 and the same SED as Table 9.14 (Welham, p. 430, 432, 434–437).</li>
+      <li><b>The variance components show where the spread is:</b> between farms, fields or field halves — a hint for planning (Welham, p. 439–440).</li>
+      <li><b>The information of different strata is combined:</b> the estimate of the treatments uses both comparisons within and comparisons between units (Welham, p. 430).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Covariate transformation</li>
-      <li>Fixed-term selection</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The df are approximate, and the SEs do not allow for the imprecision of the variance components</b> (Welham, p. 432, 445).</li>
+      <li><b>Few levels of a random term</b> — the component is estimated unreliably; with two or three blocks it is better to make them fixed (Welham, p. 434).</li>
+      <li><b>A component can come out negative;</b> BioStat allows this, like GenStat — this keeps the agreement with ANOVA (Welham, p. 433–435).</li>
+      <li><b>Only independent random effects</b> (variance component models): correlation in time and space and non-normal distributions are outside the method (Welham, p. 446–447) [BioStat].</li>
+      <li><b>The fit may fail to converge</b> or give degenerate components if the structure and the fixed terms overlap (Welham, p. 444–445).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 428–447; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The structure is random, the treatments fixed</td><td>Terms of the structure of the experiment go into the random model, explanatory terms into the fixed one (Welham, p. 428).</td><td>Set by the form: factors A–C and up to three nested levels of structure.</td></tr>
+<tr><td>Normality of the random effects</td><td>The effects of each random term are independent, normal, with a common variance (Welham, p. 429).</td><td>The BLUPs of the random effects and the residuals are in the output; residual plots.</td></tr>
+<tr><td>Homogeneity and normality of the deviations</td><td>As in an ordinary model; counts usually need a transformation (Welham, p. 438).</td><td>Transformations of the response and the covariate are parameters of the method; in the example both are <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span>.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 428–429, 437–438.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
-    <h3>Paths to the method&#x27;s leaves</h3>
-    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span class="here">3+ measurements</span></div>
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Unequal replication or gaps (mixed model)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the signal <span class="sig">B1.9</span>: the top level of the structure (a random grouping) is assigned, the response is numeric, and there are at least 5 levels — here 37 farms (Welham, p. 427–428). With fewer levels — a hint that they may be better made a fixed block.</p>
+    <p>The same method is the leaf “3+ measurements: missing values” in the branch of linked measurements: the hint <span class="sig">B0.5</span> leads there if the subjects have missing values or repeats.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/split_plot_anova/" title="Open the method description">Split-plot design</a></td><td><span class="sig">B1.6</span> a standard split-plot design without missing values</td><td>A multi-stratum table, exact df</td><td>Balance is needed</td></tr>
+<tr><td><a class="mlink" href="/methods/rcbd_anova/" title="Open the method description">Randomized block ANOVA (RCBD)</a></td><td><span class="sig">B1.2</span> complete blocks, each treatment exactly once in each</td><td>Simpler, the same result</td><td>A missing value breaks the design</td></tr>
+<tr><td><a class="mlink" href="/methods/glmm_analysis/" title="Open the method description">GLMM: proportions and counts with random effects (experimental)</a></td><td><span class="sig">G.4</span> (hint) the response is proportions or counts, and a transformation does not even out the spread</td><td>A binomial or Poisson distribution with random effects</td><td>Approximate fitting, interpretation on the link scale</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/one_sample_t/" title="Open the method description">One-sample t-test</a></li>
-      <li><a class="mlink" href="/methods/one_sample_wilcoxon/" title="Open the method description">One-sample Wilcoxon test (nonparametric)</a></li>
-      <li><a class="mlink" href="/methods/rm_anova/" title="Open the method description">Repeated-measures ANOVA</a></li>
-      <li><a class="mlink" href="/methods/friedman/" title="Open the method description">Friedman test (ranks, repeated measures)</a></li>
-      <li><a class="mlink" href="/methods/rcbd_subsampling_anova/" title="Open the method description">Block ANOVA with repeated measurements per plot</a></li>
-      <li><a class="mlink" href="/methods/bibd_anova/" title="Open the method description">Incomplete blocks (BIBD)</a></li>
-      <li><a class="mlink" href="/methods/latin_square_anova/" title="Open the method description">Latin square</a></li>
-      <li><a class="mlink" href="/methods/split_plot_anova/" title="Open the method description">Split-plot design</a></li>
+      <li><span class="sig">B1.9</span> Years and treatments (factors), farms and fields (structure) are assigned; there are 37 farms — the signal fires as reliable.</li>
+      <li><span class="sig">B2.2</span> Different years have different numbers of fields — an unbalanced factorial analysis. The signal leads within the branch “No blocks or complete blocks”, while the structure has already been chosen by <span class="sig">B1.9</span>.</li>
+      <li><span class="sig">R2.7</span> (hint) / <span class="sig">B4.3</span> The weed counts are strongly skewed, and the spread increases with the mean — the map advises the logarithm. The book does just that: the response and the covariate are <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>10</mn></msub></mrow><annotation encoding="application/x-tex">\log_{10}</annotation></semantics></math></span>, these are parameters of the method.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the variance components with SE, the covariances of the observations, the Kenward–Roger F (incremental and marginal) and the Wald statistics, the parameters of the fixed model, predictions with SE and SED, the steps of term selection, the share of the variance accounted for, the BLUPs of the random effects (Welham, p. 430–444).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -73,10 +142,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=mixed_model&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#mixed_model">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/ancova/"><small>← Previous</small>Analysis of covariance (ANCOVA)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=mixed_model&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#mixed_model">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#mixed_model" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

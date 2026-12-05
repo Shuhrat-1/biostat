@@ -154,5 +154,301 @@
    "d_z",
    "P"
   ]
+ },
+ "en": {
+  "description": "Repeated-measures ANOVA: each subject is measured under all conditions, and the differences between subjects leave the error; F, partial η², sphericity and the Greenhouse–Geisser and Huynh–Feldt corrections, pairwise comparisons — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Were the same plants, animals or people measured under several conditions? Repeated-measures ANOVA compares the conditions within each subject, and the differences between the subjects themselves no longer hide the effect.",
+  "idea": [
+   "If each subject went through all $k$ conditions, the spread within conditions has two parts: the subjects differ from each other, and each reacts to the conditions a little in its own way. The first part — $\\mathrm{SS}_{\\mathrm{subject}}$ — can be computed and removed from the error, and then F compares the conditions only with the inconsistency of the reactions (Witte, p. 323–331). In Witte's main example this raises F from 7.36 to 27 on the same numbers (Witte, p. 331–332, Table 17.6).",
+   "The example is text comprehension in ⟦n_subjects⟧ subjects in silence, with white noise and with rock music (Witte, Progress Check 17.2, p. 332). Means ⟦m0_mean:.2f⟧, ⟦m1_mean:.2f⟧ and ⟦m2_mean:.2f⟧; F = ⟦F:.2f⟧ on ⟦df_between⟧ and ⟦df_error⟧ df, P = ⟦rm_p:.3f⟧, $\\eta^2_p$ = ⟦eta_squared_partial:.2f⟧ (answers, p. 446). Here the subjects differ less than in the sleep example: the same calculation without allowing for subjects gives F = ⟦one_F:.2f⟧ on ⟦df_between⟧ and ⟦one_df⟧ df, P = ⟦one_p:.3f⟧ — the gain in F is eaten up by the loss of 5 error df [BioStat].",
+   "The calculation relies on sphericity: the differences between any two conditions must be equally variable (Witte, p. 336). Mauchly's test rejects it here (W = ⟦mauchly_w:.3f⟧, P = ⟦mauchly_p:.3f⟧); with the Greenhouse–Geisser correction P = ⟦p_gg:.3f⟧, and the conclusion does not change [proposed: Mauchly 1940; Greenhouse & Geisser 1959]. But the pairwise comparisons disagree: Tukey on the common $MS_{\\mathrm{error}}$ finds only silence — rock, while paired t-tests with the Holm adjustment also find white noise — rock (P = ⟦pp2_p_adj:.4f⟧) [proposed: Maxwell & Delaney 2004]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Subject *i* under condition *j*; the subject plays the role of a block, as in an RCBD (Welham, p. 129–131) [BioStat]:",
+    "tex": "y_{ij} = \\mu + \\pi_i + \\tau_j + e_{ij},\\qquad i = 1,\\dots,n,\\quad j = 1,\\dots,k",
+    "text_after": "The deviation $e_{ij}$ is how the subject reacts to the condition differently from the average; the subject × condition interaction is the error."
+   },
+   {
+    "title": "Partition and F",
+    "tex": "\\mathrm{SS}_{\\mathrm{total}} = \\mathrm{SS}_{\\mathrm{between}} + \\mathrm{SS}_{\\mathrm{subject}} + \\mathrm{SS}_{\\mathrm{error}},\\qquad F = \\frac{MS_{\\mathrm{between}}}{MS_{\\mathrm{error}}} = \\frac{⟦ms_between:.2f⟧}{⟦ms_error:.3f⟧} = ⟦F:.3f⟧",
+    "text_after": "df: $k - 1$ = ⟦df_between⟧ for the conditions, $n - 1$ = ⟦df_subject⟧ for the subjects, $(n - 1)(k - 1)$ = ⟦df_error⟧ for the error (Witte, p. 326–331, Formulas 17.1–17.5). The book gets F = 8.73 by dividing rounded MS (p. 446)."
+   },
+   {
+    "title": "Partial η²",
+    "tex": "\\eta^2_p = \\frac{\\mathrm{SS}_{\\mathrm{between}}}{\\mathrm{SS}_{\\mathrm{between}} + \\mathrm{SS}_{\\mathrm{error}}} = \\frac{⟦ss_between:.2f⟧}{⟦ss_between:.2f⟧ + ⟦ss_error:.2f⟧} = ⟦eta_squared_partial:.2f⟧",
+    "text_after": "The spread of the subjects is excluded from the denominator, so $\\eta^2_p$ cannot be compared with the $\\eta^2$ of independent groups (Witte, p. 333, Formula 17.6)."
+   },
+   {
+    "title": "Sphericity and corrections",
+    "tex": "P_{GG} = P\\bigl(F_{\\varepsilon(k-1),\\ \\varepsilon(n-1)(k-1)} \\ge F\\bigr):\\qquad \\varepsilon_{GG} = ⟦epsilon_gg:.3f⟧,\\ P_{GG} = ⟦p_gg:.3f⟧;\\qquad \\varepsilon_{HF} = ⟦epsilon_hf:.3f⟧,\\ P_{HF} = ⟦p_hf:.3f⟧",
+    "text_after": "$\\varepsilon$ ranges from $1/(k - 1)$ = ⟦epsilon_lower_bound:.1f⟧ to 1: the more sphericity is violated, the fewer the df and the larger the P [proposed: Greenhouse & Geisser 1959; Huynh & Feldt 1976]. With two conditions there is one difference, and sphericity always holds."
+   },
+   {
+    "title": "Pairs of conditions",
+    "tex": "\\mathrm{HSD} = q\\sqrt{MS_{\\mathrm{error}}/n} = ⟦hsd:.2f⟧,\\qquad d = \\frac{\\bar y_{\\text{rock}} - \\bar y_{\\text{silence}}}{\\sqrt{MS_{\\mathrm{error}}}} = ⟦tk1_cohens_d:.2f⟧",
+    "text_after": "By Tukey only the difference rock − silence is significant, ⟦tk1_mean_diff:.2f⟧ (Witte, p. 333–335, Formulas 17.7–17.8; answer 17.4, p. 446). The common $MS_{\\mathrm{error}}$ is valid only under sphericity; without it — paired t-tests on the differences with the Holm adjustment and the $d_z$ of each pair [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Between": "Conditions",
+    "Subject": "Subjects",
+    "Error": "Error",
+    "Total": "Total"
+   },
+   "format": {
+    "ss": ".2f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "Witte, Progress Check 17.2: text comprehension, ⟦n_subjects⟧ subjects × ⟦k⟧ conditions. The subjects row is their overall spread: it is separated from the error and gets no F. The book writes $\\mathrm{SS}_{\\mathrm{error}}$ = 40.34, subtracting rounded sums; exactly ⟦ss_error:.3f⟧ (p. 446)."
+  },
+  "pros": [
+   "**Differences between subjects leave the error:** with very different subjects F grows many times — 7.36 and 27 on the same numbers (Witte, p. 331–332).",
+   "**Sphericity in the report:** Mauchly's test, the Greenhouse–Geisser and Huynh–Feldt $\\varepsilon$, corrected P; a warning when the conclusions differ [proposed: Mauchly 1940; Greenhouse & Geisser 1959; Huynh & Feldt 1976].",
+   "**Two sets of pairwise comparisons:** Tukey on $MS_{\\mathrm{error}}$ with $d$, as in the book, and paired t-tests with the Holm adjustment and $d_z$ — without assuming sphericity (Witte, p. 333–335) [proposed: Maxwell & Delaney 2004]."
+  ],
+  "cons": [
+   "**Order and carry-over:** a previous condition can affect the next — orders are balanced over subjects; for time or the number of sessions this is impossible (Witte, p. 325).",
+   "**Sphericity:** F and Tukey on the common error require it; the $\\varepsilon$ corrections are only approximate (Witte, p. 336) [BioStat].",
+   "**Complete data only:** a subject with a missing value is excluded; with missing values and unequal numbers of measurements — a mixed model (Welham, p. 100, 427–428).",
+   "**Correlation in time is not modeled:** neighboring measurements are usually more alike than distant ones; such structures need mixed models with correlation (Welham, p. 100, 446).",
+   "**A gain only if the subjects differ:** in the example the error df fell from ⟦one_df⟧ to ⟦df_error⟧, and P did not become smaller [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A complete subject × condition table",
+    "meaning": "Each subject is measured exactly once under each condition.",
+    "biostat": "Checked: a repeated cell is an error; subjects with missing values are excluded with a warning and advice to move to a mixed model."
+   },
+   {
+    "name": "Sphericity",
+    "meaning": "The differences between any two conditions are equally variable (Witte, p. 336).",
+    "biostat": "Mauchly's test is reported; P with the Greenhouse–Geisser and Huynh–Feldt corrections; a warning if the conclusion differs after correction."
+   },
+   {
+    "name": "Normality",
+    "meaning": "The deviations $e_{ij}$ are normally distributed (Witte, p. 336).",
+    "biostat": "Not checked separately; with scores and clear non-normality — the Friedman test."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `B0.5`: the roles of subject and condition are assigned, and each subject is measured exactly once under each condition (Witte, p. 405).",
+   "The same signal changes its target according to the data: with missing values or repeats — a hint towards the mixed model, with score responses (few integer values) — a hint towards the Friedman test."
+  ],
+  "neighbours": [
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "the response is scores or ranks, or the assumptions are seriously violated",
+    "advantage": "Needs neither normality nor sphericity",
+    "cost": "Speaks about ranks, not means; no SE or SED"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B0.5#incomplete"
+    ],
+    "when": "subjects have missing values or repeats",
+    "advantage": "Does not require a complete table",
+    "cost": "Approximate df, a more complex model"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "there are only two conditions",
+    "advantage": "Simpler; the repeated-measures F equals $t^2$",
+    "cost": "Only one comparison"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5"
+    ],
+    "text": "The roles of subject and condition are assigned, each of the 6 subjects went through all 3 conditions — the signal fires as reliable."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "The response is nonnegative integers, and the map asks whether these are counts. Here they are comprehension test scores, not numbers of events: the hint can be dismissed."
+   }
+  ],
+  "next": "In the report — the ANOVA table (conditions, subjects, error), $\\eta^2_p$, sphericity and the corrected P, the means of the conditions, the pairwise comparisons in two ways, the profiles of the subjects across conditions (Witte, p. 331–336).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 323–336, 446 (Progress Checks 17.2–17.4); Welham et al. (2015), p. 129–131; sphericity — [proposed: Mauchly 1940; Greenhouse & Geisser 1959; Huynh & Feldt 1976]; pairs without sphericity — [proposed: Maxwell & Delaney 2004].",
+   "pros_cons": "Witte & Witte (2017), p. 323–336; Welham et al. (2015), p. 100, 427–428, 446; [BioStat].",
+   "assumptions": "Witte & Witte (2017), p. 336; Welham et al. (2015), p. 100."
+  },
+  "symbols": [
+   "y_ij_rm",
+   "n_k_rm",
+   "mu",
+   "pi_tau_rm",
+   "e_ij_rm",
+   "ss_rm",
+   "MS",
+   "eta2_p",
+   "mauchly_W",
+   "eps_gg_hf",
+   "HSD",
+   "q_tukey",
+   "d_z",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "ANOVA de medidas repetidas: cada sujeito é medido em todas as condições, e as diferenças entre sujeitos saem do erro; F, η² parcial, esfericidade e as correções de Greenhouse–Geisser e Huynh–Feldt, comparações de pares — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "As mesmas plantas, animais ou pessoas foram medidos em várias condições? A ANOVA de medidas repetidas compara as condições dentro de cada sujeito, e a diferença entre os próprios sujeitos deixa de esconder o efeito.",
+  "idea": [
+   "Se cada sujeito passou pelas $k$ condições, a dispersão dentro das condições tem duas partes: os sujeitos diferem entre si, e cada um reage às condições um pouco à sua maneira. A primeira parte — $\\mathrm{SS}_{\\mathrm{subject}}$ — pode calcular-se e retirar-se do erro, e então o F compara as condições só com a inconsistência das reações (Witte, p. 323–331). No exemplo principal de Witte isto faz o F subir de 7.36 para 27 com os mesmos números (Witte, p. 331–332, Table 17.6).",
+   "O exemplo é a compreensão de um texto em ⟦n_subjects⟧ sujeitos, em silêncio, com ruído branco e com música rock (Witte, Progress Check 17.2, p. 332). Médias ⟦m0_mean:.2f⟧, ⟦m1_mean:.2f⟧ e ⟦m2_mean:.2f⟧; F = ⟦F:.2f⟧ com ⟦df_between⟧ e ⟦df_error⟧ gl, P (valor de prova) = ⟦rm_p:.3f⟧, $\\eta^2_p$ = ⟦eta_squared_partial:.2f⟧ (respostas, p. 446). Aqui os sujeitos diferem menos do que no exemplo do sono: o mesmo cálculo sem ter em conta os sujeitos dá F = ⟦one_F:.2f⟧ com ⟦df_between⟧ e ⟦one_df⟧ gl, P = ⟦one_p:.3f⟧ — o ganho em F é comido pela perda de 5 gl do erro [BioStat].",
+   "O cálculo assenta na esfericidade: as diferenças entre quaisquer duas condições têm de ser igualmente variáveis (Witte, p. 336). O teste de Mauchly rejeita-a aqui (W = ⟦mauchly_w:.3f⟧, P = ⟦mauchly_p:.3f⟧); com a correção de Greenhouse–Geisser P = ⟦p_gg:.3f⟧, e a conclusão não muda [proposta: Mauchly 1940; Greenhouse & Geisser 1959]. Mas as comparações de pares divergem: Tukey com o $MS_{\\mathrm{error}}$ comum encontra só silêncio — rock, enquanto os testes t emparelhados com correção de Holm encontram também ruído branco — rock (P = ⟦pp2_p_adj:.4f⟧) [proposta: Maxwell & Delaney 2004]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Sujeito *i* na condição *j*; o sujeito faz o papel de bloco, como num RCBD (Welham, p. 129–131) [BioStat]:",
+    "tex": "y_{ij} = \\mu + \\pi_i + \\tau_j + e_{ij},\\qquad i = 1,\\dots,n,\\quad j = 1,\\dots,k",
+    "text_after": "O desvio $e_{ij}$ é o modo como o sujeito reage à condição de forma diferente da média; a interação sujeito × condição é o erro."
+   },
+   {
+    "title": "Decomposição e F",
+    "tex": "\\mathrm{SS}_{\\mathrm{total}} = \\mathrm{SS}_{\\mathrm{between}} + \\mathrm{SS}_{\\mathrm{subject}} + \\mathrm{SS}_{\\mathrm{error}},\\qquad F = \\frac{MS_{\\mathrm{between}}}{MS_{\\mathrm{error}}} = \\frac{⟦ms_between:.2f⟧}{⟦ms_error:.3f⟧} = ⟦F:.3f⟧",
+    "text_after": "gl: $k - 1$ = ⟦df_between⟧ nas condições, $n - 1$ = ⟦df_subject⟧ nos sujeitos, $(n - 1)(k - 1)$ = ⟦df_error⟧ no erro (Witte, p. 326–331, fórmulas 17.1–17.5). O livro obtém F = 8.73 dividindo MS arredondados (p. 446)."
+   },
+   {
+    "title": "η² parcial",
+    "tex": "\\eta^2_p = \\frac{\\mathrm{SS}_{\\mathrm{between}}}{\\mathrm{SS}_{\\mathrm{between}} + \\mathrm{SS}_{\\mathrm{error}}} = \\frac{⟦ss_between:.2f⟧}{⟦ss_between:.2f⟧ + ⟦ss_error:.2f⟧} = ⟦eta_squared_partial:.2f⟧",
+    "text_after": "A dispersão dos sujeitos é excluída do denominador, por isso $\\eta^2_p$ não se pode comparar com o $\\eta^2$ de grupos independentes (Witte, p. 333, fórmula 17.6)."
+   },
+   {
+    "title": "Esfericidade e correções",
+    "tex": "P_{GG} = P\\bigl(F_{\\varepsilon(k-1),\\ \\varepsilon(n-1)(k-1)} \\ge F\\bigr):\\qquad \\varepsilon_{GG} = ⟦epsilon_gg:.3f⟧,\\ P_{GG} = ⟦p_gg:.3f⟧;\\qquad \\varepsilon_{HF} = ⟦epsilon_hf:.3f⟧,\\ P_{HF} = ⟦p_hf:.3f⟧",
+    "text_after": "$\\varepsilon$ vai de $1/(k - 1)$ = ⟦epsilon_lower_bound:.1f⟧ a 1: quanto mais violada a esfericidade, menos gl e maior o P [proposta: Greenhouse & Geisser 1959; Huynh & Feldt 1976]. Com duas condições há uma só diferença, e a esfericidade cumpre-se sempre."
+   },
+   {
+    "title": "Pares de condições",
+    "tex": "\\mathrm{HSD} = q\\sqrt{MS_{\\mathrm{error}}/n} = ⟦hsd:.2f⟧,\\qquad d = \\frac{\\bar y_{\\text{rock}} - \\bar y_{\\text{silêncio}}}{\\sqrt{MS_{\\mathrm{error}}}} = ⟦tk1_cohens_d:.2f⟧",
+    "text_after": "Por Tukey só a diferença rock − silêncio é significativa, ⟦tk1_mean_diff:.2f⟧ (Witte, p. 333–335, fórmulas 17.7–17.8; resposta 17.4, p. 446). O $MS_{\\mathrm{error}}$ comum só é válido com esfericidade; sem ela — testes t emparelhados sobre as diferenças com correção de Holm e o $d_z$ de cada par [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Between": "Condições",
+    "Subject": "Sujeitos",
+    "Error": "Erro",
+    "Total": "Total"
+   },
+   "format": {
+    "ss": ".2f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "Witte, Progress Check 17.2: compreensão de um texto, ⟦n_subjects⟧ sujeitos × ⟦k⟧ condições. A linha dos sujeitos é a sua dispersão global: é separada do erro e não recebe F. O livro escreve $\\mathrm{SS}_{\\mathrm{error}}$ = 40.34, subtraindo somas arredondadas; exatamente ⟦ss_error:.3f⟧ (p. 446)."
+  },
+  "pros": [
+   "**As diferenças entre sujeitos saem do erro:** com sujeitos muito diferentes o F cresce várias vezes — 7.36 e 27 com os mesmos números (Witte, p. 331–332).",
+   "**A esfericidade no relatório:** teste de Mauchly, $\\varepsilon$ de Greenhouse–Geisser e de Huynh–Feldt, P corrigidos; um aviso quando as conclusões divergem [proposta: Mauchly 1940; Greenhouse & Geisser 1959; Huynh & Feldt 1976].",
+   "**Dois conjuntos de comparações de pares:** Tukey com o $MS_{\\mathrm{error}}$ e $d$, como no livro, e testes t emparelhados com correção de Holm e $d_z$ — sem pressupor esfericidade (Witte, p. 333–335) [proposta: Maxwell & Delaney 2004]."
+  ],
+  "cons": [
+   "**Ordem e efeito de transporte:** uma condição anterior pode influir na seguinte — as ordens equilibram-se entre sujeitos; para o tempo ou o número de sessões isso é impossível (Witte, p. 325).",
+   "**Esfericidade:** o F e o Tukey com o erro comum exigem-na; as correções $\\varepsilon$ são apenas aproximadas (Witte, p. 336) [BioStat].",
+   "**Só dados completos:** um sujeito com um valor em falta é excluído; com valores em falta e números desiguais de medições — um modelo misto (Welham, p. 100, 427–428).",
+   "**A correlação no tempo não é modelada:** medições vizinhas costumam ser mais parecidas do que as distantes; essas estruturas pedem modelos mistos com correlação (Welham, p. 100, 446).",
+   "**Ganho só se os sujeitos diferirem:** no exemplo os gl do erro caíram de ⟦one_df⟧ para ⟦df_error⟧, e o P não ficou menor [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Tabela completa sujeito × condição",
+    "meaning": "Cada sujeito é medido exatamente uma vez em cada condição.",
+    "biostat": "Verifica-se: uma célula repetida é um erro; sujeitos com valores em falta são excluídos com um aviso e o conselho de passar ao modelo misto."
+   },
+   {
+    "name": "Esfericidade",
+    "meaning": "As diferenças entre quaisquer duas condições são igualmente variáveis (Witte, p. 336).",
+    "biostat": "O teste de Mauchly é indicado; P com as correções de Greenhouse–Geisser e Huynh–Feldt; um aviso se a conclusão mudar com a correção."
+   },
+   {
+    "name": "Normalidade",
+    "meaning": "Os desvios $e_{ij}$ têm distribuição normal (Witte, p. 336).",
+    "biostat": "Não se verifica à parte; com pontuações e não normalidade clara — o teste de Friedman."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pelo sinal `B0.5`: estão atribuídos os papéis de sujeito e de condição, e cada sujeito é medido exatamente uma vez em cada condição (Witte, p. 405).",
+   "O mesmo sinal muda de alvo conforme os dados: com valores em falta ou repetições — uma sugestão para o modelo misto, com respostas que são pontuações (poucos valores inteiros) — uma sugestão para o teste de Friedman."
+  ],
+  "neighbours": [
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "a resposta são pontuações ou postos, ou os pressupostos estão gravemente violados",
+    "advantage": "Não precisa de normalidade nem de esfericidade",
+    "cost": "Fala de postos, não de médias; sem erro padrão nem EPD"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B0.5#incomplete"
+    ],
+    "when": "os sujeitos têm valores em falta ou repetições",
+    "advantage": "Não exige uma tabela completa",
+    "cost": "gl aproximados, modelo mais complexo"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "há só duas condições",
+    "advantage": "Mais simples; o F de medidas repetidas é igual a $t^2$",
+    "cost": "Uma só comparação"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5"
+    ],
+    "text": "Os papéis de sujeito e de condição estão atribuídos, cada um dos 6 sujeitos passou pelas 3 condições — o sinal dispara como fiável."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "A resposta são inteiros não negativos, e o mapa pergunta se são contagens. Aqui são pontuações de um teste de compreensão, não números de acontecimentos: a sugestão pode ser recusada."
+   }
+  ],
+  "next": "No relatório — a tabela da ANOVA (condições, sujeitos, erro), $\\eta^2_p$, a esfericidade e os P corrigidos, as médias das condições, as comparações de pares das duas maneiras, os perfis dos sujeitos ao longo das condições (Witte, p. 331–336).",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 323–336, 446 (Progress Checks 17.2–17.4); Welham et al. (2015), p. 129–131; esfericidade — [proposta: Mauchly 1940; Greenhouse & Geisser 1959; Huynh & Feldt 1976]; pares sem esfericidade — [proposta: Maxwell & Delaney 2004].",
+   "pros_cons": "Witte & Witte (2017), p. 323–336; Welham et al. (2015), p. 100, 427–428, 446; [BioStat].",
+   "assumptions": "Witte & Witte (2017), p. 336; Welham et al. (2015), p. 100."
+  },
+  "symbols": [
+   "y_ij_rm",
+   "n_k_rm",
+   "mu",
+   "pi_tau_rm",
+   "e_ij_rm",
+   "ss_rm",
+   "MS",
+   "eta2_p",
+   "mauchly_W",
+   "eps_gg_hf",
+   "HSD",
+   "q_tukey",
+   "d_z",
+   "P"
+  ]
  }
 }
