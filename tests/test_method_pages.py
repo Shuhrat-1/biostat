@@ -405,7 +405,11 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
                   "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
                   "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
-                  "scheffe_test"}
+                  "scheffe_test", "replication_power"}
+
+# Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
+# нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).
+NO_DATA_METHODS = {"sampling_scheme_power"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -586,10 +590,13 @@ def test_example_data_lead_the_map_to_the_method(mid: str) -> None:
     """На данных примера карта выбирает метод страницы; у листа по умолчанию — никуда не уводит.
 
     Сигнал должен быть сильным, если сильный путь к методу в REGISTRY есть; к Краскелу–Уоллису
-    ведёт только подсказка B4.8 (баллы).
+    ведёт только подсказка B4.8 (баллы). Пример без данных (NO_DATA_METHODS) сигналов не даёт.
     """
     from core.validation.recognize import STRONG
 
+    assert ("data" not in CONTENTS[mid]["example"]) == (mid in NO_DATA_METHODS)
+    if mid in NO_DATA_METHODS:
+        return
     nodes, targets = mp.tree_nodes(), json.loads(mp.TREE.read_text(encoding="utf-8"))["targets"]
     fired = _example_signals(CONTENTS[mid]["example"])
     picks = _picks(fired, nodes, targets)

@@ -1559,6 +1559,57 @@ def _glmm(cfg: dict) -> dict:
                   "y_total": sum(numbers(column(ex, cfg["response"])))}
 
 
+def _replication(cfg: dict) -> dict:
+    """replication_power: таблица повторностей r<n>_* (n = 2…n_max) при s² = cfg["s2"]; то же по s² пилота
+    (pilot_*); при n = cfg["n_check"] — LSD и мощность для s² из cfg["s2_range"] (lo_*, hi_*) и LSD в долях
+    средней при %CV из cfg["cv_check"] (cv<k>_lsd_frac)."""
+    from core.stats.power import replication_power, replication_table
+
+    ex = load_example(cfg["data"])
+    y, g = numbers(column(ex, cfg["response"])), column(ex, cfg["factor"])
+    kw = {"delta": cfg["delta"], "n_max": cfg.get("n_max", 15)}
+    res = replication_power(y, g, s2_override=cfg["s2"], **kw)
+    pilot = replication_power(y, g, **kw)
+    out = _scalars(res.statistics) | {f"pilot_{k}": v for k, v in _scalars(pilot.statistics).items()}
+    for row in res.parameters["replication_table"]:
+        out |= {f"r{row['n']}_{k}": v for k, v in row.items() if isinstance(v, (int, float))}
+    t, n = len(set(g)), cfg["n_check"]
+    for tag, s2 in zip(("lo", "hi"), cfg["s2_range"]):
+        row = replication_table(s2, t, cfg["delta"], n_max=n)[-1]
+        out |= {f"{tag}_s2": s2, f"{tag}_sed": row["sed"], f"{tag}_lsd": row["lsd"], f"{tag}_power": row["power"]}
+    for cv in cfg.get("cv_check", []):  # LSD в долях средней при %CV = cv (Example 10.1B): s² = (cv/100)² при ȳ = 1
+        out[f"cv{cv}_lsd_frac"] = replication_table((cv / 100) ** 2, t, cfg["delta"], n_max=n)[-1]["lsd"]
+    return out | {"t": t, "n_pilot": len(y) // t, "delta": cfg["delta"], "s2": cfg["s2"], "n_check": n}
+
+
+def _sampling(cfg: dict) -> dict:
+    """sampling_scheme_power: схемы s<i>_* (s²_U, df, SE, SED, мощность, число измерений) и страты
+    s<i>_<страта>_var, s<i>_<страта>_df; без данных — компоненты дисперсии и схемы из cfg.
+
+    s<i>_book_*: арифметика Welham (стр. 535) для схем cfg["book_schemes"] — σ²_U с множителем n_R·n_P
+    вместо n_B·n_P (у схемы 1 книга считает верно); мощность — той же power_t ядра."""
+    from core.stats.power import power_t
+    from core.stats.sampling import sampling_scheme_power
+
+    res = sampling_scheme_power(cfg["components"], cfg["schemes"], delta=cfg["delta"])
+    out = _scalars(res.statistics) | {"delta": cfg["delta"]}
+    sigma = [c["variance"] for c in res.parameters["components"]]
+    out |= {f"sigma_{c['term']}": c["variance"] for c in res.parameters["components"]}
+    for i, s in enumerate(res.parameters["schemes"], start=1):
+        if i in cfg.get("book_schemes", []):
+            (n_b, n_p), n_r = s["subsamples"], s["n_blocks"]
+            book = n_r * n_p * sigma[1] + n_p * sigma[2] + sigma[3]
+            sed = float(np.sqrt(2 * book / (n_r * n_b * n_p)))
+            out |= {f"s{i}_book_s2": book, f"s{i}_book_se": sed / float(np.sqrt(2)), f"s{i}_book_sed": sed,
+                    f"s{i}_book_power": power_t(cfg["delta"], sed, s["df_unit"])}
+        out |= {f"s{i}_{k}": v for k, v in s.items() if isinstance(v, (int, float))}
+        out |= {f"s{i}_n{j}": v for j, v in enumerate(s["subsamples"], start=1)}
+        out |= {f"s{i}_per_line": s["n_blocks"] * int(np.prod(s["subsamples"]))}
+        for st in s["strata"]:
+            out |= {f"s{i}_{st['stratum']}_var": st["variance"], f"s{i}_{st['stratum']}_df": st["df"]}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1585,7 +1636,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal,
-           "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm}
+           "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
+           "replication_power": _replication, "sampling_scheme_power": _sampling}
 
 
 def example_values(method: str, cfg: dict) -> dict:

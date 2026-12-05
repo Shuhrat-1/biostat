@@ -411,7 +411,10 @@ def crumbs(entry: dict, ctx: Ctx) -> str:
 
 def localized(values: dict, example: dict, lang: str) -> dict:
     """Подписи групп примера на языке страницы: labels в content/examples/<имя>.json
-    (копия WORDS.<язык>.crops из exampleData.ts). Числа и ключи подстановок не меняются."""
+    (копия WORDS.<язык>.crops из exampleData.ts). Числа и ключи подстановок не меняются.
+    Пример без данных (планирование выборки по компонентам дисперсии) — как есть."""
+    if "data" not in example:
+        return values
     labels = load_example(example["data"]).get("labels", {}).get(lang, {})
     if not labels or "groups" not in values:
         return values

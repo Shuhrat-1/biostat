@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Повторность и мощность (по пилоту) — BioStat</title>
-    <meta name="description" content="Сколько повторностей нужно, чтобы обнаружить разность δ с нужной мощностью." />
+    <meta name="description" content="Повторность и мощность по пилоту: сколько повторностей нужно, чтобы опыт обнаружил важную разность, — LSD, %CV и мощность по нецентральному t; идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/replication_power/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/replication_power/" />
@@ -22,34 +22,112 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-planning">Планирование опыта</a> › Повторность и мощность (по пилоту)</nav>
   <h1>Повторность и мощность (по пилоту)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Сколько повторностей нужно, чтобы обнаружить разность δ с нужной мощностью.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка вариантов</li>
-      <li>Колонка блоков (необязательно)</li>
+  <p class="lead">Сколько горшков (делянок, животных) нужно на вариант, чтобы опыт заметил разность, важную на практике? Планирование повторности перебирает число повторностей n и для каждого считает LSD и мощность — вероятность, что истинная разность δ окажется значимой.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Повторность выбирают до опыта, и для этого нужны три величины: разность двух вариантов, которую важно обнаружить, уровень значимости <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span> и фоновая дисперсия <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>. Первые две задаёт исследователь, третью — нет: её берут из пилота или прежних опытов с теми же единицами, а в крайнем случае прикидывают по размаху, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>≈</mo><mo stretchy="false">(</mo><mi>max</mi><mo>⁡</mo><mo>−</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">\sigma \approx (\max - \min)/4</annotation></semantics></math></span> (Welham, стр. 241, 245). Простейший критерий — наименьшее n, при котором LSD не больше нужной разности d (Welham, стр. 242).</p>
+    <p>Условие LSD ≤ d гарантирует только, что наблюдённая разность d будет значимой. Истинная разность δ = d в опыте наблюдается то больше, то меньше себя, и вероятность признать её значимой — <b>мощность</b> — при таком n бывает близка к половине. Мощность считают по нецентральному t-распределению с параметром δ/SED; обычный компромисс — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span> = 0.05 и мощность 0.8 (Welham, стр. 246–248).</p>
+    <p>Пример книги: повторный опыт с кальцием, CRD с 4 вариантами, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> ≈ 75 — по прежнему опыту (ResMS пилота 76.35), нужно обнаружить 10 см. LSD ≤ 10 впервые при n = 7 (LSD 9.55, N = 28), но мощность при этом 0.545. Мощность 0.8 даёт n = 13 (0.822, N = 52) (Welham, Examples 10.1A, 10.1C). По <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> самого пилота — те же 7 и 13.</p>
+    <p>Расчёт не точнее <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>, поэтому его повторяют для правдоподобного диапазона. При <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> от 50 до 100 и n = 7 LSD — от 7.80 до 11.03 см (Welham, Example 10.1A), а мощность — от 0.72 до 0.43 [BioStat]. Если нужное n не по силам, сокращают число вариантов, снижают фоновую вариацию или повторяют опыт; слишком большая повторность тоже плоха — опыт замечает разности, не важные биологически (Welham, стр. 243, 249).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>=</mo><mi>n</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">n,\ t,\ N = nt</annotation></semantics></math></span></td><td>повторность (единиц на вариант), число вариантов и всего единиц опыта</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span></td><td>ожидаемая фоновая дисперсия: ResMS пилота или прежних опытов, при их отсутствии — оценка по размаху</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo separator="true">,</mo><mtext> </mtext><mi>δ</mi></mrow><annotation encoding="application/x-tex">d,\ \delta</annotation></semantics></math></span></td><td>разность двух вариантов, которую опыт должен обнаружить: наблюдаемая (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>) и истинная (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span></td><td>вероятность ошибки I рода в одном сравнении</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><annotation encoding="application/x-tex">\mathrm{ResDF}</annotation></semantics></math></span></td><td>остаточные степени свободы плана: CRD <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span>, RCBD <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(n-1)(t-1)</annotation></semantics></math></span>, латинский квадрат <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(t-1)(t-2)</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow></msub><mo stretchy="false">[</mo><msub><mi>α</mi><mi>s</mi></msub><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">t_{\mathrm{ResDF}}[\alpha_s/2]</annotation></semantics></math></span></td><td>квантиль t-распределения: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub><mi mathvariant="normal">/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\alpha_s/2</annotation></semantics></math></span> справа, ResDF степеней свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>наименьшая существенная разность на уровне 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">%</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow><mo>=</mo><mn>100</mn><mtext> </mtext><mi>s</mi><mi mathvariant="normal">/</mi><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\%\mathrm{CV} = 100\,s/\bar y</annotation></semantics></math></span></td><td>коэффициент вариации: стандартное отклонение в процентах от средней</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{\cdot\cdot}</annotation></semantics></math></span></td><td>общее среднее выборки</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>t</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mi>D</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">F_t(x,\ c,\ D)</annotation></semantics></math></span></td><td>функция распределения нецентрального t-распределения с параметром нецентральности <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span> степенями свободы в точке <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msub><mi>β</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">1 - \beta_s</annotation></semantics></math></span></td><td>мощность: вероятность признать истинную разность <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span> значимой; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\beta_s</annotation></semantics></math></span> — вероятность ошибки II рода</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>CRD, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> вариантов по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> единиц; наименьшее n, при котором выполнено (Welham, ур. 10.1–10.2):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>t</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow></msub><mo stretchy="false">[</mo><msub><mi>α</mi><mi>s</mi></msub><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo><mtext> </mtext><msqrt><mfrac><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow><mi>n</mi></mfrac></msqrt><mo>≤</mo><mi>d</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD} = t_{\mathrm{ResDF}}[\alpha_s/2]\,\sqrt{\frac{2s^2}{n}} \le d</annotation></semantics></math></span></div>
+    <p>В примере при n = 7: 2.064 × 4.63 = 9.55 ≤ 10; при n = 6 LSD = 10.43 ещё больше (Welham, Table 10.1).</p>
+    <h3>Остаточные df плана</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mi>N</mi><mo>−</mo><mi>t</mi><mtext>  </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">D</mi></mrow><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext>  </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">B</mi><mi mathvariant="normal">D</mi></mrow><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo><mtext>  </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{ResDF} = N - t\ \ (\mathrm{CRD}),\qquad (n-1)(t-1)\ \ (\mathrm{RCBD}),\qquad (t-1)(t-2)\ \ (\mathrm{LS})</annotation></semantics></math></span></div>
+    <p>LS — латинский квадрат. Для других планов — их SED и их ResDF; при неравной повторности <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mn>1</mn><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>i</mi></msub><mo>+</mo><mn>1</mn><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>j</mi></msub><mo stretchy="false">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{s^2(1/n_i + 1/n_j)}</annotation></semantics></math></span>. Остаточных df желательно не меньше 10; больше 20 почти ничего не дают (Welham, стр. 244–245).</p>
+    <h3>Через коэффициент вариации</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>t</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow></msub><mo stretchy="false">[</mo><msub><mi>α</mi><mi>s</mi></msub><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo><mtext> </mtext><msqrt><mfrac><mn>2</mn><mi>n</mi></mfrac></msqrt><mo>⋅</mo><mfrac><mrow><mi mathvariant="normal">%</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">V</mi></mrow></mrow><mn>100</mn></mfrac><mo>⋅</mo><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\mathrm{LSD} = t_{\mathrm{ResDF}}[\alpha_s/2]\,\sqrt{\frac{2}{n}}\cdot\frac{\%\mathrm{CV}}{100}\cdot\bar y</annotation></semantics></math></span></div>
+    <p>Когда разброс растёт со средней, %CV устойчивее <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>. У пилота %CV = 13.8 (в книге «14 %»); при n = 7 и %CV = 14 LSD = 0.15<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span>, при худших 20 % — 0.22<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar y</annotation></semantics></math></span> (Welham, стр. 243–244, Example 10.1B).</p>
+    <h3>Мощность двустороннего теста</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>1</mn><mo>−</mo><msub><mi>β</mi><mi>s</mi></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>F</mi><mi>t</mi></msub><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><msub><mi>t</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow></msub><mo stretchy="false">[</mo><msub><mi>α</mi><mi>s</mi></msub><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo><mo separator="true">,</mo><mtext> </mtext><mfrac><mi>δ</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow></mfrac><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo fence="true">)</mo></mrow><mo>+</mo><msub><mi>F</mi><mi>t</mi></msub><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mo>−</mo><msub><mi>t</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow></msub><mo stretchy="false">[</mo><msub><mi>α</mi><mi>s</mi></msub><mi mathvariant="normal">/</mi><mn>2</mn><mo stretchy="false">]</mo><mo separator="true">,</mo><mtext> </mtext><mfrac><mi>δ</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow></mfrac><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">1 - \beta_s = 1 - F_t\!\left(t_{\mathrm{ResDF}}[\alpha_s/2],\ \frac{\delta}{\mathrm{SED}},\ \mathrm{ResDF}\right) + F_t\!\left(-t_{\mathrm{ResDF}}[\alpha_s/2],\ \frac{\delta}{\mathrm{SED}},\ \mathrm{ResDF}\right)</annotation></semantics></math></span></div>
+    <p>Односторонний тест — один член с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow></msub><mo stretchy="false">[</mo><msub><mi>α</mi><mi>s</mi></msub><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">t_{\mathrm{ResDF}}[\alpha_s]</annotation></semantics></math></span>. В примере при n = 7: δ/SED = 10/4.63 = 2.16, мощность 0.545; при n = 12 — 0.790, при n = 13 — 0.822 (Welham, стр. 248, Table 10.3).</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Examples 10.1A–C (Tables 10.1, 10.3). Пилот — опыт с кальцием (Table 4.1): 4 концентрации по 5 горшков, длина корней, ResMS 76.35 на 16 df, средняя 63.15 см. План — CRD, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 75 (как в книге), δ = 10 см, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span> = 0.05, двусторонний тест. n = 2: SED 8.66, LSD 24.04, мощность 0.147; n = 7: 4.63, 9.55 и 0.545; n = 12: 3.54, 7.13 и 0.790; n = 13: 3.40, 6.83 и 0.822. У книги LSD при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 50 и 100 — 7.79 и 11.02: SED округлён до 3.78 и 5.35.</p>
+    <p class="src">Welham et al. (2015), стр. 241–249 (Examples 10.1A–C, Tables 10.1, 10.3).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Два критерия в одной таблице:</b> LSD ≤ d и мощность ≥ цели для каждого n — видно, во что обходится каждый шаг повторности (Welham, стр. 242–249).</li>
+      <li><b><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> из пилота или вручную:</b> пилот с теми же вариантами даёт ResMS сам, а ручное значение позволяет пройти правдоподобный диапазон (Welham, стр. 243, 245).</li>
+      <li><b>Блоки пилота учтены:</b> с колонкой блоков план — RCBD, ResDF <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(n-1)(t-1)</annotation></semantics></math></span> (Welham, стр. 244).</li>
+      <li><b>Одно- и двусторонняя гипотеза; %CV и LSD в долях средней</b> — для опытов, где разброс растёт со средней (Welham, стр. 243–244, 248).</li>
+      <li><b>Предупреждения:</b> цель не достигнута в пределах n_max; меньше 10 остаточных df при рекомендуемом n — правило 10–20 df (Welham, стр. 245, 521) [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Разность, которую нужно обнаружить (δ)</li>
-      <li>Целевая мощность</li>
-      <li>Максимум повторностей</li>
-      <li>Фоновая дисперсия s² (0 — из данных)</li>
-      <li>Гипотеза</li>
-      <li>Уровень значимости α</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Результат не точнее <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>:</b> настоящая фоновая дисперсия будущего опыта неизвестна — диапазон приходится прогонять вручную (Welham, стр. 243, 245).</li>
+      <li><b>Разность δ — решение исследователя:</b> её задают по биологическому смыслу; слишком малая δ делает опыт избыточно точным (Welham, стр. 249).</li>
+      <li><b>Мощность — для сравнения двух вариантов:</b> не для F-теста всех средних и без поправки на множественные сравнения (Welham, стр. 248–249, 535).</li>
+      <li><b>Число вариантов и план — как в пилоте:</b> другое t, латинский квадрат (Welham, стр. 245) и split-plot (Welham, стр. 250–252) форма метода не задаёт [BioStat].</li>
+      <li><b>Равная повторность:</b> неравную считают по SED с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>i</mi></msub><mo>+</mo><mn>1</mn><mi mathvariant="normal">/</mi><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">1/n_i + 1/n_j</annotation></semantics></math></span> отдельно (Welham, стр. 244) [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 241–252, 535; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>s² переносится на новый опыт</td><td>Пилот или прежние опыты — с теми же единицами, условиями и методикой (Welham, стр. 245).</td><td>Не проверяется: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> — ResMS пилота или значение из формы; метод показывает %CV пилота для сравнения с обычным в таких опытах.</td></tr>
+<tr><td>Допущения ANOVA</td><td>Нормальные отклонения с одной дисперсией для всех вариантов — на них построены t и LSD (Welham, стр. 246).</td><td>На пилоте метод считает модель «вариант» (с блоками — «вариант + блок») и отмечает единицы с |стандартизованным остатком| &gt; 2 [BioStat].</td></tr>
+<tr><td>Независимость</td><td>Каждое наблюдение — отдельная экспериментальная единица.</td><td>Не проверяется расчётом — это свойство плана опыта; единицы с подвыборками — <a class="mlink" href="/ru/methods/sampling_scheme_power/" title="Открыть описание метода">схема вложенной выборки</a>.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 245–246.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Спланировать опыт</span>›<span class="here">Повторность и мощность</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда с первой развилки: «Что нужно сделать?» → «Спланировать опыт» → «Повторность и мощность». Сигнала за лист нет: что опыт ещё впереди, знает только исследователь. Данные — пилот или прежний опыт с теми же вариантами; разность δ и целевую мощность задают в форме метода.</p>
+    <p>Рядом — лист «Мощность split-plot» (Welham, стр. 250–252): метода для него пока нет.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/sampling_scheme_power/" title="Открыть описание метода">План вложенной выборки: SE и мощность по компонентам дисперсии</a></td><td>единица опыта измеряется по частям (ветви, стручки) — сколько брать на каждом уровне</td><td>Делит разброс по уровням и сравнивает схемы при одном бюджете измерений</td><td>Нужны компоненты дисперсии каждого уровня</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/sampling_scheme_power/" title="Открыть описание метода">План вложенной выборки: SE и мощность по компонентам дисперсии</a></li>
+      <li><span class="sig">B1.2</span> Пилот в блоках: с колонкой блоков метод планирует RCBD — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> из модели с блоками, ResDF <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(n-1)(t-1)</annotation></semantics></math></span>.</li>
+      <li><span class="sig">DIAG.3</span> В пилоте меньше 10 остаточных df: его <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> ненадёжна — стоит пройти диапазон значений (Welham, стр. 243, 245).</li>
+      <li><span class="sig">DIAG.1</span> Выбросы в пилоте раздувают <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>, а с ней — требуемую повторность.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте о плане — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> и откуда она, δ, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_s</annotation></semantics></math></span> и вид гипотезы, выбранное n с LSD и мощностью и то, как они меняются в правдоподобном диапазоне <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> (Welham, стр. 243, 248–249). Если цель опыта — показать, что варианты практически не различаются, его анализируют <a class="mlink" href="/ru/methods/equivalence_test/" title="Открыть описание метода">тестом эквивалентности</a> (Welham, стр. 253).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -60,10 +138,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=replication_power&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#replication_power">↑ К списку методов</a></p>
+  <div class="pager"><a class="next" href="/ru/methods/sampling_scheme_power/"><small>Следующий →</small>План вложенной выборки: SE и мощность по компонентам дисперсии</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=replication_power&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#replication_power">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#replication_power" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
