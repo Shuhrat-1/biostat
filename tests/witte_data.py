@@ -140,6 +140,17 @@ SMOKE = _long_cells({
 })
 
 
+def noise_columns() -> dict[str, list]:
+    """Колонки примера content/examples/witte_noise.json (Progress Check 17.2, стр. 332): субъект
+    s1–s6, условие (тишина, белый шум, рок), понимание текста; строки по субъектам."""
+    out: dict[str, list] = {"субъект": [], "условие": [], "понимание": []}
+    for i, row in enumerate(RM_NOISE, 1):
+        for cond, v in zip(["тишина", "белый шум", "рок"], row):
+            for key, val in zip(out, (f"s{i}", cond, v)):
+                out[key].append(val)
+    return out
+
+
 def smoke_columns() -> dict[str, list]:
     """Колонки примера content/examples/witte_smoke.json: толпа, опасность, минуты (Table 18.1)."""
     values, crowd, danger = SMOKE

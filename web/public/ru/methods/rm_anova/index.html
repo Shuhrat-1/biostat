@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ANOVA повторных измерений — BioStat</title>
-    <meta name="description" content="Одни и те же субъекты во всех условиях: F, η²p, поправки ГГ/ХФ, сравнения пар." />
+    <meta name="description" content="ANOVA повторных измерений: каждый субъект измерен во всех условиях, различия между субъектами уходят из ошибки; F, частичная η², сферичность и поправки Гринхауса–Гейссера и Хюйнха–Фельдта, сравнения пар — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/rm_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/rm_anova/" />
@@ -22,32 +22,124 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › ANOVA повторных измерений</nav>
   <h1>ANOVA повторных измерений</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Одни и те же субъекты во всех условиях: F, η²p, поправки ГГ/ХФ, сравнения пар.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка условий</li>
-      <li>Колонка субъектов</li>
+  <p class="lead">Одних и тех же растений, животных или людей измеряли в нескольких условиях? ANOVA повторных измерений сравнивает условия внутри каждого субъекта, и разница между самими субъектами больше не мешает увидеть эффект.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Если каждый субъект прошёл все <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> условий, разброс внутри условий складывается из двух частей: субъекты различаются между собой, и каждый реагирует на условия немного по-своему. Первую часть — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">j</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{subject}}</annotation></semantics></math></span> — можно посчитать и убрать из ошибки, тогда F сравнивает условия только с несогласованностью реакций (Witte, стр. 323–331). В главном примере Witte это поднимает F с 7.36 до 27 на тех же числах (Witte, стр. 331–332, Table 17.6).</p>
+    <p>Пример — понимание текста у 6 субъектов в тишине, при белом шуме и при рок-музыке (Witte, Progress Check 17.2, стр. 332). Средние 7.17, 5.00 и 2.33; F = 8.72 на 2 и 10 df, P = 0.006, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\eta^2_p</annotation></semantics></math></span> = 0.64 (ответы стр. 446). Здесь субъекты различаются меньше, чем в примере про сон: тот же расчёт без учёта субъектов даёт F = 7.74 на 2 и 15 df, P = 0.005 — выигрыш в F съеден потерей 5 df ошибки [BioStat].</p>
+    <p>Расчёт опирается на сферичность: разности любых двух условий должны быть одинаково изменчивы (Witte, стр. 336). Тест Маучли здесь её отвергает (W = 0.145, P = 0.021); с поправкой Гринхауса–Гейссера P = 0.028, вывод не меняется [предл.: Mauchly 1940; Greenhouse &amp; Geisser 1959]. Но сравнения пар расходятся: Тьюки на общем <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">MS_{\mathrm{error}}</annotation></semantics></math></span> находит только тишина — рок, а парные t с поправкой Холма — ещё и белый шум — рок (P = 0.0015) [предл.: Maxwell &amp; Delaney 2004].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>отклик субъекта <i>i</i> в условии <i>j</i>; каждый субъект измерен во всех условиях</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">n,\ k</annotation></semantics></math></span></td><td>число субъектов и число условий</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>τ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\pi_i,\ \tau_j</annotation></semantics></math></span></td><td>эффект субъекта <i>i</i> и эффект условия <i>j</i> — отклонения от общего среднего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>отклонение — то, как субъект <i>i</i> реагирует на условие <i>j</i> иначе, чем в среднем</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">n</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">j</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{between}},\ \mathrm{SS}_{\mathrm{subject}},\ \mathrm{SS}_{\mathrm{error}}</annotation></semantics></math></span></td><td>суммы квадратов: между условиями, между субъектами и ошибка — остаток после условий и субъектов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>средний квадрат — сумма квадратов, делённая на свои степени свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\eta^2_p</annotation></semantics></math></span></td><td>частичная эта-квадрат: доля условий в сумме <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{between}} + \mathrm{SS}_{\mathrm{error}}</annotation></semantics></math></span>, без разброса субъектов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span></td><td>статистика Маучли: проверка сферичности, при сферичности близка к 1</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>G</mi><mi>G</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>ε</mi><mrow><mi>H</mi><mi>F</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{GG},\ \varepsilon_{HF}</annotation></semantics></math></span></td><td>поправки Гринхауса–Гейссера и Хюйнха–Фельдта: множители df при нарушенной сферичности, от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">1/(k - 1)</annotation></semantics></math></span> до 1</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mi>q</mi><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\mathrm{HSD} = q\sqrt{MS_{\mathrm{error}}/n}</annotation></semantics></math></span></td><td>критическая разность Тьюки для пар условий</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span></td><td>квантиль стьюдентизированного размаха: для t средних и df остатка</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span></td><td>размер эффекта для пар: средняя разность в единицах SD разностей</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Субъект <i>i</i> в условии <i>j</i>; субъект играет роль блока, как в RCBD (Welham, стр. 129–131) [BioStat]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>π</mi><mi>i</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>j</mi></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>n</mi><mo separator="true">,</mo><mspace width="1em"/><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>k</mi></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + \pi_i + \tau_j + e_{ij},\qquad i = 1,\dots,n,\quad j = 1,\dots,k</annotation></semantics></math></span></div>
+    <p>Отклонение <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span> — то, как субъект реагирует на условие иначе, чем в среднем; взаимодействие субъект × условие и есть ошибка.</p>
+    <h3>Разложение и F</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></msub><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">j</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>F</mi><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">n</mi></mrow></msub></mrow><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow></mfrac><mo>=</mo><mfrac><mn>35.17</mn><mn>4.033</mn></mfrac><mo>=</mo><mn>8.719</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{total}} = \mathrm{SS}_{\mathrm{between}} + \mathrm{SS}_{\mathrm{subject}} + \mathrm{SS}_{\mathrm{error}},\qquad F = \frac{MS_{\mathrm{between}}}{MS_{\mathrm{error}}} = \frac{35.17}{4.033} = 8.719</annotation></semantics></math></span></div>
+    <p>df: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> = 2 у условий, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n - 1</annotation></semantics></math></span> = 5 у субъектов, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(n - 1)(k - 1)</annotation></semantics></math></span> = 10 у ошибки (Witte, стр. 326–331, ф. 17.1–17.5). Книга получает F = 8.73, деля округлённые MS (стр. 446).</p>
+    <h3>Частичная η²</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">n</mi></mrow></msub><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow></mfrac><mo>=</mo><mfrac><mn>70.33</mn><mrow><mn>70.33</mn><mo>+</mo><mn>40.33</mn></mrow></mfrac><mo>=</mo><mn>0.64</mn></mrow><annotation encoding="application/x-tex">\eta^2_p = \frac{\mathrm{SS}_{\mathrm{between}}}{\mathrm{SS}_{\mathrm{between}} + \mathrm{SS}_{\mathrm{error}}} = \frac{70.33}{70.33 + 40.33} = 0.64</annotation></semantics></math></span></div>
+    <p>Разброс субъектов исключён из знаменателя, поэтому <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\eta^2_p</annotation></semantics></math></span> нельзя сравнивать с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>η</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\eta^2</annotation></semantics></math></span> независимых групп (Witte, стр. 333, ф. 17.6).</p>
+    <h3>Сферичность и поправки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mrow><mi>G</mi><mi>G</mi></mrow></msub><mo>=</mo><mi>P</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>F</mi><mrow><mi>ε</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mi>ε</mi><mo stretchy="false">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msub><mo>≥</mo><mi>F</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>:</mo><mspace width="2em"/><msub><mi>ε</mi><mrow><mi>G</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>0.539</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mrow><mi>G</mi><mi>G</mi></mrow></msub><mo>=</mo><mn>0.028</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi>ε</mi><mrow><mi>H</mi><mi>F</mi></mrow></msub><mo>=</mo><mn>0.570</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mrow><mi>H</mi><mi>F</mi></mrow></msub><mo>=</mo><mn>0.025</mn></mrow><annotation encoding="application/x-tex">P_{GG} = P\bigl(F_{\varepsilon(k-1),\ \varepsilon(n-1)(k-1)} \ge F\bigr):\qquad \varepsilon_{GG} = 0.539,\ P_{GG} = 0.028;\qquad \varepsilon_{HF} = 0.570,\ P_{HF} = 0.025</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi></mrow><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math></span> от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">1/(k - 1)</annotation></semantics></math></span> = 0.5 до 1: чем сильнее нарушена сферичность, тем меньше df и больше P [предл.: Greenhouse &amp; Geisser 1959; Huynh &amp; Feldt 1976]. При двух условиях разность одна, и сферичность выполняется всегда.</p>
+    <h3>Пары условий</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mi>q</mi><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt><mo>=</mo><mn>3.18</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mtext>рок</mtext></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mtext>тишина</mtext></msub></mrow><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow></msqrt></mfrac><mo>=</mo><mo>−</mo><mn>2.41</mn></mrow><annotation encoding="application/x-tex">\mathrm{HSD} = q\sqrt{MS_{\mathrm{error}}/n} = 3.18,\qquad d = \frac{\bar y_{\text{рок}} - \bar y_{\text{тишина}}}{\sqrt{MS_{\mathrm{error}}}} = -2.41</annotation></semantics></math></span></div>
+    <p>По Тьюки значима только разность рок − тишина, −4.83 (Witte, стр. 333–335, ф. 17.7–17.8; ответ 17.4, стр. 446). Общий <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">MS_{\mathrm{error}}</annotation></semantics></math></span> верен только при сферичности; без неё — парные t по разностям с поправкой Холма и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> каждой пары [BioStat].</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Условия</td><td>2</td><td>70.33</td><td>35.167</td><td>8.72</td><td>0.006</td></tr>
+<tr><td>Субъекты</td><td>5</td><td>27.83</td><td></td><td></td><td></td></tr>
+<tr><td>Ошибка</td><td>10</td><td>40.33</td><td>4.033</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>17</td><td>138.5</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Witte, Progress Check 17.2: понимание текста, 6 субъектов × 3 условия. Строка субъектов — их общий разброс: он отделён от ошибки и F не получает. Книга пишет <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{error}}</annotation></semantics></math></span> = 40.34, вычитая округлённые суммы; точно 40.333 (стр. 446).</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 323–336, 446 (Progress Checks 17.2–17.4); Welham et al. (2015), стр. 129–131; сферичность — [предл.: Mauchly 1940; Greenhouse &amp; Geisser 1959; Huynh &amp; Feldt 1976]; пары без сферичности — [предл.: Maxwell &amp; Delaney 2004].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Различия между субъектами уходят из ошибки:</b> при сильно различающихся субъектах F растёт в разы — 7.36 и 27 на одних числах (Witte, стр. 331–332).</li>
+      <li><b>Сферичность в отчёте:</b> тест Маучли, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi></mrow><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math></span> Гринхауса–Гейссера и Хюйнха–Фельдта, P с поправками; при расхождении выводов — предупреждение [предл.: Mauchly 1940; Greenhouse &amp; Geisser 1959; Huynh &amp; Feldt 1976].</li>
+      <li><b>Два набора сравнений пар:</b> Тьюки на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">MS_{\mathrm{error}}</annotation></semantics></math></span> с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>, как в книге, и парные t с поправкой Холма и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">d_z</annotation></semantics></math></span> — без допущения сферичности (Witte, стр. 333–335) [предл.: Maxwell &amp; Delaney 2004].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Порядок и перенос:</b> прошлое условие может влиять на следующее — порядки уравнивают по субъектам; для времени или числа занятий это невозможно (Witte, стр. 325).</li>
+      <li><b>Сферичность:</b> F и Тьюки на общей ошибке её требуют; поправки <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi></mrow><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math></span> лишь приближённые (Witte, стр. 336) [BioStat].</li>
+      <li><b>Только полные данные:</b> субъект с пропуском исключается; при пропусках и неравном числе измерений — смешанная модель (Welham, стр. 100, 427–428).</li>
+      <li><b>Корреляция во времени не моделируется:</b> соседние измерения обычно похожи сильнее далёких; такие структуры — смешанные модели с корреляцией (Welham, стр. 100, 446).</li>
+      <li><b>Выигрыш — только если субъекты различаются:</b> в примере df ошибки упали с 15 до 10, а P не стал меньше [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 323–336; Welham et al. (2015), стр. 100, 427–428, 446; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Полная таблица субъект × условие</td><td>Каждый субъект измерен ровно раз в каждом условии.</td><td>Проверяется: повтор ячейки — ошибка; субъекты с пропусками исключаются с предупреждением и советом перейти к смешанной модели.</td></tr>
+<tr><td>Сферичность</td><td>Разности любых двух условий одинаково изменчивы (Witte, стр. 336).</td><td>Тест Маучли — справка; P с поправками Гринхауса–Гейссера и Хюйнха–Фельдта; предупреждение, если с поправкой вывод другой.</td></tr>
+<tr><td>Нормальность</td><td>Отклонения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span> распределены нормально (Witte, стр. 336).</td><td>Отдельно не проверяется; при баллах и явной ненормальности — критерий Фридмана.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 336; Welham et al. (2015), стр. 100.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span class="here">3+ измерения, полные данные → ANOVA повторных измерений</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B0.5</span>: назначены роли субъекта и условия, и каждый субъект измерен ровно раз в каждом условии (Witte, стр. 405).</p>
+    <p>Тот же сигнал меняет цель по данным: при пропусках или повторах — подсказка на смешанную модель, при откликах-баллах (немного целых значений) — подсказка на критерий Фридмана.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/friedman/" title="Открыть описание метода">Критерий Фридмана (ранги, повторные измерения)</a></td><td><span class="sig">B0.5</span> (подсказка) отклик — баллы или ранги, либо допущения серьёзно нарушены</td><td>Не нужны нормальность и сферичность</td><td>Говорит о рангах, а не о средних; без SE и SED</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B0.5</span> (подсказка) у субъектов есть пропуски или повторы</td><td>Не требует полной таблицы</td><td>Приближённые df, модель сложнее</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/paired_t/" title="Открыть описание метода">Парный t-тест</a></td><td><span class="sig">B0.1</span> (подсказка) условий всего два</td><td>Проще; F повторных измерений равен <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">t^2</annotation></semantics></math></span></td><td>Только одно сравнение</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/one_sample_t/" title="Открыть описание метода">Одновыборочный t-тест</a></li>
-      <li><a class="mlink" href="/ru/methods/one_sample_wilcoxon/" title="Открыть описание метода">Тест Уилкоксона одной выборки (непараметрический)</a></li>
-      <li><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></li>
-      <li><a class="mlink" href="/ru/methods/friedman/" title="Открыть описание метода">Критерий Фридмана (ранги, повторные измерения)</a></li>
+      <li><span class="sig">B0.5</span> Роли субъекта и условия назначены, каждый из 6 субъектов прошёл все 3 условия — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">R2.2</span> (подсказка) Отклик — неотрицательные целые, и карта спрашивает, не счёты ли это. Здесь это баллы теста понимания, а не число событий: подсказку можно отклонить.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — таблица ANOVA (условия, субъекты, ошибка), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mi>p</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\eta^2_p</annotation></semantics></math></span>, сферичность и P с поправками, средние условий, сравнения пар двумя способами, профили субъектов по условиям (Witte, стр. 331–336).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -58,10 +150,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=rm_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#rm_anova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/one_way_anova/"><small>← Предыдущий</small>Однофакторный ANOVA</a><a class="next" href="/ru/methods/friedman/"><small>Следующий →</small>Критерий Фридмана (ранги, повторные измерения)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=rm_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#rm_anova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#rm_anova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

@@ -530,6 +530,16 @@ def test_01_12_repeated_scores_point_to_friedman():
     assert hit["strength"] == HINT and hit["message"]["params"]["method"] == "friedman"
 
 
+def test_tasting_training_set_points_to_friedman():
+    """Учебный набор страницы friedman (tests/test_friedman.TASTING): 10 дегустаторов × 4 сорта,
+    баллы 1–9 — та же подсказка B0.5 на Фридмана."""
+    from tests.test_friedman import tasting_columns
+
+    hit = _run(tasting_columns(), {"value": "балл", "condition": "сорт", "subject": "дегустатор"})["B0.5"]
+    assert hit["strength"] == HINT and hit["message"]["params"]["method"] == "friedman"
+    assert hit["message"]["params"]["n"] == 10 and hit["message"]["params"]["k"] == 4
+
+
 def test_01_12_assigned_pair_selects_the_paired_branch():
     """Witte Review 15.7, стр. 280: GPA до и после — пара назначена в форме."""
     hit = _stage("S23", "full")["B0.1"]

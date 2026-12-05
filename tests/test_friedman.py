@@ -27,6 +27,22 @@ ROUNDING = np.array([
 ])
 METHODS = ["round_out", "narrow_angle", "wide_angle"]
 
+# Учебный набор BioStat (страница метода friedman): 10 дегустаторов оценивают 4 сорта по шкале 1–9.
+# Данные придуманы для страницы: баллы, совпадения внутри дегустатора, сорт B чаще лучший.
+TASTING = [[6, 7, 4, 5], [5, 8, 5, 4], [7, 7, 3, 6], [4, 6, 4, 3], [6, 9, 5, 5],
+           [5, 6, 6, 4], [8, 8, 4, 6], [5, 7, 3, 5], [6, 6, 5, 3], [7, 8, 4, 6]]
+TASTING_LEVELS = ["A", "B", "C", "D"]
+
+
+def tasting_columns() -> dict[str, list]:
+    """Колонки примера content/examples/biostat_tasting.json: дегустатор T1–T10, сорт A–D, балл."""
+    out: dict[str, list] = {"дегустатор": [], "сорт": [], "балл": []}
+    for i, row in enumerate(TASTING, 1):
+        for level, score in zip(TASTING_LEVELS, row):
+            for key, val in zip(out, (f"T{i}", level, score)):
+                out[key].append(val)
+    return out
+
 
 def _long(y: np.ndarray, levels: list[str]) -> tuple[list[float], list[str], list[str]]:
     n, k = y.shape

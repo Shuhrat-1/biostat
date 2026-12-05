@@ -1258,6 +1258,90 @@ def _ancova(cfg: dict) -> dict:
     return out | {"anova_table": par["sequential"]}
 
 
+
+def _subject_columns(cfg: dict) -> tuple[list[float], list[str], list[str]]:
+    """Отклик, условие и субъект примера повторных измерений (cfg: response, condition, subject)."""
+    example = load_example(cfg["data"])
+    return (numbers(column(example, cfg["response"])), column(example, cfg["condition"]),
+            column(example, cfg["subject"]))
+
+
+def _rm(cfg: dict) -> dict:
+    """rm_anova (Witte, гл. 17): таблица a*, средние m<i>_mean, Тьюки tk<i>_*, парные t pp<i>_* по
+    порядку условий; F однофакторного ANOVA на тех же числах — как будто субъекты разные (Table 17.6)."""
+    from core.stats.anova import one_way_anova
+    from core.stats.repeated import rm_anova
+
+    y, cond, subj = _subject_columns(cfg)
+    res = rm_anova(y, cond, subj)
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(par["anova_table"], "a") | {"rm_p": res.p_value}
+    out |= {f"m{i}_mean": m["mean"] for i, m in enumerate(par["means"])}
+    out |= _rows_by_term(par["comparisons"], "tk") | _rows_by_term(par["paired_comparisons"], "pp")
+    out["hsd"] = par["comparisons"][0]["mean_diff"] - par["comparisons"][0]["ci_lower"]
+    one = one_way_anova(*[[v for v, c in zip(y, cond) if c == lv] for lv in par["labels"]])
+    out |= {"one_F": one.statistics["F"], "one_p": one.p_value, "one_df": len(y) - len(par["labels"]),
+            "k": len(par["labels"])}
+    return out | {"anova_table": par["anova_table"]}
+
+
+def _friedman(cfg: dict) -> dict:
+    """friedman: суммы и средние рангов r<i>_*, пары Уилкоксона с Холмом c<i>_* по порядку условий;
+    для сравнения — ANOVA повторных измерений на тех же баллах."""
+    from core.stats.friedman import friedman
+    from core.stats.repeated import rm_anova
+
+    y, cond, subj = _subject_columns(cfg)
+    res = friedman(y, cond, subj)
+    out = _scalars(res.statistics) | {"fr_p": res.p_value}
+    out |= _rows_by_term(res.parameters["ranks"], "r") | _rows_by_term(res.parameters["comparisons"], "c")
+    n, k = res.statistics["n_subjects"], res.statistics["n_conditions"]
+    out |= {"n_pairs": len(res.parameters["comparisons"]), "rank_total": n * k * (k + 1) / 2}
+    rm = rm_anova(y, cond, subj)
+    return out | {"rm_F": rm.statistics["F"], "rm_p": rm.p_value, "rm_p_gg": rm.statistics["p_gg"]}
+
+
+def _mixed_fit(cfg: dict, covariate: bool):
+    """mixed_model на примере: факторы, вложенная структура, трансформация; с ковариатой — отбор."""
+    from core.stats.mixed import mixed_model
+
+    ex = load_example(cfg["data"])
+    col = lambda k: column(ex, cfg[k]) if k in cfg else None  # noqa: E731
+    names = {k: cfg[k] for k in ("factor_a", "factor_b", "stratum_1", "stratum_2") if k in cfg}
+    extra = {}
+    if covariate:
+        names["covariate"] = cfg["covariate"]
+        extra = {"covariate": numbers(col("covariate")), "selection": "backward",
+                 "covariate_transform": cfg.get("covariate_transform", "none")}
+    return mixed_model(numbers(column(ex, cfg["response"])), col("factor_a"), col("stratum_1"),
+                       factor_b=col("factor_b"), stratum_2=col("stratum_2"),
+                       transform_kind=cfg.get("transform", "none"), column_names=names, **extra)
+
+
+def _mixed(cfg: dict) -> dict:
+    """mixed_model (Example 16.2): без ковариаты — компоненты vc*, F инкрементные inc*, разность
+    уровней фактора B dB_*; с ковариатой и отбором — шаги s<шаг>_*, параметры fe*, компоненты cvc*,
+    разность cdB_*, доля дисперсии, учтённая фиксированной моделью."""
+    base, cov = _mixed_fit(cfg, False), _mixed_fit(cfg, True)
+    out = _rows_by_term(base.parameters["variance_components"], "vc") | _rows_by_term(base.parameters["incremental"], "inc")
+    out |= {f"vc_null{i}": v for i, v in enumerate(base.parameters["variance_components_null"])}
+    out |= _scalars(base.statistics)
+    means = {m["factor"]: m for m in base.parameters["factor_means"]}
+    out |= {f"dB_{k}": v for k, v in _scalars(means[cfg["factor_b"]]["differences"][0]).items()}
+    for step, sel in enumerate(cov.parameters["selection_steps"]):
+        out |= _rows_by_term(sel["tests"], f"s{step}_")
+    out |= _rows_by_term(cov.parameters["fixed_effects"], "fe") | _rows_by_term(cov.parameters["variance_components"], "cvc")
+    cmeans = {m["factor"]: m for m in cov.parameters["factor_means"]}
+    out |= {f"cdB_{k}": v for k, v in _scalars(cmeans[cfg["factor_b"]]["differences"][0]).items()}
+    if cfg.get("transform") == "log10":  # разность на log10-шкале → отношение на исходной [BioStat]
+        out |= {"dB_ratio": 10 ** out["dB_difference"], "cdB_ratio": 10 ** out["cdB_difference"]}
+    out |= {"cov_" + k: v for k, v in _scalars(cov.statistics).items()}
+    ex = load_example(cfg["data"])
+    out |= {"N": len(column(ex, cfg["response"])), "n_s1": len(set(column(ex, cfg["stratum_1"]))),
+            "n_s2": len(set(column(ex, cfg["stratum_2"]))), "n_steps": len(cov.parameters["selection_steps"])}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1280,7 +1364,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
-           "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova}
+           "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova,
+           "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed}
 
 
 def example_values(method: str, cfg: dict) -> dict:

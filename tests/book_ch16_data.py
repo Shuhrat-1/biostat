@@ -75,3 +75,13 @@ def sosr_long() -> dict[str, list]:
             for key, val in zip(out, (str(farm), str(field), str(year), trt, w, s)):
                 out[key].append(val)
     return out
+
+
+def fse_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_fse.json (Table 16.4, стр. 439): ферма F1–F37, поле
+    F<ферма>-P<номер>, год 1–3, вариант половины поля (C — обычный, GM — устойчивый к гербициду),
+    число сорняков, банк семян."""
+    d = sosr_long()
+    return {"ферма": [f"F{f}" for f in d["farm"]], "поле": [f"F{f}-P{p}" for f, p in zip(d["farm"], d["field"])],
+            "год": [f"год {y}" for y in d["year"]], "вариант": d["trt"], "сорняки": d["weeds"],
+            "банк семян": d["seedbank"]}

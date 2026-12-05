@@ -458,6 +458,18 @@ def _example_signals(cfg: dict) -> list[dict]:
         names = [cfg["y"], *_regressors(cfg, example)]
         roles = {"y": cfg["y"]}
         rows = list(zip(*[[repr(v) for v in me.numbers(me.column(example, n))] for n in names]))
+    elif "subject" in cfg:  # повторные измерения: отклик, условие, субъект — как в сценарии S24
+        names = [cfg["subject"], cfg["condition"], cfg["response"]]
+        cols = [me.column(example, cfg["subject"]), me.column(example, cfg["condition"]),
+                [repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
+        rows = list(zip(*cols))
+        roles = {"value": cfg["response"], "condition": cfg["condition"], "subject": cfg["subject"]}
+    elif "stratum_1" in cfg:  # смешанная модель: факторы и вложенная структура, как в сценарии S40
+        slots = [k for k in ("factor_a", "factor_b", "stratum_1", "stratum_2") if k in cfg]
+        names = [cfg["response"]] + [cfg[k] for k in slots]
+        cols = [[repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
+        rows = list(zip(*cols, *[me.column(example, cfg[k]) for k in slots]))
+        roles = {"value": cfg["response"]} | {k: cfg[k] for k in slots}
     elif "factor_a" in cfg:  # два фактора: роли формы факторных методов, как в сценариях S14, S15 и S19
         slots = [k for k in ("block", "whole_plot") if k in cfg]  # split-plot: блок и целая делянка
         names = [cfg["factor_a"], cfg["factor_b"], cfg["response"]] + [cfg[k] for k in slots]
@@ -650,6 +662,10 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                             for c in ("блок", "делянка", "орошение", "сорняк", "урожай")}),
     ("welham_tgw", {c: ("tests.book_ch15_data", "tgw_columns")
                     for c in ("регулятор", "сорт", "вариант", "повреждение", "масса 1000 зёрен")}),
+    ("witte_noise", {c: ("tests.witte_data", "noise_columns") for c in ("субъект", "условие", "понимание")}),
+    ("biostat_tasting", {c: ("tests.test_friedman", "tasting_columns") for c in ("дегустатор", "сорт", "балл")}),
+    ("welham_fse", {c: ("tests.book_ch16_data", "fse_columns")
+                    for c in ("ферма", "поле", "год", "вариант", "сорняки", "банк семян")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""
