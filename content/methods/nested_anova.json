@@ -156,5 +156,301 @@
    "SED",
    "P"
   ]
+ },
+ "en": {
+  "description": "Nested ANOVA: groups and their members (isolates within species, lines within families), a control against the other treatments, the split of the variation of members by group — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Are the treatments divided into groups, each group with its own members — isolates within species, lines within families? Nested ANOVA answers two questions: do the groups differ, and do the members differ within groups.",
+  "idea": [
+   "The number of a member makes sense only within its group: isolate 1 of species A has nothing to do with isolate 1 of species B, so there is no main effect of the “number”. Instead of an interaction there is a nested term: the effect of the group and the deviations of its members from the group mean. Symbolically [1] + Group/Member = [1] + Group + Group.Member (Welham, p. 151, 173–174). The number of members can differ between groups.",
+   "The book's example is the resistance of oilseed rape seedlings to isolates of a fungal pathogen collected from two Brassica species: ⟦k_A⟧ isolates from species A and ⟦k_B⟧ from species B, ⟦n_blocks⟧ replicates in time, one tray per isolate. The response is the percentage of resistant seedlings on the logit scale: this is how the book evened out the spread (Welham, p. 174). The species differ: F = ⟦a1_F:.2f⟧; so do the isolates within species: F = ⟦a2_F:.2f⟧ (Welham, p. 175–176, Table 8.12).",
+   "A significant nested term says that the members differ in at least one group. Its sum of squares can be split by group: within species A the isolates differ (F = ⟦a3_F:.2f⟧), within species B they do not (F = ⟦a4_F:.2f⟧, P = ⟦a4_p:.2f⟧) (Welham, p. 177–179, Table 8.14). BioStat does this split itself. The same structure describes a control against the other treatments: the “type” (control or product) is the group, the products are its members (Welham, p. 179–182)."
+  ],
+  "formulas": [
+   {
+    "text_before": "The unit in replicate *k* of member *s* of group *r*, with blocks (Welham, p. 173, 175, eq. 8.3):",
+    "tex": "y_{rsk} = \\mu + \\rho_k + \\gamma_r + \\delta(\\gamma)_{rs} + e_{rsk},\\qquad \\textstyle\\sum_r \\gamma_r = 0,\\quad \\sum_s \\delta(\\gamma)_{rs} = 0",
+    "text_after": "The effect of a group is the deviation of its mean from the grand mean; a nested effect is the deviation of the mean of a member from the mean of its group (Welham, p. 174)."
+   },
+   {
+    "title": "Effects in the example",
+    "tex": "\\hat\\gamma_{\\mathrm{A}} = ⟦e0_A:.3f⟧,\\quad \\hat\\gamma_{\\mathrm{B}} = ⟦e0_B:.3f⟧;\\qquad \\hat\\delta(\\gamma)_{\\mathrm{A6}} = ⟦e1_A_A6:.3f⟧,\\quad \\hat\\delta(\\gamma)_{\\mathrm{A9}} = ⟦e1_A_A9:.3f⟧,\\quad \\hat\\delta(\\gamma)_{\\mathrm{B3}} = ⟦e1_B_B3:.3f⟧",
+    "text_after": "Table 8.11 of the book: 0.221, −0.498, 1.555, −1.331, 0.397; the book rounds to 0.001 (Welham, p. 176)."
+   },
+   {
+    "title": "Partition and split by group",
+    "tex": "\\mathrm{SS(G.M)} = \\sum_r \\mathrm{SS(G.M)}_r:\\qquad ⟦a2_ss:.4f⟧ = ⟦a3_ss:.4f⟧ + ⟦a4_ss:.4f⟧,\\qquad df = ⟦a2_df⟧ = ⟦a3_df⟧ + ⟦a4_df⟧",
+    "text_after": "The df of the nested term are $\\sum_r (t_r - 1)$, of each group $t_r - 1$. All F are against the residual between trays within replicates (Welham, p. 177–178)."
+   },
+   {
+    "title": "Group means",
+    "tex": "\\hat\\mu_{\\mathrm{A}} = ⟦m_A_mean:.3f⟧\\ (⟦m_A_back_mean:.1f⟧\\,\\%),\\qquad \\hat\\mu_{\\mathrm{B}} = ⟦m_B_mean:.3f⟧\\ (⟦m_B_back_mean:.1f⟧\\,\\%),\\qquad \\mathrm{SED} = ⟦c0_sed:.4f⟧",
+    "text_after": "The groups have different numbers of members, so the SEs of the means differ, and the SED is computed for the pair (Welham, p. 176). Isolates from species B leave fewer resistant seedlings."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Replicates",
+    "вид": "Species",
+    "вид.изолят": "Isolates within species",
+    "вид.изолят[A]": "… within species A",
+    "вид.изолят[B]": "… within species B",
+    "Residual": "Residual"
+   },
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   },
+   "note": "Welham, Tables 8.10, 8.12, 8.14: logit of the percentage of resistant seedlings, ⟦n_members⟧ isolates × ⟦n_blocks⟧ replicates = ⟦N⟧ trays. The rows “… within species” split the row “Isolates within species” and do not add to the total. The replicates are a separate stratum; their F = ⟦a0_F:.2f⟧ says that the replicates in time differed (Welham, p. 175–176)."
+  },
+  "pros": [
+   "**The right structure when members are not repeated across groups:** there is no meaningless main effect of the member “number” (Welham, p. 151, 173).",
+   "**The split by group** shows in which group the members differ (Welham, p. 177–179) [BioStat].",
+   "**A control against the rest:** “type” as a group separates the question “do the products work” from “do the products differ” (Welham, p. 179–182).",
+   "**Blocks, a transformation of the response,** means of groups and members with SEs on the original scale [BioStat]."
+  ],
+  "cons": [
+   "**Members are fixed treatments:** if they are sampling units (plants, leaves, animals), rows within them are not replicates, and a [mixed model](method:mixed_model) is needed (Welham, p. 46, 427–428).",
+   "**Equal replication** of each member (in each block) is needed; otherwise — an error [BioStat].",
+   "**For a group with one member** the effects of group and member cannot be separated — the nested effect is zero (Welham, p. 177).",
+   "**Group means are over different numbers of members:** the precision of comparing groups depends on their composition (Welham, p. 176)."
+  ],
+  "assumptions": [
+   {
+    "name": "Members are treatments",
+    "meaning": "Each member is applied to its own units; replicates are independent units.",
+    "biostat": "Not checked by the calculation; the map distinguishes nested sampling units (`B2.8`) and leads them to a mixed model or an analysis with subsamples (Welham, p. 46)."
+   },
+   {
+    "name": "Equal replication",
+    "meaning": "Each member is represented by the same number of units (in each block).",
+    "biostat": "Checked: otherwise an error."
+   },
+   {
+    "name": "Normality and homogeneity of residuals",
+    "meaning": "The residuals are normal, the spread is the same for all members.",
+    "biostat": "Residual plots; units with |standardized residual| > 2 are reported. For percentages — “Transformation” (logit), as in the example (Welham, p. 174)."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `B2.3`: a group and a member are assigned in the form, and each level of the member occurs in only one group (Welham, p. 173). If a column without a role is nested in a factor, or a factor is nested in it — the hint `B2.8`.",
+   "The hint `B2.4` — the factor has a control level: this is the same nested structure “type / treatment” (Welham, p. 179)."
+  ],
+  "neighbours": [
+   {
+    "method": "factorial_anova",
+    "signals": [
+     "B2.1"
+    ],
+    "when": "the levels of the second factor are the same at all levels of the first — a crossed structure",
+    "advantage": "Main effects of both factors and the interaction",
+    "cost": "For nested members a main effect is meaningless"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "members are a random sample of units (plants, animals), not treatments",
+    "advantage": "Variation between units is a variance component",
+    "cost": "A more complex model, approximate df"
+   },
+   {
+    "method": "rcbd_subsampling_anova",
+    "signals": [
+     "B1.3"
+    ],
+    "when": "each plot of an experiment with blocks has several measurements",
+    "advantage": "Treatments are tested against the spread of plots",
+    "cost": "One treatment factor"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.3"
+    ],
+    "text": "The group “species” and the member “isolate” are assigned, each isolate belongs to one species — the signal fires as reliable."
+   },
+   {
+    "signals": [
+     "R2.7",
+     "B4.1"
+    ],
+    "text": "The percentages are skewed to the right, and the residuals on the original scale are not normal — the map suggests a transformation. The book takes the logit (Welham, p. 174)."
+   },
+   {
+    "signals": [
+     "R2.4"
+    ],
+    "text": "A column of percentages — a hint about proportions: resistant seedlings out of the number of seedlings can also be analyzed with a binomial model ([GLM](method:glm_analysis)); the book works with the logit of the percentage."
+   }
+  ],
+  "next": "In the report — which groups and members, the scale of analysis, the ANOVA table with the split by group, the group means with SED and, if the members differ, the means of the members within groups (Welham, p. 175–179). Comparisons of particular members — [contrasts](method:treatment_contrasts).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 151, 173–182 (Examples 8.3–8.4, Tables 8.10–8.14).",
+   "pros_cons": "Welham et al. (2015), p. 46, 151, 173–182, 427–428; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 46, 173–174."
+  },
+  "symbols": [
+   "y_nested",
+   "tG_tr",
+   "mu",
+   "rho_k",
+   "gamma_delta",
+   "e_rsk",
+   "logit_pct",
+   "MS",
+   "SED",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "ANOVA hierárquica: grupos e os seus membros (isolados dentro de espécies, linhas dentro de famílias), um controlo contra os outros tratamentos, a divisão da variação dos membros por grupo — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Os tratamentos dividem-se em grupos, e cada grupo tem os seus membros — isolados dentro de espécies, linhas dentro de famílias? A ANOVA hierárquica responde a duas perguntas: os grupos diferem, e os membros diferem dentro dos grupos?",
+  "idea": [
+   "O número de um membro só faz sentido dentro do seu grupo: o isolado 1 da espécie A nada tem a ver com o isolado 1 da espécie B, por isso não há efeito principal do «número». Em vez de uma interação há um termo hierárquico: o efeito do grupo e os desvios dos seus membros em relação à média do grupo. Simbolicamente [1] + Group/Member = [1] + Group + Group.Member (Welham, p. 151, 173–174). O número de membros pode variar entre grupos.",
+   "O exemplo do livro é a resistência de plântulas de colza a isolados de um fungo patogénico recolhidos em duas espécies de Brassica: ⟦k_A⟧ isolados da espécie A e ⟦k_B⟧ da espécie B, ⟦n_blocks⟧ repetições no tempo, um tabuleiro por isolado. A resposta é a percentagem de plântulas resistentes na escala logit: foi assim que o livro uniformizou a dispersão (Welham, p. 174). As espécies diferem: F = ⟦a1_F:.2f⟧; também os isolados dentro das espécies: F = ⟦a2_F:.2f⟧ (Welham, p. 175–176, Table 8.12).",
+   "Um termo hierárquico significativo diz que os membros diferem em pelo menos um grupo. A sua soma de quadrados pode dividir-se por grupo: dentro da espécie A os isolados diferem (F = ⟦a3_F:.2f⟧), dentro da espécie B não (F = ⟦a4_F:.2f⟧, P (valor de prova) = ⟦a4_p:.2f⟧) (Welham, p. 177–179, Table 8.14). O BioStat faz esta divisão sozinho. A mesma estrutura descreve um controlo (testemunha) contra os outros tratamentos: o «tipo» (controlo ou produto) é o grupo, os produtos são os seus membros (Welham, p. 179–182)."
+  ],
+  "formulas": [
+   {
+    "text_before": "A unidade na repetição *k* do membro *s* do grupo *r*, com blocos (Welham, p. 173, 175, eq. 8.3):",
+    "tex": "y_{rsk} = \\mu + \\rho_k + \\gamma_r + \\delta(\\gamma)_{rs} + e_{rsk},\\qquad \\textstyle\\sum_r \\gamma_r = 0,\\quad \\sum_s \\delta(\\gamma)_{rs} = 0",
+    "text_after": "O efeito de um grupo é o desvio da sua média em relação à média geral; um efeito hierárquico é o desvio da média de um membro em relação à média do seu grupo (Welham, p. 174)."
+   },
+   {
+    "title": "Efeitos no exemplo",
+    "tex": "\\hat\\gamma_{\\mathrm{A}} = ⟦e0_A:.3f⟧,\\quad \\hat\\gamma_{\\mathrm{B}} = ⟦e0_B:.3f⟧;\\qquad \\hat\\delta(\\gamma)_{\\mathrm{A6}} = ⟦e1_A_A6:.3f⟧,\\quad \\hat\\delta(\\gamma)_{\\mathrm{A9}} = ⟦e1_A_A9:.3f⟧,\\quad \\hat\\delta(\\gamma)_{\\mathrm{B3}} = ⟦e1_B_B3:.3f⟧",
+    "text_after": "Table 8.11 do livro: 0.221, −0.498, 1.555, −1.331, 0.397; o livro arredonda a 0.001 (Welham, p. 176)."
+   },
+   {
+    "title": "Decomposição e divisão por grupo",
+    "tex": "\\mathrm{SS(G.M)} = \\sum_r \\mathrm{SS(G.M)}_r:\\qquad ⟦a2_ss:.4f⟧ = ⟦a3_ss:.4f⟧ + ⟦a4_ss:.4f⟧,\\qquad df = ⟦a2_df⟧ = ⟦a3_df⟧ + ⟦a4_df⟧",
+    "text_after": "Os gl do termo hierárquico são $\\sum_r (t_r - 1)$, os de cada grupo $t_r - 1$. Todos os F são contra o resíduo entre tabuleiros dentro das repetições (Welham, p. 177–178)."
+   },
+   {
+    "title": "Médias dos grupos",
+    "tex": "\\hat\\mu_{\\mathrm{A}} = ⟦m_A_mean:.3f⟧\\ (⟦m_A_back_mean:.1f⟧\\,\\%),\\qquad \\hat\\mu_{\\mathrm{B}} = ⟦m_B_mean:.3f⟧\\ (⟦m_B_back_mean:.1f⟧\\,\\%),\\qquad \\mathrm{SED} = ⟦c0_sed:.4f⟧",
+    "text_after": "Os grupos têm números de membros diferentes, por isso os erros padrão das médias diferem, e o EPD calcula-se para o par (Welham, p. 176). Nas fórmulas: SED e LSD. Os isolados da espécie B deixam menos plântulas resistentes."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Repetições",
+    "вид": "Espécie",
+    "вид.изолят": "Isolados dentro das espécies",
+    "вид.изолят[A]": "… dentro da espécie A",
+    "вид.изолят[B]": "… dentro da espécie B",
+    "Residual": "Resíduo"
+   },
+   "format": {
+    "ss": ".4f",
+    "ms": ".4f",
+    "F": ".3f"
+   },
+   "note": "Welham, Tables 8.10, 8.12, 8.14: logit da percentagem de plântulas resistentes, ⟦n_members⟧ isolados × ⟦n_blocks⟧ repetições = ⟦N⟧ tabuleiros. As linhas «… dentro da espécie» dividem a linha «Isolados dentro das espécies» e não entram na soma. As repetições são um estrato à parte; o seu F = ⟦a0_F:.2f⟧ diz que as repetições no tempo diferiram (Welham, p. 175–176)."
+  },
+  "pros": [
+   "**A estrutura certa quando os membros não se repetem entre grupos:** não há um efeito principal sem sentido do «número» do membro (Welham, p. 151, 173).",
+   "**A divisão por grupo** mostra em que grupo os membros diferem (Welham, p. 177–179) [BioStat].",
+   "**Um controlo contra os restantes:** o «tipo» como grupo separa a pergunta «os produtos funcionam» de «os produtos diferem» (Welham, p. 179–182).",
+   "**Blocos, transformação da resposta,** médias de grupos e membros com erros padrão na escala original [BioStat]."
+  ],
+  "cons": [
+   "**Os membros são tratamentos fixos:** se forem unidades de amostragem (plantas, folhas, animais), as linhas dentro delas não são repetições, e é preciso um [modelo misto](method:mixed_model) (Welham, p. 46, 427–428).",
+   "**É precisa repetição igual** de cada membro (em cada bloco); caso contrário — um erro [BioStat].",
+   "**Num grupo com um só membro** os efeitos de grupo e de membro não se separam — o efeito hierárquico é nulo (Welham, p. 177).",
+   "**As médias dos grupos são sobre números diferentes de membros:** a precisão da comparação de grupos depende da sua composição (Welham, p. 176)."
+  ],
+  "assumptions": [
+   {
+    "name": "Os membros são tratamentos",
+    "meaning": "Cada membro é aplicado às suas próprias unidades; as repetições são unidades independentes.",
+    "biostat": "Não se verifica pelo cálculo; o mapa distingue unidades de amostragem hierarquizadas (`B2.8`) e condu-las a um modelo misto ou a uma análise com subamostras (Welham, p. 46)."
+   },
+   {
+    "name": "Repetição igual",
+    "meaning": "Cada membro está representado pelo mesmo número de unidades (em cada bloco).",
+    "biostat": "Verifica-se: caso contrário, um erro."
+   },
+   {
+    "name": "Normalidade e homogeneidade dos resíduos",
+    "meaning": "Os resíduos são normais, a dispersão é a mesma em todos os membros.",
+    "biostat": "Gráficos de resíduos; unidades com |resíduo estandardizado| > 2 são indicadas. Para percentagens — «Transformação» (logit), como no exemplo (Welham, p. 174)."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pelo sinal `B2.3`: no formulário estão atribuídos um grupo e um membro, e cada nível do membro ocorre num só grupo (Welham, p. 173). Se uma coluna sem papel estiver hierarquizada num fator, ou um fator nela — a sugestão `B2.8`.",
+   "A sugestão `B2.4` — o fator tem um nível de controlo: é a mesma estrutura hierárquica «tipo / tratamento» (Welham, p. 179)."
+  ],
+  "neighbours": [
+   {
+    "method": "factorial_anova",
+    "signals": [
+     "B2.1"
+    ],
+    "when": "os níveis do segundo fator são os mesmos em todos os níveis do primeiro — uma estrutura cruzada",
+    "advantage": "Efeitos principais dos dois fatores e interação",
+    "cost": "Para membros hierarquizados um efeito principal não tem sentido"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "os membros são uma amostra aleatória de unidades (plantas, animais), não tratamentos",
+    "advantage": "A variação entre unidades é uma componente de variância",
+    "cost": "Modelo mais complexo, gl aproximados"
+   },
+   {
+    "method": "rcbd_subsampling_anova",
+    "signals": [
+     "B1.3"
+    ],
+    "when": "cada parcela de um ensaio com blocos tem várias medições",
+    "advantage": "Os tratamentos testam-se contra a dispersão das parcelas",
+    "cost": "Um só fator de tratamentos"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.3"
+    ],
+    "text": "O grupo «espécie» e o membro «isolado» estão atribuídos, cada isolado pertence a uma espécie — o sinal dispara como fiável."
+   },
+   {
+    "signals": [
+     "R2.7",
+     "B4.1"
+    ],
+    "text": "As percentagens são assimétricas à direita, e os resíduos na escala original não são normais — o mapa propõe uma transformação. O livro usa o logit (Welham, p. 174)."
+   },
+   {
+    "signals": [
+     "R2.4"
+    ],
+    "text": "Uma coluna de percentagens — uma sugestão sobre proporções: plântulas resistentes no total de plântulas também se podem analisar com um modelo binomial ([GLM](method:glm_analysis)); o livro trabalha com o logit da percentagem."
+   }
+  ],
+  "next": "No relatório — que grupos e membros, a escala da análise, a tabela da ANOVA com a divisão por grupo, as médias dos grupos com EPD e, se os membros diferirem, as médias dos membros dentro dos grupos (Welham, p. 175–179). Comparações de membros concretos — [contrastes](method:treatment_contrasts).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 151, 173–182 (Examples 8.3–8.4, Tables 8.10–8.14).",
+   "pros_cons": "Welham et al. (2015), p. 46, 151, 173–182, 427–428; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 46, 173–174."
+  },
+  "symbols": [
+   "y_nested",
+   "tG_tr",
+   "mu",
+   "rho_k",
+   "gamma_delta",
+   "e_rsk",
+   "logit_pct",
+   "MS",
+   "SED",
+   "P"
+  ]
  }
 }

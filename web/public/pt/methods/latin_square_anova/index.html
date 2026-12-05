@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quadrado latino — BioStat</title>
-    <meta name="description" content="Cada tratamento uma vez em cada linha e coluna: dois fatores de bloqueio cruzados." />
+    <meta name="description" content="Quadrado latino: dois blocos cruzados — linhas e colunas — e tratamentos, cada um exatamente uma vez em cada linha e coluna; ANOVA com vários estratos, tratamentos fatoriais num quadrado — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/latin_square_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/latin_square_anova/" />
@@ -22,36 +22,117 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Quadrado latino</nav>
   <h1>Quadrado latino</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Cada tratamento uma vez em cada linha e coluna: dois fatores de bloqueio cruzados.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de tratamentos (fator A)</li>
-      <li>Coluna de linhas</li>
-      <li>Coluna de colunas</li>
-      <li>Fator B (opcional)</li>
+  <p class="lead">A heterogeneidade corre em duas direções ao mesmo tempo — luz e temperatura numa estufa, um declive e a bordadura de um campo? O quadrado latino põe cada tratamento exatamente uma vez em cada linha e em cada coluna e retira do erro as duas direções.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Num quadrado latino o número de linhas, colunas e tratamentos é o mesmo — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>, com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">t^2</annotation></semantics></math></span> unidades no total, e cada tratamento ocorre exatamente uma vez em cada linha e em cada coluna. Então linhas, colunas e tratamentos são mutuamente ortogonais: os efeitos dos tratamentos não dependem das diferenças entre linhas e colunas (Welham, p. 210). Os dados têm três estratos — linhas, colunas e unidades; os tratamentos testam-se no estrato das unidades contra o resíduo (Welham, p. 213–214).</p>
+    <p>O exemplo do livro é tremoço em vasos, 4 × 4: as linhas têm em conta um gradiente de luz, as colunas um de temperatura; os tratamentos são 2 solos × 2 níveis de rega (Welham, p. 210–211). Os tratamentos diferem: F = 12.67, P (valor de prova) = 0.005. As linhas quase não diferiram (P = 0.11), mas as colunas sim, e muito (F = 38.5): em ensaios seguintes nesta câmara o gradiente de temperatura tem de ser tido em conta (Welham, p. 214, Table 9.4).</p>
+    <p>Os tratamentos de um quadrado podem ser fatoriais. A divisão em solo, rega e interação mostra que o efeito do solo depende da rega (F = 25.59, P = 0.002). Em argila com pouca rega o tremoço fica bastante mais baixo; em areia a rega quase não influi (Welham, p. 215–217, Tables 9.5–9.6).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>resposta da unidade na linha <i>i</i> e na coluna <i>j</i> que recebeu o tratamento <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>=</mo><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">t,\ N = t^2</annotation></semantics></math></span></td><td>número de tratamentos — igual ao número de linhas, colunas e repetições de cada tratamento; o número total de unidades</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>c</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>τ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">r_i,\ c_j,\ \tau_k</annotation></semantics></math></span></td><td>efeitos da linha, da coluna e do tratamento — desvios em relação à média geral</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>quadrado médio — soma de quadrados dividida pelos seus graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>diferença mínima significativa ao nível de 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>A unidade na linha <i>i</i> e na coluna <i>j</i> que recebeu o tratamento <i>k</i> (Welham, p. 211, eq. 9.1):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>r</mi><mi>i</mi></msub><mo>+</mo><msub><mi>c</mi><mi>j</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>k</mi></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>r</mi><mi>i</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>j</mi></msub><msub><mi>c</mi><mi>j</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>k</mi></msub><msub><mi>τ</mi><mi>k</mi></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + r_i + c_j + \tau_k + e_{ijk},\qquad \textstyle\sum_i r_i = \sum_j c_j = \sum_k \tau_k = 0</annotation></semantics></math></span></div>
+    <p>Simbolicamente: [1] + Treatment, estrutura Row + Column + Row.Column. O índice <i>k</i> é dado pela disposição: cada célula linha × coluna tem um tratamento (Welham, p. 211).</p>
+    <h3>Efeitos das linhas e das colunas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo>=</mo><mn>20.99</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mover accent="true"><mi>r</mi><mo>^</mo></mover><mi>i</mi></msub><mo>:</mo><mtext> </mtext><mo>−</mo><mn>0.04</mn><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mn>0.89</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.86</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.08</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mover accent="true"><mi>c</mi><mo>^</mo></mover><mi>j</mi></msub><mo>:</mo><mtext> </mtext><mo>−</mo><mn>2.64</mn><mo separator="true">,</mo><mtext> </mtext><mn>1.31</mn><mo separator="true">,</mo><mtext> </mtext><mn>2.81</mn><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mn>1.47</mn></mrow><annotation encoding="application/x-tex">\hat\mu = 20.99;\qquad \hat r_i:\ -0.04,\ -0.89,\ 0.86,\ 0.08;\qquad \hat c_j:\ -2.64,\ 1.31,\ 2.81,\ -1.47</annotation></semantics></math></span></div>
+    <p>A média de uma linha ou coluna menos a média geral, como na Table 9.2 do livro (Welham, p. 212–213).</p>
+    <h3>Decomposição e gl</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><msub><mi>f</mi><mrow><mtext>res</mtext><mover accent="true"><mtext>ı</mtext><mo>ˊ</mo></mover><mtext>duo</mtext></mrow></msub><mo>=</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">\mathrm{TotSS} = \mathrm{RowSS} + \mathrm{ColSS} + \mathrm{TrtSS} + \mathrm{ResSS},\qquad df_{\text{resíduo}} = (t - 1)(t - 2) = 6</annotation></semantics></math></span></div>
+    <p>Linhas, colunas e tratamentos têm <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t - 1</annotation></semantics></math></span> gl cada. Com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> = 3, 4, 5 o resíduo fica com apenas 2, 6 e 12 gl (Welham, p. 213, 217).</p>
+    <h3>Médias das combinações e a sua comparação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mrow><msup><mi>s</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mi>t</mi></mrow></msqrt><mo>=</mo><mn>0.403</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>0.570</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>t</mi><mn>6</mn></msub><mo stretchy="false">[</mo><mn>0.025</mn><mo stretchy="false">]</mo><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>1.394</mn></mrow><annotation encoding="application/x-tex">\mathrm{SE} = \sqrt{s^2/t} = 0.403,\qquad \mathrm{SED} = 0.570,\qquad \mathrm{LSD} = t_6[0.025]\cdot\mathrm{SED} = 1.394</annotation></semantics></math></span></div>
+    <p>Argila: 21.775 cm com rega alta e 19.00 com rega baixa — a diferença (−2.775) é maior, em valor absoluto, do que a DMS; areia: 20.95 e 22.25 (Welham, p. 216–217, Table 9.6). Nas fórmulas: SED e LSD.</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Linhas</td><td>3</td><td>6.162</td><td>2.054</td><td>3.165</td><td>0.107</td></tr>
+<tr><td>Colunas</td><td>3</td><td>74.912</td><td>24.971</td><td>38.478</td><td>&lt; 0.001</td></tr>
+<tr><td>Solo</td><td>1</td><td>5.881</td><td>5.881</td><td>9.062</td><td>0.024</td></tr>
+<tr><td>Rega</td><td>1</td><td>2.176</td><td>2.176</td><td>3.352</td><td>0.117</td></tr>
+<tr><td>Solo × rega</td><td>1</td><td>16.606</td><td>16.606</td><td>25.588</td><td>0.002</td></tr>
+<tr><td>Resíduo</td><td>6</td><td>3.894</td><td>0.649</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 9.1, 9.5: altura do tremoço (cm), um quadrado latino 4 × 4 = 16 vasos; solo — argila (C) ou areia (S), rega — alta (H) ou baixa (L). Linhas e colunas são estratos próprios. A mesma análise com um fator de 4 tratamentos é a Table 9.4: tratamentos SS = 24.662 com 3 gl = a soma das três linhas de solo e rega.</p>
+    <p class="src">Welham et al. (2015), p. 209–218 (Example 9.1, Tables 9.1–9.6).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Retira do erro a heterogeneidade em duas direções</b> com as mesmas <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">t^2</annotation></semantics></math></span> unidades (Welham, p. 209–210).</li>
+      <li><b>Um delineamento ortogonal:</b> os efeitos dos tratamentos não dependem de linhas e colunas, e há uma tabela de ANOVA (Welham, p. 210, 212).</li>
+      <li><b>Uma pista para o planeamento:</b> o F de linhas e colunas mostra que direção de heterogeneidade importa (Welham, p. 214).</li>
+      <li><b>Tratamentos fatoriais</b> no mesmo quadrado: o segundo fator é uma coluna opcional do método (Welham, p. 214–217).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Número de linhas = colunas = tratamentos:</b> com muitos tratamentos o quadrado é grande demais, com poucos há poucos gl residuais (Welham, p. 217).</li>
+      <li><b>Sem interações dos tratamentos com linhas e colunas:</b> o modelo é aditivo, e essas interações vão para o erro (Welham, p. 211).</li>
+      <li><b>Uma unidade perdida quebra a ortogonalidade</b> — é precisa uma análise não ortogonal (Welham, p. 274–275).</li>
+      <li><b>Vários quadrados</b> (independentes ou ligados) não são analisados pelo método [BioStat]; o livro descreve a sua estrutura (Welham, p. 217–218).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 209–218, 274–275; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>A disposição de um quadrado latino</td><td>Cada tratamento exatamente uma vez em cada linha e em cada coluna.</td><td>Verifica-se: um tratamento duas vezes numa linha ou coluna é um erro.</td></tr>
+<tr><td>Aditividade</td><td>Os efeitos de linhas, colunas e tratamentos somam-se.</td><td>Não se verifica: com uma unidade por célula as interações não se separam do erro.</td></tr>
+<tr><td>Normalidade e homogeneidade dos resíduos</td><td>Os resíduos são normais, a dispersão é a mesma nos tratamentos.</td><td>Gráficos de resíduos (Welham, p. 214); unidades com |resíduo estandardizado| &gt; 2 são indicadas.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 209–214.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Linhas × colunas (quadrado latino)</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B1.5</span>: estão atribuídos os papéis «linha» e «coluna», e cada tratamento ocorre exatamente uma vez em cada linha e em cada coluna (Welham, p. 209). Se não houver papéis, mas duas colunas sem papel formarem essa disposição — a sugestão <span class="sig">B1.8</span>.</p>
+    <p>Com blocos numa só direção — <span class="sig">B1.2</span> e a ANOVA com blocos; com blocos menores do que o número de tratamentos — <span class="sig">B1.4</span>, blocos incompletos equilibrados.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/rcbd_anova/" title="Abrir a descrição do método">ANOVA em blocos casualizados (RCBD)</a></td><td><span class="sig">B1.2</span> heterogeneidade numa direção — blocos completos</td><td>Mais gl residuais, disposição mais simples</td><td>A segunda direção fica no erro</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/bibd_anova/" title="Abrir a descrição do método">Blocos incompletos (BIBD)</a></td><td><span class="sig">B1.4</span> um bloco homogéneo comporta menos tratamentos do que o total</td><td>Muitos tratamentos com blocos pequenos</td><td>As médias ajustam-se aos blocos, menor precisão</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/split_plot_anova/" title="Abrir a descrição do método">Parcelas subdivididas (split-plot)</a></td><td><span class="sig">B1.6</span> um fator é aplicado a unidades grandes, o outro às suas partes</td><td>Cada fator é testado contra o seu próprio erro</td><td>O fator das unidades grandes é estimado com menos precisão</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/rcbd_subsampling_anova/" title="Abrir a descrição do método">ANOVA em blocos com medições repetidas por parcela</a></li>
-      <li><a class="mlink" href="/pt/methods/bibd_anova/" title="Abrir a descrição do método">Blocos incompletos (BIBD)</a></li>
-      <li><a class="mlink" href="/pt/methods/split_plot_anova/" title="Abrir a descrição do método">Parcelas subdivididas (split-plot)</a></li>
-      <li><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></li>
+      <li><span class="sig">B1.5</span> Os papéis «linha» e «coluna» estão atribuídos, cada um dos 4 tratamentos ocorre exatamente uma vez em cada linha e coluna — o sinal dispara como fiável.</li>
+      <li><span class="sig">B3.1</span> Quatro tratamentos — o mapa passa à escolha de um método para vários grupos; para o quadrado latino a estrutura já o decidiu.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a disposição do quadrado, a tabela da ANOVA com vários estratos, a divisão dos tratamentos em fatores, a tabela de médias com EP e EPD com os gl residuais (Welham, p. 214–217). O F de linhas e colunas — para planear os ensaios seguintes.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +143,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=latin_square_anova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#latin_square_anova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/mean_comparisons/"><small>← Anterior</small>Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a><a class="next" href="/pt/methods/split_plot_anova/"><small>Seguinte →</small>Parcelas subdivididas (split-plot)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=latin_square_anova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#latin_square_anova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#latin_square_anova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

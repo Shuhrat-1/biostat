@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Análise de covariância (ANCOVA) — BioStat</title>
-    <meta name="description" content="Comparar tratamentos ajustados para uma covariável: paralelismo e médias ajustadas." />
+    <meta name="description" content="Análise de covariância (ANCOVA): comparação de tratamentos ajustada a uma variável numérica concomitante — verificação da covariável, retas separadas e paralelas, médias ajustadas, tratamentos fatoriais — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/ancova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/ancova/" />
@@ -22,39 +22,121 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Análise de covariância (ANCOVA)</nav>
   <h1>Análise de covariância (ANCOVA)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Comparar tratamentos ajustados para uma covariável: paralelismo e médias ajustadas.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de tratamentos (fator A)</li>
-      <li>Covariável</li>
-      <li>Fator B (opcional)</li>
-      <li>Coluna de blocos (opcional)</li>
+  <p class="lead">Os pombos comeram parte das parcelas, e o dano difere entre tratamentos? A análise de covariância compara os tratamentos no mesmo valor da variável concomitante e retira do erro a sua dispersão.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Uma covariável é uma variável numérica que influencia a resposta, mas não foi incluída no delineamento do ensaio. A ANCOVA é um caso particular da regressão com grupos: cada tratamento tem a sua reta na covariável, e se as retas forem paralelas a diferença entre tratamentos é a mesma em qualquer valor dela; os tratamentos comparam-se na covariável média (Welham, p. 409). O ajustamento elimina o enviesamento devido à covariável e em geral reduz o erro (Welham, p. 409, 413).</p>
+    <p>A ordem do livro: primeiro verificar se a própria covariável depende dos tratamentos; depois ajustar retas separadas e testar a diferença de declives; se as retas puderem considerar-se paralelas — ajustá-las, com a covariável primeiro, e comparar os tratamentos (Welham, p. 410–411).</p>
+    <p>O exemplo do livro é o peso de mil grãos de colza: 2 variedades × um regulador de crescimento (com e sem), 24 parcelas, dano por pombos — % da área comida (Welham, p. 411, Table 15.15). O dano não difere claramente entre tratamentos (F = 2.642, P (valor de prova) = 0.077), nem os declives (F = 2.710, P = 0.080), e depois de ter em conta o dano os tratamentos diferem muito: F = 28.874 com 3 e 19 gl, P &lt; 0.001 (Welham, p. 412, Example 15.4A).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ x_{jk},\ j = 1,\dots,t,\ k = 1,\dots,n_j</annotation></semantics></math></span></td><td>resposta e x da observação <i>k</i> no grupo <i>j</i>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> é o número de grupos, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> o número de observações no grupo <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_j,\ \beta_j</annotation></semantics></math></span></td><td>ordenada na origem e declive da reta do grupo <i>j</i>; retas paralelas partilham um declive, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span>, e uma reta única partilha ambos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{jk}</annotation></semantics></math></span></td><td>desvio da observação <i>k</i> do grupo <i>j</i> em relação à reta do seu grupo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{grp},\ x.\mathrm{grp}</annotation></semantics></math></span></td><td>termos do modelo: o fator de grupos (uma ordenada na origem por grupo) e a sua combinação com x (um declive por grupo)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu_j(\bar x)</annotation></semantics></math></span></td><td>média ajustada do grupo <i>j</i>: o valor da sua reta na covariável média <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>erro padrão da média</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>diferença mínima significativa ao nível de 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Observação <i>k</i> do tratamento <i>j</i> com covariável <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{jk}</annotation></semantics></math></span> — retas paralelas (Welham, p. 412):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mtext> </mtext><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">y_{jk} = \alpha_j + \beta x_{jk} + e_{jk},\qquad \hat\mu_j(\bar x) = \hat\alpha_j + \hat\beta\,\bar x</annotation></semantics></math></span></div>
+    <p>Simbolicamente: [1] + Damage + Trt — a covariável primeiro, para que os tratamentos se estimem depois dela. As retas separadas acrescentam o termo Damage.Trt, com um declive próprio para cada tratamento (Welham, p. 411–412).</p>
+    <h3>Passos da verificação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mtext>covari</mtext><mover accent="true"><mtext>a</mtext><mo>ˊ</mo></mover><mtext>vel</mtext></mrow><mo>∼</mo><mtext>tratamento</mtext><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>20</mn></mrow></msub><mo>=</mo><mn>2.642</mn><mo separator="true">;</mo><mspace width="2em"/><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>16</mn></mrow></msub><mo>=</mo><mn>2.710</mn><mo separator="true">;</mo><mspace width="2em"/><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo>∣</mo><mi>x</mi><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>19</mn></mrow></msub><mo>=</mo><mn>28.874</mn></mrow><annotation encoding="application/x-tex">\text{covariável} \sim \text{tratamento}:\ F_{3,20} = 2.642;\qquad x.\mathrm{grp}:\ F_{3,16} = 2.710;\qquad \mathrm{grp}\mid x:\ F_{3,19} = 28.874</annotation></semantics></math></span></div>
+    <p>O declive de −B é positivo, mas aí o dano é quase igual (20 e 30 %), e o livro não confia nessa reta; as retas paralelas são aceites. O livro escreve <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>16</mn></mrow></msub></mrow><annotation encoding="application/x-tex">F_{3,16}</annotation></semantics></math></span> para os tratamentos, mas 28.874 obtém-se contra o resíduo do modelo de retas paralelas com 19 gl (Welham, p. 412).</p>
+    <h3>Parâmetros das retas paralelas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mtext>+B</mtext></msub><mo>=</mo><mn>3.926</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>0.0190</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.00237</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>−</mo><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mtext>+B</mtext></msub><mo>:</mo><mtext>  +N </mtext><mn>0.648</mn><mo separator="true">,</mo><mtext>  −B </mtext><mo>−</mo><mn>0.026</mn><mo separator="true">,</mo><mtext>  −N </mtext><mn>0.787</mn></mrow><annotation encoding="application/x-tex">\hat\alpha_{\text{+B}} = 3.926,\quad \hat\beta = -0.0190\ (\mathrm{SE}\ 0.00237),\quad \hat\alpha_j - \hat\alpha_{\text{+B}}:\ \ \text{+N}\ 0.648,\ \ \text{−B}\ -0.026,\ \ \text{−N}\ 0.787</annotation></semantics></math></span></div>
+    <p>Cada ponto percentual de dano altera o peso de mil grãos em −0.0190 em todos os tratamentos (Welham, p. 413, Table 15.16).</p>
+    <h3>Médias ajustadas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>=</mo><mn>30.83</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo>:</mo><mspace width="2em"/><mtext>+B </mtext><mn>3.339</mn><mo separator="true">,</mo><mtext>  +N </mtext><mn>3.987</mn><mo separator="true">,</mo><mtext>  −B </mtext><mn>3.313</mn><mo separator="true">,</mo><mtext>  −N </mtext><mn>4.126</mn><mo separator="true">;</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.0780</mn><mtext>–</mtext><mn>0.0881</mn></mrow><annotation encoding="application/x-tex">\bar x = 30.83\,\%:\qquad \text{+B}\ 3.339,\ \ \text{+N}\ 3.987,\ \ \text{−B}\ 3.313,\ \ \text{−N}\ 4.126;\qquad \mathrm{SE}\ 0.0780\text{–}0.0881</annotation></semantics></math></span></div>
+    <p>Sem a covariável — 3.4817, 3.6540, 3.3605 e 4.2685 com erro padrão 0.1586. O +N, mais comido, sobe; +B e −N, pouco comidos, descem; e o erro padrão fica reduzido a metade. A DMS vai de 0.2301 a 0.2615 com 19 gl: a variedade N é mais pesada do que a B, e dentro de cada variedade não há diferenças (Welham, p. 412–413, Table 15.17). Nas fórmulas: SED e LSD.</p>
+    <h3>Tratamentos fatoriais</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>B</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>3.744</mn><mo>−</mo><mn>0.0125</mn><mtext> </mtext><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>N</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>4.795</mn><mo>−</mo><mn>0.0233</mn><mtext> </mtext><mi>x</mi></mrow><annotation encoding="application/x-tex">\hat\mu_B(x) = 3.744 -0.0125\,x,\qquad \hat\mu_N(x) = 4.795 -0.0233\,x</annotation></semantics></math></span></div>
+    <p>Os mesmos dados como variedade × regulador (Example 15.4B): o regulador não tem efeito (P = 0.839), mas os declives das variedades diferem (P = 0.015) — já não é uma ANCOVA clássica, mas retas separadas das variedades. Por cada 10 % de dano a variedade B perde 0.125, a variedade N 0.233 (Welham, p. 415–416, Table 15.18).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Dano</td><td>1</td><td>2.1179</td><td>2.1179</td><td>74.205</td><td>&lt; 0.001</td></tr>
+<tr><td>Tratamento (depois do dano)</td><td>3</td><td>3.1399</td><td>1.0466</td><td>36.672</td><td>&lt; 0.001</td></tr>
+<tr><td>Dano × tratamento (declives diferentes)</td><td>3</td><td>0.2321</td><td>0.0774</td><td>2.71</td><td>0.080</td></tr>
+<tr><td>Resíduo</td><td>16</td><td>0.4567</td><td>0.0285</td><td></td><td></td></tr>
+<tr><td>Total</td><td>23</td><td>5.9465</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 15.15: peso de mil grãos de colza, 4 tratamentos com 6 parcelas cada, dano por pombos — % da área da parcela. A tabela sequencial do modelo de retas separadas: a covariável primeiro, depois os tratamentos, depois a diferença de declives. A linha «Tratamento» é aqui testada contra o resíduo do modelo completo; no modelo de retas paralelas o mesmo termo dá F = 28.874.</p>
+    <p class="src">Welham et al. (2015), p. 409–416 (Example 15.4, Tables 15.15–15.18).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Elimina o enviesamento</b> devido a uma variável que não entrou no delineamento: dano, profundidade do solo, tamanho inicial (Welham, p. 409).</li>
+      <li><b>Reduz o erro:</b> a dispersão explicada pela covariável sai do resíduo — no exemplo o erro padrão das médias fica reduzido a metade (Welham, p. 413, Table 15.17).</li>
+      <li><b>A verificação dos pressupostos faz parte do método:</b> a relação da covariável com os tratamentos e a diferença de declives testam-se explicitamente (Welham, p. 410–412).</li>
+      <li><b>Tratamentos fatoriais e blocos:</b> um segundo fator e uma coluna de blocos são colunas opcionais do método; a seleção de termos respeita a marginalidade (Welham, p. 414–416).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Se os declives diferirem</b>, não há uma tabela única de médias ajustadas: a diferença entre tratamentos depende da covariável, e são precisas retas separadas (Welham, p. 409, 416).</li>
+      <li><b>Se a covariável depender dos tratamentos</b>, o ajustamento pode distorcer a sua comparação; sem sobreposição de valores as médias comparam-se por extrapolação (Welham, p. 409–410).</li>
+      <li><b>Com ≤ 5 observações por tratamento</b> as retas separadas são pouco fiáveis, e o teste dos declives pode saltar-se (Welham, p. 410).</li>
+      <li><b>Uma covariável medida depois do tratamento</b> pode depender dele — então o ajustamento retira parte do efeito [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 409–416; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Retas paralelas</td><td>O declive na covariável é o mesmo em todos os tratamentos.</td><td>Verifica-se: o termo «covariável × tratamento» no modelo de retas separadas; se for significativo — o modelo final tem retas separadas.</td></tr>
+<tr><td>A covariável não está ligada aos tratamentos</td><td>Os valores da covariável não diferem sistematicamente entre tratamentos e sobrepõem-se.</td><td>Verifica-se: ANOVA da covariável por tratamento; com P &lt; 0.05 — um aviso. A sobreposição — pelo gráfico.</td></tr>
+<tr><td>Linearidade, normalidade, homogeneidade</td><td>A dependência da covariável é linear; os resíduos são normais, a dispersão é a mesma.</td><td>Gráficos de resíduos; unidades com |resíduo estandardizado| &gt; 2 são indicadas; com 5 ou menos observações num tratamento — uma nota.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 409–412.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
-    <h3>Caminhos até às folhas do método</h3>
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span class="here">Com covariável</span></div>
-    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span class="here">Tratamentos + covariável</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B2.5</span>: estão atribuídos um fator e uma variável concomitante (Welham, p. 409). Se o papel de covariável não estiver atribuído, mas o ficheiro tiver outra coluna numérica, o mesmo <span class="sig">B2.5</span> é só uma sugestão.</p>
+    <p>O mesmo método é a folha «Tratamentos + covariável» no ramo da regressão (A1): chega-se lá quando x está atribuído no formulário.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/regression_with_groups/" title="Abrir a descrição do método">Regressão com grupos (retas paralelas)</a></td><td><span class="sig">A1.2</span> (sugestão) interessa a própria dependência de x, e os declives dos grupos diferem</td><td>Declives próprios e a sua comparação</td><td>Não há uma tabela única de médias ajustadas</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></td><td><span class="sig">B2.1</span> não há variável concomitante, ou ela não está ligada à resposta</td><td>Mais simples, mais 1 gl de erro</td><td>A dispersão devida à covariável fica no erro</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> uma covariável num ensaio com estrutura complexa ou blocos não equilibrados</td><td>A covariável e os efeitos aleatórios num só modelo</td><td>gl aproximados, modelo mais complexo</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/pt/methods/simple_effects/" title="Abrir a descrição do método">Efeitos simples (A em cada B e B em cada A)</a></li>
-      <li><a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal (repetição desigual)</a></li>
-      <li><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></li>
-      <li><a class="mlink" href="/pt/methods/regression_with_groups/" title="Abrir a descrição do método">Regressão com grupos (retas paralelas)</a></li>
-      <li><a class="mlink" href="/pt/methods/response_surface/" title="Abrir a descrição do método">Superfície de resposta (2–4 variáveis)</a></li>
+      <li><span class="sig">B2.5</span> O fator «tratamento» e a covariável «dano» estão atribuídos — o sinal dispara como fiável.</li>
+      <li><span class="sig">R2.7</span> (sugestão) A sugestão do logaritmo olha para a própria resposta: a assimetria 1.15 vem das parcelas sem dano com grão grande. Os resíduos do modelo de retas paralelas são simétricos (assimetria −0.01) [BioStat] — a sugestão pode ser recusada.</li>
+      <li><span class="sig">B3.1</span> Quatro tratamentos — o mapa passa à escolha de um método para vários grupos; para a ANCOVA a covariável já o decidiu.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a verificação da covariável, a tabela sequencial das retas separadas, os passos da seleção, os parâmetros do modelo final; para retas paralelas — as médias ajustadas e simples com erro padrão, EPD e DMS, caso contrário — as retas dos tratamentos (Welham, p. 411–416).</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -65,10 +147,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=ancova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#ancova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/unbalanced_anova/"><small>← Anterior</small>ANOVA não ortogonal (repetição desigual)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=ancova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#ancova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#ancova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

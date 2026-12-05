@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ANOVA em blocos com medições repetidas por parcela — BioStat</title>
-    <meta name="description" content="Várias medições por parcela (linhas, plantas): tratamentos testados contra a variação entre parcelas." />
+    <meta name="description" content="ANOVA com subamostras: várias medições por parcela num ensaio com blocos — estratos de blocos, parcelas e medições, pseudorrepetições e o erro certo para os tratamentos — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/rcbd_subsampling_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/rcbd_subsampling_anova/" />
@@ -22,35 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › ANOVA em blocos com medições repetidas por parcela</nav>
   <h1>ANOVA em blocos com medições repetidas por parcela</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Várias medições por parcela (linhas, plantas): tratamentos testados contra a variação entre parcelas.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de tratamentos</li>
-      <li>Coluna de blocos</li>
-      <li>Coluna de parcelas</li>
+  <p class="lead">De cada parcela tiraram-se várias medições — linhas, plantas, amostras? Não são repetições do tratamento: o tratamento foi aplicado à parcela, e os tratamentos têm de se comparar pela dispersão entre parcelas. A ANOVA com subamostras separa estes níveis.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>As medições dentro de uma unidade experimental são pseudorrepetições: falam da dispersão dentro da unidade, não da dispersão entre unidades que receberam o mesmo tratamento (Welham, p. 46). Num ensaio com blocos os dados têm três níveis — estratos: blocos, parcelas dentro dos blocos, medições dentro das parcelas. Os tratamentos diferem entre parcelas, por isso o seu F constrói-se sobre o resíduo do estrato das parcelas (Welham, p. 141–145).</p>
+    <p>O exemplo do livro é um ensaio de fungicidas em batata: 4 blocos × 5 tratamentos, com a produção de 4 linhas de cada parcela (Welham, p. 141–142). As somas de quadrados de blocos, tratamentos e do resíduo das parcelas são exatamente 4 vezes as da análise das médias das parcelas, e os gl são os mesmos, por isso também o F dos tratamentos é o mesmo: 9.58 (Welham, p. 145, Table 7.7).</p>
+    <p>Se o estrato das parcelas não for indicado, a dispersão das parcelas e das linhas mistura-se: o quadrado médio residual passa a 4917 com 72 gl em vez de 13932 com 12, o F dos tratamentos a 27.1 em vez de 9.58, e o EPD e a DMS ficam muito subestimados (Welham, p. 145–146, Table 7.8). Nas fórmulas: SED e LSD. A conclusão sobre os tratamentos seria mais confiante do que os dados permitem.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>resposta da medição <i>k</i> (uma linha, uma planta) na parcela com o tratamento <i>j</i> no bloco <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>b</mi><mi>p</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_i,\ (bp)_{ij}</annotation></semantics></math></span></td><td>efeito do bloco <i>i</i> e efeito da parcela — o desvio da parcela com o tratamento <i>j</i> no bloco <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\tau_j</annotation></semantics></math></span></td><td>efeito do tratamento <i>j</i>: o desvio da sua média em relação a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>desvio de uma medição em relação à média da sua parcela</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{ResMS}_{\mathrm{plot}},\ \mathrm{ResMS}_{\mathrm{row}}</annotation></semantics></math></span></td><td>quadrados médios residuais dos estratos: entre parcelas dentro dos blocos e entre medições dentro das parcelas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>quadrado médio — soma de quadrados dividida pelos seus graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>diferença mínima significativa ao nível de 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Medição <i>k</i> na parcela com o tratamento <i>j</i> no bloco <i>i</i> (Welham, p. 142):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>j</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>b</mi><mi>p</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + b_i + \tau_j + (bp)_{ij} + e_{ijk}</annotation></semantics></math></span></div>
+    <p>Simbolicamente: [1] + Fungicide, estrutura Block/Plot/Row — três estratos (Welham, p. 142, 145).</p>
+    <h3>F dos tratamentos — no estrato das parcelas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mtext>tratamentos</mtext></msub></mrow><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mn>133419.2</mn><mn>13932.27</mn></mfrac><mo>=</mo><mn>9.576</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>12</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">F = \frac{MS_{\text{tratamentos}}}{\mathrm{ResMS}_{\mathrm{plot}}} = \frac{133419.2}{13932.27} = 9.576,\qquad df = (4;\ 12),\qquad P = 0.001</annotation></semantics></math></span></div>
+    <p>O resíduo do estrato das parcelas pode comparar-se com a dispersão das medições dentro das parcelas: F = 4.474 — as parcelas diferem mais do que as linhas dentro delas. É uma questão lateral, útil para planear o ensaio seguinte (Welham, p. 146).</p>
+    <h3>Médias e EPD</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mtext> </mtext><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub></mrow><mrow><mi>b</mi><mtext> </mtext><mi>k</mi></mrow></mfrac></msqrt><mo>=</mo><mn>41.73</mn><mo separator="true">,</mo><mspace width="2em"/><mfrac><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub><mi>k</mi></mfrac><mo>=</mo><mn>3483.07</mn></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{\frac{2\,\mathrm{ResMS}_{\mathrm{plot}}}{b\,k}} = 41.73,\qquad \frac{\mathrm{ResMS}_{\mathrm{plot}}}{k} = 3483.07</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> é o número de blocos, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> o número de medições por parcela. O ResMS do estrato das parcelas dividido por <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> é exatamente o quadrado médio residual da análise das médias das parcelas (Table 7.4: 3483.07); as médias, o EPD e a DMS coincidem (Welham, p. 141, 145).</p>
+    <h3>Sem o estrato das parcelas — errado</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mtext>errado</mtext></msub><mo>=</mo><mfrac><mn>133419.2</mn><mn>4917.16</mn></mfrac><mo>=</mo><mn>27.133</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>72</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">F_{\text{errado}} = \frac{133419.2}{4917.16} = 27.133,\qquad df = (4;\ 72)</annotation></semantics></math></span></div>
+    <p>É o que se obtém indicando só o bloco e o tratamento: o erro fica subestimado quase três vezes e os gl inflacionados seis vezes (Welham, p. 145–146, Table 7.8).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocos</td><td>3</td><td>59948.8</td><td>19982.93</td><td>1.434</td><td>0.281</td></tr>
+<tr><td>Tratamentos (fungicida)</td><td>4</td><td>533676.8</td><td>133419.2</td><td>9.576</td><td>0.001</td></tr>
+<tr><td>Parcelas dentro dos blocos</td><td>12</td><td>167187.2</td><td>13932.27</td><td>4.474</td><td>&lt; 0.001</td></tr>
+<tr><td>Linhas dentro das parcelas</td><td>60</td><td>186848</td><td>3114.13</td><td></td><td></td></tr>
+<tr><td>Total</td><td>79</td><td>947660.8</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 7.5, 7.7: produção das linhas de batata, 4 blocos × 5 tratamentos × 4 linhas = 80 medições. O F da linha «Parcelas dentro dos blocos» é contra as linhas dentro das parcelas. Médias dos tratamentos sobre 4 × 4 linhas: controlo (testemunha) 404.5, F1 567.5, F2 612.5, F3 629.0, F4 600.5; EP 29.51, EPD 41.73, DMS (5 %) 90.93 — os mesmos que pelas médias das parcelas (Welham, p. 141). O livro imprime o P dos blocos como 0.283; exatamente 0.2814.</p>
+    <p class="src">Welham et al. (2015), p. 46, 141–146 (Examples 7.1–7.2, Tables 7.4, 7.5, 7.7, 7.8).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>O erro certo para os tratamentos</b> — a dispersão entre parcelas, com os gl corretos (Welham, p. 144–145).</li>
+      <li><b>As mesmas conclusões que pelas médias das parcelas,</b> mas veem-se os dois níveis de variação — parcelas e medições (Welham, p. 145–146).</li>
+      <li><b>A razão entre a variação dos dois níveis</b> indica o que compensa no ensaio seguinte: mais parcelas ou mais medições por parcela (Welham, p. 146).</li>
+      <li><b>Transformação antes da média:</b> cada medição passa para a escala da análise, depois calculam-se as médias das parcelas [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>É preciso o mesmo número de medições em cada parcela</b> e um delineamento em blocos completo; caso contrário — um erro, e é preciso um <a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">modelo misto</a> (Welham, p. 146) [BioStat].</li>
+      <li><b>É precisa uma coluna de parcela:</b> sem ela a análise não distingue parcelas de medições (Welham, p. 146).</li>
+      <li><b>As medições não acrescentam gl para os tratamentos:</b> a precisão da comparação cresce com o número de parcelas, não de linhas (Welham, p. 145).</li>
+      <li><b>As comparações par a par do método não têm correção para multiplicidade</b> (DMS) [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 141–146; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Medições hierarquizadas na parcela</td><td>Cada medição pertence a uma parcela, e uma parcela a um bloco e a um tratamento.</td><td>Verifica-se: uma parcela com tratamentos ou blocos diferentes é um erro.</td></tr>
+<tr><td>Número igual de medições</td><td>Cada parcela tem tantas medições como as outras.</td><td>Verifica-se: caso contrário, um erro que remete para o modelo misto.</td></tr>
+<tr><td>Normalidade e homogeneidade</td><td>Os desvios em cada nível são normais, a dispersão é a mesma nos tratamentos.</td><td>Gráficos de resíduos; unidades com |resíduo estandardizado| &gt; 2 são indicadas (Welham, p. 109).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 109, 142–146; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Blocos + várias amostras por parcela</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B1.3</span>: uma coluna tem o papel «bloco», e cada célula bloco × tratamento tem várias linhas — igualmente em todas (Welham, p. 46, 145). A coluna de parcela (papel «parcela») é precisa ao método, mas não ao mapa: o sinal vê as repetições nas células.</p>
+    <p>Se cada célula tiver uma linha — <span class="sig">B1.2</span> e a ANOVA com blocos habitual; se a repetição nas células for diferente — <span class="sig">B1.7</span>, uma análise não equilibrada ou um modelo misto.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/rcbd_anova/" title="Abrir a descrição do método">ANOVA em blocos casualizados (RCBD)</a></td><td><span class="sig">B1.2</span> uma medição por parcela — ou as médias das parcelas já calculadas</td><td>Tabela mais simples, as mesmas conclusões sobre os tratamentos</td><td>Não se vê a variação dentro das parcelas</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> números diferentes de medições nas parcelas ou uma estrutura de unidades complexa</td><td>Funciona com números desiguais de medições</td><td>Modelo mais complexo, gl aproximados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/split_plot_anova/" title="Abrir a descrição do método">Parcelas subdivididas (split-plot)</a></td><td><span class="sig">B1.6</span> partes de uma parcela receberam níveis diferentes de um segundo fator</td><td>As partes são unidades do seu próprio estrato com o seu próprio erro</td><td>É preciso um delineamento com duas casualizações</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/bibd_anova/" title="Abrir a descrição do método">Blocos incompletos (BIBD)</a></li>
-      <li><a class="mlink" href="/pt/methods/latin_square_anova/" title="Abrir a descrição do método">Quadrado latino</a></li>
-      <li><a class="mlink" href="/pt/methods/split_plot_anova/" title="Abrir a descrição do método">Parcelas subdivididas (split-plot)</a></li>
-      <li><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></li>
+      <li><span class="sig">B1.3</span> O papel «bloco» está atribuído, cada célula bloco × tratamento tem 4 linhas — o sinal dispara como fiável.</li>
+      <li><span class="sig">B2.4</span> (sugestão) / <span class="sig">B5.2</span> (sugestão) Entre os tratamentos há «Control»: sugestões sobre um controlo e sobre comparações com ele por Dunnett (Welham, p. 179, 201).</li>
+      <li><span class="sig">B5.4</span> (sugestão) Ensaio com blocos: as comparações com correção fazem-se pelo modelo com blocos (<a class="mlink" href="/pt/methods/mean_comparisons/" title="Abrir a descrição do método">comparações de médias com correção</a>); convém fazê-las pelas médias das parcelas.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a estrutura (blocos, parcelas, medições por parcela), a tabela da ANOVA com vários estratos, as médias dos tratamentos com EP, EPD ou DMS com os gl do estrato das parcelas (Welham, p. 141, 145). Para o planeamento — a comparação dos resíduos dos estratos: mais parcelas ou mais medições (Welham, p. 146).</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -61,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=rcbd_subsampling_anova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#rcbd_subsampling_anova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/rcbd_anova/"><small>← Anterior</small>ANOVA em blocos casualizados (RCBD)</a><a class="next" href="/pt/methods/factorial_anova/"><small>Seguinte →</small>ANOVA fatorial (A×B, A×B×C)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=rcbd_subsampling_anova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#rcbd_subsampling_anova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#rcbd_subsampling_anova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

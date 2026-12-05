@@ -146,5 +146,285 @@
    "d_cohen",
    "P"
   ]
+ },
+ "en": {
+  "description": "Simple effects: unpacking the interaction of two factors — F of a factor at each level of the other with a common error, pairs of cells by Tukey and Cohen's d — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "The interaction of the factors is significant — so the effect of one depends on the level of the other. But at which levels is it present? Simple effects test a factor separately at each level of the other factor.",
+  "idea": [
+   "A significant interaction says that the simple effects differ, but not where the factor acts. A simple effect is the effect of factor A at one level of factor B: a one-way analysis of the cells of that level, but with the common error of all cells (Witte, p. 355–356). With a significant interaction a main effect can be misleading — it averages different simple effects; so the interaction is examined first (Witte, p. 358–359; Welham, p. 159).",
+   "Witte's example is how many minutes pass before smoke in a room is reported when 0, 2 or 4 people are nearby and the smoke looks dangerous or not; ⟦n_cell⟧ subjects per cell. Two-way ANOVA: interaction F = ⟦a2_F:.2f⟧, P = ⟦a2_p:.3f⟧ (Witte, p. 352, Table 18.6). Simple effects of the crowd: with nondangerous smoke the time increases with the number of people ($F_{se}$ = ⟦se_a_nondangerous_F:.3f⟧, P = ⟦se_a_nondangerous_p:.4f⟧), with dangerous smoke it does not ($F_{se}$ = ⟦se_a_dangerous_F:.3f⟧) (Witte, p. 357). From the other side: the kind of smoke does not matter when the person is alone (P = ⟦se_b_0_p:.2f⟧), and matters with 2 and 4 people nearby (Witte, p. 358).",
+   "Usually one set of simple effects is enough — the one that answers the question of the experiment (Witte, p. 357). BioStat computes both sets and adds to the ordinary P values P values with a Bonferroni adjustment within the set [proposed]. Witte examines simple effects after a significant interaction; BioStat always computes them and gives the F of the interaction alongside — whether the breakdown is needed is for the user to decide [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Simple effect of factor A at level $b_s$ of factor B (Witte, p. 355–357, Formulas 18.5–18.6):",
+    "tex": "\\mathrm{SS}_{se}(A \\mid b_s) = \\sum_r \\frac{T_{rs}^2}{n_{rs}} - \\frac{G_s^2}{N_s},\\qquad F_{se} = \\frac{\\mathrm{SS}_{se}/(t_A - 1)}{MS_W},\\qquad df = (t_A - 1;\\ df_W)",
+    "text_after": "The numerator is a one-way ANOVA of the cells of one level, the denominator is the common $MS_W$ of all cells, so the error df are common too (Witte, p. 356)."
+   },
+   {
+    "title": "The crowd with nondangerous smoke",
+    "tex": "\\mathrm{SS}_{se} = \\frac{⟦sum_0_nondangerous:g⟧^2}{⟦n_cell⟧} + \\frac{⟦sum_2_nondangerous:g⟧^2}{⟦n_cell⟧} + \\frac{⟦sum_4_nondangerous:g⟧^2}{⟦n_cell⟧} - \\frac{⟦G_nondangerous:g⟧^2}{⟦N_nondangerous⟧} = ⟦se_a_nondangerous_ss:g⟧,\\qquad F_{se} = \\frac{⟦se_a_nondangerous_ms:g⟧}{⟦ms_within:.3f⟧} = ⟦se_a_nondangerous_F:.3f⟧",
+    "text_after": "With dangerous smoke $F_{se}$ = ⟦se_a_dangerous_F:.3f⟧, P = ⟦se_a_dangerous_p:.2f⟧. The book divides by the rounded 5.33 and prints 11.63 and 0.38 (Witte, p. 357)."
+   },
+   {
+    "title": "Pairs of cells: Tukey and d",
+    "tex": "\\mathrm{HSD} = q_{t_A,\\,df_W}\\sqrt{\\frac{MS_W}{n}},\\qquad d = \\frac{\\bar y_{rs} - \\bar y_{r's}}{\\sqrt{MS_W}}",
+    "text_after": "Tukey is within the cells of one level, with the common $MS_W$; with unequal n — Tukey–Kramer (Witte, p. 357–358) [BioStat]. With nondangerous smoke, 4 people against 0: difference ⟦pair_0_nondangerous_4_nondangerous_mean_diff:g⟧ min, P = ⟦pair_0_nondangerous_4_nondangerous_p_adj:.4f⟧, d = ⟦pair_0_nondangerous_4_nondangerous_cohens_d:.2f⟧; 2 against 0: difference ⟦pair_0_nondangerous_2_nondangerous_mean_diff:g⟧, P = ⟦pair_0_nondangerous_2_nondangerous_p_adj:.3f⟧ — just above 0.05, the book calls it borderline (Witte, p. 357, 360)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "толпа | dangerous": "Crowd with dangerous smoke",
+    "толпа | nondangerous": "Crowd with nondangerous smoke",
+    "опасность | 0": "Kind of smoke, nobody nearby",
+    "опасность | 2": "Kind of smoke, 2 people nearby",
+    "опасность | 4": "Kind of smoke, 4 people nearby",
+    "Residual": "Within cells"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".3f",
+    "F": ".3f"
+   },
+   "note": "Witte, Tables 18.1, 18.6, 18.7: time until the smoke is reported, min, ⟦n_cell⟧ subjects per cell, ⟦N⟧ in all. Cell means with dangerous smoke — ⟦cell_0_dangerous:g⟧, ⟦cell_2_dangerous:g⟧, ⟦cell_4_dangerous:g⟧ min with 0, 2 and 4 people nearby; with nondangerous smoke — ⟦cell_0_nondangerous:g⟧, ⟦cell_2_nondangerous:g⟧, ⟦cell_4_nondangerous:g⟧. Two-way ANOVA of the same data: crowd F = ⟦a0_F:.2f⟧, kind of smoke F = ⟦a1_F:.2f⟧ (the book has 36.02 — division by the rounded 5.33), interaction F = ⟦a2_F:.2f⟧ (Witte, p. 352)."
+  },
+  "pros": [
+   "**Answers where a factor acts** when the interaction is significant (Witte, p. 355–357).",
+   "**The common error of all cells:** the denominator has more df than separate one-way analyses by level (Witte, p. 356).",
+   "**Pairs of cells with Tukey and d** — the size of the differences, not only P (Witte, p. 357–358).",
+   "**Both sets of simple effects at once,** with a Bonferroni adjustment within the set [BioStat]."
+  ],
+  "cons": [
+   "**Simple effects do not replace the test of the interaction:** “significant at one level, not significant at another” does not yet mean that the effects differ — that is tested by the F of the interaction [proposed: Gelman & Stern 2006].",
+   "**Many tests:** one for each level of the other factor; without an adjustment the probability of a false conclusion in at least one of them increases (Welham, p. 198).",
+   "**Relies on the same spread in all cells:** the common $MS_W$ is their average; with different spreads the F of individual levels are distorted (Witte, p. 360).",
+   "**Only two factors without blocks** [BioStat]; in an experiment with blocks cells are compared by the table of means of the model — [adjusted mean comparisons](method:mean_comparisons)."
+  ],
+  "assumptions": [
+   {
+    "name": "As for two-way ANOVA",
+    "meaning": "Independent units, normal spread, the same in all cells (Witte, p. 360).",
+    "biostat": "Not checked in this method: residuals and homogeneity are examined in [factorial ANOVA](method:factorial_anova) on the same data."
+   },
+   {
+    "name": "All cells replicated",
+    "meaning": "Each combination of levels is present in the data, and in at least one cell the values differ — otherwise there is no $MS_W$.",
+    "biostat": "Checked: an empty cell or zero spread within cells is an error [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf chosen by the user at the branch point “No blocks or complete blocks”. There is no signal for the leaf: on the example data the map gives `B2.1` and leads to [factorial ANOVA](method:factorial_anova) — that is where one starts, it tests the interaction. Simple effects are the next step when the interaction is significant (Witte, p. 358–359).",
+   "The hint `B5.3` about structured treatments leads to the same idea from another side: compare by the tables of means of the model rather than all pairs of cells in a row (Welham, p. 205)."
+  ],
+  "neighbours": [
+   {
+    "method": "nested_anova",
+    "signals": [
+     "B2.3"
+    ],
+    "when": "the second factor makes sense only within the first (isolates within species)",
+    "advantage": "The “within groups” sum of squares and its split by group — the same simple effects (Welham, p. 177–178)",
+    "cost": "No main effect of the nested factor"
+   },
+   {
+    "method": "unbalanced_anova",
+    "signals": [
+     "B2.2"
+    ],
+    "when": "combinations are incomplete or replication is unequal",
+    "advantage": "Model selection and predictions for any layout",
+    "cost": "No breakdown by level — only tables of predictions"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [
+     "B5.4"
+    ],
+    "when": "an experiment with blocks: comparisons of cells by the model with blocks",
+    "advantage": "Tukey, Holm, Dunnett from the table of means of the model",
+    "cost": "Does not split the interaction into F by level"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.1"
+    ],
+    "text": "The factors “crowd” and “danger” are assigned, all 6 cells with 2 subjects each — the signal leads to factorial ANOVA: the first step before simple effects."
+   },
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "The levels of the crowd are the numbers 0, 2, 4: a hint about a trend. With nondangerous smoke the time increases with the number of people; a trend over dose is described by [polynomial trend](method:polynomial_contrasts) (Welham, p. 151)."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Minutes are nonnegative integers, and the map asks whether this is a count. It is a time: the hint can be dismissed."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "Only 6 residual df — a note about low power. The borderline pair 0–2 with nondangerous smoke (P = 0.052) is exactly the case where it falls short."
+   }
+  ],
+  "next": "In the report — the table of cell means, the F of the interaction, the simple effects with df and P ($F_{se}$(2, 6) = …), the pairs with HSD, P and d (Witte, p. 358–359). If the size of the difference matters, not only its presence — the CIs of the cell differences, which are in the method's output [BioStat].",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 340–360 (Tables 18.1, 18.6, 18.7; Formulas 18.5–18.6); Bonferroni adjustment within the set — [proposed].",
+   "pros_cons": "Witte & Witte (2017), p. 355–360; Welham et al. (2015), p. 198; [proposed: Gelman & Stern 2006]; [BioStat].",
+   "assumptions": "Witte & Witte (2017), p. 360; [BioStat]."
+  },
+  "symbols": [
+   "T_cell",
+   "tAB_n",
+   "ss_se",
+   "ms_w",
+   "q_tukey",
+   "d_cohen",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Efeitos simples: decompor a interação de dois fatores — F de um fator em cada nível do outro com um erro comum, pares de células por Tukey e d de Cohen — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A interação dos fatores é significativa — logo, o efeito de um depende do nível do outro. Mas em que níveis existe? Os efeitos simples testam um fator separadamente em cada nível do outro fator.",
+  "idea": [
+   "Uma interação significativa diz que os efeitos simples diferem, mas não diz onde o fator atua. Um efeito simples é o efeito do fator A num nível do fator B: uma análise a um fator das células desse nível, mas com o erro comum de todas as células (Witte, p. 355–356). Com interação significativa, um efeito principal pode induzir em erro — faz a média de efeitos simples diferentes; por isso olha-se primeiro para a interação (Witte, p. 358–359; Welham, p. 159).",
+   "O exemplo de Witte: quantos minutos passam até alguém comunicar fumo numa sala, quando há 0, 2 ou 4 pessoas por perto e o fumo parece perigoso ou não; ⟦n_cell⟧ participantes por célula. ANOVA a dois fatores: interação F = ⟦a2_F:.2f⟧, P (valor de prova) = ⟦a2_p:.3f⟧ (Witte, p. 352, Table 18.6). Efeitos simples da multidão: com fumo não perigoso o tempo cresce com o número de pessoas ($F_{se}$ = ⟦se_a_nondangerous_F:.3f⟧, P = ⟦se_a_nondangerous_p:.4f⟧), com fumo perigoso não ($F_{se}$ = ⟦se_a_dangerous_F:.3f⟧) (Witte, p. 357). Do outro lado: o tipo de fumo não importa quando a pessoa está sozinha (P = ⟦se_b_0_p:.2f⟧), e importa com 2 e 4 pessoas por perto (Witte, p. 358).",
+   "Em geral basta um conjunto de efeitos simples — o que responde à pergunta do ensaio (Witte, p. 357). O BioStat calcula os dois conjuntos e acrescenta aos P habituais os P com correção de Bonferroni dentro do conjunto [proposta]. Witte decompõe os efeitos simples depois de uma interação significativa; o BioStat calcula-os sempre e dá ao lado o F da interação — decidir se a decomposição é precisa cabe ao utilizador [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Efeito simples do fator A no nível $b_s$ do fator B (Witte, p. 355–357, fórmulas 18.5–18.6):",
+    "tex": "\\mathrm{SS}_{se}(A \\mid b_s) = \\sum_r \\frac{T_{rs}^2}{n_{rs}} - \\frac{G_s^2}{N_s},\\qquad F_{se} = \\frac{\\mathrm{SS}_{se}/(t_A - 1)}{MS_W},\\qquad df = (t_A - 1;\\ df_W)",
+    "text_after": "O numerador é uma ANOVA a um fator das células de um nível, o denominador é o $MS_W$ comum de todas as células, por isso também os gl do erro são comuns (Witte, p. 356)."
+   },
+   {
+    "title": "A multidão com fumo não perigoso",
+    "tex": "\\mathrm{SS}_{se} = \\frac{⟦sum_0_nondangerous:g⟧^2}{⟦n_cell⟧} + \\frac{⟦sum_2_nondangerous:g⟧^2}{⟦n_cell⟧} + \\frac{⟦sum_4_nondangerous:g⟧^2}{⟦n_cell⟧} - \\frac{⟦G_nondangerous:g⟧^2}{⟦N_nondangerous⟧} = ⟦se_a_nondangerous_ss:g⟧,\\qquad F_{se} = \\frac{⟦se_a_nondangerous_ms:g⟧}{⟦ms_within:.3f⟧} = ⟦se_a_nondangerous_F:.3f⟧",
+    "text_after": "Com fumo perigoso $F_{se}$ = ⟦se_a_dangerous_F:.3f⟧, P = ⟦se_a_dangerous_p:.2f⟧. O livro divide pelo valor arredondado 5.33 e imprime 11.63 e 0.38 (Witte, p. 357)."
+   },
+   {
+    "title": "Pares de células: Tukey e d",
+    "tex": "\\mathrm{HSD} = q_{t_A,\\,df_W}\\sqrt{\\frac{MS_W}{n}},\\qquad d = \\frac{\\bar y_{rs} - \\bar y_{r's}}{\\sqrt{MS_W}}",
+    "text_after": "Tukey é dentro das células de um nível, com o $MS_W$ comum; com n desiguais — Tukey–Kramer (Witte, p. 357–358) [BioStat]. Com fumo não perigoso, 4 pessoas contra 0: diferença ⟦pair_0_nondangerous_4_nondangerous_mean_diff:g⟧ min, P = ⟦pair_0_nondangerous_4_nondangerous_p_adj:.4f⟧, d = ⟦pair_0_nondangerous_4_nondangerous_cohens_d:.2f⟧; 2 contra 0: diferença ⟦pair_0_nondangerous_2_nondangerous_mean_diff:g⟧, P = ⟦pair_0_nondangerous_2_nondangerous_p_adj:.3f⟧ — ligeiramente acima de 0.05, o livro chama-lhe limítrofe (Witte, p. 357, 360)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "толпа | dangerous": "Multidão com fumo perigoso",
+    "толпа | nondangerous": "Multidão com fumo não perigoso",
+    "опасность | 0": "Tipo de fumo, ninguém por perto",
+    "опасность | 2": "Tipo de fumo, 2 pessoas por perto",
+    "опасность | 4": "Tipo de fumo, 4 pessoas por perto",
+    "Residual": "Dentro das células"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".3f",
+    "F": ".3f"
+   },
+   "note": "Witte, Tables 18.1, 18.6, 18.7: tempo até comunicar o fumo, min, ⟦n_cell⟧ participantes por célula, ⟦N⟧ no total. Médias das células com fumo perigoso — ⟦cell_0_dangerous:g⟧, ⟦cell_2_dangerous:g⟧, ⟦cell_4_dangerous:g⟧ min com 0, 2 e 4 pessoas por perto; com fumo não perigoso — ⟦cell_0_nondangerous:g⟧, ⟦cell_2_nondangerous:g⟧, ⟦cell_4_nondangerous:g⟧. ANOVA a dois fatores dos mesmos dados: multidão F = ⟦a0_F:.2f⟧, tipo de fumo F = ⟦a1_F:.2f⟧ (no livro 36.02 — divisão pelo valor arredondado 5.33), interação F = ⟦a2_F:.2f⟧ (Witte, p. 352)."
+  },
+  "pros": [
+   "**Responde onde um fator atua** quando a interação é significativa (Witte, p. 355–357).",
+   "**O erro comum de todas as células:** o denominador tem mais gl do que análises a um fator separadas por nível (Witte, p. 356).",
+   "**Pares de células com Tukey e d** — a grandeza das diferenças, não só o P (Witte, p. 357–358).",
+   "**Os dois conjuntos de efeitos simples de uma vez,** com correção de Bonferroni dentro do conjunto [BioStat]."
+  ],
+  "cons": [
+   "**Os efeitos simples não substituem o teste da interação:** «significativo num nível, não significativo noutro» ainda não quer dizer que os efeitos difiram — isso testa-o o F da interação [proposta: Gelman & Stern 2006].",
+   "**Muitos testes:** um por cada nível do outro fator; sem correção cresce a probabilidade de uma conclusão falsa em pelo menos um (Welham, p. 198).",
+   "**Assenta numa dispersão igual em todas as células:** o $MS_W$ comum é a sua média; com dispersões diferentes os F de cada nível ficam distorcidos (Witte, p. 360).",
+   "**Só dois fatores sem blocos** [BioStat]; num ensaio com blocos as células comparam-se pela tabela de médias do modelo — [comparações de médias com correção](method:mean_comparisons)."
+  ],
+  "assumptions": [
+   {
+    "name": "Como na ANOVA a dois fatores",
+    "meaning": "Unidades independentes, dispersão normal e igual em todas as células (Witte, p. 360).",
+    "biostat": "Não se verifica neste método: os resíduos e a homogeneidade examinam-se na [ANOVA fatorial](method:factorial_anova) dos mesmos dados."
+   },
+   {
+    "name": "Todas as células com repetições",
+    "meaning": "Cada combinação de níveis existe nos dados, e pelo menos numa célula os valores diferem — caso contrário não há $MS_W$.",
+    "biostat": "Verifica-se: uma célula vazia ou dispersão nula dentro das células é um erro [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "Esta é uma folha de escolha na bifurcação «Sem blocos ou blocos completos». Não há sinal para a folha: nos dados do exemplo o mapa dá `B2.1` e conduz à [ANOVA fatorial](method:factorial_anova) — é por ela que se começa, ela testa a interação. Os efeitos simples são o passo seguinte quando a interação é significativa (Witte, p. 358–359).",
+   "A sugestão `B5.3` sobre tratamentos estruturados conduz à mesma ideia por outro lado: comparar pelas tabelas de médias do modelo, e não todos os pares de células seguidos (Welham, p. 205)."
+  ],
+  "neighbours": [
+   {
+    "method": "nested_anova",
+    "signals": [
+     "B2.3"
+    ],
+    "when": "o segundo fator só faz sentido dentro do primeiro (isolados dentro de espécies)",
+    "advantage": "A soma de quadrados «dentro dos grupos» e a sua divisão por grupo — os mesmos efeitos simples (Welham, p. 177–178)",
+    "cost": "Sem efeito principal do fator hierarquizado"
+   },
+   {
+    "method": "unbalanced_anova",
+    "signals": [
+     "B2.2"
+    ],
+    "when": "as combinações são incompletas ou a repetição é desigual",
+    "advantage": "Seleção do modelo e previsões para qualquer disposição",
+    "cost": "Sem decomposição por nível — só tabelas de previsões"
+   },
+   {
+    "method": "mean_comparisons",
+    "signals": [
+     "B5.4"
+    ],
+    "when": "ensaio com blocos: comparações de células pelo modelo com blocos",
+    "advantage": "Tukey, Holm, Dunnett pela tabela de médias do modelo",
+    "cost": "Não decompõe a interação em F por nível"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.1"
+    ],
+    "text": "Os fatores «multidão» e «perigo» estão atribuídos, as 6 células com 2 participantes cada — o sinal conduz à ANOVA fatorial: o primeiro passo antes dos efeitos simples."
+   },
+   {
+    "signals": [
+     "B5.1"
+    ],
+    "text": "Os níveis da multidão são os números 0, 2, 4: uma sugestão de tendência. Com fumo não perigoso o tempo cresce com o número de pessoas; uma tendência com a dose descreve-a a [tendência polinomial](method:polynomial_contrasts) (Welham, p. 151)."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Os minutos são inteiros não negativos, e o mapa pergunta se é uma contagem. É um tempo: a sugestão pode ser recusada."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "Só 6 gl residuais — uma nota sobre potência baixa. O par limítrofe 0–2 com fumo não perigoso (P = 0.052) é exatamente o caso em que ela falta."
+   }
+  ],
+  "next": "No relatório — a tabela de médias das células, o F da interação, os efeitos simples com gl e P ($F_{se}$(2, 6) = …), os pares com HSD, P e d (Witte, p. 358–359). Se importa a grandeza da diferença e não só a sua existência — os IC das diferenças entre células, que estão no resultado do método [BioStat].",
+  "sources": {
+   "model": "Witte & Witte (2017), p. 340–360 (Tables 18.1, 18.6, 18.7; fórmulas 18.5–18.6); correção de Bonferroni dentro do conjunto — [proposta].",
+   "pros_cons": "Witte & Witte (2017), p. 355–360; Welham et al. (2015), p. 198; [proposta: Gelman & Stern 2006]; [BioStat].",
+   "assumptions": "Witte & Witte (2017), p. 360; [BioStat]."
+  },
+  "symbols": [
+   "T_cell",
+   "tAB_n",
+   "ss_se",
+   "ms_w",
+   "q_tukey",
+   "d_cohen",
+   "P"
+  ]
  }
 }

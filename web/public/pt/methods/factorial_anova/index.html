@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ANOVA fatorial (A×B, A×B×C) — BioStat</title>
-    <meta name="description" content="Efeitos principais e interações; médias dos termos selecionados pela marginalidade." />
+    <meta name="description" content="ANOVA fatorial: efeitos principais e interação de dois e três fatores, seleção de termos pela marginalidade e tabelas de médias — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/factorial_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/factorial_anova/" />
@@ -22,37 +22,122 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › ANOVA fatorial (A×B, A×B×C)</nav>
   <h1>ANOVA fatorial (A×B, A×B×C)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Efeitos principais e interações; médias dos termos selecionados pela marginalidade.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Fator A</li>
-      <li>Fator B</li>
-      <li>Fator C (opcional)</li>
-      <li>Coluna de blocos (opcional)</li>
+  <p class="lead">O ensaio tem dois ou mais fatores, e cada nível de um combina-se com cada nível do outro? A ANOVA fatorial decompõe as diferenças entre tratamentos no efeito de cada fator e na sua interação — se o efeito de um fator depende do nível do outro.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um conjunto de tratamentos formado por «todas as combinações de níveis» responde a duas perguntas de uma vez: qual é o efeito global de cada fator, e se os fatores atuam de forma independente (Welham, p. 150). O efeito principal de um fator é o seu efeito médio sobre os níveis do outro. Se os fatores forem independentes, as linhas das médias de um fator ao longo dos níveis do outro são paralelas; o afastamento do paralelismo é a interação (Welham, p. 152–153). A soma de quadrados dos tratamentos divide-se em SS(A), SS(B) e SS(A.B); com repetição igual estas partes não dependem da ordem dos termos (Welham, p. 158–159).</p>
+    <p>O exemplo do livro são fêmeas de duas espécies de escaravelho do salgueiro, acasaladas com um macho da sua espécie ou da outra, 10 fêmeas por combinação; a resposta é o número de ovos na escala log10, que uniformiza uma dispersão que cresce com a média (Welham, p. 116–117). A interação está no limiar: F = 3.84, P (valor de prova) = 0.058, contra 37.9 e 16.0 nos efeitos principais. O livro prevê pelo modelo sem interação: as fêmeas de P. vulgatissima põem mais ovos, e o acasalamento com a outra espécie reduz a fecundidade nas duas espécies em medida semelhante (Welham, p. 159–160).</p>
+    <p>Os termos para a previsão selecionam-se de cima para baixo, respeitando a marginalidade: primeiro testa-se a interação de ordem mais alta, e um efeito principal só quando todas as interações que o contêm não são significativas. Prevê-se pelas tabelas de médias dos termos mais altos que restam (Welham, p. 159, 166–167). A significância de uma interação depende da escala: na escala original do número de ovos a mesma interação tem P = 0.66. Primeiro escolhe-se a escala em que os pressupostos se cumprem, e só depois se simplifica o modelo (Welham, p. 171).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rsk}</annotation></semantics></math></span></td><td>resposta da unidade <i>k</i> com o nível <i>r</i> do fator A e o nível <i>s</i> do fator B</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>t</mi><mo>=</mo><msub><mi>t</mi><mi>A</mi></msub><msub><mi>t</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">t_A,\ t_B,\ t = t_A t_B,\ n</annotation></semantics></math></span></td><td>número de níveis dos fatores A e B, número de tratamentos (combinações) e repetição de cada um</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>s</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\alpha_r,\ \beta_s,\ (\alpha\beta)_{rs}</annotation></semantics></math></span></td><td>efeitos principais dos fatores A e B e efeito da interação — desvios em relação à média geral; cada conjunto soma zero nos níveis</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rsk}</annotation></semantics></math></span></td><td>desvio da unidade em relação à média da sua combinação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{SS(A)},\ \mathrm{SS(B)},\ \mathrm{SS(A.B)}</annotation></semantics></math></span></td><td>somas de quadrados dos efeitos principais e da interação; juntas formam a soma de quadrados dos tratamentos TrtSS</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>quadrado médio — soma de quadrados dividida pelos seus graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS},\ N - t</annotation></semantics></math></span></td><td>variância residual (quadrado médio dentro das combinações) e os seus graus de liberdade; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> é o número total de unidades</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>diferença mínima significativa ao nível de 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Unidade <i>k</i> no nível <i>r</i> do fator A e no nível <i>s</i> do fator B (Welham, p. 155, eq. 8.2):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>α</mi><mi>r</mi></msub><mo>+</mo><msub><mi>β</mi><mi>s</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>r</mi></msub><msub><mi>α</mi><mi>r</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>s</mi></msub><msub><mi>β</mi><mi>s</mi></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>r</mi></msub><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mo>∑</mo><mi>s</mi></msub><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">y_{rsk} = \mu + \alpha_r + \beta_s + (\alpha\beta)_{rs} + e_{rsk},\qquad \textstyle\sum_r \alpha_r = \sum_s \beta_s = 0,\quad \sum_r (\alpha\beta)_{rs} = \sum_s (\alpha\beta)_{rs} = 0</annotation></semantics></math></span></div>
+    <p>Simbolicamente — [1] + A*B = [1] + A + B + A.B. Um efeito principal é o desvio de uma média marginal em relação à média geral; a interação é o que fica numa célula depois dos efeitos principais (Welham, p. 155–156).</p>
+    <h3>Efeitos no exemplo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo>=</mo><mn>1.8085</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">g</mi></mrow></msub><mo>=</mo><mn>0.1503</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi></mrow></msub><mo>=</mo><mn>0.0976</mn><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><mover accent="true"><mrow><mi>α</mi><mi>β</mi></mrow><mo stretchy="true">^</mo></mover><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow></msub><mo>=</mo><mo>−</mo><mn>0.0478</mn></mrow><annotation encoding="application/x-tex">\hat\mu = 1.8085,\qquad \hat\alpha_{\mathrm{vulg}} = 0.1503,\qquad \hat\beta_{\mathrm{intra}} = 0.0976,\qquad (\widehat{\alpha\beta})_{\mathrm{vit,\,inter}} = -0.0478</annotation></semantics></math></span></div>
+    <p>Table 8.2c do livro: 1.8085, 0.1503, 0.0976, −0.0478. Em fatores com dois níveis, os efeitos de um conjunto são iguais em grandeza e de sinal oposto (Welham, p. 157).</p>
+    <h3>Decomposição e F</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mo>:</mo><mspace width="1em"/><mn>1.3751</mn><mo>=</mo><mn>0.9031</mn><mo>+</mo><mn>0.3807</mn><mo>+</mo><mn>0.0913</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mn>3.837</mn></mrow><annotation encoding="application/x-tex">\mathrm{TrtSS} = \mathrm{SS(A)} + \mathrm{SS(B)} + \mathrm{SS(A.B)}:\quad 1.3751 = 0.9031 + 0.3807 + 0.0913,\qquad F_{\mathrm{A.B}} = \frac{\mathrm{MS(A.B)}}{\mathrm{ResMS}} = 3.837</annotation></semantics></math></span></div>
+    <p>Cada F é o quadrado médio de um termo dividido por ResMS. Graus de liberdade: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t_A - 1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t_B - 1</annotation></semantics></math></span>, na interação <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(t_A - 1)(t_B - 1)</annotation></semantics></math></span>, no resíduo <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> (Welham, p. 158–159, Table 8.3).</p>
+    <h3>Médias e a sua comparação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow><mrow><mi>n</mi><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub></mrow></mfrac></msqrt><mo>=</mo><mn>0.0488</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>t</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mn>0.025</mn><mo stretchy="false">]</mo><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>0.0990</mn></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{\frac{2s^2}{n\,t_B}} = 0.0488,\qquad \mathrm{LSD} = t_{N-t}[0.025]\cdot \mathrm{SED} = 0.0990</annotation></semantics></math></span></div>
+    <p>A média de uma espécie é sobre <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><msub><mi>t</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">n t_B</annotation></semantics></math></span> = 20 fêmeas. A diferença entre espécies, 0.301 (IC 95 % 0.202…0.399) na escala log10, é uma razão de 2.00 (1.59…2.51) na escala original: as fêmeas de P. vulgatissima põem cerca do dobro dos ovos. Acasaladas com a própria espécie põem 1.57 vezes mais ovos (1.25…1.97) (Welham, p. 161–162, Table 8.5). Nas fórmulas: SED e LSD; no texto — EPD e DMS.</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Espécie da fêmea</td><td>1</td><td>0.9031</td><td>0.9031</td><td>37.932</td><td>&lt; 0.001</td></tr>
+<tr><td>Acasalamento</td><td>1</td><td>0.3807</td><td>0.3807</td><td>15.992</td><td>&lt; 0.001</td></tr>
+<tr><td>Espécie × acasalamento</td><td>1</td><td>0.0913</td><td>0.0913</td><td>3.837</td><td>0.058</td></tr>
+<tr><td>Resíduo</td><td>36</td><td>0.8571</td><td>0.0238</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 6.1 e Table 8.4: número de ovos na escala log10, 2 espécies × 2 tipos de acasalamento, 10 fêmeas em cada. Médias das células: P. vitellinae — 1.5129 (macho da outra espécie) e 1.8036 (da própria), P. vulgatissima — 1.9089 e 2.0085 (Table 8.2a). Na escala original (médias geométricas): 45.5 e 90.9 ovos nas espécies, 51.4 e 80.5 com macho da outra e da própria espécie. O livro imprime o limite superior do IC da razão entre espécies como 2.52; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><msup><mn>0</mn><mn>0.399</mn></msup></mrow><annotation encoding="application/x-tex">10^{0.399}</annotation></semantics></math></span> = 2.51.</p>
+    <p class="src">Welham et al. (2015), p. 116–117 (Table 6.1), 150–172 (Example 8.1, Tables 8.2–8.5).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Duas perguntas num só ensaio:</b> efeitos principais e interação; com dois ensaios separados a interação não se estima — uma diferença podia vir da mudança de condições entre eles (Welham, p. 162–163).</li>
+      <li><b>Repetição oculta:</b> sem interação, a média de cada fator é sobre 20 fêmeas, e não 10 como em ensaios separados; mais precisa e mais potente, e os efeitos principais são testados em vários níveis do outro fator (Welham, p. 163, 172).</li>
+      <li><b>A seleção de termos pela marginalidade</b> faz-se automaticamente; uma interação no limiar (P &lt; 0.10) é assinalada para decisão (Welham, p. 159–160, 166–167) [BioStat].</li>
+      <li><b>Três fatores e blocos:</b> A × B × C; o bloco vai para o seu próprio estrato, e os tratamentos testam-se contra o resíduo dentro dos blocos (Welham, p. 164–170).</li>
+      <li><b>Transformação da resposta no mesmo formulário:</b> médias e IC na escala original, razões para log (Welham, p. 162) [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
-      <li>Contrastes (A + C vs B; A vs C)</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>É precisa uma estrutura completa e ortogonal:</b> todas as combinações com repetição igual (em cada bloco). Caso contrário, o BioStat para com um erro e remete para a <a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal</a> (Welham, p. 172) [BioStat].</li>
+      <li><b>O número de tratamentos é o produto dos níveis:</b> 3 × 3 × 2 já são 18. As saídas são séries de repetições completas, blocos incompletos, delineamentos fracionados (Welham, p. 150, 172).</li>
+      <li><b>Interações de ordem alta são difíceis de interpretar,</b> e com muitos gl até uma interação biologicamente desprezável se torna significativa (Welham, p. 165, 171).</li>
+      <li><b>O limiar 0.05 é mecânico:</b> uma interação no limiar (P = 0.058) julga-se pelo seu contributo ao lado dos efeitos principais, e não só pelo P (Welham, p. 159–160).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 159–172; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Estrutura completa com repetição igual</td><td>Cada combinação de níveis ocorre o mesmo número de vezes (em cada bloco) — a estrutura é ortogonal.</td><td>Verifica-se: caso contrário, um erro que remete para a análise não ortogonal (Welham, p. 172).</td></tr>
+<tr><td>Repetições dentro das combinações</td><td>Cada combinação tem mais de uma unidade independente — caso contrário não há resíduo.</td><td>Verifica-se: sem repetições — o erro «não há graus de liberdade residuais».</td></tr>
+<tr><td>Normalidade e homogeneidade dos resíduos</td><td>Os resíduos do modelo completo são normais e a sua dispersão é a mesma em todas as combinações.</td><td>Gráficos de resíduos; unidades com |resíduo estandardizado| &gt; 2 são indicadas (Welham, p. 109, 169–170). Se a dispersão cresce com a média — o parâmetro «Transformação» (Welham, p. 116).</td></tr>
+<tr><td>Unidades independentes</td><td>Cada unidade recebeu a sua combinação ao acaso; várias medições de uma unidade não são repetições.</td><td>Não se verifica pelo cálculo — é uma propriedade do delineamento. As medições dentro de uma parcela analisa-as a <a class="mlink" href="/pt/methods/rcbd_subsampling_anova/" title="Abrir a descrição do método">ANOVA em blocos com medições repetidas por parcela</a> (Welham, p. 141–146).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 109, 116, 141–146, 169–172.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span class="here">Todas as combinações</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B2.1</span>: no formulário estão atribuídos os fatores A e B, e todas as suas combinações existem e estão igualmente repetidas (Welham, p. 172). Se o segundo fator não estiver atribuído, mas uma coluna sem papel estiver totalmente cruzada com os tratamentos com repetição igual — a sugestão <span class="sig">B2.7</span>.</p>
+    <p>Estruturas vizinhas conduzem a outras folhas: combinações incompletas ou repetição desigual — <span class="sig">B2.2</span>, o segundo fator hierarquizado no primeiro — <span class="sig">B2.3</span>, o nível de um fator constante dentro de uma unidade grande — split-plot (<span class="sig">B1.6</span>). Os efeitos simples são uma folha de escolha na mesma bifurcação: escolhem-se quando a interação é significativa e é preciso perceber em que níveis um fator atua.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal (repetição desigual)</a></td><td><span class="sig">B2.2</span> as combinações são incompletas ou a repetição é desigual</td><td>Análise para qualquer disposição: tabelas sequenciais, seleção do modelo</td><td>As somas de quadrados dependem da ordem — são precisas as duas tabelas</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/simple_effects/" title="Abrir a descrição do método">Efeitos simples (A em cada B e B em cada A)</a></td><td>bifurcação «Sem blocos ou blocos completos»: a interação é significativa — em que níveis atua um fator</td><td>F de um fator em cada nível do outro, pares de células com d</td><td>Dois fatores sem blocos; muitos testes</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></td><td><span class="sig">B2.3</span> os níveis do segundo fator só fazem sentido dentro do primeiro (isolados dentro de espécies)</td><td>Diferenças entre grupos e entre membros dentro dos grupos</td><td>Sem efeito principal do fator hierarquizado</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/split_plot_anova/" title="Abrir a descrição do método">Parcelas subdivididas (split-plot)</a></td><td><span class="sig">B1.6</span> um fator é aplicado a unidades grandes, o outro às suas partes</td><td>Cada fator é testado contra o seu próprio erro</td><td>O fator das unidades grandes é estimado com menos precisão</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/simple_effects/" title="Abrir a descrição do método">Efeitos simples (A em cada B e B em cada A)</a></li>
-      <li><a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal (repetição desigual)</a></li>
-      <li><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></li>
-      <li><a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">Análise de covariância (ANCOVA)</a></li>
+      <li><span class="sig">B2.1</span> Os fatores «espécie» e «acasalamento» estão atribuídos, as 4 combinações com 10 fêmeas cada — o sinal dispara como fiável.</li>
+      <li><span class="sig">B4.3</span> / <span class="sig">B4.2</span> Na escala original a dispersão cresce com a média (r = 0.98), e as variâncias das combinações são heterogéneas (Bartlett: 9.99 &gt; 7.81): o mapa propõe uma transformação. O livro usa log10 (Welham, p. 116).</li>
+      <li><span class="sig">B5.3</span> (sugestão) Sugestão do passo «Após a ANOVA»: os tratamentos têm estrutura — compará-los pelas tabelas de médias do modelo, como aqui, e não todos os pares seguidos (Welham, p. 205).</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — o delineamento (fatores, níveis, repetição), a escala da análise, a tabela da ANOVA, que termos ficaram e porquê, tabelas de médias com EPD ou IC, razões na escala original (Welham, p. 160–162). Se a interação for significativa — <a class="mlink" href="/pt/methods/simple_effects/" title="Abrir a descrição do método">efeitos simples</a> ou comparações pela tabela de médias das células; níveis que são doses — <a class="mlink" href="/pt/methods/polynomial_contrasts/" title="Abrir a descrição do método">tendência polinomial</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -64,10 +149,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=factorial_anova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#factorial_anova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/rcbd_subsampling_anova/"><small>← Anterior</small>ANOVA em blocos com medições repetidas por parcela</a><a class="next" href="/pt/methods/simple_effects/"><small>Seguinte →</small>Efeitos simples (A em cada B e B em cada A)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=factorial_anova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#factorial_anova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#factorial_anova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

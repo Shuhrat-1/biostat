@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Efeitos simples (A em cada B e B em cada A) — BioStat</title>
-    <meta name="description" content="Decomposição da interação: F em cada nível do outro fator com o MS_within comum, pares de células com d." />
+    <meta name="description" content="Efeitos simples: decompor a interação de dois fatores — F de um fator em cada nível do outro com um erro comum, pares de células por Tukey e d de Cohen — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/simple_effects/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/simple_effects/" />
@@ -22,32 +22,114 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Efeitos simples (A em cada B e B em cada A)</nav>
   <h1>Efeitos simples (A em cada B e B em cada A)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Decomposição da interação: F em cada nível do outro fator com o MS_within comum, pares de células com d.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Fator A</li>
-      <li>Fator B</li>
+  <p class="lead">A interação dos fatores é significativa — logo, o efeito de um depende do nível do outro. Mas em que níveis existe? Os efeitos simples testam um fator separadamente em cada nível do outro fator.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Uma interação significativa diz que os efeitos simples diferem, mas não diz onde o fator atua. Um efeito simples é o efeito do fator A num nível do fator B: uma análise a um fator das células desse nível, mas com o erro comum de todas as células (Witte, p. 355–356). Com interação significativa, um efeito principal pode induzir em erro — faz a média de efeitos simples diferentes; por isso olha-se primeiro para a interação (Witte, p. 358–359; Welham, p. 159).</p>
+    <p>O exemplo de Witte: quantos minutos passam até alguém comunicar fumo numa sala, quando há 0, 2 ou 4 pessoas por perto e o fumo parece perigoso ou não; 2 participantes por célula. ANOVA a dois fatores: interação F = 5.25, P (valor de prova) = 0.048 (Witte, p. 352, Table 18.6). Efeitos simples da multidão: com fumo não perigoso o tempo cresce com o número de pessoas (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{se}</annotation></semantics></math></span> = 11.625, P = 0.0086), com fumo perigoso não (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{se}</annotation></semantics></math></span> = 0.375) (Witte, p. 357). Do outro lado: o tipo de fumo não importa quando a pessoa está sozinha (P = 0.42), e importa com 2 e 4 pessoas por perto (Witte, p. 358).</p>
+    <p>Em geral basta um conjunto de efeitos simples — o que responde à pergunta do ensaio (Witte, p. 357). O BioStat calcula os dois conjuntos e acrescenta aos P habituais os P com correção de Bonferroni dentro do conjunto [proposta]. Witte decompõe os efeitos simples depois de uma interação significativa; o BioStat calcula-os sempre e dá ao lado o F da interação — decidir se a decomposição é precisa cabe ao utilizador [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>G</mi><mi>s</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>N</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">T_{rs},\ n_{rs},\ G_s,\ N_s</annotation></semantics></math></span></td><td>soma dos valores da célula (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">a_r</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">b_s</annotation></semantics></math></span>) e o seu número; a soma e o número de valores no nível <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">b_s</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>t</mi><mo>=</mo><msub><mi>t</mi><mi>A</mi></msub><msub><mi>t</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">t_A,\ t_B,\ t = t_A t_B,\ n</annotation></semantics></math></span></td><td>número de níveis dos fatores A e B, número de tratamentos (combinações) e repetição de cada um</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>s</mi><mi>e</mi></mrow></msub><mo stretchy="false">(</mo><mi>A</mi><mo>∣</mo><msub><mi>b</mi><mi>s</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{se}(A \mid b_s),\ F_{se}</annotation></semantics></math></span></td><td>soma de quadrados do efeito simples do fator A no nível <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">b_s</annotation></semantics></math></span> do fator B — a dispersão das médias das células nesse nível — e o seu F</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>d</mi><msub><mi>f</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W,\ df_W</annotation></semantics></math></span></td><td>quadrado médio dentro das células da ANOVA a dois fatores e os seus graus de liberdade — o denominador comum de todos os efeitos simples</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span></td><td>quantil da amplitude Studentizada para t médias e os gl do resíduo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> de Cohen: a diferença de médias em unidades do desvio padrão comum</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Efeito simples do fator A no nível <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">b_s</annotation></semantics></math></span> do fator B (Witte, p. 355–357, fórmulas 18.5–18.6):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>s</mi><mi>e</mi></mrow></msub><mo stretchy="false">(</mo><mi>A</mi><mo>∣</mo><msub><mi>b</mi><mi>s</mi></msub><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>r</mi></munder><mfrac><msubsup><mi>T</mi><mrow><mi>r</mi><mi>s</mi></mrow><mn>2</mn></msubsup><msub><mi>n</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub></mfrac><mo>−</mo><mfrac><msubsup><mi>G</mi><mi>s</mi><mn>2</mn></msubsup><msub><mi>N</mi><mi>s</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>s</mi><mi>e</mi></mrow></msub><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo separator="true">;</mo><mtext> </mtext><mi>d</mi><msub><mi>f</mi><mi>W</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{se}(A \mid b_s) = \sum_r \frac{T_{rs}^2}{n_{rs}} - \frac{G_s^2}{N_s},\qquad F_{se} = \frac{\mathrm{SS}_{se}/(t_A - 1)}{MS_W},\qquad df = (t_A - 1;\ df_W)</annotation></semantics></math></span></div>
+    <p>O numerador é uma ANOVA a um fator das células de um nível, o denominador é o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> comum de todas as células, por isso também os gl do erro são comuns (Witte, p. 356).</p>
+    <h3>A multidão com fumo não perigoso</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><msup><mn>0</mn><mn>2</mn></msup></mrow><mn>2</mn></mfrac><mo>+</mo><mfrac><mrow><mn>3</mn><msup><mn>4</mn><mn>2</mn></msup></mrow><mn>2</mn></mfrac><mo>+</mo><mfrac><mrow><mn>4</mn><msup><mn>2</mn><mn>2</mn></msup></mrow><mn>2</mn></mfrac><mo>−</mo><mfrac><mrow><mn>9</mn><msup><mn>6</mn><mn>2</mn></msup></mrow><mn>6</mn></mfrac><mo>=</mo><mn>124</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub><mo>=</mo><mfrac><mn>62</mn><mn>5.333</mn></mfrac><mo>=</mo><mn>11.625</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{se} = \frac{20^2}{2} + \frac{34^2}{2} + \frac{42^2}{2} - \frac{96^2}{6} = 124,\qquad F_{se} = \frac{62}{5.333} = 11.625</annotation></semantics></math></span></div>
+    <p>Com fumo perigoso <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{se}</annotation></semantics></math></span> = 0.375, P = 0.70. O livro divide pelo valor arredondado 5.33 e imprime 11.63 e 0.38 (Witte, p. 357).</p>
+    <h3>Pares de células: Tukey e d</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>q</mi><mrow><msub><mi>t</mi><mi>A</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>d</mi><msub><mi>f</mi><mi>W</mi></msub></mrow></msub><msqrt><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><mi>n</mi></mfrac></msqrt><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><msup><mi>r</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mi>s</mi></mrow></msub></mrow><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{HSD} = q_{t_A,\,df_W}\sqrt{\frac{MS_W}{n}},\qquad d = \frac{\bar y_{rs} - \bar y_{r&#x27;s}}{\sqrt{MS_W}}</annotation></semantics></math></span></div>
+    <p>Tukey é dentro das células de um nível, com o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> comum; com n desiguais — Tukey–Kramer (Witte, p. 357–358) [BioStat]. Com fumo não perigoso, 4 pessoas contra 0: diferença 11 min, P = 0.0074, d = 4.76; 2 contra 0: diferença 7, P = 0.052 — ligeiramente acima de 0.05, o livro chama-lhe limítrofe (Witte, p. 357, 360).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Multidão com fumo perigoso</td><td>2</td><td>4</td><td>2</td><td>0.375</td><td>0.702</td></tr>
+<tr><td>Multidão com fumo não perigoso</td><td>2</td><td>124</td><td>62</td><td>11.625</td><td>0.009</td></tr>
+<tr><td>Tipo de fumo, ninguém por perto</td><td>1</td><td>4</td><td>4</td><td>0.75</td><td>0.420</td></tr>
+<tr><td>Tipo de fumo, 2 pessoas por perto</td><td>1</td><td>100</td><td>100</td><td>18.75</td><td>0.005</td></tr>
+<tr><td>Tipo de fumo, 4 pessoas por perto</td><td>1</td><td>144</td><td>144</td><td>27</td><td>0.002</td></tr>
+<tr><td>Dentro das células</td><td>6</td><td>32</td><td>5.333</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Witte, Tables 18.1, 18.6, 18.7: tempo até comunicar o fumo, min, 2 participantes por célula, 12 no total. Médias das células com fumo perigoso — 8, 7, 9 min com 0, 2 e 4 pessoas por perto; com fumo não perigoso — 10, 17, 21. ANOVA a dois fatores dos mesmos dados: multidão F = 6.75, tipo de fumo F = 36.00 (no livro 36.02 — divisão pelo valor arredondado 5.33), interação F = 5.25 (Witte, p. 352).</p>
+    <p class="src">Witte &amp; Witte (2017), p. 340–360 (Tables 18.1, 18.6, 18.7; fórmulas 18.5–18.6); correção de Bonferroni dentro do conjunto — [proposta].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Responde onde um fator atua</b> quando a interação é significativa (Witte, p. 355–357).</li>
+      <li><b>O erro comum de todas as células:</b> o denominador tem mais gl do que análises a um fator separadas por nível (Witte, p. 356).</li>
+      <li><b>Pares de células com Tukey e d</b> — a grandeza das diferenças, não só o P (Witte, p. 357–358).</li>
+      <li><b>Os dois conjuntos de efeitos simples de uma vez,</b> com correção de Bonferroni dentro do conjunto [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Os efeitos simples não substituem o teste da interação:</b> «significativo num nível, não significativo noutro» ainda não quer dizer que os efeitos difiram — isso testa-o o F da interação [proposta: Gelman &amp; Stern 2006].</li>
+      <li><b>Muitos testes:</b> um por cada nível do outro fator; sem correção cresce a probabilidade de uma conclusão falsa em pelo menos um (Welham, p. 198).</li>
+      <li><b>Assenta numa dispersão igual em todas as células:</b> o <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> comum é a sua média; com dispersões diferentes os F de cada nível ficam distorcidos (Witte, p. 360).</li>
+      <li><b>Só dois fatores sem blocos</b> [BioStat]; num ensaio com blocos as células comparam-se pela tabela de médias do modelo — <a class="mlink" href="/pt/methods/mean_comparisons/" title="Abrir a descrição do método">comparações de médias com correção</a>.</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), p. 355–360; Welham et al. (2015), p. 198; [proposta: Gelman &amp; Stern 2006]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Como na ANOVA a dois fatores</td><td>Unidades independentes, dispersão normal e igual em todas as células (Witte, p. 360).</td><td>Não se verifica neste método: os resíduos e a homogeneidade examinam-se na <a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial</a> dos mesmos dados.</td></tr>
+<tr><td>Todas as células com repetições</td><td>Cada combinação de níveis existe nos dados, e pelo menos numa célula os valores diferem — caso contrário não há <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span>.</td><td>Verifica-se: uma célula vazia ou dispersão nula dentro das células é um erro [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), p. 360; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span class="here">Decompor a interação</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>Esta é uma folha de escolha na bifurcação «Sem blocos ou blocos completos». Não há sinal para a folha: nos dados do exemplo o mapa dá <span class="sig">B2.1</span> e conduz à <a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial</a> — é por ela que se começa, ela testa a interação. Os efeitos simples são o passo seguinte quando a interação é significativa (Witte, p. 358–359).</p>
+    <p>A sugestão <span class="sig">B5.3</span> sobre tratamentos estruturados conduz à mesma ideia por outro lado: comparar pelas tabelas de médias do modelo, e não todos os pares de células seguidos (Welham, p. 205).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></td><td><span class="sig">B2.3</span> o segundo fator só faz sentido dentro do primeiro (isolados dentro de espécies)</td><td>A soma de quadrados «dentro dos grupos» e a sua divisão por grupo — os mesmos efeitos simples (Welham, p. 177–178)</td><td>Sem efeito principal do fator hierarquizado</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal (repetição desigual)</a></td><td><span class="sig">B2.2</span> as combinações são incompletas ou a repetição é desigual</td><td>Seleção do modelo e previsões para qualquer disposição</td><td>Sem decomposição por nível — só tabelas de previsões</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mean_comparisons/" title="Abrir a descrição do método">Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a></td><td><span class="sig">B5.4</span> (sugestão) ensaio com blocos: comparações de células pelo modelo com blocos</td><td>Tukey, Holm, Dunnett pela tabela de médias do modelo</td><td>Não decompõe a interação em F por nível</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal (repetição desigual)</a></li>
-      <li><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></li>
-      <li><a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">Análise de covariância (ANCOVA)</a></li>
+      <li><span class="sig">B2.1</span> Os fatores «multidão» e «perigo» estão atribuídos, as 6 células com 2 participantes cada — o sinal conduz à ANOVA fatorial: o primeiro passo antes dos efeitos simples.</li>
+      <li><span class="sig">B5.1</span> (sugestão) Os níveis da multidão são os números 0, 2, 4: uma sugestão de tendência. Com fumo não perigoso o tempo cresce com o número de pessoas; uma tendência com a dose descreve-a a <a class="mlink" href="/pt/methods/polynomial_contrasts/" title="Abrir a descrição do método">tendência polinomial</a> (Welham, p. 151).</li>
+      <li><span class="sig">R2.2</span> (sugestão) Os minutos são inteiros não negativos, e o mapa pergunta se é uma contagem. É um tempo: a sugestão pode ser recusada.</li>
+      <li><span class="sig">DIAG.3</span> Só 6 gl residuais — uma nota sobre potência baixa. O par limítrofe 0–2 com fumo não perigoso (P = 0.052) é exatamente o caso em que ela falta.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela de médias das células, o F da interação, os efeitos simples com gl e P (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>s</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{se}</annotation></semantics></math></span>(2, 6) = …), os pares com HSD, P e d (Witte, p. 358–359). Se importa a grandeza da diferença e não só a sua existência — os IC das diferenças entre células, que estão no resultado do método [BioStat].</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -58,10 +140,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=simple_effects&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#simple_effects">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/factorial_anova/"><small>← Anterior</small>ANOVA fatorial (A×B, A×B×C)</a><a class="next" href="/pt/methods/nested_anova/"><small>Seguinte →</small>Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=simple_effects&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#simple_effects">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#simple_effects" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

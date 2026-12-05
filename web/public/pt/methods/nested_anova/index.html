@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos) — BioStat</title>
-    <meta name="description" content="Diferenças entre grupos e entre membros dentro dos grupos (controlo contra os restantes) quando os membros são tratamentos e as linhas são parcelas independentes (Welham, cap. 8.4). Ambos os fatores são fixos; se os membros forem unidades de amostragem (plantas, folhas), use o modelo misto." />
+    <meta name="description" content="ANOVA hierárquica: grupos e os seus membros (isolados dentro de espécies, linhas dentro de famílias), um controlo contra os outros tratamentos, a divisão da variação dos membros por grupo — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/nested_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nested_anova/" />
@@ -22,35 +22,120 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</nav>
   <h1>Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Diferenças entre grupos e entre membros dentro dos grupos (controlo contra os restantes) quando os membros são tratamentos e as linhas são parcelas independentes (Welham, cap. 8.4). Ambos os fatores são fixos; se os membros forem unidades de amostragem (plantas, folhas), use o modelo misto.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Coluna de grupos</li>
-      <li>Coluna de membros do grupo</li>
-      <li>Coluna de blocos (opcional)</li>
+  <p class="lead">Os tratamentos dividem-se em grupos, e cada grupo tem os seus membros — isolados dentro de espécies, linhas dentro de famílias? A ANOVA hierárquica responde a duas perguntas: os grupos diferem, e os membros diferem dentro dos grupos?</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>O número de um membro só faz sentido dentro do seu grupo: o isolado 1 da espécie A nada tem a ver com o isolado 1 da espécie B, por isso não há efeito principal do «número». Em vez de uma interação há um termo hierárquico: o efeito do grupo e os desvios dos seus membros em relação à média do grupo. Simbolicamente [1] + Group/Member = [1] + Group + Group.Member (Welham, p. 151, 173–174). O número de membros pode variar entre grupos.</p>
+    <p>O exemplo do livro é a resistência de plântulas de colza a isolados de um fungo patogénico recolhidos em duas espécies de Brassica: 9 isolados da espécie A e 4 da espécie B, 3 repetições no tempo, um tabuleiro por isolado. A resposta é a percentagem de plântulas resistentes na escala logit: foi assim que o livro uniformizou a dispersão (Welham, p. 174). As espécies diferem: F = 29.84; também os isolados dentro das espécies: F = 15.22 (Welham, p. 175–176, Table 8.12).</p>
+    <p>Um termo hierárquico significativo diz que os membros diferem em pelo menos um grupo. A sua soma de quadrados pode dividir-se por grupo: dentro da espécie A os isolados diferem (F = 20.35), dentro da espécie B não (F = 1.54, P (valor de prova) = 0.23) (Welham, p. 177–179, Table 8.14). O BioStat faz esta divisão sozinho. A mesma estrutura descreve um controlo (testemunha) contra os outros tratamentos: o «tipo» (controlo ou produto) é o grupo, os produtos são os seus membros (Welham, p. 179–182).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rsk}</annotation></semantics></math></span></td><td>resposta da unidade na repetição <i>k</i> para o membro <i>s</i> do grupo <i>r</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>G</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">t_G,\ t_r</annotation></semantics></math></span></td><td>número de grupos e número de membros no grupo <i>r</i>; membros de grupos diferentes não estão relacionados</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\rho_k</annotation></semantics></math></span></td><td>efeito da repetição (bloco) <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>δ</mi><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\gamma_r,\ \delta(\gamma)_{rs}</annotation></semantics></math></span></td><td>efeito do grupo <i>r</i> e efeito encaixado do membro <i>s</i> — o desvio da sua média em relação à média do seu grupo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rsk}</annotation></semantics></math></span></td><td>desvio da unidade em relação à média da sua combinação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mfrac><mi>P</mi><mrow><mn>100</mn><mo>−</mo><mi>P</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi>P</mi><mo>=</mo><mn>100</mn><mtext> </mtext><mfrac><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mrow><mi>m</mi><mo>+</mo><mn>2</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">z = \ln\frac{P}{100 - P},\quad P = 100\,\frac{x + 1}{m + 2}</annotation></semantics></math></span></td><td>logit da percentagem: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> plântulas resistentes em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> no tabuleiro; +1 e +2 eliminam zeros e 100 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>quadrado médio — soma de quadrados dividida pelos seus graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>A unidade na repetição <i>k</i> do membro <i>s</i> do grupo <i>r</i>, com blocos (Welham, p. 173, 175, eq. 8.3):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>ρ</mi><mi>k</mi></msub><mo>+</mo><msub><mi>γ</mi><mi>r</mi></msub><mo>+</mo><mi>δ</mi><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>r</mi></msub><msub><mi>γ</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>s</mi></msub><mi>δ</mi><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">y_{rsk} = \mu + \rho_k + \gamma_r + \delta(\gamma)_{rs} + e_{rsk},\qquad \textstyle\sum_r \gamma_r = 0,\quad \sum_s \delta(\gamma)_{rs} = 0</annotation></semantics></math></span></div>
+    <p>O efeito de um grupo é o desvio da sua média em relação à média geral; um efeito hierárquico é o desvio da média de um membro em relação à média do seu grupo (Welham, p. 174).</p>
+    <h3>Efeitos no exemplo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mi mathvariant="normal">A</mi></msub><mo>=</mo><mn>0.221</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mi mathvariant="normal">B</mi></msub><mo>=</mo><mo>−</mo><mn>0.497</mn><mo separator="true">;</mo><mspace width="2em"/><mover accent="true"><mi>δ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">A</mi><mn>6</mn></mrow></msub><mo>=</mo><mn>1.556</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>δ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">A</mi><mn>9</mn></mrow></msub><mo>=</mo><mo>−</mo><mn>1.332</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>δ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">B</mi><mn>3</mn></mrow></msub><mo>=</mo><mn>0.396</mn></mrow><annotation encoding="application/x-tex">\hat\gamma_{\mathrm{A}} = 0.221,\quad \hat\gamma_{\mathrm{B}} = -0.497;\qquad \hat\delta(\gamma)_{\mathrm{A6}} = 1.556,\quad \hat\delta(\gamma)_{\mathrm{A9}} = -1.332,\quad \hat\delta(\gamma)_{\mathrm{B3}} = 0.396</annotation></semantics></math></span></div>
+    <p>Table 8.11 do livro: 0.221, −0.498, 1.555, −1.331, 0.397; o livro arredonda a 0.001 (Welham, p. 176).</p>
+    <h3>Decomposição e divisão por grupo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">G</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">M</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mi>r</mi></munder><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">G</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">M</mi><mo stretchy="false">)</mo></mrow><mi>r</mi></msub><mo>:</mo><mspace width="2em"/><mn>24.0655</mn><mo>=</mo><mn>23.4012</mn><mo>+</mo><mn>0.6643</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mn>11</mn><mo>=</mo><mn>8</mn><mo>+</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS(G.M)} = \sum_r \mathrm{SS(G.M)}_r:\qquad 24.0655 = 23.4012 + 0.6643,\qquad df = 11 = 8 + 3</annotation></semantics></math></span></div>
+    <p>Os gl do termo hierárquico são <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>r</mi></msub><mo stretchy="false">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sum_r (t_r - 1)</annotation></semantics></math></span>, os de cada grupo <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t_r - 1</annotation></semantics></math></span>. Todos os F são contra o resíduo entre tabuleiros dentro das repetições (Welham, p. 177–178).</p>
+    <h3>Médias dos grupos</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi mathvariant="normal">A</mi></msub><mo>=</mo><mo>−</mo><mn>1.341</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>20.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi mathvariant="normal">B</mi></msub><mo>=</mo><mo>−</mo><mn>2.060</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>11.3</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>0.1315</mn></mrow><annotation encoding="application/x-tex">\hat\mu_{\mathrm{A}} = -1.341\ (20.7\,\%),\qquad \hat\mu_{\mathrm{B}} = -2.060\ (11.3\,\%),\qquad \mathrm{SED} = 0.1315</annotation></semantics></math></span></div>
+    <p>Os grupos têm números de membros diferentes, por isso os erros padrão das médias diferem, e o EPD calcula-se para o par (Welham, p. 176). Nas fórmulas: SED e LSD. Os isolados da espécie B deixam menos plântulas resistentes.</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Repetições</td><td>2</td><td>1.8664</td><td>0.9332</td><td>6.492</td><td>0.006</td></tr>
+<tr><td>Espécie</td><td>1</td><td>4.2896</td><td>4.2896</td><td>29.841</td><td>&lt; 0.001</td></tr>
+<tr><td>Isolados dentro das espécies</td><td>11</td><td>24.0655</td><td>2.1878</td><td>15.219</td><td>&lt; 0.001</td></tr>
+<tr><td>… dentro da espécie A</td><td>8</td><td>23.4012</td><td>2.9251</td><td>20.349</td><td>&lt; 0.001</td></tr>
+<tr><td>… dentro da espécie B</td><td>3</td><td>0.6643</td><td>0.2214</td><td>1.541</td><td>0.230</td></tr>
+<tr><td>Resíduo</td><td>24</td><td>3.45</td><td>0.1437</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 8.10, 8.12, 8.14: logit da percentagem de plântulas resistentes, 13 isolados × 3 repetições = 39 tabuleiros. As linhas «… dentro da espécie» dividem a linha «Isolados dentro das espécies» e não entram na soma. As repetições são um estrato à parte; o seu F = 6.49 diz que as repetições no tempo diferiram (Welham, p. 175–176).</p>
+    <p class="src">Welham et al. (2015), p. 151, 173–182 (Examples 8.3–8.4, Tables 8.10–8.14).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>A estrutura certa quando os membros não se repetem entre grupos:</b> não há um efeito principal sem sentido do «número» do membro (Welham, p. 151, 173).</li>
+      <li><b>A divisão por grupo</b> mostra em que grupo os membros diferem (Welham, p. 177–179) [BioStat].</li>
+      <li><b>Um controlo contra os restantes:</b> o «tipo» como grupo separa a pergunta «os produtos funcionam» de «os produtos diferem» (Welham, p. 179–182).</li>
+      <li><b>Blocos, transformação da resposta,</b> médias de grupos e membros com erros padrão na escala original [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Os membros são tratamentos fixos:</b> se forem unidades de amostragem (plantas, folhas, animais), as linhas dentro delas não são repetições, e é preciso um <a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">modelo misto</a> (Welham, p. 46, 427–428).</li>
+      <li><b>É precisa repetição igual</b> de cada membro (em cada bloco); caso contrário — um erro [BioStat].</li>
+      <li><b>Num grupo com um só membro</b> os efeitos de grupo e de membro não se separam — o efeito hierárquico é nulo (Welham, p. 177).</li>
+      <li><b>As médias dos grupos são sobre números diferentes de membros:</b> a precisão da comparação de grupos depende da sua composição (Welham, p. 176).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 46, 151, 173–182, 427–428; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Os membros são tratamentos</td><td>Cada membro é aplicado às suas próprias unidades; as repetições são unidades independentes.</td><td>Não se verifica pelo cálculo; o mapa distingue unidades de amostragem hierarquizadas (<span class="sig">B2.8</span>) e condu-las a um modelo misto ou a uma análise com subamostras (Welham, p. 46).</td></tr>
+<tr><td>Repetição igual</td><td>Cada membro está representado pelo mesmo número de unidades (em cada bloco).</td><td>Verifica-se: caso contrário, um erro.</td></tr>
+<tr><td>Normalidade e homogeneidade dos resíduos</td><td>Os resíduos são normais, a dispersão é a mesma em todos os membros.</td><td>Gráficos de resíduos; unidades com |resíduo estandardizado| &gt; 2 são indicadas. Para percentagens — «Transformação» (logit), como no exemplo (Welham, p. 174).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 46, 173–174.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span class="here">Tratamentos hierárquicos</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B2.3</span>: no formulário estão atribuídos um grupo e um membro, e cada nível do membro ocorre num só grupo (Welham, p. 173). Se uma coluna sem papel estiver hierarquizada num fator, ou um fator nela — a sugestão <span class="sig">B2.8</span>.</p>
+    <p>A sugestão <span class="sig">B2.4</span> — o fator tem um nível de controlo: é a mesma estrutura hierárquica «tipo / tratamento» (Welham, p. 179).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></td><td><span class="sig">B2.1</span> os níveis do segundo fator são os mesmos em todos os níveis do primeiro — uma estrutura cruzada</td><td>Efeitos principais dos dois fatores e interação</td><td>Para membros hierarquizados um efeito principal não tem sentido</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> os membros são uma amostra aleatória de unidades (plantas, animais), não tratamentos</td><td>A variação entre unidades é uma componente de variância</td><td>Modelo mais complexo, gl aproximados</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/rcbd_subsampling_anova/" title="Abrir a descrição do método">ANOVA em blocos com medições repetidas por parcela</a></td><td><span class="sig">B1.3</span> cada parcela de um ensaio com blocos tem várias medições</td><td>Os tratamentos testam-se contra a dispersão das parcelas</td><td>Um só fator de tratamentos</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/pt/methods/simple_effects/" title="Abrir a descrição do método">Efeitos simples (A em cada B e B em cada A)</a></li>
-      <li><a class="mlink" href="/pt/methods/unbalanced_anova/" title="Abrir a descrição do método">ANOVA não ortogonal (repetição desigual)</a></li>
-      <li><a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">Análise de covariância (ANCOVA)</a></li>
+      <li><span class="sig">B2.3</span> O grupo «espécie» e o membro «isolado» estão atribuídos, cada isolado pertence a uma espécie — o sinal dispara como fiável.</li>
+      <li><span class="sig">R2.7</span> (sugestão) / <span class="sig">B4.1</span> As percentagens são assimétricas à direita, e os resíduos na escala original não são normais — o mapa propõe uma transformação. O livro usa o logit (Welham, p. 174).</li>
+      <li><span class="sig">R2.4</span> (sugestão) Uma coluna de percentagens — uma sugestão sobre proporções: plântulas resistentes no total de plântulas também se podem analisar com um modelo binomial (<a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM</a>); o livro trabalha com o logit da percentagem.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — que grupos e membros, a escala da análise, a tabela da ANOVA com a divisão por grupo, as médias dos grupos com EPD e, se os membros diferirem, as médias dos membros dentro dos grupos (Welham, p. 175–179). Comparações de membros concretos — <a class="mlink" href="/pt/methods/treatment_contrasts/" title="Abrir a descrição do método">contrastes</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -61,10 +146,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nested_anova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#nested_anova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/simple_effects/"><small>← Anterior</small>Efeitos simples (A em cada B e B em cada A)</a><a class="next" href="/pt/methods/mean_comparisons/"><small>Seguinte →</small>Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=nested_anova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#nested_anova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#nested_anova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

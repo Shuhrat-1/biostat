@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ANOVA não ortogonal (repetição desigual) — BioStat</title>
-    <meta name="description" content="Fatores com repetição desigual ou células vazias: ordem de ajustamento e seleção do modelo." />
+    <meta name="description" content="ANOVA não ortogonal: fatores com repetição desigual ou combinações vazias — tabelas sequenciais em duas ordens, somas de quadrados de tipos I–III, seleção do modelo e previsões — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/unbalanced_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/unbalanced_anova/" />
@@ -22,39 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › ANOVA não ortogonal (repetição desigual)</nav>
   <h1>ANOVA não ortogonal (repetição desigual)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Fatores com repetição desigual ou células vazias: ordem de ajustamento e seleção do modelo.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Fator A</li>
-      <li>Fator B (opcional)</li>
-      <li>Fator C (opcional)</li>
-      <li>Coluna de blocos (opcional)</li>
-      <li>Fator estranho (opcional)</li>
+  <p class="lead">Perderam-se algumas combinações de fatores, ou foram repetidas de forma desigual? Então os efeitos dos fatores deixam de ser independentes, e a ANOVA não ortogonal apura o que cada fator traz tendo em conta o outro.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Os fatores são ortogonais se a estimativa e a soma de quadrados de cada um não dependem de o outro estar no modelo; com repetição igual de todas as combinações é assim (Welham, p. 257–258). Repetição desigual ou combinações vazias costumam quebrar a ortogonalidade: nas médias de um fator os níveis do outro estão representados de forma desigual, e os efeitos confundem-se em parte (Welham, p. 258–259).</p>
+    <p>O exemplo do livro é o crescimento da raiz nos descendentes de cruzamentos entre 5 plantas mãe e 2 plantas pai. Planearam-se 8 sementes por cruzamento, mas por incompatibilidade genética só germinaram 30, de 1 a 6 por combinação (Welham, p. 259–260). O pai, acrescentado depois da mãe, dá SS = 136.5, e sem ela 354.1; a mãe depois do pai 393.0 contra 610.6. A SS da interação é a mesma nas duas ordens: este termo entra sempre em último (Welham, p. 268, Table 11.13).</p>
+    <p>Por isso examinam-se várias sequências, ou somas de quadrados que não dependem da ordem: tipo II — o termo é acrescentado ao modelo com todos os termos marginais a ele, tipo III — o termo é retirado do modelo completo (Welham, p. 269–270). O modelo simplifica-se de cima para baixo, respeitando a marginalidade: só se testam os termos que não estão contidos noutros, e retira-se o menos significativo (Welham, p. 270). Aqui a interação (P (valor de prova) = 0.053) é retirada — o seu quadrado médio é muito menor do que o dos efeitos principais — e as previsões fazem-se pelo modelo aditivo (Welham, p. 271).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rsk}</annotation></semantics></math></span></td><td>resposta da unidade <i>k</i> com o nível <i>r</i> do fator A e o nível <i>s</i> do fator B</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>r</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mo>⋅</mo><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">n_{rs},\ n_{r\cdot},\ n_{\cdot s}</annotation></semantics></math></span></td><td>repetição da combinação (nível <i>r</i> do fator A, nível <i>s</i> do fator B) e os seus totais no nível <i>r</i> e no nível <i>s</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>11</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>η</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>ζ</mi><mi>s</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mu_{11},\ \eta_r,\ \zeta_s,\ (\eta\zeta)_{rs}</annotation></semantics></math></span></td><td>parâmetros com o primeiro nível nulo: a média nos primeiros níveis de ambos os fatores, as diferenças do nível <i>r</i> do fator A e do nível <i>s</i> do fator B em relação aos primeiros, a correção da interação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rsk}</annotation></semantics></math></span></td><td>desvio da unidade em relação à média da sua combinação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{ModSS},\ \mathrm{ResSS},\ \mathrm{TotSS}</annotation></semantics></math></span></td><td>somas de quadrados: explicada pelo modelo, residual e total; TotSS = ModSS + ResSS</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi mathvariant="normal">B</mi><mo>∣</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SS}(+\mathrm{B} \mid [1] + \mathrm{A})</annotation></semantics></math></span></td><td>soma de quadrados sequencial (tipo I): o aumento de ModSS ao juntar o termo B a um modelo que já contém [1] e A</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{II}},\ \mathrm{SS}_{\mathrm{III}}</annotation></semantics></math></span></td><td>somas de quadrados do tipo II — o termo junto a um modelo com todos os termos marginais a ele — e do tipo III — o termo retirado do modelo completo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>quadrado médio — soma de quadrados dividida pelos seus graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>O modelo com o primeiro nível igual a zero (Welham, p. 263):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>μ</mi><mn>11</mn></msub><mo>+</mo><msub><mi>η</mi><mi>r</mi></msub><mo>+</mo><msub><mi>ζ</mi><mi>s</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>η</mi><mn>1</mn></msub><mo>=</mo><msub><mi>ζ</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mn>1</mn><mi>s</mi></mrow></msub><mo>=</mo><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{rsk} = \mu_{11} + \eta_r + \zeta_s + (\eta\zeta)_{rs} + e_{rsk},\qquad \eta_1 = \zeta_1 = 0,\quad (\eta\zeta)_{1s} = (\eta\zeta)_{r1} = 0</annotation></semantics></math></span></div>
+    <p>O significado dos parâmetros muda com os termos do modelo, por isso interpretam-se as previsões e não os parâmetros. Sem ortogonalidade mudam também as estimativas: o efeito do pai M2 é −4.8 mm no modelo com a mãe e −7.1 mm sem ela (Welham, p. 262–264, Table 11.5).</p>
+    <h3>A condição de ortogonalidade</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>n</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>n</mi><mrow><mi>r</mi><mo>⋅</mo></mrow></msub><mtext> </mtext><msub><mi>n</mi><mrow><mo>⋅</mo><mi>s</mi></mrow></msub></mrow><mi>N</mi></mfrac><mo>:</mo><mspace width="2em"/><msub><mi>n</mi><mrow><mi mathvariant="normal">F</mi><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">M</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>6</mn><mtext> </mtext><mo mathvariant="normal">≠</mo><mtext> </mtext><mfrac><mrow><mn>8</mn><mo>⋅</mo><mn>19</mn></mrow><mn>30</mn></mfrac><mo>=</mo><mn>5.07</mn></mrow><annotation encoding="application/x-tex">n_{rs} = \frac{n_{r\cdot}\,n_{\cdot s}}{N}:\qquad n_{\mathrm{F1,\,M1}} = 6\ \ne\ \frac{8 \cdot 19}{30} = 5.07</annotation></semantics></math></span></div>
+    <p>Uma condição suficiente para dois fatores serem ortogonais (eq. 11.1). Aqui não se cumpre: o número esperado não é inteiro nem igual ao observado (Welham, p. 258–259, Table 11.3).</p>
+    <h3>Soma de quadrados sequencial</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi mathvariant="normal">B</mi><mo>∣</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo><mo>=</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo>+</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo><mo>−</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo><mo>=</mo><mn>747.1</mn><mo>−</mo><mn>610.6</mn><mo>=</mo><mn>136.5</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}(+\mathrm{B} \mid [1] + \mathrm{A}) = \mathrm{ModSS}([1] + \mathrm{A} + \mathrm{B}) - \mathrm{ModSS}([1] + \mathrm{A}) = 747.1 - 610.6 = 136.5</annotation></semantics></math></span></div>
+    <p>A é a mãe, B o pai. O F de cada termo é o seu quadrado médio dividido pelo ResMS do modelo completo (Welham, p. 265–267, Tables 11.9–11.11).</p>
+    <h3>Duas sequências</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right left right right" columnlines="none none solid none none" columnspacing="1em" rowlines="solid none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>termo</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>termo</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mrow><mtext>m</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>e</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>610.6</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>41.32</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>pai</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>354.1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>95.85</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>pai</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>136.5</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>36.94</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mrow><mtext>m</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>e</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>393.0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>26.60</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mrow><mtext>m</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>e.pai</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>41.7</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.821</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mrow><mtext>pai.m</mtext><mover accent="true"><mtext>a</mtext><mo>˜</mo></mover><mtext>e</mtext></mrow></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>41.7</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.821</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrr|lrr} \text{termo} &amp; \mathrm{SS} &amp; F &amp; \text{termo} &amp; \mathrm{SS} &amp; F \\ \hline +\,\text{mãe} &amp; 610.6 &amp; 41.32 &amp; +\,\text{pai} &amp; 354.1 &amp; 95.85 \\ +\,\text{pai} &amp; 136.5 &amp; 36.94 &amp; +\,\text{mãe} &amp; 393.0 &amp; 26.60 \\ +\,\text{mãe.pai} &amp; 41.7 &amp; 2.821 &amp; +\,\text{pai.mãe} &amp; 41.7 &amp; 2.821 \end{array}</annotation></semantics></math></span></div>
+    <p>Table 11.13 do livro. Nas duas ordens ambos os efeitos principais são significativos, a interação não (Welham, p. 268). As somas de tipo II coincidem com as linhas «depois do outro fator»: mãe | pai = 393.0, pai | mãe = 136.5.</p>
+    <h3>Previsões do modelo aditivo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mn>11</mn></msub><mo>+</mo><msub><mover accent="true"><mi>η</mi><mo>^</mo></mover><mi>r</mi></msub><mo>+</mo><msub><mover accent="true"><mi>ζ</mi><mo>^</mo></mover><mi>s</mi></msub><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mrow><mi mathvariant="normal">F</mi><mn>3</mn></mrow><mo>⋅</mo></mrow></msub><mo>=</mo><mn>72.8</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.91</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mo>⋅</mo><mrow><mi mathvariant="normal">M</mi><mn>2</mn></mrow></mrow></msub><mo>=</mo><mn>75.8</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.70</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu_{rs} = \hat\mu_{11} + \hat\eta_r + \hat\zeta_s:\qquad \hat\mu_{\mathrm{F3}\cdot} = 72.8\ (\mathrm{SE}\ 0.91),\qquad \hat\mu_{\cdot\mathrm{M2}} = 75.8\ (\mathrm{SE}\ 0.70)</annotation></semantics></math></span></div>
+    <p>As médias marginais são médias das previsões sobre os níveis do outro fator; os seus erros padrão refletem quantos dados tem cada combinação (Welham, p. 270–271, Table 11.15). A diferença F3 − F1 = −9.9 mm (EPD 1.24, IC 95 % −12.4…−7.3).</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ mãe</td><td>4</td><td>610.6</td><td>152.66</td><td>41.324</td><td>&lt; 0.001</td></tr>
+<tr><td>+ pai</td><td>1</td><td>136.5</td><td>136.48</td><td>36.945</td><td>&lt; 0.001</td></tr>
+<tr><td>+ mãe × pai</td><td>4</td><td>41.7</td><td>10.42</td><td>2.821</td><td>0.053</td></tr>
+<tr><td>Resíduo</td><td>20</td><td>73.9</td><td>3.69</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 11.2, 11.3, 11.13: crescimento da raiz (mm), 5 mães × 2 pais, 30 descendentes; repetição das combinações de 1 a 6 (F1 × M1 — 6, F4 × M2 e F5 × M2 — 1 cada). A ordem é «mãe, pai, interação»; a outra ordem está nas fórmulas. O livro imprime os gl do Total como 28; com N = 30 são 29. Depois de retirar a interação, a variância residual é 4.82 com 24 gl.</p>
+    <p class="src">Welham et al. (2015), p. 257–271 (Example 11.2, Tables 11.2, 11.3, 11.5, 11.9, 11.13, 11.15).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Análise com repetição desigual e combinações vazias</b> — frequentes com perdas, mortes e incompatibilidade (Welham, p. 259, 274).</li>
+      <li><b>As duas sequências e as somas de tipo II num só resultado</b> — vê-se se a conclusão depende da ordem (Welham, p. 265–270) [BioStat].</li>
+      <li><b>Seleção do modelo com marginalidade</b> pelas somas de tipo III — eliminação para trás (Welham, p. 270).</li>
+      <li><b>Blocos, um fator perturbador, valores em falta:</b> o bloco é estrutura e não se retira; um fator perturbador ajusta-se antes dos tratamentos; para valores em falta — uma comparação com o algoritmo de Healy–Westmacott (Welham, p. 270, 275–284).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Modelo</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
-      <li>Comparar com Healy–Westmacott</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Não há uma tabela de ANOVA única:</b> as somas dependem da ordem, e sequências contraditórias têm de ser interpretadas pelo seu sentido (Welham, p. 268–269, Table 11.14).</li>
+      <li><b>As médias dependem do modelo e dos pesos:</b> as médias marginais tomam-se com pesos iguais; com combinações vazias e interação significativa parte das previsões não é estimável (Welham, p. 271–272).</li>
+      <li><b>Os valores em falta têm de ser aleatórios:</b> se a perda está ligada à própria resposta (um limite de deteção, observações atípicas retiradas), a análise dos dados restantes é enviesada (Welham, p. 274–275).</li>
+      <li><b>Combinações raras são estimadas com pouca precisão:</b> os erros padrão das previsões crescem onde há poucos dados (Welham, p. 271).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 258–284; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Valores em falta aleatórios</td><td>A perda de uma observação não está ligada ao seu valor.</td><td>Não se verifica pelo cálculo — decide o conhecimento do ensaio (Welham, p. 274–275).</td></tr>
+<tr><td>Normalidade e homogeneidade dos resíduos</td><td>Os resíduos do modelo completo são normais, a dispersão é a mesma em todas as combinações.</td><td>Gráficos de resíduos; unidades com |resíduo estandardizado| &gt; 2 são indicadas (Welham, p. 109).</td></tr>
+<tr><td>Unidades independentes</td><td>Cada planta é a sua própria unidade; várias medições de uma planta não são repetições.</td><td>Não se verifica pelo cálculo — é uma propriedade do delineamento.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 109, 274–275.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span>Sem blocos ou blocos completos</span>›<span class="here">Combinações incompletas</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B2.2</span>: no formulário estão atribuídos os fatores A e B, e as combinações são incompletas ou repetidas de forma desigual (Welham, p. 258). Repetição desigual nas células bloco × tratamento dá <span class="sig">B1.7</span>: uma análise não equilibrada ou um modelo misto (Welham, p. 258, 427).</p>
+    <p>Com o conjunto completo de combinações e repetição igual — <span class="sig">B2.1</span> e a ANOVA fatorial: há uma tabela, e a ordem dos termos não importa (Welham, p. 172).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></td><td><span class="sig">B2.1</span> todas as combinações com repetição igual</td><td>Uma tabela de ANOVA, médias pelas tabelas das observações</td><td>Não funciona com repetição desigual</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.7</span> repetição desigual nas células bloco × tratamento, os blocos são um fator aleatório</td><td>Usa também a informação entre blocos</td><td>Modelo mais complexo, gl aproximados</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/pt/methods/simple_effects/" title="Abrir a descrição do método">Efeitos simples (A em cada B e B em cada A)</a></li>
-      <li><a class="mlink" href="/pt/methods/nested_anova/" title="Abrir a descrição do método">Tratamentos hierárquicos: grupo / membro (ambos os fatores fixos)</a></li>
-      <li><a class="mlink" href="/pt/methods/ancova/" title="Abrir a descrição do método">Análise de covariância (ANCOVA)</a></li>
+      <li><span class="sig">B2.2</span> Os fatores «mãe» e «pai» estão atribuídos, não há combinações vazias, mas a repetição vai de 1 a 6 — o sinal dispara como fiável.</li>
+      <li><span class="sig">B5.3</span> (sugestão) Sugestão do passo «Após a ANOVA»: comparar pelas tabelas de previsões do modelo, como na Table 11.15, e não todos os pares de combinações seguidos (Welham, p. 205).</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela de repetição das combinações, as duas tabelas sequenciais (ou as somas de tipo II e III), os passos da seleção, o modelo final, previsões com erro padrão e EPD (Welham, p. 268–271). Nas fórmulas: SED e LSD. Se a repetição desigual estiver ligada aos blocos e valer a pena tratá-los como aleatórios — <a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">modelo misto</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -65,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=unbalanced_anova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#unbalanced_anova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/equivalence_test/"><small>← Anterior</small>Teste de equivalência (TOST)</a><a class="next" href="/pt/methods/ancova/"><small>Seguinte →</small>Análise de covariância (ANCOVA)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=unbalanced_anova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#unbalanced_anova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#unbalanced_anova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

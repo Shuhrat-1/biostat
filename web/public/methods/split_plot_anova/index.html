@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Split-plot design — BioStat</title>
-    <meta name="description" content="A on whole plots, B on subplots: A and B are tested against different errors." />
+    <meta name="description" content="Split-plot design: one factor on large whole plots, the other on subplots within them; multi-stratum ANOVA, SE and SED by stratum, Satterthwaite df — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/split_plot_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/split_plot_anova/" />
@@ -22,36 +22,124 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Split-plot design</nav>
   <h1>Split-plot design</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>A on whole plots, B on subplots: A and B are tested against different errors.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Whole-plot factor (A)</li>
-      <li>Subplot factor (B)</li>
-      <li>Block column (optional)</li>
-      <li>Whole-plot column (optional)</li>
+  <p class="lead">Can irrigation be switched on only for a large area, while varieties or weeds go on small ones? A split-plot design puts the large-scale factor on whole plots and the small-scale one on their parts, and tests each against the error of its own size.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>In a standard split-plot design <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> blocks are divided into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub></mrow><annotation encoding="application/x-tex">t_A</annotation></semantics></math></span> whole plots — one per level of factor A — and each whole plot into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">t_B</annotation></semantics></math></span> subplots — one per level of factor B. The treatments are randomized twice: A to the whole plots in a block, B to the subplots in a whole plot (Welham, p. 221). The data have three strata — blocks, whole plots, subplots — and A is compared with the spread of whole plots, while B and the interaction are compared with the spread of subplots (Welham, p. 223).</p>
+    <p>The book&#x27;s example is weed competition with winter wheat: 4 blocks, irrigation on the whole plots, three weed species and a weed-free control on the subplots (Welham, p. 221–222, Table 9.10). The interaction is significant (F = 5.582, P = 0.007): how much a weed reduces the yield depends on irrigation. The weed species differ strongly (F = 109.7), irrigation is borderline (F = 9.48, P = 0.054): the whole-plot stratum has only 3 error df (Welham, p. 224, Table 9.12).</p>
+    <p>An analysis without the whole-plot stratum — as a factorial experiment in complete blocks — would compare irrigation with the small error of the subplots: F = 32.5, P &lt; 0.001 instead of 9.48 and 0.054 [BioStat]. But the whole plots differ more than the subplots (F = 5.75, P = 0.006; Welham, p. 224), so for irrigation the subplot error is too small: the whole-plot factor is compared only with the spread of the whole plots (Welham, p. 223).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>response of the subplot with level <i>k</i> of factor B on the whole plot with level <i>j</i> of factor A in block <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span></td><td>effect of block <i>i</i>: the deviation of its mean from the grand mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\alpha_j,\ \beta_k,\ (\alpha\beta)_{jk}</annotation></semantics></math></span></td><td>main effects of factor A (on whole plots) and factor B (on subplots) and their interaction; each set sums to zero over the levels</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">w_{ij}</annotation></semantics></math></span></td><td>effect of whole plot <i>j</i> in block <i>i</i> — the random deviation of a large plot, the error of the whole-plot stratum</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>deviation of a subplot — the error of the subplot stratum</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>A</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">m,\ t_A,\ t_B</annotation></semantics></math></span></td><td>numbers of blocks, of levels of factor A (whole plots per block) and of levels of factor B (subplots per whole plot)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>=</mo><mrow><mi mathvariant="normal">W</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s_w^2 = \mathrm{WPtMS},\ s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>residual mean squares of the strata: between whole plots within blocks and between subplots within whole plots</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>mean square — a sum of squares divided by its degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi></mrow><annotation encoding="application/x-tex">\nu</annotation></semantics></math></span></td><td>Satterthwaite degrees of freedom for an error combined from two strata; usually not whole numbers</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>standard error of the difference between two means (<i>i</i> and <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>least significant difference at the 5 % level</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>The subplot with level <i>k</i> of factor B on the whole plot with level <i>j</i> of factor A in block <i>i</i> (Welham, p. 222):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mi>k</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + b_i + \alpha_j + w_{ij} + \beta_k + (\alpha\beta)_{jk} + e_{ijk}</annotation></semantics></math></span></div>
+    <p>Symbolically: [1] + A + B + A.B, structure Block/WholePlot/Subplot. The whole-plot effect <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">w_{ij}</annotation></semantics></math></span> is a random error of its own: all subplots of one whole plot receive it together (Welham, p. 222–223).</p>
+    <h3>Three strata and their errors</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>A</mi></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup></mfrac><mo>=</mo><mfrac><mn>14.231</mn><mn>1.5012</mn></mfrac><mo>=</mo><mn>9.48</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>B</mi></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><mn>28.642</mn><mn>0.2610</mn></mfrac><mo>=</mo><mn>109.7</mn></mrow><annotation encoding="application/x-tex">F_A = \frac{\mathrm{MS(A)}}{s_w^2} = \frac{14.231}{1.5012} = 9.48,\qquad F_B = \frac{\mathrm{MS(B)}}{s^2} = \frac{28.642}{0.2610} = 109.7</annotation></semantics></math></span></div>
+    <p>The whole-plot error <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_w^2</annotation></semantics></math></span> has <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(t_A - 1)(m - 1)</annotation></semantics></math></span> = 3 df, the subplot error <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> has <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">t_A(t_B - 1)(m - 1)</annotation></semantics></math></span> = 18 df. The interaction A.B is also tested against <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> (Welham, p. 223, Table 9.11).</p>
+    <h3>Means of the combinations: an error from two strata</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>+</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup></mrow><mrow><msub><mi>t</mi><mi>B</mi></msub><mtext> </mtext><mi>m</mi></mrow></mfrac></msqrt><mo>=</mo><mn>0.3778</mn><mo separator="true">,</mo><mspace width="2em"/><mi>ν</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">[</mo><mtext> </mtext><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>+</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><msup><mo stretchy="false">]</mo><mn>2</mn></msup></mrow><mrow><mfrac><msubsup><mi>s</mi><mi>w</mi><mn>4</mn></msubsup><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mo>+</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><msup><mi>s</mi><mn>4</mn></msup></mrow><mrow><msub><mi>t</mi><mi>A</mi></msub><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac></mrow></mfrac><mo>=</mo><mn>6.64</mn></mrow><annotation encoding="application/x-tex">\mathrm{SE} = \sqrt{\frac{s_w^2 + (t_B - 1)\,s^2}{t_B\, m}} = 0.3778,\qquad \nu = \frac{[\,s_w^2 + (t_B - 1)\,s^2\,]^2}{\dfrac{s_w^4}{(t_A - 1)(m - 1)} + \dfrac{(t_B - 1)^2 s^4}{t_A (t_B - 1)(m - 1)}} = 6.64</annotation></semantics></math></span></div>
+    <p>The mean of a combination is made of subplots from different whole plots, so both strata enter its SE, and the df are computed by Satterthwaite and are usually not integers (Welham, p. 225–226, eq. 9.2; Example 9.5C).</p>
+    <h3>Comparisons within and between whole plots</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mtext>same A</mtext></msub><mo>=</mo><msqrt><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mi>m</mi></mrow></msqrt><mo>=</mo><mn>0.3613</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>18</mn><mtext> </mtext><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mtext>different A</mtext></msub><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mtext> </mtext><mo stretchy="false">[</mo><mtext> </mtext><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>+</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">]</mo></mrow><mrow><msub><mi>t</mi><mi>B</mi></msub><mtext> </mtext><mi>m</mi></mrow></mfrac></msqrt><mo>=</mo><mn>0.5344</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>6.64</mn><mtext> </mtext><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SED}_{\text{same A}} = \sqrt{2 s^2/m} = 0.3613\ (18\ df),\qquad \mathrm{SED}_{\text{different A}} = \sqrt{\frac{2\,[\,s_w^2 + (t_B - 1)\,s^2\,]}{t_B\, m}} = 0.5344\ (6.64\ df)</annotation></semantics></math></span></div>
+    <p>The book compares 7 pairs (4 differences “without irrigation − with irrigation” and 3 species without irrigation against the control) with a Bonferroni adjustment: LSD 1.096 within a regime and 2.046 between regimes. Without irrigation all weeds reduce the yield, Am most of all; irrigation markedly strengthens only Ga: 6.680 → 4.075 t/ha, the difference 2.605 exceeds the LSD (Welham, p. 227–228, Table 9.14).</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocks</td><td>3</td><td>6.6473</td><td>2.2158</td><td>1.476</td><td>0.378</td></tr>
+<tr><td>Irrigation</td><td>1</td><td>14.2311</td><td>14.2311</td><td>9.48</td><td>0.054</td></tr>
+<tr><td>Whole-plot residual</td><td>3</td><td>4.5035</td><td>1.5012</td><td>5.751</td><td>0.006</td></tr>
+<tr><td>Weed</td><td>3</td><td>85.9257</td><td>28.6419</td><td>109.726</td><td>&lt; 0.001</td></tr>
+<tr><td>Irrigation × weed</td><td>3</td><td>4.3714</td><td>1.4571</td><td>5.582</td><td>0.007</td></tr>
+<tr><td>Subplot residual</td><td>18</td><td>4.6986</td><td>0.261</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 9.10, 9.12: grain yield of winter wheat (t/ha), 4 blocks × 2 whole plots × 4 subplots = 32. The first three rows are the strata of blocks and whole plots: blocks and irrigation are tested against the whole-plot residual, and it against the subplot residual. Means of the combinations (Table 9.14): no weeds 8.117 and 7.183, Am 3.485 and 2.710, Ga 6.680 and 4.075, Sm 6.595 and 5.575 t/ha (without and with irrigation).</p>
+    <p class="src">Welham et al. (2015), p. 220–229 (Examples 9.5–9.6, Tables 9.10–9.16).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Each factor against the error of its stratum:</b> the whole-plot factor gets no false precision from the small subplots (Welham, p. 223).</li>
+      <li><b>The subplot factor and the interaction are estimated more precisely:</b> their error has more df, and the spread of subplots is usually smaller (Welham, p. 224).</li>
+      <li><b>An experiment where a factor can only be applied on a large scale</b> — irrigation, a chamber regime, tillage by machinery: there is no need to put all factors on large plots (Welham, p. 220–221).</li>
+      <li><b>Possible without blocks too:</b> the whole plots are a separate column of the method, and the whole-plot stratum gets another <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m - 1</annotation></semantics></math></span> df (Welham, p. 229, Example 9.6).</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Few whole-plot error df:</b> factor A is compared coarsely — 3 df in the example and P = 0.054 with a large effect (Welham, p. 229).</li>
+      <li><b>If there is no restriction, an RCBD is better:</b> in a factorial experiment in blocks all comparisons are equally precise (Welham, p. 228).</li>
+      <li><b>The SEs of combination means and of differences between levels of A are made from two strata:</b> the df are approximate, by Satterthwaite (Welham, p. 225–226).</li>
+      <li><b>Split-split-plot, strip-plot designs, whole plots in a Latin square</b> are not analyzed by the method [BioStat]; the book describes their structure (Welham, p. 230–232).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 220–232; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The split-plot layout</td><td>The level of A is constant within a whole plot; each level of B exactly once on each whole plot; all levels of A have the same number of whole plots (in each block).</td><td>Checked: another layout is the error “not a standard split-plot design”. Without a block column and a whole-plot column the method does not run.</td></tr>
+<tr><td>Additivity of blocks and plots</td><td>The effects of blocks, whole plots and treatments add up; there are no block × treatment interactions.</td><td>Not checked: such interactions go into the errors of the strata.</td></tr>
+<tr><td>Normality and homogeneity of residuals</td><td>The residuals are normal, the spread is the same for the treatments.</td><td>Residual plots (Welham, p. 224); units with |standardized residual| &gt; 2 are reported; if needed — a transformation of the response (a parameter of the method).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 221–224.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Main and sub-plots (split-plot)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the signal <span class="sig">B1.6</span>: a block, a whole plot and two factors are assigned, the first factor is constant within each whole plot, and the second varies (Welham, p. 220–221).</p>
+    <p>Without the whole-plot role the same layout looks like a factorial experiment in complete blocks: <span class="sig">B1.2</span> leads to factorial ANOVA, where irrigation would be tested against the subplot error. The data cannot tell these designs apart — a split-plot design is recognized only by the assigned whole-plot column.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/factorial_anova/" title="Open the method description">Factorial ANOVA (A×B, A×B×C)</a></td><td><span class="sig">B1.2</span> all factors on plots of one size — a factorial experiment in complete blocks</td><td>All comparisons equally precise, more error df</td><td>Each factor has to be applied to each plot</td></tr>
+<tr><td><a class="mlink" href="/methods/rcbd_subsampling_anova/" title="Open the method description">Block ANOVA with repeated measurements per plot</a></td><td><span class="sig">B1.3</span> parts of a plot receive the same treatment — these are several measurements, not a second factor</td><td>The error is between plots, without false precision</td><td>No second factor on the parts of a plot</td></tr>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B1.9</span> plots are lost or replication is unequal</td><td>Estimates with unbalanced data</td><td>Approximate df, a more complex model</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/rcbd_subsampling_anova/" title="Open the method description">Block ANOVA with repeated measurements per plot</a></li>
-      <li><a class="mlink" href="/methods/bibd_anova/" title="Open the method description">Incomplete blocks (BIBD)</a></li>
-      <li><a class="mlink" href="/methods/latin_square_anova/" title="Open the method description">Latin square</a></li>
-      <li><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></li>
+      <li><span class="sig">B1.6</span> The roles of block and whole plot are assigned, irrigation is constant within each whole plot, the weed varies — the signal fires as reliable.</li>
+      <li><span class="sig">B2.1</span> / <span class="sig">B3.1</span> All 8 combinations with equal replication — <span class="sig">B2.1</span> marks the factorial analysis, and irrigation has 2 levels — <span class="sig">B3.1</span>. Both lead within the branch “No blocks or complete blocks”, while the branch point of the experiment&#x27;s layout has already been decided by <span class="sig">B1.6</span>.</li>
+      <li><span class="sig">B5.3</span> (hint) / <span class="sig">B5.4</span> (hint) Comparisons go by the table of means of the model with its SED, not all pairs in a row: this is how the book compares (Welham, p. 227–228).</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the multi-stratum ANOVA table, the table of means (of the combinations for a significant interaction, otherwise of the main effects) with the SE and df of each stratum, SED and LSD for comparisons within and between levels of the whole-plot factor (Welham, p. 225–228).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -62,10 +150,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=split_plot_anova&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#split_plot_anova">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/latin_square_anova/"><small>← Previous</small>Latin square</a><a class="next" href="/methods/bibd_anova/"><small>Next →</small>Incomplete blocks (BIBD)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=split_plot_anova&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#split_plot_anova">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#split_plot_anova" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

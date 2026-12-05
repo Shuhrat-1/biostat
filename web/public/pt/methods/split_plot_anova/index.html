@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Parcelas subdivididas (split-plot) — BioStat</title>
-    <meta name="description" content="A nas parcelas principais, B nas subparcelas: A e B são testados contra erros diferentes." />
+    <meta name="description" content="Parcelas subdivididas (split-plot): um fator em parcelas principais grandes, o outro em subparcelas dentro delas; ANOVA com vários estratos, erro padrão e EPD por estrato, gl de Satterthwaite — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/split_plot_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/split_plot_anova/" />
@@ -22,36 +22,124 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Parcelas subdivididas (split-plot)</nav>
   <h1>Parcelas subdivididas (split-plot)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>A nas parcelas principais, B nas subparcelas: A e B são testados contra erros diferentes.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>Fator das parcelas principais (A)</li>
-      <li>Fator das subparcelas (B)</li>
-      <li>Coluna de blocos (opcional)</li>
-      <li>Coluna de parcelas principais (opcional)</li>
+  <p class="lead">A rega só se pode ligar numa área grande, e as variedades ou as infestantes em áreas pequenas? O split-plot põe o fator de grande escala nas parcelas principais, o de pequena escala nas suas partes, e testa cada um contra o erro do seu tamanho.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Num split-plot padrão, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> blocos dividem-se em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub></mrow><annotation encoding="application/x-tex">t_A</annotation></semantics></math></span> parcelas principais — uma por nível do fator A — e cada parcela principal em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">t_B</annotation></semantics></math></span> subparcelas — uma por nível do fator B. Os tratamentos são casualizados duas vezes: A pelas parcelas principais no bloco, B pelas subparcelas na parcela principal (Welham, p. 221). Os dados têm três estratos — blocos, parcelas principais, subparcelas — e A compara-se com a dispersão das parcelas principais, enquanto B e a interação se comparam com a dispersão das subparcelas (Welham, p. 223).</p>
+    <p>O exemplo do livro é a competição de infestantes com trigo de inverno: 4 blocos, rega nas parcelas principais, três espécies de infestantes e um controlo (testemunha) sem infestantes nas subparcelas (Welham, p. 221–222, Table 9.10). A interação é significativa (F = 5.582, P (valor de prova) = 0.007): o quanto uma infestante reduz a produção depende da rega. As espécies de infestantes diferem muito (F = 109.7), a rega está no limiar (F = 9.48, P = 0.054): o estrato das parcelas principais tem só 3 gl de erro (Welham, p. 224, Table 9.12).</p>
+    <p>Uma análise sem o estrato das parcelas principais — como um ensaio fatorial em blocos completos — compararia a rega com o erro pequeno das subparcelas: F = 32.5, P &lt; 0.001 em vez de 9.48 e 0.054 [BioStat]. Mas as parcelas principais diferem mais do que as subparcelas (F = 5.75, P = 0.006; Welham, p. 224), por isso para a rega o erro das subparcelas é pequeno demais: o fator das parcelas principais compara-se só com a dispersão das parcelas principais (Welham, p. 223).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>resposta da subparcela com o nível <i>k</i> do fator B na parcela principal com o nível <i>j</i> do fator A no bloco <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span></td><td>efeito do bloco <i>i</i>: o desvio da sua média em relação à média geral</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\alpha_j,\ \beta_k,\ (\alpha\beta)_{jk}</annotation></semantics></math></span></td><td>efeitos principais do fator A (nas parcelas principais) e do fator B (nas subparcelas) e a sua interação; cada conjunto soma zero nos níveis</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">w_{ij}</annotation></semantics></math></span></td><td>efeito da parcela principal <i>j</i> no bloco <i>i</i> — o desvio aleatório de uma parcela grande, o erro do estrato das parcelas principais</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>desvio de uma subparcela — o erro do estrato das subparcelas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>A</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">m,\ t_A,\ t_B</annotation></semantics></math></span></td><td>número de blocos, de níveis do fator A (parcelas principais por bloco) e de níveis do fator B (subparcelas por parcela principal)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>=</mo><mrow><mi mathvariant="normal">W</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s_w^2 = \mathrm{WPtMS},\ s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>quadrados médios residuais dos estratos: entre parcelas principais dentro dos blocos e entre subparcelas dentro das parcelas principais</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>quadrado médio — soma de quadrados dividida pelos seus graus de liberdade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>erro padrão da média</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi></mrow><annotation encoding="application/x-tex">\nu</annotation></semantics></math></span></td><td>graus de liberdade de Satterthwaite para um erro combinado de dois estratos; em geral não inteiros</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>diferença mínima significativa ao nível de 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>A subparcela com o nível <i>k</i> do fator B na parcela principal com o nível <i>j</i> do fator A no bloco <i>i</i> (Welham, p. 222):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mi>k</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + b_i + \alpha_j + w_{ij} + \beta_k + (\alpha\beta)_{jk} + e_{ijk}</annotation></semantics></math></span></div>
+    <p>Simbolicamente: [1] + A + B + A.B, estrutura Block/WholePlot/Subplot. O efeito da parcela principal <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">w_{ij}</annotation></semantics></math></span> é um erro aleatório próprio: todas as subparcelas de uma parcela principal recebem-no em conjunto (Welham, p. 222–223).</p>
+    <h3>Três estratos e os seus erros</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>A</mi></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup></mfrac><mo>=</mo><mfrac><mn>14.231</mn><mn>1.5012</mn></mfrac><mo>=</mo><mn>9.48</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>B</mi></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><mn>28.642</mn><mn>0.2610</mn></mfrac><mo>=</mo><mn>109.7</mn></mrow><annotation encoding="application/x-tex">F_A = \frac{\mathrm{MS(A)}}{s_w^2} = \frac{14.231}{1.5012} = 9.48,\qquad F_B = \frac{\mathrm{MS(B)}}{s^2} = \frac{28.642}{0.2610} = 109.7</annotation></semantics></math></span></div>
+    <p>O erro das parcelas principais <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_w^2</annotation></semantics></math></span> tem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(t_A - 1)(m - 1)</annotation></semantics></math></span> = 3 gl, o erro das subparcelas <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> tem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">t_A(t_B - 1)(m - 1)</annotation></semantics></math></span> = 18 gl. A interação A.B também se testa contra <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> (Welham, p. 223, Table 9.11).</p>
+    <h3>Médias das combinações: um erro de dois estratos</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>+</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup></mrow><mrow><msub><mi>t</mi><mi>B</mi></msub><mtext> </mtext><mi>m</mi></mrow></mfrac></msqrt><mo>=</mo><mn>0.3778</mn><mo separator="true">,</mo><mspace width="2em"/><mi>ν</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">[</mo><mtext> </mtext><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>+</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><msup><mo stretchy="false">]</mo><mn>2</mn></msup></mrow><mrow><mfrac><msubsup><mi>s</mi><mi>w</mi><mn>4</mn></msubsup><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac><mo>+</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><msup><mi>s</mi><mn>4</mn></msup></mrow><mrow><msub><mi>t</mi><mi>A</mi></msub><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac></mrow></mfrac><mo>=</mo><mn>6.64</mn></mrow><annotation encoding="application/x-tex">\mathrm{SE} = \sqrt{\frac{s_w^2 + (t_B - 1)\,s^2}{t_B\, m}} = 0.3778,\qquad \nu = \frac{[\,s_w^2 + (t_B - 1)\,s^2\,]^2}{\dfrac{s_w^4}{(t_A - 1)(m - 1)} + \dfrac{(t_B - 1)^2 s^4}{t_A (t_B - 1)(m - 1)}} = 6.64</annotation></semantics></math></span></div>
+    <p>A média de uma combinação é formada por subparcelas de parcelas principais diferentes, por isso no seu erro padrão entram os dois estratos, e os gl calculam-se por Satterthwaite e em geral não são inteiros (Welham, p. 225–226, eq. 9.2; Example 9.5C).</p>
+    <h3>Comparações dentro e entre parcelas principais</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mtext>mesmo A</mtext></msub><mo>=</mo><msqrt><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mi>m</mi></mrow></msqrt><mo>=</mo><mn>0.3613</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>18</mn><mtext> </mtext><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mtext>A diferente</mtext></msub><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mtext> </mtext><mo stretchy="false">[</mo><mtext> </mtext><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup><mo>+</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>s</mi><mn>2</mn></msup><mtext> </mtext><mo stretchy="false">]</mo></mrow><mrow><msub><mi>t</mi><mi>B</mi></msub><mtext> </mtext><mi>m</mi></mrow></mfrac></msqrt><mo>=</mo><mn>0.5344</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>6.64</mn><mtext> </mtext><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SED}_{\text{mesmo A}} = \sqrt{2 s^2/m} = 0.3613\ (18\ df),\qquad \mathrm{SED}_{\text{A diferente}} = \sqrt{\frac{2\,[\,s_w^2 + (t_B - 1)\,s^2\,]}{t_B\, m}} = 0.5344\ (6.64\ df)</annotation></semantics></math></span></div>
+    <p>O livro compara 7 pares (4 diferenças «sem rega − com rega» e 3 espécies sem rega contra o controlo) com correção de Bonferroni: DMS 1.096 dentro de um regime e 2.046 entre regimes. Sem rega todas as infestantes reduzem a produção, Am mais do que todas; a rega reforça claramente só Ga: 6.680 → 4.075 t/ha, a diferença 2.605 excede a DMS (Welham, p. 227–228, Table 9.14). Nas fórmulas: SED e LSD.</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocos</td><td>3</td><td>6.6473</td><td>2.2158</td><td>1.476</td><td>0.378</td></tr>
+<tr><td>Rega</td><td>1</td><td>14.2311</td><td>14.2311</td><td>9.48</td><td>0.054</td></tr>
+<tr><td>Resíduo das parcelas principais</td><td>3</td><td>4.5035</td><td>1.5012</td><td>5.751</td><td>0.006</td></tr>
+<tr><td>Infestante</td><td>3</td><td>85.9257</td><td>28.6419</td><td>109.726</td><td>&lt; 0.001</td></tr>
+<tr><td>Rega × infestante</td><td>3</td><td>4.3714</td><td>1.4571</td><td>5.582</td><td>0.007</td></tr>
+<tr><td>Resíduo das subparcelas</td><td>18</td><td>4.6986</td><td>0.261</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 9.10, 9.12: produção de grão de trigo de inverno (t/ha), 4 blocos × 2 parcelas principais × 4 subparcelas = 32. As três primeiras linhas são os estratos dos blocos e das parcelas principais: blocos e rega testam-se contra o resíduo das parcelas principais, e este contra o resíduo das subparcelas. Médias das combinações (Table 9.14): sem infestantes 8.117 e 7.183, Am 3.485 e 2.710, Ga 6.680 e 4.075, Sm 6.595 e 5.575 t/ha (sem rega e com rega).</p>
+    <p class="src">Welham et al. (2015), p. 220–229 (Examples 9.5–9.6, Tables 9.10–9.16).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Cada fator contra o erro do seu estrato:</b> o fator das parcelas principais não ganha falsa precisão com as subparcelas pequenas (Welham, p. 223).</li>
+      <li><b>O fator das subparcelas e a interação estimam-se com mais precisão:</b> o seu erro tem mais gl, e a dispersão das subparcelas costuma ser menor (Welham, p. 224).</li>
+      <li><b>Um ensaio onde um fator só se pode aplicar em grande escala</b> — rega, regime de câmara, mobilização do solo com máquinas: não é preciso pôr todos os fatores em parcelas grandes (Welham, p. 220–221).</li>
+      <li><b>Também é possível sem blocos:</b> as parcelas principais são uma coluna à parte do método, e o estrato das parcelas principais ganha mais <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">m - 1</annotation></semantics></math></span> gl (Welham, p. 229, Example 9.6).</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Poucos gl do erro das parcelas principais:</b> o fator A compara-se com pouca precisão — no exemplo 3 gl e P = 0.054 com um efeito grande (Welham, p. 229).</li>
+      <li><b>Se não houver restrição, um RCBD é melhor:</b> num ensaio fatorial em blocos todas as comparações têm a mesma precisão (Welham, p. 228).</li>
+      <li><b>Os erros padrão das médias das combinações e das diferenças entre níveis de A formam-se a partir de dois estratos:</b> os gl são aproximados, por Satterthwaite (Welham, p. 225–226).</li>
+      <li><b>Split-split-plot, faixas (strip-plot), parcelas principais num quadrado latino</b> não são analisados pelo método [BioStat]; o livro descreve a sua estrutura (Welham, p. 230–232).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 220–232; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>A disposição split-plot</td><td>O nível de A é constante dentro de uma parcela principal; cada nível de B exatamente uma vez em cada parcela principal; todos os níveis de A têm o mesmo número de parcelas principais (em cada bloco).</td><td>Verifica-se: outra disposição é o erro «não é um split-plot padrão». Sem coluna de blocos e sem coluna de parcelas principais o método não calcula.</td></tr>
+<tr><td>Aditividade de blocos e parcelas</td><td>Os efeitos de blocos, parcelas principais e tratamentos somam-se; não há interações bloco × tratamento.</td><td>Não se verifica: essas interações entram nos erros dos estratos.</td></tr>
+<tr><td>Normalidade e homogeneidade dos resíduos</td><td>Os resíduos são normais, a dispersão é a mesma nos tratamentos.</td><td>Gráficos de resíduos (Welham, p. 224); unidades com |resíduo estandardizado| &gt; 2 são indicadas; se necessário — uma transformação da resposta (parâmetro do método).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 221–224.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Parcelas e subparcelas (split-plot)</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">B1.6</span>: estão atribuídos um bloco, uma parcela principal e dois fatores, o primeiro fator é constante dentro de cada parcela principal, o segundo varia (Welham, p. 220–221).</p>
+    <p>Sem o papel de parcela principal, a mesma disposição parece um ensaio fatorial em blocos completos: <span class="sig">B1.2</span> conduz à ANOVA fatorial, onde a rega seria testada contra o erro das subparcelas. Pelos dados estes delineamentos não se distinguem — o split-plot reconhece-se só pela coluna de parcelas principais atribuída.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial (A×B, A×B×C)</a></td><td><span class="sig">B1.2</span> todos os fatores em parcelas do mesmo tamanho — um ensaio fatorial em blocos completos</td><td>Todas as comparações com a mesma precisão, mais gl de erro</td><td>Cada fator tem de se aplicar a cada parcela</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/rcbd_subsampling_anova/" title="Abrir a descrição do método">ANOVA em blocos com medições repetidas por parcela</a></td><td><span class="sig">B1.3</span> as partes de uma parcela recebem o mesmo tratamento — são várias medições, não um segundo fator</td><td>O erro é entre parcelas, sem falsa precisão</td><td>Não há segundo fator nas partes da parcela</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> perderam-se parcelas ou a repetição é desigual</td><td>Estimativas com dados não equilibrados</td><td>gl aproximados, modelo mais complexo</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/rcbd_subsampling_anova/" title="Abrir a descrição do método">ANOVA em blocos com medições repetidas por parcela</a></li>
-      <li><a class="mlink" href="/pt/methods/bibd_anova/" title="Abrir a descrição do método">Blocos incompletos (BIBD)</a></li>
-      <li><a class="mlink" href="/pt/methods/latin_square_anova/" title="Abrir a descrição do método">Quadrado latino</a></li>
-      <li><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></li>
+      <li><span class="sig">B1.6</span> Os papéis de bloco e de parcela principal estão atribuídos, a rega é constante dentro de cada parcela principal, a infestante varia — o sinal dispara como fiável.</li>
+      <li><span class="sig">B2.1</span> / <span class="sig">B3.1</span> As 8 combinações com repetição igual — <span class="sig">B2.1</span> assinala a análise fatorial, e a rega tem 2 níveis — <span class="sig">B3.1</span>. Ambos conduzem dentro do ramo «Sem blocos ou blocos completos», e a bifurcação do delineamento já foi decidida por <span class="sig">B1.6</span>.</li>
+      <li><span class="sig">B5.3</span> (sugestão) / <span class="sig">B5.4</span> (sugestão) As comparações fazem-se pela tabela de médias do modelo com o seu EPD, e não todos os pares seguidos: é assim que o livro compara (Welham, p. 227–228).</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a tabela da ANOVA com vários estratos, a tabela de médias (das combinações, se a interação for significativa, senão dos efeitos principais) com o erro padrão e os gl de cada estrato, EPD e DMS para comparações dentro e entre níveis do fator das parcelas principais (Welham, p. 225–228).</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +150,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=split_plot_anova&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#split_plot_anova">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/latin_square_anova/"><small>← Anterior</small>Quadrado latino</a><a class="next" href="/pt/methods/bibd_anova/"><small>Seguinte →</small>Blocos incompletos (BIBD)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=split_plot_anova&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#split_plot_anova">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#split_plot_anova" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Block ANOVA with repeated measurements per plot — BioStat</title>
-    <meta name="description" content="Several measurements per plot (rows, plants): treatments tested against plot-to-plot variation." />
+    <meta name="description" content="ANOVA with subsamples: several measurements per plot in an experiment with blocks — strata of blocks, plots and measurements, pseudo-replicates and the right error for the treatments — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/rcbd_subsampling_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/rcbd_subsampling_anova/" />
@@ -22,35 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Block ANOVA with repeated measurements per plot</nav>
   <h1>Block ANOVA with repeated measurements per plot</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Several measurements per plot (rows, plants): treatments tested against plot-to-plot variation.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>Treatment column</li>
-      <li>Block column</li>
-      <li>Plot column</li>
+  <p class="lead">Were several measurements taken from each plot — rows, plants, samples? They are not replicates of the treatment: the treatment was applied to the plot, and the treatments have to be compared by the spread between plots. ANOVA with subsamples separates these levels.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Measurements within one experimental unit are pseudo-replicates: they tell about the spread within the unit, not about the spread between units that received the same treatment (Welham, p. 46). In an experiment with blocks the data have three levels — strata: blocks, plots within blocks, measurements within plots. Treatments differ between plots, so their F is built on the residual of the plot stratum (Welham, p. 141–145).</p>
+    <p>The book&#x27;s example is a fungicide experiment on potatoes: 4 blocks × 5 treatments, with the yield of 4 rows from each plot (Welham, p. 141–142). The sums of squares of blocks, treatments and the plot residual are exactly 4 times those of the analysis of plot means, and the df are the same, so the F of the treatments is the same too: 9.58 (Welham, p. 145, Table 7.7).</p>
+    <p>If the plot stratum is not specified, the spread of plots and rows gets mixed: the residual mean square becomes 4917 on 72 df instead of 13932 on 12, the F of the treatments 27.1 instead of 9.58, and the SED and LSD are badly underestimated (Welham, p. 145–146, Table 7.8). The conclusion about the treatments would be more confident than the data allow.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>response of measurement <i>k</i> (a row, a plant) on the plot with treatment <i>j</i> in block <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>b</mi><mi>p</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_i,\ (bp)_{ij}</annotation></semantics></math></span></td><td>effect of block <i>i</i> and the plot effect — the deviation of the plot with treatment <i>j</i> in block <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\tau_j</annotation></semantics></math></span></td><td>effect of treatment <i>j</i>: the deviation of its mean from <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>deviation of a measurement from the mean of its plot</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{ResMS}_{\mathrm{plot}},\ \mathrm{ResMS}_{\mathrm{row}}</annotation></semantics></math></span></td><td>residual mean squares of the strata: between plots within blocks and between measurements within plots</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>mean square — a sum of squares divided by its degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>standard error of the difference between two means (<i>i</i> and <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>least significant difference at the 5 % level</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Measurement <i>k</i> on the plot with treatment <i>j</i> in block <i>i</i> (Welham, p. 142):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>j</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>b</mi><mi>p</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + b_i + \tau_j + (bp)_{ij} + e_{ijk}</annotation></semantics></math></span></div>
+    <p>Symbolically: [1] + Fungicide, structure Block/Plot/Row — three strata (Welham, p. 142, 145).</p>
+    <h3>F of the treatments — in the plot stratum</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mtext>treatments</mtext></msub></mrow><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mn>133419.2</mn><mn>13932.27</mn></mfrac><mo>=</mo><mn>9.576</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>12</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">F = \frac{MS_{\text{treatments}}}{\mathrm{ResMS}_{\mathrm{plot}}} = \frac{133419.2}{13932.27} = 9.576,\qquad df = (4;\ 12),\qquad P = 0.001</annotation></semantics></math></span></div>
+    <p>The residual of the plot stratum can be compared with the spread of measurements within plots: F = 4.474 — the plots differ more than the rows within them. This is a side question, useful for planning the next experiment (Welham, p. 146).</p>
+    <h3>Means and SED</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mtext> </mtext><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub></mrow><mrow><mi>b</mi><mtext> </mtext><mi>k</mi></mrow></mfrac></msqrt><mo>=</mo><mn>41.73</mn><mo separator="true">,</mo><mspace width="2em"/><mfrac><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub><mi>k</mi></mfrac><mo>=</mo><mn>3483.07</mn></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{\frac{2\,\mathrm{ResMS}_{\mathrm{plot}}}{b\,k}} = 41.73,\qquad \frac{\mathrm{ResMS}_{\mathrm{plot}}}{k} = 3483.07</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> is the number of blocks, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> the number of measurements per plot. The ResMS of the plot stratum divided by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> is exactly the residual mean square of the analysis of plot means (Table 7.4: 3483.07); the means, SED and LSD coincide (Welham, p. 141, 145).</p>
+    <h3>Without the plot stratum — wrong</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mtext>wrong</mtext></msub><mo>=</mo><mfrac><mn>133419.2</mn><mn>4917.16</mn></mfrac><mo>=</mo><mn>27.133</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>72</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">F_{\text{wrong}} = \frac{133419.2}{4917.16} = 27.133,\qquad df = (4;\ 72)</annotation></semantics></math></span></div>
+    <p>This is what one gets by specifying only the block and the treatment: the error is underestimated almost threefold and the df inflated sixfold (Welham, p. 145–146, Table 7.8).</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocks</td><td>3</td><td>59948.8</td><td>19982.93</td><td>1.434</td><td>0.281</td></tr>
+<tr><td>Treatments (fungicide)</td><td>4</td><td>533676.8</td><td>133419.2</td><td>9.576</td><td>0.001</td></tr>
+<tr><td>Plots within blocks</td><td>12</td><td>167187.2</td><td>13932.27</td><td>4.474</td><td>&lt; 0.001</td></tr>
+<tr><td>Rows within plots</td><td>60</td><td>186848</td><td>3114.13</td><td></td><td></td></tr>
+<tr><td>Total</td><td>79</td><td>947660.8</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 7.5, 7.7: yield of potato rows, 4 blocks × 5 treatments × 4 rows = 80 measurements. The F of the row “Plots within blocks” is against the rows within plots. Treatment means over 4 × 4 rows: control 404.5, F1 567.5, F2 612.5, F3 629.0, F4 600.5; SE 29.51, SED 41.73, LSD (5 %) 90.93 — the same as from the plot means (Welham, p. 141). The book prints the P of blocks as 0.283; exactly 0.2814.</p>
+    <p class="src">Welham et al. (2015), p. 46, 141–146 (Examples 7.1–7.2, Tables 7.4, 7.5, 7.7, 7.8).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>The right error for the treatments</b> — the spread between plots, with the correct df (Welham, p. 144–145).</li>
+      <li><b>The same conclusions as from the plot means,</b> but both levels of variation are visible — plots and measurements (Welham, p. 145–146).</li>
+      <li><b>The ratio of the variation at the two levels</b> suggests what pays off in the next experiment: more plots or more measurements per plot (Welham, p. 146).</li>
+      <li><b>Transformation before averaging:</b> each measurement is put on the scale of analysis, then the plot means are computed [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The same number of measurements on each plot</b> and a complete block design are needed; otherwise — an error, and a <a class="mlink" href="/methods/mixed_model/" title="Open the method description">mixed model</a> is needed (Welham, p. 146) [BioStat].</li>
+      <li><b>A plot column is needed:</b> without it the analysis cannot tell plots from measurements (Welham, p. 146).</li>
+      <li><b>Measurements do not add df for the treatments:</b> the precision of the comparison grows with the number of plots, not rows (Welham, p. 145).</li>
+      <li><b>The pairwise comparisons of the method have no multiplicity adjustment</b> (LSD) [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 141–146; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Measurements nested in a plot</td><td>Each measurement belongs to one plot, and a plot to one block and one treatment.</td><td>Checked: a plot with different treatments or blocks is an error.</td></tr>
+<tr><td>Equal number of measurements</td><td>Each plot has as many measurements as the others.</td><td>Checked: otherwise an error referring to the mixed model.</td></tr>
+<tr><td>Normality and homogeneity</td><td>Deviations at each level are normal, the spread is the same for the treatments.</td><td>Residual plots; units with |standardized residual| &gt; 2 are reported (Welham, p. 109).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 109, 142–146; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Blocks + several samples per plot</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the signal <span class="sig">B1.3</span>: a column is given the role “block”, and each block × treatment cell has several rows — equally in all (Welham, p. 46, 145). The plot column (role “plot”) is needed by the method but not by the map: the signal sees the repeats in the cells.</p>
+    <p>If each cell has one row — <span class="sig">B1.2</span> and ordinary ANOVA with blocks; if the replication in the cells differs — <span class="sig">B1.7</span>, an unbalanced analysis or a mixed model.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/rcbd_anova/" title="Open the method description">Randomized block ANOVA (RCBD)</a></td><td><span class="sig">B1.2</span> one measurement per plot — or the plot means are already computed</td><td>A simpler table, the same conclusions about the treatments</td><td>The variation within plots is not visible</td></tr>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B1.9</span> different numbers of measurements on plots or a complex structure of units</td><td>Works with unequal numbers of measurements</td><td>A more complex model, approximate df</td></tr>
+<tr><td><a class="mlink" href="/methods/split_plot_anova/" title="Open the method description">Split-plot design</a></td><td><span class="sig">B1.6</span> parts of a plot received different levels of a second factor</td><td>The parts are units of their own stratum with their own error</td><td>A design with two randomizations is needed</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/bibd_anova/" title="Open the method description">Incomplete blocks (BIBD)</a></li>
-      <li><a class="mlink" href="/methods/latin_square_anova/" title="Open the method description">Latin square</a></li>
-      <li><a class="mlink" href="/methods/split_plot_anova/" title="Open the method description">Split-plot design</a></li>
-      <li><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></li>
+      <li><span class="sig">B1.3</span> The role “block” is assigned, each block × treatment cell has 4 rows — the signal fires as reliable.</li>
+      <li><span class="sig">B2.4</span> (hint) / <span class="sig">B5.2</span> (hint) The treatments include “Control”: hints about a control and about comparisons with it by Dunnett (Welham, p. 179, 201).</li>
+      <li><span class="sig">B5.4</span> (hint) An experiment with blocks: adjusted comparisons go by the model with blocks (<a class="mlink" href="/methods/mean_comparisons/" title="Open the method description">adjusted mean comparisons</a>); they are best done on the plot means.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the structure (blocks, plots, measurements per plot), the multi-stratum ANOVA table, the treatment means with SE, SED or LSD on the df of the plot stratum (Welham, p. 141, 145). For planning — a comparison of the residuals of the strata: more plots or more measurements (Welham, p. 146).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -61,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=rcbd_subsampling_anova&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#rcbd_subsampling_anova">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/rcbd_anova/"><small>← Previous</small>Randomized block ANOVA (RCBD)</a><a class="next" href="/methods/factorial_anova/"><small>Next →</small>Factorial ANOVA (A×B, A×B×C)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=rcbd_subsampling_anova&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#rcbd_subsampling_anova">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#rcbd_subsampling_anova" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

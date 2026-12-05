@@ -154,5 +154,299 @@
    "LSD",
    "P"
   ]
+ },
+ "en": {
+  "description": "ANOVA with subsamples: several measurements per plot in an experiment with blocks — strata of blocks, plots and measurements, pseudo-replicates and the right error for the treatments — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Were several measurements taken from each plot — rows, plants, samples? They are not replicates of the treatment: the treatment was applied to the plot, and the treatments have to be compared by the spread between plots. ANOVA with subsamples separates these levels.",
+  "idea": [
+   "Measurements within one experimental unit are pseudo-replicates: they tell about the spread within the unit, not about the spread between units that received the same treatment (Welham, p. 46). In an experiment with blocks the data have three levels — strata: blocks, plots within blocks, measurements within plots. Treatments differ between plots, so their F is built on the residual of the plot stratum (Welham, p. 141–145).",
+   "The book's example is a fungicide experiment on potatoes: ⟦n_blocks⟧ blocks × ⟦t⟧ treatments, with the yield of ⟦k⟧ rows from each plot (Welham, p. 141–142). The sums of squares of blocks, treatments and the plot residual are exactly ⟦k⟧ times those of the analysis of plot means, and the df are the same, so the F of the treatments is the same too: ⟦F:.2f⟧ (Welham, p. 145, Table 7.7).",
+   "If the plot stratum is not specified, the spread of plots and rows gets mixed: the residual mean square becomes ⟦naive_ms:.0f⟧ on ⟦naive_df⟧ df instead of ⟦ms_resid:.0f⟧ on ⟦df_resid⟧, the F of the treatments ⟦naive_F:.1f⟧ instead of ⟦F:.2f⟧, and the SED and LSD are badly underestimated (Welham, p. 145–146, Table 7.8). The conclusion about the treatments would be more confident than the data allow."
+  ],
+  "formulas": [
+   {
+    "text_before": "Measurement *k* on the plot with treatment *j* in block *i* (Welham, p. 142):",
+    "tex": "y_{ijk} = \\mu + b_i + \\tau_j + (bp)_{ij} + e_{ijk}",
+    "text_after": "Symbolically: [1] + Fungicide, structure Block/Plot/Row — three strata (Welham, p. 142, 145)."
+   },
+   {
+    "title": "F of the treatments — in the plot stratum",
+    "tex": "F = \\frac{MS_{\\text{treatments}}}{\\mathrm{ResMS}_{\\mathrm{plot}}} = \\frac{⟦ms_treatment:.1f⟧}{⟦ms_resid:.2f⟧} = ⟦F:.3f⟧,\\qquad df = (⟦df_treatment⟧;\\ ⟦df_resid⟧),\\qquad P ⟦a1_p:rel⟧",
+    "text_after": "The residual of the plot stratum can be compared with the spread of measurements within plots: F = ⟦a2_F:.3f⟧ — the plots differ more than the rows within them. This is a side question, useful for planning the next experiment (Welham, p. 146)."
+   },
+   {
+    "title": "Means and SED",
+    "tex": "\\mathrm{SED} = \\sqrt{\\frac{2\\,\\mathrm{ResMS}_{\\mathrm{plot}}}{b\\,k}} = ⟦sed:.2f⟧,\\qquad \\frac{\\mathrm{ResMS}_{\\mathrm{plot}}}{k} = ⟦plot_ms:.2f⟧",
+    "text_after": "$b$ is the number of blocks, $k$ the number of measurements per plot. The ResMS of the plot stratum divided by $k$ is exactly the residual mean square of the analysis of plot means (Table 7.4: 3483.07); the means, SED and LSD coincide (Welham, p. 141, 145)."
+   },
+   {
+    "title": "Without the plot stratum — wrong",
+    "tex": "F_{\\text{wrong}} = \\frac{⟦ms_treatment:.1f⟧}{⟦naive_ms:.2f⟧} = ⟦naive_F:.3f⟧,\\qquad df = (⟦df_treatment⟧;\\ ⟦naive_df⟧)",
+    "text_after": "This is what one gets by specifying only the block and the treatment: the error is underestimated almost threefold and the df inflated sixfold (Welham, p. 145–146, Table 7.8)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Blocks",
+    "Treatment": "Treatments (fungicide)",
+    "Residual": "Plots within blocks",
+    "Within plots": "Rows within plots",
+    "Total": "Total"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".2f",
+    "F": ".3f"
+   },
+   "note": "Welham, Tables 7.5, 7.7: yield of potato rows, ⟦n_blocks⟧ blocks × ⟦t⟧ treatments × ⟦k⟧ rows = ⟦N⟧ measurements. The F of the row “Plots within blocks” is against the rows within plots. Treatment means over ⟦k⟧ × ⟦n_blocks⟧ rows: control ⟦Control:.1f⟧, F1 ⟦F1:.1f⟧, F2 ⟦F2:.1f⟧, F3 ⟦F3:.1f⟧, F4 ⟦F4:.1f⟧; SE ⟦se_mean:.2f⟧, SED ⟦sed:.2f⟧, LSD (5 %) ⟦lsd:.2f⟧ — the same as from the plot means (Welham, p. 141). The book prints the P of blocks as 0.283; exactly ⟦p_block:.4f⟧."
+  },
+  "pros": [
+   "**The right error for the treatments** — the spread between plots, with the correct df (Welham, p. 144–145).",
+   "**The same conclusions as from the plot means,** but both levels of variation are visible — plots and measurements (Welham, p. 145–146).",
+   "**The ratio of the variation at the two levels** suggests what pays off in the next experiment: more plots or more measurements per plot (Welham, p. 146).",
+   "**Transformation before averaging:** each measurement is put on the scale of analysis, then the plot means are computed [BioStat]."
+  ],
+  "cons": [
+   "**The same number of measurements on each plot** and a complete block design are needed; otherwise — an error, and a [mixed model](method:mixed_model) is needed (Welham, p. 146) [BioStat].",
+   "**A plot column is needed:** without it the analysis cannot tell plots from measurements (Welham, p. 146).",
+   "**Measurements do not add df for the treatments:** the precision of the comparison grows with the number of plots, not rows (Welham, p. 145).",
+   "**The pairwise comparisons of the method have no multiplicity adjustment** (LSD) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Measurements nested in a plot",
+    "meaning": "Each measurement belongs to one plot, and a plot to one block and one treatment.",
+    "biostat": "Checked: a plot with different treatments or blocks is an error."
+   },
+   {
+    "name": "Equal number of measurements",
+    "meaning": "Each plot has as many measurements as the others.",
+    "biostat": "Checked: otherwise an error referring to the mixed model."
+   },
+   {
+    "name": "Normality and homogeneity",
+    "meaning": "Deviations at each level are normal, the spread is the same for the treatments.",
+    "biostat": "Residual plots; units with |standardized residual| > 2 are reported (Welham, p. 109)."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `B1.3`: a column is given the role “block”, and each block × treatment cell has several rows — equally in all (Welham, p. 46, 145). The plot column (role “plot”) is needed by the method but not by the map: the signal sees the repeats in the cells.",
+   "If each cell has one row — `B1.2` and ordinary ANOVA with blocks; if the replication in the cells differs — `B1.7`, an unbalanced analysis or a mixed model."
+  ],
+  "neighbours": [
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "one measurement per plot — or the plot means are already computed",
+    "advantage": "A simpler table, the same conclusions about the treatments",
+    "cost": "The variation within plots is not visible"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "different numbers of measurements on plots or a complex structure of units",
+    "advantage": "Works with unequal numbers of measurements",
+    "cost": "A more complex model, approximate df"
+   },
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "parts of a plot received different levels of a second factor",
+    "advantage": "The parts are units of their own stratum with their own error",
+    "cost": "A design with two randomizations is needed"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.3"
+    ],
+    "text": "The role “block” is assigned, each block × treatment cell has 4 rows — the signal fires as reliable."
+   },
+   {
+    "signals": [
+     "B2.4",
+     "B5.2"
+    ],
+    "text": "The treatments include “Control”: hints about a control and about comparisons with it by Dunnett (Welham, p. 179, 201)."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "An experiment with blocks: adjusted comparisons go by the model with blocks ([adjusted mean comparisons](method:mean_comparisons)); they are best done on the plot means."
+   }
+  ],
+  "next": "In the report — the structure (blocks, plots, measurements per plot), the multi-stratum ANOVA table, the treatment means with SE, SED or LSD on the df of the plot stratum (Welham, p. 141, 145). For planning — a comparison of the residuals of the strata: more plots or more measurements (Welham, p. 146).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 46, 141–146 (Examples 7.1–7.2, Tables 7.4, 7.5, 7.7, 7.8).",
+   "pros_cons": "Welham et al. (2015), p. 141–146; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 109, 142–146; [BioStat]."
+  },
+  "symbols": [
+   "y_sub",
+   "mu",
+   "b_bp",
+   "tau_j_trt",
+   "e_ijk_sub",
+   "ms_strata",
+   "MS",
+   "SED",
+   "LSD",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "ANOVA com subamostras: várias medições por parcela num ensaio com blocos — estratos de blocos, parcelas e medições, pseudorrepetições e o erro certo para os tratamentos — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "De cada parcela tiraram-se várias medições — linhas, plantas, amostras? Não são repetições do tratamento: o tratamento foi aplicado à parcela, e os tratamentos têm de se comparar pela dispersão entre parcelas. A ANOVA com subamostras separa estes níveis.",
+  "idea": [
+   "As medições dentro de uma unidade experimental são pseudorrepetições: falam da dispersão dentro da unidade, não da dispersão entre unidades que receberam o mesmo tratamento (Welham, p. 46). Num ensaio com blocos os dados têm três níveis — estratos: blocos, parcelas dentro dos blocos, medições dentro das parcelas. Os tratamentos diferem entre parcelas, por isso o seu F constrói-se sobre o resíduo do estrato das parcelas (Welham, p. 141–145).",
+   "O exemplo do livro é um ensaio de fungicidas em batata: ⟦n_blocks⟧ blocos × ⟦t⟧ tratamentos, com a produção de ⟦k⟧ linhas de cada parcela (Welham, p. 141–142). As somas de quadrados de blocos, tratamentos e do resíduo das parcelas são exatamente ⟦k⟧ vezes as da análise das médias das parcelas, e os gl são os mesmos, por isso também o F dos tratamentos é o mesmo: ⟦F:.2f⟧ (Welham, p. 145, Table 7.7).",
+   "Se o estrato das parcelas não for indicado, a dispersão das parcelas e das linhas mistura-se: o quadrado médio residual passa a ⟦naive_ms:.0f⟧ com ⟦naive_df⟧ gl em vez de ⟦ms_resid:.0f⟧ com ⟦df_resid⟧, o F dos tratamentos a ⟦naive_F:.1f⟧ em vez de ⟦F:.2f⟧, e o EPD e a DMS ficam muito subestimados (Welham, p. 145–146, Table 7.8). Nas fórmulas: SED e LSD. A conclusão sobre os tratamentos seria mais confiante do que os dados permitem."
+  ],
+  "formulas": [
+   {
+    "text_before": "Medição *k* na parcela com o tratamento *j* no bloco *i* (Welham, p. 142):",
+    "tex": "y_{ijk} = \\mu + b_i + \\tau_j + (bp)_{ij} + e_{ijk}",
+    "text_after": "Simbolicamente: [1] + Fungicide, estrutura Block/Plot/Row — três estratos (Welham, p. 142, 145)."
+   },
+   {
+    "title": "F dos tratamentos — no estrato das parcelas",
+    "tex": "F = \\frac{MS_{\\text{tratamentos}}}{\\mathrm{ResMS}_{\\mathrm{plot}}} = \\frac{⟦ms_treatment:.1f⟧}{⟦ms_resid:.2f⟧} = ⟦F:.3f⟧,\\qquad df = (⟦df_treatment⟧;\\ ⟦df_resid⟧),\\qquad P ⟦a1_p:rel⟧",
+    "text_after": "O resíduo do estrato das parcelas pode comparar-se com a dispersão das medições dentro das parcelas: F = ⟦a2_F:.3f⟧ — as parcelas diferem mais do que as linhas dentro delas. É uma questão lateral, útil para planear o ensaio seguinte (Welham, p. 146)."
+   },
+   {
+    "title": "Médias e EPD",
+    "tex": "\\mathrm{SED} = \\sqrt{\\frac{2\\,\\mathrm{ResMS}_{\\mathrm{plot}}}{b\\,k}} = ⟦sed:.2f⟧,\\qquad \\frac{\\mathrm{ResMS}_{\\mathrm{plot}}}{k} = ⟦plot_ms:.2f⟧",
+    "text_after": "$b$ é o número de blocos, $k$ o número de medições por parcela. O ResMS do estrato das parcelas dividido por $k$ é exatamente o quadrado médio residual da análise das médias das parcelas (Table 7.4: 3483.07); as médias, o EPD e a DMS coincidem (Welham, p. 141, 145)."
+   },
+   {
+    "title": "Sem o estrato das parcelas — errado",
+    "tex": "F_{\\text{errado}} = \\frac{⟦ms_treatment:.1f⟧}{⟦naive_ms:.2f⟧} = ⟦naive_F:.3f⟧,\\qquad df = (⟦df_treatment⟧;\\ ⟦naive_df⟧)",
+    "text_after": "É o que se obtém indicando só o bloco e o tratamento: o erro fica subestimado quase três vezes e os gl inflacionados seis vezes (Welham, p. 145–146, Table 7.8)."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Blocos",
+    "Treatment": "Tratamentos (fungicida)",
+    "Residual": "Parcelas dentro dos blocos",
+    "Within plots": "Linhas dentro das parcelas",
+    "Total": "Total"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".2f",
+    "F": ".3f"
+   },
+   "note": "Welham, Tables 7.5, 7.7: produção das linhas de batata, ⟦n_blocks⟧ blocos × ⟦t⟧ tratamentos × ⟦k⟧ linhas = ⟦N⟧ medições. O F da linha «Parcelas dentro dos blocos» é contra as linhas dentro das parcelas. Médias dos tratamentos sobre ⟦k⟧ × ⟦n_blocks⟧ linhas: controlo (testemunha) ⟦Control:.1f⟧, F1 ⟦F1:.1f⟧, F2 ⟦F2:.1f⟧, F3 ⟦F3:.1f⟧, F4 ⟦F4:.1f⟧; EP ⟦se_mean:.2f⟧, EPD ⟦sed:.2f⟧, DMS (5 %) ⟦lsd:.2f⟧ — os mesmos que pelas médias das parcelas (Welham, p. 141). O livro imprime o P dos blocos como 0.283; exatamente ⟦p_block:.4f⟧."
+  },
+  "pros": [
+   "**O erro certo para os tratamentos** — a dispersão entre parcelas, com os gl corretos (Welham, p. 144–145).",
+   "**As mesmas conclusões que pelas médias das parcelas,** mas veem-se os dois níveis de variação — parcelas e medições (Welham, p. 145–146).",
+   "**A razão entre a variação dos dois níveis** indica o que compensa no ensaio seguinte: mais parcelas ou mais medições por parcela (Welham, p. 146).",
+   "**Transformação antes da média:** cada medição passa para a escala da análise, depois calculam-se as médias das parcelas [BioStat]."
+  ],
+  "cons": [
+   "**É preciso o mesmo número de medições em cada parcela** e um delineamento em blocos completo; caso contrário — um erro, e é preciso um [modelo misto](method:mixed_model) (Welham, p. 146) [BioStat].",
+   "**É precisa uma coluna de parcela:** sem ela a análise não distingue parcelas de medições (Welham, p. 146).",
+   "**As medições não acrescentam gl para os tratamentos:** a precisão da comparação cresce com o número de parcelas, não de linhas (Welham, p. 145).",
+   "**As comparações par a par do método não têm correção para multiplicidade** (DMS) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Medições hierarquizadas na parcela",
+    "meaning": "Cada medição pertence a uma parcela, e uma parcela a um bloco e a um tratamento.",
+    "biostat": "Verifica-se: uma parcela com tratamentos ou blocos diferentes é um erro."
+   },
+   {
+    "name": "Número igual de medições",
+    "meaning": "Cada parcela tem tantas medições como as outras.",
+    "biostat": "Verifica-se: caso contrário, um erro que remete para o modelo misto."
+   },
+   {
+    "name": "Normalidade e homogeneidade",
+    "meaning": "Os desvios em cada nível são normais, a dispersão é a mesma nos tratamentos.",
+    "biostat": "Gráficos de resíduos; unidades com |resíduo estandardizado| > 2 são indicadas (Welham, p. 109)."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pelo sinal `B1.3`: uma coluna tem o papel «bloco», e cada célula bloco × tratamento tem várias linhas — igualmente em todas (Welham, p. 46, 145). A coluna de parcela (papel «parcela») é precisa ao método, mas não ao mapa: o sinal vê as repetições nas células.",
+   "Se cada célula tiver uma linha — `B1.2` e a ANOVA com blocos habitual; se a repetição nas células for diferente — `B1.7`, uma análise não equilibrada ou um modelo misto."
+  ],
+  "neighbours": [
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "uma medição por parcela — ou as médias das parcelas já calculadas",
+    "advantage": "Tabela mais simples, as mesmas conclusões sobre os tratamentos",
+    "cost": "Não se vê a variação dentro das parcelas"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "números diferentes de medições nas parcelas ou uma estrutura de unidades complexa",
+    "advantage": "Funciona com números desiguais de medições",
+    "cost": "Modelo mais complexo, gl aproximados"
+   },
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "partes de uma parcela receberam níveis diferentes de um segundo fator",
+    "advantage": "As partes são unidades do seu próprio estrato com o seu próprio erro",
+    "cost": "É preciso um delineamento com duas casualizações"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.3"
+    ],
+    "text": "O papel «bloco» está atribuído, cada célula bloco × tratamento tem 4 linhas — o sinal dispara como fiável."
+   },
+   {
+    "signals": [
+     "B2.4",
+     "B5.2"
+    ],
+    "text": "Entre os tratamentos há «Control»: sugestões sobre um controlo e sobre comparações com ele por Dunnett (Welham, p. 179, 201)."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "Ensaio com blocos: as comparações com correção fazem-se pelo modelo com blocos ([comparações de médias com correção](method:mean_comparisons)); convém fazê-las pelas médias das parcelas."
+   }
+  ],
+  "next": "No relatório — a estrutura (blocos, parcelas, medições por parcela), a tabela da ANOVA com vários estratos, as médias dos tratamentos com EP, EPD ou DMS com os gl do estrato das parcelas (Welham, p. 141, 145). Para o planeamento — a comparação dos resíduos dos estratos: mais parcelas ou mais medições (Welham, p. 146).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 46, 141–146 (Examples 7.1–7.2, Tables 7.4, 7.5, 7.7, 7.8).",
+   "pros_cons": "Welham et al. (2015), p. 141–146; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 109, 142–146; [BioStat]."
+  },
+  "symbols": [
+   "y_sub",
+   "mu",
+   "b_bp",
+   "tau_j_trt",
+   "e_ijk_sub",
+   "ms_strata",
+   "MS",
+   "SED",
+   "LSD",
+   "P"
+  ]
  }
 }
