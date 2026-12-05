@@ -140,6 +140,17 @@ SMOKE = _long_cells({
 })
 
 
+def sleep_columns() -> dict[str, list]:
+    """Колонки примера content/examples/witte_sleep.json (Table 16.1, исход B, стр. 294): часы без
+    сна (0 ч, 24 ч, 48 ч), агрессия; по 3 субъекта в группе."""
+    out: dict[str, list] = {"без сна": [], "агрессия": []}
+    for label, group in zip(SLEEP_LABELS, SLEEP_B):
+        for v in group:
+            out["без сна"].append(f"{label} ч")
+            out["агрессия"].append(v)
+    return out
+
+
 def noise_columns() -> dict[str, list]:
     """Колонки примера content/examples/witte_noise.json (Progress Check 17.2, стр. 332): субъект
     s1–s6, условие (тишина, белый шум, рок), понимание текста; строки по субъектам."""

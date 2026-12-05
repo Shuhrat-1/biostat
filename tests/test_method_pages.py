@@ -403,7 +403,8 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "normality_test", "chi2_goodness_of_fit", "anova_residuals",
                   "x_transform_regression", "polynomial_regression", "smooth_curve",
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
-                  "blocked_regression", "response_surface", "simple_effects"}
+                  "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
+                  "scheffe_test"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -664,6 +665,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                     for c in ("регулятор", "сорт", "вариант", "повреждение", "масса 1000 зёрен")}),
     ("witte_noise", {c: ("tests.witte_data", "noise_columns") for c in ("субъект", "условие", "понимание")}),
     ("biostat_tasting", {c: ("tests.test_friedman", "tasting_columns") for c in ("дегустатор", "сорт", "балл")}),
+    ("welham_voltage", {c: ("tests.test_contrasts", "voltage_columns") for c in ("повтор", "напряжение", "Km")}),
+    ("witte_sleep", {c: ("tests.witte_data", "sleep_columns") for c in ("без сна", "агрессия")}),
     ("welham_fse", {c: ("tests.book_ch16_data", "fse_columns")
                     for c in ("ферма", "поле", "год", "вариант", "сорняки", "банк семян")}),
 ])

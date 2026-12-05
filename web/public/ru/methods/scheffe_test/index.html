@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Метод Шеффе (пары и сложные контрасты) — BioStat</title>
-    <meta name="description" content="Все пары и любые контрасты (A vs B + C) с контролем ошибки на всём семействе." />
+    <meta name="description" content="Метод Шеффе: попарные сравнения и любые сложные контрасты после однофакторного ANOVA с защитой от ложных находок на всём семействе; критический множитель S, F Шеффе, сравнение с Тьюки — идея, формулы, допущения, сильные и слабые стороны и как выбрать этот метод на карте BioStat." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/scheffe_test/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/scheffe_test/" />
@@ -22,33 +22,106 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Метод Шеффе (пары и сложные контрасты)</nav>
   <h1>Метод Шеффе (пары и сложные контрасты)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Все пары и любые контрасты (A vs B + C) с контролем ошибки на всём семействе.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка групп</li>
+  <p class="lead">Хочется сравнить не только пары, но и «0 часов против 24 и 48 вместе» — и вопрос появился уже после взгляда на средние? Метод Шеффе допускает любые контрасты и держит вероятность ложной находки сразу для всех.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Метод Шеффе проверяет любой контраст средних — пару или взвешенную группу — с одним критическим множителем, рассчитанным на все мыслимые контрасты сразу. Поэтому контрасты можно выбирать и после просмотра данных. Цена — осторожность: для одних только пар он консервативнее Тьюки (Witte, стр. 314) [предл.: Scheffé 1953].</p>
+    <p>Пример — агрессия после 0, 24 и 48 часов без сна, по 3 субъекта в группе (Witte, Table 16.1, исход B, стр. 294). Средние 2, 5 и 8; ANOVA F = 7.36, P = 0.024. Из пар значима только 0 — 48 ч (P = 0.024), как и по Тьюки (P = 0.020).</p>
+    <p>Сложный контраст Witte — «0 часов против средней 24 и 48» — равен −4.5 (SE 1.35) и тоже значим: P = 0.044, ДИ от −8.84 до −0.16. Пару 0 — 48 Шеффе оценивает с P, равным P общего F: это самый «сильный» контраст для таких средних, и никакой другой не может быть значимее F.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ψ</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\psi = \textstyle\sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></td><td>линейный контраст: взвешенная сумма эффектов вариантов с коэффициентами <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">l_i</annotation></semantics></math></span>, дающими в сумме ноль</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{i\cdot}</annotation></semantics></math></span></td><td>среднее группы <i>i</i> (точка — усреднение по <i>j</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>средний квадрат — сумма квадратов, делённая на свои степени свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><msqrt><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">S = \sqrt{(t - 1)\, F_{t-1,\ N-t}[\alpha]}</annotation></semantics></math></span></td><td>критический множитель Шеффе: годится сразу для всех мыслимых контрастов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span></td><td>квантиль стьюдентизированного размаха: для t средних и df остатка</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> Коэна: разность средних в единицах объединённого SD</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>стандартная ошибка среднего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Контраст средних групп и его стандартная ошибка [предл.: Scheffé 1953]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="1em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub><munder><mo>∑</mo><mi>i</mi></munder><mfrac><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup><msub><mi>n</mi><mi>i</mi></msub></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">\hat\psi = \sum_i l_i \bar y_{i\cdot},\quad \sum_i l_i = 0,\qquad \mathrm{SE}(\hat\psi) = \sqrt{MS_W \sum_i \frac{l_i^2}{n_i}}</annotation></semantics></math></span></div>
+    <p>Для пары <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (1, -1)</annotation></semantics></math></span>; для «0 против 24 и 48» — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (1, -\tfrac12, -\tfrac12)</annotation></semantics></math></span>.</p>
+    <h3>Критический множитель</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>S</mi><mo>=</mo><msqrt><mrow><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mi>α</mi><mo stretchy="false">]</mo></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>2</mn><mo>⋅</mo><msub><mi>F</mi><mrow><mn>2</mn><mo separator="true">,</mo><mtext> </mtext><mn>6</mn></mrow></msub><mo stretchy="false">[</mo><mn>0.05</mn><mo stretchy="false">]</mo></mrow></msqrt><mo>=</mo><mn>3.207</mn><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>±</mo><mi>S</mi><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">S = \sqrt{(t - 1)\, F_{t-1,\ N-t}[\alpha]} = \sqrt{2 \cdot F_{2,\ 6}[0.05]} = 3.207,\qquad \hat\psi \pm S \cdot \mathrm{SE}(\hat\psi)</annotation></semantics></math></span></div>
+    <p>Один множитель на все контрасты; для пары с SE 1.563 критическая разность <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">S \cdot \mathrm{SE}</annotation></semantics></math></span> = 5.01 (Witte, стр. 302, 306 — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mn>2</mn><mo separator="true">,</mo><mn>6</mn></mrow></msub></mrow><annotation encoding="application/x-tex">F_{2,6}</annotation></semantics></math></span> = 5.14) [предл.: Scheffé 1953].</p>
+    <h3>F Шеффе и P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>S</mi></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mi>P</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>F</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo>≥</mo><msub><mi>F</mi><mi>S</mi></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>:</mo><mspace width="2em"/><msub><mi>F</mi><mi>S</mi></msub><mo stretchy="false">(</mo><mn>0</mn><mo>−</mo><mn>48</mn><mo stretchy="false">)</mo><mo>=</mo><mn>7.36</mn><mo>=</mo><msub><mi>F</mi><mtext>ANOVA</mtext></msub></mrow><annotation encoding="application/x-tex">F_S = \frac{(\hat\psi/\mathrm{SE})^2}{t - 1},\qquad P = P\bigl(F_{t-1,\ N-t} \ge F_S\bigr):\qquad F_S(0 - 48) = 7.36 = F_{\text{ANOVA}}</annotation></semantics></math></span></div>
+    <p>Максимум <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">F_S</annotation></semantics></math></span> по всем контрастам равен общему F; поэтому при незначимом F Шеффе не найдёт ни одного значимого контраста [предл.: Scheffé 1953].</p>
+    <h3>Сравнение с Тьюки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mtext>Тьюки</mtext></msub><mo>=</mo><mi>q</mi><msqrt><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub><mi mathvariant="normal">/</mi><mi>n</mi></mrow></msqrt><mo>=</mo><mn>4.80</mn><mtext>  </mtext><mo>&lt;</mo><mtext>  </mtext><mi>S</mi><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><mn>5.01</mn></mrow><annotation encoding="application/x-tex">\mathrm{HSD}_{\text{Тьюки}} = q\sqrt{MS_W/n} = 4.80 \;&lt;\; S \cdot \mathrm{SE} = 5.01</annotation></semantics></math></span></div>
+    <p>Для одних пар Тьюки точнее; Шеффе платит за право на любые контрасты. Книга печатает HSD = 4.77, округляя <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>1.22</mn></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{1.22}</annotation></semantics></math></span> (Witte, стр. 313–314).</p>
+    <h3>На примере</h3>
+    <p class="note">Witte, Table 16.1 (исход B): по 3 субъекта после 0, 24 и 48 часов без сна; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> = 3.67 на 6 df. Пары по Шеффе: 0 — 24 и 24 — 48 — разность 3, P = 0.238 (по Тьюки 0.214); 0 — 48 — разность 6, P = 0.024, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> = 3.13 (Witte, стр. 314: 3.13).</p>
+    <p class="src">Witte &amp; Witte (2017), стр. 294, 302, 306, 311–316; [предл.: Scheffé 1953].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Любые контрасты, в том числе выбранные после просмотра данных:</b> вероятность ложной находки держится на всём семействе (Witte, стр. 314) [предл.: Scheffé 1953].</li>
+      <li><b>Согласован с общим F:</b> значимый F гарантирует хотя бы один значимый контраст, незначимый — ни одного [предл.: Scheffé 1953].</li>
+      <li><b>Неравные группы</b> — без приближений: SE контраста учитывает <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> [BioStat].</li>
+      <li><b><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> Коэна для пар</b> — как у Тьюки в книге (Witte, стр. 313–314).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
-      <li>Контрасты (A + C vs B; A vs C)</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Для одних пар консервативнее Тьюки:</b> критическая разность 5.01 против 4.80 (Witte, стр. 314).</li>
+      <li><b>Для нескольких заранее заданных контрастов</b> мощнее обычные контрасты в таблице ANOVA с поправкой Бонферрони (Welham, стр. 201) [BioStat].</li>
+      <li><b>Сравнения на структурированном наборе вариантов не заменяют модель его структуры</b> — сначала факторы и контрасты, потом сравнения (Welham, стр. 205).</li>
+      <li><b>Один фактор без блоков</b> — общий <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">MS_W</annotation></semantics></math></span> однофакторного ANOVA [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Witte &amp; Witte (2017), стр. 313–316; Welham et al. (2015), стр. 201, 205; [предл.: Scheffé 1953]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Допущения однофакторного ANOVA</td><td>Независимые наблюдения, нормальность, одинаковый разброс в группах (Witte, стр. 316).</td><td>Не проверяется в методе; проверки — в однофакторном ANOVA и на карте.</td></tr>
+<tr><td>Корректные контрасты</td><td>Коэффициенты в сумме дают ноль; названные уровни есть в данных.</td><td>Проверяется: неверный контраст — ошибка с объяснением; группа из одного наблюдения — заметка.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Witte &amp; Witte (2017), стр. 316.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span>Один фактор</span>›<span>Три и больше групп</span>›<span>После ANOVA</span>›<span class="here">Пары и сложные контрасты (Шеффе)</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Своего сигнала у Шеффе нет: это выбор в шаге «После ANOVA», когда нужны пары и сложные контрасты вместе или контрасты выбраны по данным (Witte, стр. 314).</p>
+    <p>На этих данных карта ведёт к нескольким группам (<span class="sig">B3.1</span>) и подсказывает ранговые методы (<span class="sig">B4.8</span>): агрессия — немного целых значений. Witte анализирует её как количественную.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/tukey_hsd/" title="Открыть описание метода">Пост-хок Tukey HSD</a></td><td>нужны только пары</td><td>Уже интервалы для пар</td><td>Сложных контрастов нет</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/treatment_contrasts/" title="Открыть описание метода">Контрасты вариантов</a></td><td>контрасты заданы до опыта</td><td>Мощнее: F на 1 df без поправки на все контрасты</td><td>Нельзя выбирать по данным</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></td><td>несколько запланированных пар или против контроля</td><td>Холм, FDR, Даннет — мощнее для малого набора</td><td>Только пары</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/treatment_means/" title="Открыть описание метода">Средние групп с SED и LSD</a></li>
-      <li><a class="mlink" href="/ru/methods/treatment_contrasts/" title="Открыть описание метода">Контрасты вариантов</a></li>
-      <li><a class="mlink" href="/ru/methods/polynomial_contrasts/" title="Открыть описание метода">Полиномиальный тренд по уровням</a></li>
-      <li><a class="mlink" href="/ru/methods/tukey_hsd/" title="Открыть описание метода">Пост-хок Tukey HSD</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></li>
+      <li><span class="sig">B3.1</span> Три уровня фактора — ветка нескольких групп; после ANOVA шаг сравнений выбирают сами.</li>
+      <li><span class="sig">B4.8</span> (подсказка) / <span class="sig">R2.2</span> (подсказка) Агрессия — неотрицательные целые с повторами, и карта спрашивает, не баллы и не счёты ли это. Witte считает её количественной оценкой — подсказки можно отклонить.</li>
+      <li><span class="sig">DIAG.3</span> Остаточных df всего 6: на таких малых группах любые сравнения слабы.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — критический множитель S, все пары с разностью, SE, F Шеффе, P, ДИ и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>; заданные контрасты с оценкой, SE, ДИ и P.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -60,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=scheffe_test&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#scheffe_test">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/tukey_hsd/"><small>← Предыдущий</small>Пост-хок Tukey HSD</a><a class="next" href="/ru/methods/kruskal_wallis/"><small>Следующий →</small>Тест Краскела-Уоллиса (непараметрический)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=scheffe_test&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#scheffe_test">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#scheffe_test" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

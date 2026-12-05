@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Контрасты вариантов — BioStat</title>
-    <meta name="description" content="Заранее заданные сравнения групп вариантов (A + C vs B) с разбиением SS вариантов." />
+    <meta name="description" content="Контрасты вариантов: заранее заданные сравнения — контроль против средней обработок, одна группа против другой — встроенные в таблицу ANOVA; оценка, SE, F на 1 df, остаток, ортогональность, стандартизация — идея, формулы, допущения, сильные и слабые стороны и как выбрать этот метод на карте BioStat." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/treatment_contrasts/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/treatment_contrasts/" />
@@ -22,37 +22,128 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Контрасты вариантов</nav>
   <h1>Контрасты вариантов</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Заранее заданные сравнения групп вариантов (A + C vs B) с разбиением SS вариантов.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка вариантов</li>
-      <li>Колонка блоков (необязательно)</li>
+  <p class="lead">Вопрос к опыту был задан заранее: отличается ли контроль от средней всех фунгицидов, различаются ли два механизма действия? Контраст переводит такой вопрос в одну строку таблицы ANOVA со своим F и P.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Контраст — взвешенная сумма эффектов вариантов с коэффициентами, дающими в сумме ноль: «средняя F1 и F4 минус средняя F2 и F3» или «контроль минус средняя четырёх фунгицидов». Он отбирает из суммы квадратов вариантов одну степень свободы, отвечающую ровно на этот вопрос; то, что осталось, — остаток (Welham, стр. 182–184).</p>
+    <p>Пример книги — картофель: 4 фунгицида и необработанный контроль в RCBD с 4 блоками; F1 и F4 действуют одним механизмом (A), F2 и F3 — другим (B) (Welham, стр. 180, 183, Example 8.4). Контраст механизмов −36.75 (SE 29.51): F = 1.551, P = 0.237 — механизмы не различаются. Но остаток значим (F = 12.25, P &lt; 0.001): основная разница вариантов не в механизмах (Welham, стр. 185, Table 8.17).</p>
+    <p>Четыре ортогональных контраста раскладывают сумму квадратов вариантов без остатка: контроль против фунгицидов, механизм A против B, F1 против F4, F2 против F3. Значим только первый (F = 35.97, P &lt; 0.001): разность «контроль минус средняя фунгицидов» — −197.9 (SE 33.0), и одного этого контраста достаточно, чтобы описать опыт (Welham, стр. 186–187, Table 8.19).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>значение отклика у варианта <i>i</i> в блоке <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">i = 1,\dots,t</annotation></semantics></math></span></td><td>номер группы (варианта), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — число групп</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">j = 1,\dots,b</annotation></semantics></math></span></td><td>номер блока, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> — число блоков</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span></td><td>эффект группы <i>i</i>: отклонение её среднего от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span></td><td>эффект блока <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{ij}</annotation></semantics></math></span></td><td>случайная ошибка наблюдения</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ψ</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\psi = \textstyle\sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></td><td>линейный контраст: взвешенная сумма эффектов вариантов с коэффициентами <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">l_i</annotation></semantics></math></span>, дающими в сумме ноль</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>l</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mtext> </mtext><msub><mi>l</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">\textstyle\sum_i l_{1i}\, l_{2i} = 0</annotation></semantics></math></span></td><td>ортогональность двух контрастов: их суммы квадратов не зависят друг от друга и от порядка в таблице</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">s^2,\ n</annotation></semantics></math></span></td><td>остаточный средний квадрат (ResMS) и число повторов каждого варианта</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>стандартная ошибка среднего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">SS_T,\ SS_B,\ SS_W</annotation></semantics></math></span></td><td>суммы квадратов: общая, между группами (between), внутри групп (within)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Модель RCBD и контраст (Welham, стр. 182–183):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>ψ</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mi>τ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + \tau_i + \beta_j + \varepsilon_{ij},\qquad \psi = \sum_i l_i \tau_i,\quad \sum_i l_i = 0</annotation></semantics></math></span></div>
+    <p>Например, механизмы: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo separator="true">,</mo><mtext> </mtext><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">l = (0,\ \tfrac12,\ -\tfrac12,\ -\tfrac12,\ \tfrac12)</annotation></semantics></math></span> для контроля и F1–F4.</p>
+    <h3>Оценка и её точность</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mi>i</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msqrt><mfrac><mrow><msup><mi>s</mi><mn>2</mn></msup><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mi>n</mi></mfrac></msqrt><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mrow><mi>A</mi><mo>−</mo><mi>B</mi></mrow></msub><mo>=</mo><mo>−</mo><mn>36.75</mn><mo separator="true">,</mo><mtext>  </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo>=</mo><msqrt><mrow><mn>3483</mn><mi mathvariant="normal">/</mi><mn>4</mn></mrow></msqrt><mo>=</mo><mn>29.51</mn></mrow><annotation encoding="application/x-tex">\hat\psi = \sum_i l_i \bar y_{i\cdot},\qquad \mathrm{SE}(\hat\psi) = \sqrt{\frac{s^2 \sum_i l_i^2}{n}}:\qquad \hat\psi_{A-B} = -36.75,\ \ \mathrm{SE} = \sqrt{3483/4} = 29.51</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">t = \hat\psi/\mathrm{SE}</annotation></semantics></math></span> = −1.245 на 12 df остатка, P = 0.237 (Welham, стр. 184–185).</p>
+    <h3>Строка контраста и остаток</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><mo>=</mo><mfrac><mrow><mi>n</mi><mtext> </mtext><msup><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>2</mn></msup></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>5402.25</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>ψ</mi></msub><mo>=</mo><mfrac><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>1.551</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi>F</mi><mtext>ост</mtext></msub><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>вар</mtext></msub><mo>−</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo>=</mo><mn>12.25</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_\psi = \frac{n\,\hat\psi^2}{\sum_i l_i^2} = 5402.25,\qquad F_\psi = \frac{\mathrm{SS}_\psi}{s^2} = 1.551;\qquad F_{\text{ост}} = \frac{(\mathrm{SS}_{\text{вар}} - \mathrm{SS}_\psi)/(t - 2)}{s^2} = 12.25</annotation></semantics></math></span></div>
+    <p>Отношение <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow></mrow><annotation encoding="application/x-tex">\hat\psi/\mathrm{SE}</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>ψ</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_\psi</annotation></semantics></math></span> не зависят от масштаба коэффициентов: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>ψ</mi></msub><mo>=</mo><msup><mi>t</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">F_\psi = t^2</annotation></semantics></math></span> (Welham, стр. 184).</p>
+    <h3>Ортогональный набор</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>l</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mtext> </mtext><msub><mi>l</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn><mo>:</mo><mspace width="2em"/><mn>125294.45</mn><mo>+</mo><mn>5402.25</mn><mo>+</mo><mn>2178.00</mn><mo>+</mo><mn>544.50</mn><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>вар</mtext></msub><mo>=</mo><mn>133419.2</mn></mrow><annotation encoding="application/x-tex">\sum_i l_{1i}\, l_{2i} = 0:\qquad 125294.45 + 5402.25 + 2178.00 + 544.50 = \mathrm{SS}_{\text{вар}} = 133419.2</annotation></semantics></math></span></div>
+    <p>Ортогональные контрасты независимы: каждая сумма квадратов не зависит от порядка в таблице, и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t - 1</annotation></semantics></math></span> = 4 контраста исчерпывают все df вариантов (Welham, стр. 185–186, Table 8.18).</p>
+    <h3>Стандартизованный контраст</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mtext>контроль</mtext></msub><mo>−</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>4</mn></mfrac></mstyle><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>F</mi></msub><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mi>F</mi></msub><mo>=</mo><mo>−</mo><mn>197.875</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mover accent="true"><mi>ψ</mi><mo>^</mo></mover><mn>1</mn></msub><mi mathvariant="normal">/</mi><msqrt><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msubsup><mi>l</mi><mi>i</mi><mn>2</mn></msubsup></mstyle></msqrt><mo>=</mo><mo>−</mo><mn>197.875</mn><mi mathvariant="normal">/</mi><msqrt><mn>1.25</mn></msqrt><mo>=</mo><mo>−</mo><mn>177.0</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>29.51</mn><mo stretchy="false">)</mo></mstyle></mrow><annotation encoding="application/x-tex">\hat\psi_1 = \bar y_{\text{контроль}} - \tfrac14\textstyle\sum_{F} \bar y_{F} = -197.875;\qquad \hat\psi_1/\sqrt{\textstyle\sum l_i^2} = -197.875/\sqrt{1.25} = -177.0\ (\mathrm{SE}\ 29.51)</annotation></semantics></math></span></div>
+    <p>Книга печатает стандартизованное значение: −177.0 (SE 29.51), ДИ от −241.3 до −112.7. Разность «контроль минус средняя фунгицидов» на шкале урожая — −197.9 (SE 33.0); BioStat даёт обе (Welham, стр. 184, 187).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Блоки</td><td>3</td><td>14987.2</td><td>4995.73</td><td>1.434</td><td>0.281</td></tr>
+<tr><td>Варианты</td><td>4</td><td>133419.2</td><td>33354.8</td><td>9.576</td><td>0.001</td></tr>
+<tr><td>ψ₁: контроль − средняя F1–F4</td><td>1</td><td>125294.45</td><td>125294.45</td><td>35.972</td><td>&lt; 0.001</td></tr>
+<tr><td>ψ₂: механизм A − механизм B</td><td>1</td><td>5402.25</td><td>5402.25</td><td>1.551</td><td>0.237</td></tr>
+<tr><td>ψ₃: F1 − F4</td><td>1</td><td>2178</td><td>2178</td><td>0.625</td><td>0.444</td></tr>
+<tr><td>ψ₄: F2 − F3</td><td>1</td><td>544.5</td><td>544.5</td><td>0.156</td><td>0.699</td></tr>
+<tr><td>Остаток</td><td>12</td><td>41796.8</td><td>3483.07</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 7.1 и 8.19: урожай картофеля, 5 вариантов × 4 блока. Строки ψ — части суммы квадратов вариантов, каждая на 1 df. Средние: контроль 404.5, F1 567.5, F2 612.5, F3 629.0, F4 600.5 (SE 29.51). P блоков 0.281 — книга печатает 0.283.</p>
+    <p class="src">Welham et al. (2015), стр. 180–190 (Examples 8.4–8.5, Tables 8.15–8.22).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Отвечает на заданный вопрос:</b> вся сила проверки — на одной степени свободы, а не размазана по общему F (Welham, стр. 182–185).</li>
+      <li><b>Остаток показывает, всё ли объяснено:</b> незначимый остаток — контраста достаточно для описания вариантов (Welham, стр. 184).</li>
+      <li><b>Ортогональный набор раскладывает сумму квадратов</b> без зависимости от порядка; BioStat отмечает неортогональные пары (Welham, стр. 185–186).</li>
+      <li><b>Тот же синтаксис в факторном ANOVA:</b> контраст разбивает главный эффект и его взаимодействия — как контраст гербицидов по популяциям сорняка (Welham, стр. 187–190, Example 8.5).</li>
+      <li><b>Оценка с SE и ДИ — и в стандартизованной форме, как в книге</b>; поправка Бонферрони — параметр метода [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Контрасты (A + C vs B; A vs C)</li>
-      <li>Поправка на множественность</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Контрасты должны быть заданы до опыта.</b> Выбранные по данным самые большие разности — уже не план; для них — поправка на все мыслимые сравнения, например Шеффе (Welham, стр. 201, 205–206; Witte, стр. 314).</li>
+      <li><b>Неортогональные контрасты зависят от порядка</b> в таблице и делят общую информацию (Welham, стр. 185–186).</li>
+      <li><b>Несколько контрастов — несколько проверок:</b> без поправки растёт вероятность ложной находки (Welham, стр. 195–196, 201).</li>
+      <li><b>Разумный ортогональный набор есть не всегда:</b> иногда лучше выделить один-два контраста и оставить остаток (Welham, стр. 187).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 182–190, 195–196, 201, 205–206; Witte &amp; Witte (2017), стр. 314; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Допущения ANOVA</td><td>Как у модели вариантов в блоках: аддитивность, нормальность и однородность остатков.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка (здесь 1).</td></tr>
+<tr><td>Корректные контрасты</td><td>Коэффициенты в сумме дают ноль; названные уровни есть в данных.</td><td>Проверяется: неверный контраст — ошибка с объяснением; неортогональные пары — предупреждение.</td></tr>
+<tr><td>План до опыта</td><td>Вопросы сформулированы до того, как увидены данные (Welham, стр. 201).</td><td>Не проверяется — это свойство исследования, а не данных.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 182–185, 201.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span>Один фактор</span>›<span>Три и больше групп</span>›<span>После ANOVA</span>›<span class="here">Заранее заданные контрасты</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Своего сигнала у контрастов нет: вопрос задают до опыта, и лист выбирают в шаге «После ANOVA» (Welham, стр. 201).</p>
+    <p>На этих данных карта ведёт к ANOVA с блоками (<span class="sig">B1.2</span>) и подсказывает сравнения с контролем по Даннету (<span class="sig">B5.2</span>): Даннет сравнивает каждый фунгицид с контролем, контрасты — заданные группы вариантов.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/nested_anova/" title="Открыть описание метода">Вложенные варианты: группа / член (оба фактора фиксированы)</a></td><td><span class="sig">B2.3</span> «контроль против обработок» удобнее задать вторым фактором (тип варианта)</td><td>Та же сумма квадратов, что у ψ₁, без синтаксиса контрастов</td><td>Только вложенная структура, без произвольных весов</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_contrasts/" title="Открыть описание метода">Полиномиальный тренд по уровням</a></td><td><span class="sig">B5.1</span> (подсказка) уровни — дозы на числовой шкале</td><td>Линейный и квадратичный тренд вместо ручных весов</td><td>Только для количественных уровней</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/scheffe_test/" title="Открыть описание метода">Метод Шеффе (пары и сложные контрасты)</a></td><td>сравнения выбраны после просмотра данных</td><td>Защищает от ложных находок на любом наборе контрастов</td><td>Намного консервативнее заранее заданного контраста</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/treatment_means/" title="Открыть описание метода">Средние групп с SED и LSD</a></li>
-      <li><a class="mlink" href="/ru/methods/polynomial_contrasts/" title="Открыть описание метода">Полиномиальный тренд по уровням</a></li>
-      <li><a class="mlink" href="/ru/methods/tukey_hsd/" title="Открыть описание метода">Пост-хок Tukey HSD</a></li>
-      <li><a class="mlink" href="/ru/methods/scheffe_test/" title="Открыть описание метода">Метод Шеффе (пары и сложные контрасты)</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></li>
+      <li><span class="sig">B1.2</span> Каждый вариант ровно раз в каждом из 4 блоков — карта ведёт к ANOVA с блоками; контрасты считаются по этой же модели.</li>
+      <li><span class="sig">B2.4</span> (подсказка) / <span class="sig">B5.2</span> (подсказка) Есть уровень «Control» — карта предлагает Даннета. Если вопрос — «каждый фунгицид против контроля», это он; если «контроль против фунгицидов в среднем» — контраст ψ₁.</li>
+      <li><span class="sig">B5.4</span> (подсказка) Сравнения — по модели с блоками: контрасты используют остаток именно этой модели.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — таблица ANOVA с контрастами и остатком, оценки контрастов с SE, t и ДИ (обычные и стандартизованные), средние вариантов, неортогональные пары; при поправке — скорректированные P.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -63,10 +154,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=treatment_contrasts&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#treatment_contrasts">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/nested_anova/"><small>← Предыдущий</small>Вложенные варианты: группа / член (оба фактора фиксированы)</a><a class="next" href="/ru/methods/polynomial_contrasts/"><small>Следующий →</small>Полиномиальный тренд по уровням</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=treatment_contrasts&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#treatment_contrasts">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#treatment_contrasts" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

@@ -57,6 +57,17 @@ VOLTAGE = {-160: (0.234, 0.219), -140: (0.320, 0.227), -120: (0.326, 0.282),
 _FOUR = "Control vs F1+F2+F3+F4; F1+F4 vs F2+F3; F1 vs F4; F2 vs F3"
 
 
+def voltage_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_voltage.json (Table 8.23, стр. 193): повтор R1, R2
+    (два случая измерения — блоки), напряжение (мВ), Km."""
+    out: dict[str, list] = {"повтор": [], "напряжение": [], "Km": []}
+    for volt, pair in VOLTAGE.items():
+        for r, km in enumerate(pair, 1):
+            for key, val in zip(out, (f"R{r}", volt, km)):
+                out[key].append(val)
+    return out
+
+
 def _rows(result) -> dict[str, dict]:
     return {r["term"]: r for r in result.parameters["anova_table"]}
 

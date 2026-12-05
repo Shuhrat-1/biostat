@@ -1342,6 +1342,69 @@ def _mixed(cfg: dict) -> dict:
     return out
 
 
+
+def _factor_block(cfg: dict) -> tuple[list[float], list[str], list[str] | None]:
+    """Отклик, фактор и (если есть) блок примера."""
+    ex = load_example(cfg["data"])
+    block = column(ex, cfg["block"]) if "block" in cfg else None
+    return numbers(column(ex, cfg["response"])), column(ex, cfg["factor"]), block
+
+
+def _contrasts(cfg: dict) -> dict:
+    """treatment_contrasts (Examples 8.4D–E): набор cfg["contrasts"] — таблица a*, контрасты k<i>_*;
+    один контраст cfg["single"] с остатком — таблица s*; средние m<i>_mean по порядку уровней."""
+    from core.stats.contrasts import treatment_contrasts
+
+    y, g, blk = _factor_block(cfg)
+    names = {"group": cfg["factor"]}
+    res = treatment_contrasts(y, g, blk, contrasts=cfg["contrasts"], column_names=names)
+    out = _scalars(res.statistics) | _rows_by_term(res.parameters["anova_table"], "a")
+    out |= _rows_by_term(res.parameters["contrasts"], "k")
+    out |= {f"m{i}_mean": m["mean"] for i, m in enumerate(res.parameters["means"])}
+    one = treatment_contrasts(y, g, blk, contrasts=cfg["single"], column_names=names)
+    out |= _rows_by_term(one.parameters["anova_table"], "s") | _rows_by_term(one.parameters["contrasts"], "sk")
+    return out | {"se_mean": res.parameters["means"][0]["se"], "anova_table": res.parameters["anova_table"]}
+
+
+def _poly(cfg: dict) -> dict:
+    """polynomial_contrasts (Example 8.6, Tables 8.24–8.25): таблица a*, контрасты k<i>_* (сырые и
+    стандартизованные), линейный тренд lin_a + lin_b·x и квадратичный quad_*."""
+    from core.stats.contrasts import polynomial_contrasts
+
+    y, g, blk = _factor_block(cfg)
+    res = polynomial_contrasts(y, g, blk, degree=cfg.get("degree", 2), transform_kind=cfg.get("transform", "none"),
+                               column_names={"group": cfg["factor"]})
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(par["anova_table"], "a") | _rows_by_term(par["contrasts"], "k")
+    lin, quad = par["trend_fits"][0]["coefficients"], par["trend_fits"][1]["coefficients"]
+    out |= {"lin_a": lin[0], "lin_b": lin[1], "quad_a": quad[0], "quad_b": quad[1], "quad_c": quad[2],
+            "ratio20": float(np.exp(20 * lin[1]))}  # шаг 20 мВ на ln-шкале → множитель [BioStat]
+    out |= {"lin_coef0": par["contrasts"][0]["coefficients"][g[0]], "n_levels": len(par["x"]),
+            "x_min": min(par["x"]), "x_max": max(par["x"])}
+    return out | {"anova_table": par["anova_table"]}
+
+
+def _scheffe(cfg: dict) -> dict:
+    """scheffe_test (Witte, стр. 314): пары sc<i>_*, контраст cfg["contrasts"] c<i>_*; для сравнения —
+    Тьюки tk<i>_* и однофакторный ANOVA на тех же группах (по порядку cfg["order"])."""
+    from core.stats.anova import one_way_anova, tukey_hsd
+    from core.stats.oneway import scheffe_test
+
+    y, g, _ = _factor_block(cfg)
+    groups = [[v for v, x in zip(y, g) if x == lv] for lv in cfg["order"]]
+    res = scheffe_test(*groups, labels=cfg["order"], contrasts=cfg["contrasts"])
+    out = _scalars(res.statistics) | _rows_by_term(res.parameters["comparisons"], "sc")
+    out |= _rows_by_term(res.parameters["contrasts"], "c")
+    tk = tukey_hsd(*groups, labels=cfg["order"])
+    out |= _rows_by_term(tk.parameters["comparisons"], "tk") | _scalars({f"tk_{k}": v for k, v in tk.statistics.items()})
+    one = one_way_anova(*groups)
+    out |= {"one_F": one.statistics["F"], "one_p": one.p_value, "n_per": len(groups[0])}
+    first = tk.parameters["comparisons"][0]
+    out |= {"tk_hsd": first["mean_diff"] - first["ci_lower"], "sc_crit": res.statistics["critical_S"] * out["sc0_se"]}
+    out |= {f"m{i}_mean": sum(gr) / len(gr) for i, gr in enumerate(groups)}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1365,7 +1428,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
            "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova,
-           "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed}
+           "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
+           "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe}
 
 
 def example_values(method: str, cfg: dict) -> dict:

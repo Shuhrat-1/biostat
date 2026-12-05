@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Полиномиальный тренд по уровням — BioStat</title>
-    <meta name="description" content="Линейный и квадратичный тренд по количественным уровням и проверка остатка." />
+    <meta name="description" content="Полиномиальные контрасты: тренд по количественным уровням фактора (дозы, напряжение, температура) — линейная, квадратичная часть и остаток в таблице ANOVA, ортогональные полиномы, уравнение тренда — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/polynomial_contrasts/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/polynomial_contrasts/" />
@@ -22,36 +22,123 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Полиномиальный тренд по уровням</nav>
   <h1>Полиномиальный тренд по уровням</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Линейный и квадратичный тренд по количественным уровням и проверка остатка.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка уровней (дозы, числа)</li>
-      <li>Колонка блоков (необязательно)</li>
+  <p class="lead">Уровни фактора — дозы на числовой шкале? Вместо попарных сравнений полиномиальные контрасты спрашивают, растёт ли отклик с дозой линейно, есть ли изгиб и нужно ли что-то сложнее.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Если уровни фактора — точки числовой шкалы, сумму квадратов вариантов можно разложить на линейную часть тренда, квадратичную и остаток. Ортогональные полиномы делают эти части независимыми: каждая отбирает то, что есть только у своей степени (Welham, стр. 190–192).</p>
+    <p>Пример книги — ток через белок-переносчик сахара в клетках растения при напряжении от −160 до 0 мВ, 9 уровней в двух повторах; отклик анализируется в логарифмах (Welham, стр. 192–193, Example 8.6). Линейная часть доминирует (F = 152.4, P &lt; 0.001), квадратичная на грани (F = 4.17, P = 0.075), остаток мал (F = 0.826, P = 0.581) — более высокие степени не нужны (Welham, стр. 194–195, Table 8.25).</p>
+    <p>Квадратичная часть мала по сравнению с линейной, и книга оставляет прямую: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span> = −0.434 + 0.0068 · V. По ней можно предсказывать и между испытанными напряжениями (Welham, стр. 191, 195).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>значение отклика у варианта <i>i</i> в блоке <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span></td><td>эффект группы <i>i</i>: отклонение её среднего от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span></td><td>эффект блока <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\varepsilon_{ij}</annotation></semantics></math></span></td><td>случайная ошибка наблюдения</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i</annotation></semantics></math></span></td><td>количественное значение уровня <i>i</i> (доза, напряжение, температура)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\gamma_1,\ \gamma_2</annotation></semantics></math></span></td><td>коэффициенты линейной и квадратичной частей тренда по уровням</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">c_{1i},\ c_{2i}</annotation></semantics></math></span></td><td>коэффициенты ортогональных полиномов — линейного и квадратичного — для уровня <i>i</i>; зависят от уровней и их повторности</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">SS_T,\ SS_B,\ SS_W</annotation></semantics></math></span></td><td>суммы квадратов: общая, между группами (between), внутри групп (within)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Модель RCBD; эффекты уровней раскладываются на полином по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i</annotation></semantics></math></span> и остаток (Welham, стр. 191, 193):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>τ</mi><mi>i</mi></msub><mo>=</mo><msub><mi>γ</mi><mn>1</mn></msub><msub><mi>x</mi><mi>i</mi></msub><mo>+</mo><msub><mi>γ</mi><mn>2</mn></msub><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><msub><mtext>остаток</mtext><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + \tau_i + \beta_j + \varepsilon_{ij},\qquad \tau_i = \gamma_1 x_i + \gamma_2 x_i^2 + \text{остаток}_i</annotation></semantics></math></span></div>
+    <p>Здесь <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">x_i</annotation></semantics></math></span> — напряжение уровня <i>i</i>, блоки — два случая измерения.</p>
+    <h3>Ортогональные полиномы</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>:</mo><mtext> </mtext><mo>−</mo><mn>80</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mn>80</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>:</mo><mtext> </mtext><mn>3733</mn><mo separator="true">,</mo><mtext> </mtext><mn>933</mn><mo separator="true">,</mo><mtext> </mtext><mo>…</mo><mo separator="true">,</mo><mtext> </mtext><mo>−</mo><mn>2667</mn><mo separator="true">,</mo><mtext> </mtext><mo>…</mo><mo separator="true">,</mo><mtext> </mtext><mn>3733</mn><mo separator="true">;</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">c_{1i} = x_i - \bar x:\ -80, \dots, 80;\qquad c_{2i}:\ 3733,\ 933,\ \dots,\ -2667,\ \dots,\ 3733;\qquad \textstyle\sum_i n_i\, c_{1i} c_{2i} = 0</annotation></semantics></math></span></div>
+    <p>Простые степени <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span> сильно коррелируют, и вклад каждой зависел бы от порядка. Ортогональные коэффициенты зависят от уровней и их повторности; BioStat считает их сам (Welham, стр. 191–192, Table 8.24).</p>
+    <h3>Контрасты тренда</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>c</mi><mrow><mn>1</mn><mi>i</mi></mrow></msub><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mn>162.6</mn><mo separator="true">,</mo><mspace width="2em"/><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>c</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mn>1218.8</mn></mrow><annotation encoding="application/x-tex">\sum_i c_{1i}\hat\tau_i = 162.6,\qquad \sum_i c_{2i}\hat\tau_i = 1218.8</annotation></semantics></math></span></div>
+    <p>Сырые значения зависят от масштаба коэффициентов; для уравнения тренда их пересчитывают (Welham, стр. 193).</p>
+    <h3>Разложение суммы квадратов</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>V</mi></msub><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>лин</mtext></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>квадр</mtext></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mtext>ост</mtext></msub><mo>:</mo><mspace width="2em"/><mn>2.3365</mn><mo>=</mo><mn>2.2046</mn><mo>+</mo><mn>0.0603</mn><mo>+</mo><mn>0.0717</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}_V = \mathrm{SS}_{\text{лин}} + \mathrm{SS}_{\text{квадр}} + \mathrm{SS}_{\text{ост}}:\qquad 2.3365 = 2.2046 + 0.0603 + 0.0717</annotation></semantics></math></span></div>
+    <p>Каждая часть проверяется против остатка модели (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> = 0.01446 на 8 df). Незначимый остаток — тренд выбранной степени описывает уровни; его ещё называют неадекватностью (Welham, стр. 192, 194–195).</p>
+    <h3>Уравнение тренда</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mover accent="true"><mrow><mi>K</mi><mi>m</mi></mrow><mo stretchy="true">^</mo></mover><mo>=</mo><mo>−</mo><mn>0.434</mn><mo>+</mo><mn>0.0068</mn><mtext> </mtext><mi>V</mi></mrow><annotation encoding="application/x-tex">\ln \widehat{Km} = -0.434 + 0.0068\, V</annotation></semantics></math></span></div>
+    <p>Наклон 0.0068 на 1 мВ: шаг напряжения в 20 мВ умножает <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">Km</annotation></semantics></math></span> примерно на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>20</mn><mo>⋅</mo><mn>0.0068</mn></mrow></msup></mrow><annotation encoding="application/x-tex">e^{20 \cdot 0.0068}</annotation></semantics></math></span> = 1.15 (Welham, стр. 195) [BioStat].</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Повторы (блоки)</td><td>1</td><td>0.17622</td><td>0.17622</td><td>12.185</td><td>0.008</td></tr>
+<tr><td>Напряжение</td><td>8</td><td>2.33653</td><td>0.29207</td><td>20.195</td><td>&lt; 0.001</td></tr>
+<tr><td>Линейный тренд</td><td>1</td><td>2.20458</td><td>2.20458</td><td>152.435</td><td>&lt; 0.001</td></tr>
+<tr><td>Квадратичный тренд</td><td>1</td><td>0.06029</td><td>0.06029</td><td>4.169</td><td>0.075</td></tr>
+<tr><td>Остаток тренда</td><td>6</td><td>0.07166</td><td>0.01194</td><td>0.826</td><td>0.581</td></tr>
+<tr><td>Остаток</td><td>8</td><td>0.1157</td><td>0.01446</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 8.23 и 8.25: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span>, 9 напряжений от −160 до 0 мВ × 2 повтора. Три строки под «Напряжением» — его сумма квадратов, разложенная на линейную, квадратичную части и остаток.</p>
+    <p class="src">Welham et al. (2015), стр. 190–195 (Example 8.6, Tables 8.23–8.25).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Тренд вместо попарных сравнений:</b> для доз вопрос «как меняется отклик» осмысленнее, чем «какие пары различаются» (Welham, стр. 190–191).</li>
+      <li><b>Структура опыта сохраняется:</b> блоки и страты остаются в модели, чего обычная регрессия не делает (Welham, стр. 195).</li>
+      <li><b>Ортогональные части независимы</b>, а остаток проверяет, хватает ли выбранной степени (Welham, стр. 192).</li>
+      <li><b>Неравные шаги и неравная повторность</b> учтены в коэффициентах (Welham, стр. 192).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Степень полинома</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Путь к уравнению тренда непрямой:</b> для описания зависимости удобнее регрессия; полиномиальные контрасты — чтобы найти наличие и сложность тренда (Welham, стр. 195).</li>
+      <li><b>Полином степени <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t - 1</annotation></semantics></math></span> повторяет сам фактор:</b> интерполяция между уровнями теряет смысл, нужна низкая степень (Welham, стр. 192).</li>
+      <li><b>Полином — не всегда форма биологии:</b> выход на плато или оптимум лучше описывает нелинейная модель (Welham, стр. 190–191; гл. 17).</li>
+      <li><b>При трансформации уравнение — на её шкале:</b> здесь для <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>K</mi><mi>m</mi></mrow><annotation encoding="application/x-tex">\ln Km</annotation></semantics></math></span> [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 190–195; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Количественные уровни</td><td>Метки уровней — числа на осмысленной шкале.</td><td>Проверяется: нечисловые уровни — ошибка; степень не больше числа уровней минус 1.</td></tr>
+<tr><td>Допущения ANOVA</td><td>Аддитивность блоков, нормальность и однородность остатков; здесь после логарифма (Welham, стр. 193).</td><td>Трансформация отклика — параметр метода; графики остатков.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 191–193.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span>Один фактор</span>›<span>Три и больше групп</span>›<span>После ANOVA</span>›<span class="here">Тренд по дозе</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда подсказкой <span class="sig">B5.1</span>: уровни фактора — числа, и вместо попарных сравнений предлагается тренд по дозе (Welham, стр. 190–191).</p>
+    <p>Подсказка, а не сильный сигнал: числовые метки бывают и кодами вариантов (1, 2, 3), и тогда тренд бессмыслен.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/treatment_contrasts/" title="Открыть описание метода">Контрасты вариантов</a></td><td>вопрос — заданные группы уровней, а не форма тренда</td><td>Любые веса</td><td>Коэффициенты задаются вручную</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></td><td><span class="sig">A2.2</span> x — измеренная переменная, структуры опыта нет</td><td>Прямое уравнение с SE коэффициентов</td><td>Блоки и страты не учитываются</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.9</span> нужна регрессия с учётом структуры опыта</td><td>Регрессия и случайные эффекты в одной модели</td><td>Приближённые df</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/treatment_means/" title="Открыть описание метода">Средние групп с SED и LSD</a></li>
-      <li><a class="mlink" href="/ru/methods/treatment_contrasts/" title="Открыть описание метода">Контрасты вариантов</a></li>
-      <li><a class="mlink" href="/ru/methods/tukey_hsd/" title="Открыть описание метода">Пост-хок Tukey HSD</a></li>
-      <li><a class="mlink" href="/ru/methods/scheffe_test/" title="Открыть описание метода">Метод Шеффе (пары и сложные контрасты)</a></li>
-      <li><a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></li>
+      <li><span class="sig">B5.1</span> (подсказка) Уровни «напряжения» — числа от −160 до 0: подсказка ведёт к тренду по дозе.</li>
+      <li><span class="sig">B1.2</span> Каждое напряжение ровно раз в каждом повторе — модель с блоками; тренд считается внутри неё.</li>
+      <li><span class="sig">R2.7</span> (подсказка) / <span class="sig">R2.4</span> (подсказка) Km положителен и скошен — карта советует логарифм, книга так и делает. Значения между 0 и 1 похожи на доли, но это ток, а не доля: подсказку R2.4 можно отклонить.</li>
+      <li><span class="sig">DIAG.2</span> (подсказка) / <span class="sig">DIAG.3</span> У каждого напряжения два повтора, и их остатки равны по модулю и противоположны по знаку: по порядку строк это выглядит как серийная корреляция — подсказку можно отклонить. Остаточных df всего 8 — мощность проверок мала.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — таблица ANOVA с линейной, квадратичной частями и остатком, коэффициенты ортогональных полиномов, оценки контрастов, уравнения тренда, средние уровней.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -62,10 +149,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=polynomial_contrasts&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#polynomial_contrasts">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/treatment_contrasts/"><small>← Предыдущий</small>Контрасты вариантов</a><a class="next" href="/ru/methods/mean_comparisons/"><small>Следующий →</small>Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=polynomial_contrasts&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#polynomial_contrasts">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#polynomial_contrasts" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
