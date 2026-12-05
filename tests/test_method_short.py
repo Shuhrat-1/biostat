@@ -1,11 +1,17 @@
 """Короткие страницы методов без полного объяснения (tools/method_short.py).
 
+После M4 у всех методов каталога полные страницы на трёх языках, и коротких
+страниц на сайте нет. Генератор остаётся запасным путём: новый метод каталога
+(или полный текст пока на одном языке) получает короткую страницу, а не 404.
+Поэтому страницы проверяются на образце методов, собранных генератором напрямую.
+
 Совпадение файлов в web/public с генератором — в test_method_pages.py
 (test_committed_page_matches_generator_and_has_no_inline_script).
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -21,12 +27,20 @@ from core.validation.catalog import CATALOG  # noqa: E402
 
 PAGES = static_pages.pages()
 SHORT = ms.short_pages()
-SITEMAP = (ROOT / "web" / "public" / "sitemap.xml").read_text(encoding="utf-8")
+DATA = json.loads((ROOT / "web" / "public" / "methods.json").read_text(encoding="utf-8"))
+# образец: несколько листьев (GLM), соседи на развилке (Манн–Уитни), без слотов —
+# весь файл (describe_all) и только значения формы (sampling_scheme_power)
+SAMPLE = [(mid, lang) for mid in ("glm_analysis", "mann_whitney", "describe_all", "sampling_scheme_power")
+          for lang in mp.LANGS]
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 
 
 def _html(mid: str, lang: str) -> str:
     return PAGES[mp.page_file(f"methods/{mid}", lang)]
+
+
+def _short(mid: str, lang: str) -> str:
+    return ms.short_page(mid, DATA, lang)
 
 
 def _text(page: str) -> str:
@@ -50,9 +64,9 @@ def test_ru_only_full_text_gets_short_en_and_pt_pages(monkeypatch: pytest.Monkey
     assert ("paired_t", "ru") not in pairs and {("paired_t", "en"), ("paired_t", "pt")} <= set(pairs)
 
 
-@pytest.mark.parametrize("mid,lang", SHORT)
+@pytest.mark.parametrize("mid,lang", SAMPLE)
 def test_short_page_structure(mid: str, lang: str) -> None:
-    page, ch = _html(mid, lang), mp.CHROME[lang]
+    page, ch = _short(mid, lang), mp.CHROME[lang]
     assert ms.TEXTS[lang]["soon"] in page
     assert '<section id="what">' in page and '<section id="map">' in page
     assert page.count('<div class="path"') == len(ms._leaves(mid)) >= 1
@@ -63,53 +77,36 @@ def test_short_page_structure(mid: str, lang: str) -> None:
         assert mp.page_file(f"methods/{target}", lang) in PAGES, (mid, target)  # соседи — на страницы
 
 
-@pytest.mark.parametrize("mid,lang", [x for x in SHORT if x[1] != "ru"])
+@pytest.mark.parametrize("mid,lang", [x for x in SAMPLE if x[1] != "ru"])
 def test_short_page_has_no_russian_text(mid: str, lang: str) -> None:
-    found = CYRILLIC.findall(_text(_html(mid, lang)).replace("Русский", ""))
+    found = CYRILLIC.findall(_text(_short(mid, lang)).replace("Русский", ""))
     assert not found, (mid, lang, "".join(found)[:40])
 
 
-def test_method_without_slots_says_what_it_reads() -> None:
-    """Без слотов колонок: describe_all берёт все числовые колонки файла, остальные — значения формы.
-
-    describe_all говорил «Данные не нужны», хотя без файла считать нечего.
-    """
-    specs = {m.method: m for m in CATALOG if not m.slot_labels}
-    for mid in ms.WHOLE_FILE:  # полные страницы на всех языках (A-tr) — раздел проверяется сам
-        assert mid in specs
+def test_every_method_builds_a_short_page_in_every_language() -> None:
+    """Запасной путь работает для любого метода каталога, не только для образца."""
+    for m in CATALOG:
         for lang in mp.LANGS:
-            section = ms.what_section(mid, lang)
-            assert ms.TEXTS[lang]["all_numeric"] in section and ms.TEXTS[lang]["no_data"] not in section
-    pages = [(mid, lang) for mid, lang in SHORT if mid in specs]
-    for mid, lang in pages:
-        page, texts = _html(mid, lang), ms.TEXTS[lang]
-        if mid in ms.WHOLE_FILE:
-            assert texts["all_numeric"] in page and texts["no_data"] not in page
-        else:
-            assert specs[mid].params, mid  # «значения в форме» — у метода должны быть параметры
-            assert texts["no_data"] in page
+            assert ms.TEXTS[lang]["soon"] in _short(m.method, lang), (m.method, lang)
 
 
-def test_siblings_exclude_the_method_itself() -> None:
-    """Соседи на развилке — без самого метода, на всех коротких страницах.
-
-    Раньше тест брал ru-страницу mann_whitney; у неё теперь полный текст (M4, A1).
-    """
-    checked = 0
-    for mid, lang in SHORT:
-        heading = re.escape(ms.TEXTS[lang]["siblings"])
-        near = re.search(rf"{heading}</h3>\n    <ul>(.*?)</ul>", _html(mid, lang), re.S)
-        if near:
-            checked += 1
-            own = f'href="{static_pages.page_path(f"methods/{mid}", lang)}"'
-            assert own not in near.group(1), (mid, lang)
-    assert checked or not SHORT
+def test_method_without_slots_says_what_it_reads() -> None:
+    """Без слотов колонок: describe_all берёт все числовые колонки файла, остальные — значения формы."""
+    specs = {m.method: m for m in CATALOG if not m.slot_labels}
+    assert set(ms.WHOLE_FILE) <= set(specs)
+    for mid in specs:
+        for lang in mp.LANGS:
+            page, texts = _short(mid, lang), ms.TEXTS[lang]
+            if mid in ms.WHOLE_FILE:
+                assert texts["all_numeric"] in page and texts["no_data"] not in page
+            else:
+                assert specs[mid].params, mid  # «значения в форме» — у метода должны быть параметры
+                assert texts["no_data"] in page
 
 
-@pytest.mark.parametrize("mid,lang", SHORT)
-def test_short_page_in_sitemap_with_all_languages(mid: str, lang: str) -> None:
-    loc = "https://biostat.app" + static_pages.page_path(f"methods/{mid}", lang)
-    entry = re.search(rf"<loc>{re.escape(loc)}</loc>(.*?)</url>", SITEMAP, re.S)
-    assert entry, (mid, lang)
-    assert [x for x, _ in re.findall(r'hreflang="([a-z-]+)" href="([^"]+)"', entry.group(1))] == \
-        ["en", "ru", "pt", "x-default"]
+@pytest.mark.parametrize("lang", mp.LANGS)
+def test_siblings_exclude_the_method_itself(lang: str) -> None:
+    heading = re.escape(ms.TEXTS[lang]["siblings"])
+    near = re.search(rf"{heading}</h3>\n    <ul>(.*?)</ul>", _short("mann_whitney", lang), re.S).group(1)
+    assert f'href="{static_pages.page_path("methods/mann_whitney", lang)}"' not in near
+    assert f'href="{static_pages.page_path("methods/two_sample_t", lang)}"' in near

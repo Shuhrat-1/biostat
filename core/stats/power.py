@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import warnings
+from collections.abc import Callable
 
 import numpy as np
 from scipy import stats
@@ -22,6 +23,8 @@ from core.stats.contrasts import one_factor_fit
 from core.stats.factorial import _design_error, _settings
 
 DESIGNS = ("crd", "rcbd", "latin_square")
+MIN_RESIDUAL_DF = 10    # правило 10–20 остаточных df (стр. 245, 521)
+PILOT_UPPER = 0.80      # верхняя граница s² пилота [предл.: Browne 1995]
 _ALTERNATIVES = ("two-sided", "greater", "less")
 
 
@@ -127,8 +130,14 @@ def replication_power(
     s2 = s2_override if s2_override > 0 else fit["s2"]
     design = "rcbd" if block is not None else "crd"
     t = len(fit["levels"])
-    rows = replication_table(s2, t, delta, alpha, design, max(n_max, 2), alternative)
+
+    def table(var: float) -> list[dict]:
+        return replication_table(var, t, delta, alpha, design, max(n_max, 2), alternative)
+
+    rows = table(s2)
     _fill_planning(rows, fit, s2, delta, target_power, result)
+    if s2_override <= 0:
+        _warn_pilot_df(fit, table, delta, target_power, result)
     result.parameters.update({"design": design, "n_treatments": t, "delta": delta,
                               "target_power": target_power, "alternative": alternative,
                               "s2_source": "override" if s2_override > 0 else "pilot"})
@@ -166,6 +175,40 @@ def _fill_planning(rows: list[dict], fit: dict, s2: float, delta: float, target:
     _warn_few_df(rows, [n for n in (n_lsd, n_power) if n is not None], result)
 
 
+def _recommended_n(rows: list[dict], delta: float, target: float) -> int | None:
+    """Рекомендуемое n = max(n_LSD, n_мощн.) из найденных; None — не найдено ни одно."""
+    found = [n for n in (next((r["n"] for r in rows if r["lsd"] <= delta), None),
+                         next((r["n"] for r in rows if r["power"] >= target), None))
+             if n is not None]
+    return max(found) if found else None
+
+
+def _warn_pilot_df(fit: dict, table: Callable[[float], list[dict]], delta: float,
+                   target: float, result: StatResult) -> None:
+    """s² пилота по < 10 df неточна (стр. 245): n при верхней 80 % границе s².
+
+    Граница по χ²: df·s² / χ²₀.₂₀(df). План с ней достигает цели с вероятностью
+    около 80 % [предл.: Browne 1995]; книга советует проверить диапазон s² (стр. 243).
+    """
+    df = int(fit["df"])
+    if df >= MIN_RESIDUAL_DF:
+        return
+    upper = df * fit["s2"] / float(stats.chi2.ppf(1 - PILOT_UPPER, df))
+    rows = table(upper)
+    n = _recommended_n(rows, delta, target)
+    params = {"df": df, "s2_upper": float(f"{upper:.4g}"), "n": n, "n_max": rows[-1]["n"]}
+    if n is None:
+        result.add_warning("pilot_few_df_unreached",
+                           f"s² пилота оценена по {df} остаточным df — неточно. При верхней "
+                           f"80 % границе s² = {params['s2_upper']} цель не достигается до "
+                           f"n = {params['n_max']}.", Severity.INFO, params=params)
+        return
+    result.add_warning("pilot_few_df",
+                       f"s² пилота оценена по {df} остаточным df — неточно. При верхней 80 % "
+                       f"границе s² = {params['s2_upper']} нужно n = {n}.",
+                       Severity.INFO, params=params)
+
+
 def _warn_few_df(rows: list[dict], found: list[int], result: StatResult) -> None:
     """Правило 10–20 остаточных df (стр. 245, 521) — для рекомендуемого n = max(n_LSD, n_мощн.).
 
@@ -175,7 +218,7 @@ def _warn_few_df(rows: list[dict], found: list[int], result: StatResult) -> None
         return
     n = max(found)
     df = next(r["df"] for r in rows if r["n"] == n)
-    if df < 10:
+    if df < MIN_RESIDUAL_DF:
         result.add_warning("few_residual_df",
                            f"При n = {n} остаточных df {df} < 10: фоновая вариация в опыте будет "
                            "оценена ненадёжно; правило — 10–20 df (стр. 245, 521).",

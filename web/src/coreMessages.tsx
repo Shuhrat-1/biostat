@@ -291,6 +291,16 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `With n = {n} there are {df} < 10 residual df: the background variation of the experiment will be poorly estimated; the rule is 10–20 df (Welham, pp. 245, 521).`,
     pt: `Com n = {n} há {df} < 10 df residuais: a variação de fundo da experiência será mal estimada; a regra é 10–20 df (Welham, pp. 245, 521).`,
   },
+  pilot_few_df: {
+    ru: `s² пилота оценена по {df} остаточным df — неточно. При верхней 80 % границе s² = {s2_upper} нужно n = {n}.`,
+    en: `The pilot s² is based on {df} residual df — an imprecise estimate. At its upper 80% bound, s² = {s2_upper}, n = {n} is needed.`,
+    pt: `O s² do piloto baseia-se em {df} gl residuais — uma estimativa imprecisa. No seu limite superior de 80 %, s² = {s2_upper}, são necessárias n = {n} repetições.`,
+  },
+  pilot_few_df_unreached: {
+    ru: `s² пилота оценена по {df} остаточным df — неточно. При верхней 80 % границе s² = {s2_upper} цель не достигается до n = {n_max}.`,
+    en: `The pilot s² is based on {df} residual df — an imprecise estimate. At its upper 80% bound, s² = {s2_upper}, the target is not reached within n = {n_max}.`,
+    pt: `O s² do piloto baseia-se em {df} gl residuais — uma estimativa imprecisa. No seu limite superior de 80 %, s² = {s2_upper}, o objetivo não é atingido até n = {n_max}.`,
+  },
   equivalence_invalid: {
     ru: `Укажи стандарт (уровень или комбинацию уровней, как в данных) и границу эквивалентности c > 0.`,
     en: `Specify the standard (a level or combination of levels as in the data) and an equivalence margin c > 0.`,

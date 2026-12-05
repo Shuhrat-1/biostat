@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from scipy import stats
 
 from core.stats.power import (
     equivalence_test,
@@ -165,6 +166,34 @@ def test_power_not_reached_without_few_df() -> None:
     res = replication_power(y, g, delta=0.5, s2_override=4.0, n_max=5)
     assert res.statistics["n_required_lsd"] is None and res.statistics["n_required_power"] is None
     assert _codes(res) == ["power_not_reached"]
+
+
+def test_pilot_few_df_gives_n_at_upper_80_bound_of_s2() -> None:
+    """s² пилота по < 10 df: n при верхней 80 % границе df·s²/χ²₀.₂₀(df) [предл.: Browne 1995].
+
+    2 варианта × 3 повтора, CRD: df пилота = 4.
+    """
+    y, g, _ = _pilot(2)
+    res = replication_power(y, g, delta=2.0, n_max=60)
+    s2, df = res.statistics["s2_planning"], 4
+    upper = df * s2 / stats.chi2.ppf(0.2, df)
+    warn = next(w for w in res.warnings if w.code == "pilot_few_df")
+    rows = replication_table(upper, 2, 2.0, n_max=60)
+    n_up = max(next(r["n"] for r in rows if r["lsd"] <= 2.0), next(r["n"] for r in rows if r["power"] >= 0.8))
+    assert warn.params == {"df": df, "s2_upper": pytest.approx(upper, rel=1e-3), "n": n_up, "n_max": 60}
+    n_rec = max(res.statistics["n_required_lsd"], res.statistics["n_required_power"])
+    assert upper > s2 and n_up > n_rec
+
+
+def test_pilot_few_df_unreached_and_silent_cases() -> None:
+    """Цель при верхней границе не достигается — свой код; s² из формы или пилот с ≥ 10 df — молчит."""
+    y, g, _ = _pilot(2)
+    codes = _codes(replication_power(y, g, delta=1.0, n_max=4))
+    assert "pilot_few_df_unreached" in codes and "pilot_few_df" not in codes
+    assert not {"pilot_few_df", "pilot_few_df_unreached"} & set(
+        _codes(replication_power(y, g, delta=2.0, s2_override=1.0)))
+    y, g, _ = _pilot(5, reps=5)  # df = 5 × 4 = 20
+    assert not {"pilot_few_df", "pilot_few_df_unreached"} & set(_codes(replication_power(y, g, delta=2.0)))
 
 
 def test_replication_power_invalid_delta() -> None:
