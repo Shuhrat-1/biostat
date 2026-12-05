@@ -336,3 +336,11 @@ def test_overdispersion_flagged_without_observation_effect(ticks):
                         distribution="poisson", interactions="no")
     assert res.parameters["overdispersion"]["ratio"] > 1.5
     assert "glmm_overdispersion" in {w.code for w in res.warnings}
+
+
+def cbpp_columns() -> dict[str, list]:
+    """Колонки примера страницы GLMM: стада и периоды — метки H1…H15, P1…P4 (числовые метки карта
+    считает измерениями), новые случаи из численности стада."""
+    c = pd.read_csv(DATA / "lme4_cbpp.csv")
+    return {"стадо": [f"H{h}" for h in c.herd], "период": [f"P{p}" for p in c.period],
+            "случаи": c.incidence.tolist(), "голов": c["size"].tolist()}

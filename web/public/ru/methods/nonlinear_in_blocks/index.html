@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Нелинейная кривая в блоках и группах — BioStat</title>
-    <meta name="description" content="Экспонента, логистическая и др. в RCBD: общие или отдельные параметры групп, неадекватность." />
+    <meta name="description" content="Нелинейная кривая в блоках: экспонента, обратная линейная, логистическая, Гомперца со сдвигами блоков в опыте RCBD — асимптота, скорость выхода на плато, неадекватность, кривые по группам — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/nonlinear_in_blocks/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nonlinear_in_blocks/" />
@@ -22,36 +22,107 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Нелинейная кривая в блоках и группах</nav>
   <h1>Нелинейная кривая в блоках и группах</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Экспонента, логистическая и др. в RCBD: общие или отдельные параметры групп, неадекватность.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>X (доза, количественная обработка)</li>
-      <li>Колонка блоков (необязательно)</li>
-      <li>Колонка групп (необязательно)</li>
+  <p class="lead">Урожай растёт с дозой и выходит на плато, а дозы разложены по блокам? Нелинейная кривая в блоках описывает отклик асимптотой и скоростью выхода на неё, а блоки — сдвигами уровня, как в анализе внутри блоков.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>У кривых с плато — экспоненты, обратной линейной, логистической — параметры имеют смысл: уровень плато, размах отклика, скорость. Полином такого не умеет: он обязан развернуться (Welham, стр. 459, 473). В опыте с блоками блок сдвигает кривую по вертикали, то есть меняет только асимптоту <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>; форма у всех блоков общая — это нелинейный аналог <a class="mlink" href="/ru/methods/blocked_regression/" title="Открыть описание метода">прямой в блоках</a> (Welham, стр. 405–409, 476).</p>
+    <p>Пример — учебный набор BioStat по плану упражнения 17.6 книги: 5 доз азота в 4 блоках, урожай выходит на плато; данных упражнения в книге нет (Welham, стр. 478). Экспонента со сдвигами блоков даёт плато для среднего блока 8.16 т/га и скорость <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\gamma</annotation></semantics></math></span> = 0.0144 (SE 0.0017) на 1 кг. Половина прибавки набирается к 48 кг азота.</p>
+    <p>Неадекватности нет: F = 1.08, P = 0.37 — у <a class="mlink" href="/ru/methods/curve_in_blocks/" title="Открыть описание метода">параболы в блоках</a> на тех же данных P = 0.056. Три параметра кривой, как у параболы, но описывают они и середину, и край. SE и F нелинейной модели приближённые — по линеаризации в точке оценок (Welham, стр. 476).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ x_{ij}</annotation></semantics></math></span></td><td>отклик и доза на делянке <i>j</i> блока <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">b_i,\ b_1 = 0</annotation></semantics></math></span></td><td>сдвиг линии блока <i>i</i> относительно первого блока</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>отклонение делянки <i>j</i> блока <i>i</i> от линии своего блока</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi><mo separator="true">,</mo><mtext> </mtext><mi>γ</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta,\ \gamma</annotation></semantics></math></span></td><td>параметры экспоненты: асимптота (отклик при большой дозе), разность отклика при нулевой дозе и асимптоты, скорость выхода на плато</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span></td><td>сдвиг линии для средних условий опыта: свободный член плюс средний сдвиг блоков</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>50</mn></msub><mo>=</mo><mi>ln</mi><mo>⁡</mo><mn>2</mn><mi mathvariant="normal">/</mi><mi>γ</mi></mrow><annotation encoding="application/x-tex">x_{50} = \ln 2/\gamma</annotation></semantics></math></span></td><td>доза, при которой отклик проходит половину пути от значения при нулевой дозе до асимптоты</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">\mathrm{Fac}x</annotation></semantics></math></span></td><td>та же доза как фактор: свой уровень у каждого значения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>; его прирост после прямой — отклонения средних доз от прямой</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Делянка <i>j</i> блока <i>i</i>, доза <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{ij}</annotation></semantics></math></span> (Welham, стр. 473, ур. 17.7):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></msup><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \alpha + b_i + \beta\,e^{-\gamma x_{ij}} + e_{ij},\qquad b_1 = 0</annotation></semantics></math></span></div>
+    <p>При <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x = 0</annotation></semantics></math></span> отклик <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha + b_i + \beta</annotation></semantics></math></span>, при большой дозе — асимптота <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\alpha + b_i</annotation></semantics></math></span>. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &lt; 0</annotation></semantics></math></span> — рост к плато; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> задаёт, как быстро. При фиксированном <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> модель линейна по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> — их считает МНК, а итерации нужны только по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> [BioStat].</p>
+    <h3>Оценки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>=</mo><mn>8.124</mn><mo separator="true">,</mo><mspace width="1em"/><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup><mo>=</mo><mn>8.159</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>5.106</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.229</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mo>=</mo><mn>0.0144</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.0017</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\alpha = 8.124,\quad \hat\alpha^* = 8.159,\quad \hat\beta = -5.106\ (\mathrm{SE}\ 0.229),\quad \hat\gamma = 0.0144\ (\mathrm{SE}\ 0.0017)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> — асимптота блока B1, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span> — среднего блока. Сдвиги блоков B2–B4: 0.448, −0.400, 0.090; остаточная дисперсия 0.0826 на 14 df.</p>
+    <h3>Неадекватность</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">F</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>−</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">k</mi></mrow><mtext> </mtext><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mfrac><mrow><mn>0.1765</mn><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mn>1.080</mn></mrow><annotation encoding="application/x-tex">F_{\mathrm{LoF}} = \frac{\bigl(\mathrm{ResSS} - \mathrm{ResSS}_{\mathrm{Block}\,+\,\mathrm{Fac}x}\bigr)/2}{0.0817} = \frac{0.1765/2}{0.0817} = 1.080</annotation></semantics></math></span></div>
+    <p>Сравнение с моделью «блок + доза как фактор»: отклонения средних доз от кривой против остатка RCBD (Welham, стр. 407–408) [BioStat].</p>
+    <h3>Доза половины отклика и предсказания</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>x</mi><mn>50</mn></msub><mo>=</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><mn>2</mn></mrow><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mfrac><mo>=</mo><mn>48</mn><mo separator="true">;</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>25</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.60</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>4.37</mn><mo>…</mo><mn>4.82</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>175</mn><mo stretchy="false">)</mo><mo>=</mo><mn>7.75</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>7.54</mn><mo>…</mo><mn>7.96</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_{50} = \frac{\ln 2}{\hat\gamma} = 48;\qquad \hat\mu(25) = 4.60\ (4.37…4.82),\quad \hat\mu(175) = 7.75\ (7.54…7.96)</annotation></semantics></math></span></div>
+    <p>Предсказания — для среднего блока, с ДИ по дельта-методу (Welham, стр. 476) [BioStat].</p>
+    <h3>На примере</h3>
+    <p class="note">Учебный набор BioStat: план упражнения 17.6 Welham — 5 доз азота (0–200 кг/га) × 4 блока = 20 делянок; урожай имитирован как <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>−</mo><mn>5</mn><msup><mi>e</mi><mrow><mo>−</mo><mn>0.015</mn><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">8 - 5e^{-0.015x}</annotation></semantics></math></span> плюс сдвиги блоков и шум, т/га — оценки близки к заложенным. Остаточная SS экспоненты 1.1565; неадекватность 0.1765 на 2 df. Парабола в блоках на тех же данных: неадекватность F = 3.70.</p>
+    <p class="src">Welham et al. (2015), стр. 405–409, 473–478 (ур. 17.7; упражнение 17.6); [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Параметры с биологическим смыслом:</b> плато, размах отклика, скорость, доза половины отклика (Welham, стр. 473).</li>
+      <li><b>Плато не разворачивается:</b> кривая не падает за последней дозой, в отличие от параболы (Welham, стр. 459).</li>
+      <li><b>Блоки учтены</b> как сдвиги асимптоты, неадекватность — против дозы как фактора (Welham, стр. 405–409) [BioStat].</li>
+      <li><b>Группы:</b> общая кривая → отдельные <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> → отдельные <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> → все параметры отдельные, с F-тестами и выбором модели (Welham, стр. 476) [BioStat].</li>
+      <li><b>Несколько форм:</b> экспонента, обратная линейная, логистическая, Гомперца, степенная [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Кривая</li>
-      <li>Модель групп</li>
-      <li>Точки предсказания x (через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Приближённые SE и F:</b> линеаризация в точке оценок; разные программы дают немного разные числа (Welham, стр. 476).</li>
+      <li><b>Нужны дозы у плато и на изгибе:</b> без них асимптота и скорость оцениваются плохо (Welham, стр. 475–476).</li>
+      <li><b>Подгонка может не сойтись</b> при плохих стартовых значениях или неподходящей форме (Welham, стр. 473).</li>
+      <li><b>Блоки сдвигают только уровень:</b> если блок меняет и размах отклика, модель этого не видит [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 405–409, 459, 473–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Форма кривой</td><td>Средние доз лежат на выбранной кривой; блоки сдвигают её по вертикали.</td><td>Проверяется: неадекватность против дозы как фактора; графики данных и кривой по блокам.</td></tr>
+<tr><td>Отклонения</td><td>Независимые, нормальные, с одной дисперсией на всех дозах.</td><td>Графики остатков (Welham, стр. 473).</td></tr>
+<tr><td>Сходимость</td><td>Найден глобальный минимум остаточной суммы квадратов.</td><td>Стартовые значения по данным и перебор по сетке нелинейного параметра [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 473; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Доза в блочном опыте</span>›<span class="here">Нелинейная в блоках</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Доза в блочном опыте» в узле «y как функция x». Сигнал <span class="sig">A1.3</span> (назначены x и блок) ведёт на развилку, не на лист: прямая, полином или нелинейная кривая — решает форма связи (Welham, стр. 405–409, 476).</p>
+    <p>О форме говорят сигналы узла «Одна x: форма связи»: <span class="sig">A2.2</span> и <span class="sig">A2.3</span> — прямая не годится. Выход на плато карта не распознаёт — выбор между полиномом и нелинейной кривой делает пользователь (Welham, стр. 312, 459).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/curve_in_blocks/" title="Открыть описание метода">Кривая в блоках и группах: полином или преобразованный x</a></td><td>развилка «Доза в блочном опыте»: изгиб без плато в пределах доз</td><td>Линейная модель: точные F и SE, без итераций</td><td>Полином разворачивается за пределами доз</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/blocked_regression/" title="Открыть описание метода">Регрессия в блочном опыте (RCBD)</a></td><td><span class="sig">A1.3</span> (подсказка) развилка «Доза в блочном опыте»: неадекватности прямой нет</td><td>Два параметра, наклон с понятным смыслом</td><td>Изгиб уходит в неадекватность</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/nonlinear_regression/" title="Открыть описание метода">Кривая: нелинейная регрессия</a></td><td><span class="sig">A2.2</span> блоков нет — точки независимы</td><td>Сравнение форм кривой, предсказания</td><td>Без блоков их разница уходит в ошибку</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/blocked_regression/" title="Открыть описание метода">Регрессия в блочном опыте (RCBD)</a></li>
-      <li><a class="mlink" href="/ru/methods/curve_in_blocks/" title="Открыть описание метода">Кривая в блоках и группах: полином или преобразованный x</a></li>
+      <li><span class="sig">A1.3</span> (подсказка) Назначены доза и блок — сигнал ведёт на развилку «Доза в блочном опыте».</li>
+      <li><span class="sig">A2.1</span> / <span class="sig">A2.2</span> / <span class="sig">A2.3</span> Дозы повторены, неадекватность прямой значима, остатки прямой изогнуты — нужна кривая; плато на графике решает в пользу нелинейной.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — форма кривой и почему, параметры с SE, асимптота для среднего блока, неадекватность, предсказания с ДИ, график средних доз с кривой по блокам (Welham, стр. 473–476).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -62,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nonlinear_in_blocks&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#nonlinear_in_blocks">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/curve_in_blocks/"><small>← Предыдущий</small>Кривая в блоках и группах: полином или преобразованный x</a><a class="next" href="/ru/methods/mixed_model/"><small>Следующий →</small>Смешанная модель (REML)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=nonlinear_in_blocks&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#nonlinear_in_blocks">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#nonlinear_in_blocks" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

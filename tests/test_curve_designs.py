@@ -170,3 +170,10 @@ def test_lack_of_fit_kept_for_replicated_doses():
                              [str(r[0]) for r in FORAGE])
     assert "F_lack_of_fit" in res.statistics
     assert "lack_of_fit_no_repeats" not in {w.code for w in res.warnings}
+
+
+def fertilizer_columns() -> dict[str, list]:
+    """Учебный набор страниц «Кривая в блоках» и «Нелинейная в блоках»: план упражнения 17.6
+    (5 доз N × 4 блока), отклик — _rcbd() с двумя знаками; блоки — метки B1…B4."""
+    return {"блок": [f"B{b}" for b in _B], "азот": [float(v) for v in _N],
+            "урожай": [round(v, 2) for v in _rcbd()]}

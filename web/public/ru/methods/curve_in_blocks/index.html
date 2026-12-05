@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Кривая в блоках и группах: полином или преобразованный x — BioStat</title>
-    <meta name="description" content="Кривая отклика на дозу в RCBD: неадекватность, кривые по группам, ДИ для среднего блока." />
+    <meta name="description" content="Кривая в блоках: полином по дозе или прямая по преобразованной дозе в опыте с блоками (RCBD) — блоки первыми, неадекватность против дозы как фактора, предсказания для среднего блока — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/curve_in_blocks/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/curve_in_blocks/" />
@@ -22,38 +22,118 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Кривая в блоках и группах: полином или преобразованный x</nav>
   <h1>Кривая в блоках и группах: полином или преобразованный x</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Кривая отклика на дозу в RCBD: неадекватность, кривые по группам, ДИ для среднего блока.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>X (доза, количественная обработка)</li>
-      <li>Колонка блоков (необязательно)</li>
-      <li>Колонка групп (необязательно)</li>
+  <p class="lead">Дозы азота разложены по блокам, а урожай растёт всё медленнее — прямая в блоках не годится? Кривая в блоках добавляет к прямой квадрат дозы (или берёт log, √ дозы), оставляя блоки сдвигами, и проверяет, хватает ли такой кривой.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Анализ внутри блоков — тот же, что у <a class="mlink" href="/ru/methods/blocked_regression/" title="Открыть описание метода">прямой в блоках</a>: блок подгоняется первым как сдвиг уровня, дальше идут члены кривой. Кривую дают степени дозы — центрированные, чтобы они меньше зависели друг от друга, — или прямая по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">\log x</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mi>x</mi></msqrt></mrow><annotation encoding="application/x-tex">\sqrt x</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">1/x</annotation></semantics></math></span>. Если каждая доза есть в каждом блоке, после кривой добавляют ту же дозу как фактор: её прирост — отклонения средних доз от кривой, неадекватность (Welham, стр. 405–409, 456–459; упражнения 17.1, 17.4).</p>
+    <p>Пример — учебный набор BioStat по плану упражнения 17.6 книги: 5 доз азота от 0 до 200 кг/га в 4 блоках, урожай выходит на плато; данных упражнения в книге нет (Welham, стр. 478). Прямая в блоках не подходит: неадекватность F = 35.4, P &lt; 0.001. Квадрат дозы забирает почти всё: F = 98.6, а неадекватность параболы — F = 3.70, P = 0.056, на грани.</p>
+    <p>Для среднего блока парабола предсказывает 4.40 т/га при 25 кг и 7.86 при 175 кг. Но её максимум — при 176 кг, дальше она падает, а урожай на плато не падает: квадратичная кривая хорошо описывает середину и плохо — край. Кривую с асимптотой даёт <a class="mlink" href="/ru/methods/nonlinear_in_blocks/" title="Открыть описание метода">нелинейная модель в блоках</a> (Welham, стр. 459, 473).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ x_{ij}</annotation></semantics></math></span></td><td>отклик и доза на делянке <i>j</i> блока <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">b_i,\ b_1 = 0</annotation></semantics></math></span></td><td>сдвиг линии блока <i>i</i> относительно первого блока</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>отклонение делянки <i>j</i> блока <i>i</i> от линии своего блока</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\beta_1,\ \beta_2,\ \bar x</annotation></semantics></math></span></td><td>коэффициенты при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(x - \bar x)</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">(x - \bar x)^2</annotation></semantics></math></span>: наклон и кривизна в средней дозе <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> (центрирование ослабляет связь степеней)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>max</mi><mo>⁡</mo></msub><mo>=</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>2</mn><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_{\max} = \bar x - \beta_1/(2\beta_2)</annotation></semantics></math></span></td><td>доза, при которой парабола достигает максимума; дальше квадратичная кривая падает</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">\mathrm{Fac}x</annotation></semantics></math></span></td><td>та же доза как фактор: свой уровень у каждого значения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>; его прирост после прямой — отклонения средних доз от прямой</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span></td><td>число разных значений <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> (уровней) при проверке неадекватности</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span></td><td>сдвиг линии для средних условий опыта: свободный член плюс средний сдвиг блоков</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Делянка <i>j</i> блока <i>i</i>, доза <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{ij}</annotation></semantics></math></span> (Welham, стр. 406, 458–459):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \alpha + b_i + \beta_1 (x_{ij} - \bar x) + \beta_2 (x_{ij} - \bar x)^2 + e_{ij},\qquad b_1 = 0</annotation></semantics></math></span></div>
+    <p>Блоки — сдвиги уровня, форма кривой общая. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> = 100 кг: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\beta_1</annotation></semantics></math></span> — наклон, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msub><mi>β</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">2\beta_2</annotation></semantics></math></span> — кривизна в средней дозе.</p>
+    <h3>Последовательная ANOVA и неадекватность</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">k</mi></mrow><mo separator="true">,</mo><mtext>  </mtext><mo>+</mo><mtext> </mtext><mi>x</mi><mo separator="true">,</mo><mtext>  </mtext><mo>+</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext>  </mtext><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi><mo>:</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>0.6051</mn><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mn>3.704</mn></mrow><annotation encoding="application/x-tex">+\,\mathrm{Block},\ \ +\,x,\ \ +\,x^2,\ \ +\,\mathrm{Fac}x:\qquad F_{\mathrm{Fac}x} = \frac{\mathrm{SS}(+\mathrm{Fac}x)/(k - 3)}{\mathrm{ResMS}} = \frac{0.6051/2}{0.0817} = 3.704</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> — число доз; у прямой неадекватность имеет <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k - 2</annotation></semantics></math></span> df и F = 35.35. Остаток один и тот же — остаток RCBD с дозой как фактором (Welham, стр. 407–408).</p>
+    <h3>Параметры</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mn>0.02305</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.00106</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mn>1</mn><msup><mn>0</mn><mn>4</mn></msup><mtext> </mtext><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub><mo>=</mo><mo>−</mo><mn>1.517</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>x</mi><mi>max</mi><mo>⁡</mo></msub><mo>=</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>−</mo><mfrac><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>1</mn></msub><mrow><mn>2</mn><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mn>176</mn></mrow><annotation encoding="application/x-tex">\hat\beta_1 = 0.02305\ (\mathrm{SE}\ 0.00106),\qquad 10^4\,\hat\beta_2 = -1.517,\qquad x_{\max} = \bar x - \frac{\hat\beta_1}{2\hat\beta_2} = 176</annotation></semantics></math></span></div>
+    <p>Сдвиги блоков B2–B4 относительно B1: 0.448, −0.400, 0.090 (SE 0.213) — те же, что в анализе с дозой-фактором.</p>
+    <h3>Предсказание для среднего блока</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>=</mo><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup><mo>+</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>+</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>:</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>25</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.40</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>4.16</mn><mo>…</mo><mn>4.64</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x_0) = \hat\alpha^* + \hat\beta_1 (x_0 - \bar x) + \hat\beta_2 (x_0 - \bar x)^2:\qquad \hat\mu(25) = 4.40\ (4.16…4.64)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span> = 6.981 — уровень в <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> для средних условий опыта. Для новой делянки интервал шире: 3.64…5.16 (Welham, стр. 408–409).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Блоки</td><td>3</td><td>1.82</td><td>0.607</td><td>7.429</td><td>0.005</td></tr>
+<tr><td>Азот (наклон)</td><td>1</td><td>53.13</td><td>53.13</td><td>650.568</td><td>&lt; 0.001</td></tr>
+<tr><td>Азот²</td><td>1</td><td>8.056</td><td>8.056</td><td>98.644</td><td>&lt; 0.001</td></tr>
+<tr><td>Неадекватность (азот как фактор)</td><td>2</td><td>0.605</td><td>0.303</td><td>3.704</td><td>0.056</td></tr>
+<tr><td>Остаток</td><td>12</td><td>0.98</td><td>0.082</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>19</td><td>64.592</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Учебный набор BioStat: план упражнения 17.6 Welham — 5 доз азота (0–200 кг/га) × 4 блока = 20 делянок; урожай имитирован как <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>−</mo><mn>5</mn><msup><mi>e</mi><mrow><mo>−</mo><mn>0.015</mn><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">8 - 5e^{-0.015x}</annotation></semantics></math></span> плюс сдвиги блоков и шум, т/га. Блоки, азот и азот² — последовательно; строка неадекватности — та же доза как фактор после кривой. Прямая в блоках на этих данных: неадекватность SS 8.661 на 3 df.</p>
+    <p class="src">Welham et al. (2015), стр. 405–409, 456–459, 477–478 (Table 15.13; упражнения 17.4, 17.6); [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Блоки учтены:</b> разница блоков не попадает в ошибку кривой (Welham, стр. 405–409).</li>
+      <li><b>Проверка формы встроена:</b> неадекватность против дозы как фактора, если дозы повторены (Welham, стр. 407–408).</li>
+      <li><b>Линейная по параметрам модель:</b> точные F и SE, без итераций — в отличие от нелинейных кривых (Welham, стр. 456).</li>
+      <li><b>Группы:</b> отдельные или общие кривые по группам (сортам, сайтам) — та же логика, что у линий по группам (Welham, гл. 15) [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Вид кривой</li>
-      <li>Порядок полинома q</li>
-      <li>Преобразование x</li>
-      <li>Сдвиг c для x</li>
-      <li>Точки предсказания x (через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Полином не выходит на плато:</b> парабола обязательно разворачивается — здесь при 176 кг; за пределами доз предсказывать нельзя (Welham, стр. 459).</li>
+      <li><b>Высокие степени переподгоняются:</b> при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> дозах полином степени <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> проходит через средние доз и ничего не обобщает (Welham, стр. 459).</li>
+      <li><b>Параметры без биологического смысла:</b> наклон и кривизна в средней дозе, а не асимптота или скорость (Welham, стр. 459, 473).</li>
+      <li><b>Блоки — фиксированные сдвиги:</b> межблочная информация не используется (Welham, стр. 409).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 405–409, 456–459, 473; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Аддитивность блоков</td><td>Блок сдвигает кривую, но не меняет её форму.</td><td>Графики данных по блокам с кривыми (Welham, стр. 406).</td></tr>
+<tr><td>Форма кривой</td><td>Средние доз лежат на выбранной кривой.</td><td>Проверяется: неадекватность после кривой; без повторов доз — заметка, что форму не проверить.</td></tr>
+<tr><td>Отклонения</td><td>Независимые, нормальные, с одной дисперсией.</td><td>Графики остатков.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 406–408.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span>Доза в блочном опыте</span>›<span class="here">Кривая в блоках</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Это лист развилки «Доза в блочном опыте» в узле «y как функция x». Сигнал <span class="sig">A1.3</span> (назначены x и блок) ведёт на развилку, не на лист: прямая, полином или нелинейная кривая — решает форма связи (Welham, стр. 405–409).</p>
+    <p>Форму подсказывают сигналы узла «Одна x: форма связи»: <span class="sig">A2.2</span> — неадекватность прямой значима, <span class="sig">A2.3</span> — остатки прямой изогнуты дугой; <span class="sig">A2.1</span> — дозы повторены, неадекватность проверяется (Welham, стр. 308, 312).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/blocked_regression/" title="Открыть описание метода">Регрессия в блочном опыте (RCBD)</a></td><td><span class="sig">A1.3</span> (подсказка) развилка «Доза в блочном опыте»: неадекватности прямой нет</td><td>Два параметра, наклон с понятным смыслом</td><td>Изгиб уходит в неадекватность</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/nonlinear_in_blocks/" title="Открыть описание метода">Нелинейная кривая в блоках и группах</a></td><td>развилка «Доза в блочном опыте»: отклик выходит на плато</td><td>Асимптота и скорость с биологическим смыслом</td><td>Итеративная подгонка, приближённые SE</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/polynomial_regression/" title="Открыть описание метода">Кривая: полиномиальная регрессия</a></td><td><span class="sig">A2.2</span> блоков нет — точки независимы</td><td>Подбор порядка полинома и сравнение по информационным критериям</td><td>Без блоков их разница уходит в ошибку</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/blocked_regression/" title="Открыть описание метода">Регрессия в блочном опыте (RCBD)</a></li>
-      <li><a class="mlink" href="/ru/methods/nonlinear_in_blocks/" title="Открыть описание метода">Нелинейная кривая в блоках и группах</a></li>
+      <li><span class="sig">A1.3</span> (подсказка) Назначены доза и блок — сигнал ведёт на развилку «Доза в блочном опыте».</li>
+      <li><span class="sig">A2.1</span> / <span class="sig">A2.2</span> / <span class="sig">A2.3</span> Каждая из 5 доз повторена, неадекватность прямой значима, остатки прямой изогнуты: нужна кривая — полином или нелинейная.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — план (блоки, дозы, повторы), последовательная ANOVA с неадекватностью, уравнение кривой с SE, предсказания для среднего блока с ДИ, график средних доз с кривой (Welham, стр. 407–409). Если отклик выходит на плато — <a class="mlink" href="/ru/methods/nonlinear_in_blocks/" title="Открыть описание метода">нелинейная модель в блоках</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -64,10 +144,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=curve_in_blocks&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#curve_in_blocks">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/ordinal_regression/"><small>← Предыдущий</small>Порядковая регрессия (пропорциональные шансы)</a><a class="next" href="/ru/methods/nonlinear_in_blocks/"><small>Следующий →</small>Нелинейная кривая в блоках и группах</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=curve_in_blocks&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#curve_in_blocks">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#curve_in_blocks" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

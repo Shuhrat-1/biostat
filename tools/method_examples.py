@@ -1486,6 +1486,79 @@ def _ordinal(cfg: dict) -> dict:
     return out | {"n_levels": len(levels), "n_categories": len(cats)}
 
 
+def _block_curve_data(cfg: dict) -> tuple[list[float], list[float], list[str], dict]:
+    """Отклик, доза и блоки примера кривой в блоках; имена колонок для таблиц."""
+    ex = load_example(cfg["data"])
+    names = {"x": cfg["x"], "block": cfg["block"]}
+    return numbers(column(ex, cfg["y"])), numbers(column(ex, cfg["x"])), column(ex, cfg["block"]), names
+
+
+def _curve_blocks(cfg: dict) -> dict:
+    """curve_in_blocks: полином cfg["degree"] в RCBD — последовательная таблица s<i>_*, параметры b<i>_*,
+    предсказания pr<i>_* (cfg["x_predict"]), вершина параболы x_top; прямая в блоках — l<i>_*."""
+    from core.stats.curve_designs import curve_in_blocks
+
+    y, x, blk, names = _block_curve_data(cfg)
+    res = curve_in_blocks(y, x, block=blk, degree=cfg.get("degree", 2), x_predict=cfg.get("x_predict", ""),
+                          column_names=names)
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(par["sequential"], "s") | _rows_by_term(par["parameter_tests"], "b")
+    out |= _rows_by_term(par["predictions"], "pr")
+    line = curve_in_blocks(y, x, block=blk, degree=1, column_names=names)
+    out |= _rows_by_term(line.parameters["sequential"], "l") | {"l_p_lof": line.statistics["p_lack_of_fit"]}
+    est = [r["estimate"] for r in par["parameter_tests"]]
+    centre = float(np.mean(x))
+    shifts = [0.0] + [r["estimate"] for r in par["parameter_tests"] if r["term"].startswith(cfg["block"] + " ")]
+    out["alpha_avg"] = est[0] + float(np.mean(shifts))  # уровень параболы в x̄ для среднего блока
+    out |= {"centre": centre, "x_top": centre - est[-2] / (2 * est[-1]), "beta2_1e4": est[-1] * 1e4,
+            "n": len(y), "n_blocks": len(set(blk)),
+            "n_doses": len(set(x)), "x_max": max(x)}
+    return out | {"anova_table": par["sequential"]}
+
+
+def _nonlinear_blocks(cfg: dict) -> dict:
+    """nonlinear_in_blocks: экспонента α + β·exp(−γx) со сдвигами блоков — параметры b<i>_* (α, блоки, β, γ),
+    неадекватность lof_*, предсказания pr<i>_*; α* для среднего блока, доза половины отклика x50;
+    для сравнения — неадекватность квадратичной кривой в блоках q_*."""
+    from core.stats.curve_designs import curve_in_blocks, nonlinear_in_blocks
+
+    y, x, blk, names = _block_curve_data(cfg)
+    res = nonlinear_in_blocks(y, x, block=blk, model=cfg.get("model", "exponential"),
+                              x_predict=cfg.get("x_predict", ""), column_names=names)
+    par = res.parameters
+    rows = par["parameter_tests"]
+    out = _scalars(res.statistics) | _rows_by_term(rows, "b") | _rows_by_term(par["predictions"], "pr")
+    out |= {f"lof_{k}": v for k, v in par["lack_of_fit"].items()}
+    shifts = [0.0] + [r["estimate"] for r in rows if r["term"].startswith(cfg["block"] + " ")]
+    gamma = rows[-1]["estimate"]
+    out |= {"alpha_avg": rows[0]["estimate"] + float(np.mean(shifts)), "x50": float(np.log(2) / gamma),
+            "n": len(y), "n_blocks": len(set(blk)), "n_doses": len(set(x))}
+    quad = curve_in_blocks(y, x, block=blk, degree=2, column_names=names)
+    return out | {"q_F_lof": quad.statistics["F_lack_of_fit"], "q_p_lof": quad.statistics["p_lack_of_fit"],
+                  "q_ms_resid": quad.statistics["ms_resid"]}
+
+
+def _glmm(cfg: dict) -> dict:
+    """glmm_analysis: биномиальная GLMM со случайным стадом — дисперсия vc_*, параметры b<i>_*, Вальд w<i>_*,
+    вероятности уровней fp<i>_*, отношения шансов c<i>_*, −2ℓ GLM без стада (glm_m2ll)."""
+    from core.stats.glmm import glmm_analysis
+
+    ex = load_example(cfg["data"])
+    res = glmm_analysis(numbers(column(ex, cfg["response"])), column(ex, cfg["stratum_1"]),
+                        factor_a=column(ex, cfg["factor_a"]), trials=numbers(column(ex, cfg["trials"])),
+                        column_names={"factor_a": cfg["factor_a"], "stratum_1": cfg["stratum_1"]})
+    par = res.parameters
+    out = _scalars(res.statistics) | {f"vc_{k}": v for k, v in par["variance_components"][0].items()
+                                      if isinstance(v, (int, float))}
+    out |= _rows_by_term(par["parameter_tests"], "b") | _rows_by_term(par["wald_terms"], "w")
+    out |= _rows_by_term(par["factor_predictions"], "fp") | _rows_by_term(par["comparisons"], "c")
+    out |= {"glm_m2ll": par["glm_m2ll"], "od_chi2": par["overdispersion"]["chi2"],
+            "od_df": par["overdispersion"]["df"], "od_p": par["overdispersion"]["p"]}
+    m = numbers(column(ex, cfg["trials"]))
+    return out | {"n": len(m), "n_groups": len(set(column(ex, cfg["stratum_1"]))), "m_total": sum(m),
+                  "y_total": sum(numbers(column(ex, cfg["response"])))}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1511,7 +1584,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
-           "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal}
+           "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal,
+           "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm}
 
 
 def example_values(method: str, cfg: dict) -> dict:

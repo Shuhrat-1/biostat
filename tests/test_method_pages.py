@@ -404,7 +404,7 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "x_transform_regression", "polynomial_regression", "smooth_curve",
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
                   "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
-                  "glm_analysis",
+                  "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
                   "scheffe_test"}
 
 
@@ -467,7 +467,7 @@ def _example_signals(cfg: dict) -> list[dict]:
         rows = list(zip(*cols))
         roles = {"value": cfg["response"], "condition": cfg["condition"], "subject": cfg["subject"]}
     elif "stratum_1" in cfg:  # смешанная модель: факторы и вложенная структура, как в сценарии S40
-        slots = [k for k in ("factor_a", "factor_b", "stratum_1", "stratum_2") if k in cfg]
+        slots = [k for k in ("factor_a", "factor_b", "stratum_1", "stratum_2", "trials") if k in cfg]  # GLMM: m
         names = [cfg["response"]] + [cfg[k] for k in slots]
         cols = [[repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
         rows = list(zip(*cols, *[me.column(example, cfg[k]) for k in slots]))
@@ -694,6 +694,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("witte_sleep", {c: ("tests.witte_data", "sleep_columns") for c in ("без сна", "агрессия")}),
     ("welham_ladybird", {c: ("tests.book_ch18_data", "ladybird_columns")
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
+    ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
+    ("lme4_cbpp", {c: ("tests.test_glmm", "cbpp_columns") for c in ("стадо", "период", "случаи", "голов")}),
     ("welham_fse", {c: ("tests.book_ch16_data", "fse_columns")
                     for c in ("ферма", "поле", "год", "вариант", "сорняки", "банк семян")}),
 ])
