@@ -540,18 +540,31 @@ def _target_nodes(fired: dict, nodes: dict, targets: dict) -> list[str]:
 def _strong_route(mid: str) -> bool:
     """Есть ли сильный сигнал, ведущий к методу mid: вызов Signal(...) с силой strong (явной или
     правила), который ведёт к mid — через params.method или, без него, целью правила (метод, узел,
-    слот targets). Правило без вызовов (расчётное) — по своей силе."""
+    слот targets). Правило без вызовов (расчётное) — по своей силе. Сигнал, который ведёт только на
+    развилку (R2.3 → «Доля»), пути к листу не даёт — как в _picks."""
     import core.validation.recognizers  # noqa: F401
     import signal_variants
     from core.validation.recognize import REGISTRY, STRONG
 
+    nodes, targets = mp.tree_nodes(), json.loads(mp.TREE.read_text(encoding="utf-8"))["targets"]
+    forks = {k for k, n in nodes.items() if n.get("kind") in ("test", "choice")}
+    suggests = {r.id: r.suggests for r in REGISTRY}
+
+    def at_fork(rid: str, variant: str | None = None) -> bool:  # как _picks: развилка метод не выбирает
+        s = suggests[rid]
+        if s in METHOD_IDS:
+            return False
+        ids = targets.get(f"{s}#{variant}") if variant else None
+        return set(ids if ids is not None else targets.get(s, [s])) <= forks
+
     rules, calls = {r.id: r.strength for r in REGISTRY}, signal_variants.all_calls()
     with_calls = {c.rule for c in calls}
-    if any(s == STRONG and rid not in with_calls and mid in _suggested_methods(rid, literals=False)
-           for rid, s in rules.items()):
+    if any(s == STRONG and rid not in with_calls and not at_fork(rid)
+           and mid in _suggested_methods(rid, literals=False) for rid, s in rules.items()):
         return True
     return any((c.strength or rules[c.rule]) == STRONG
-               and (c.method == mid if c.method else mid in _suggested_methods(c.rule, literals=False))
+               and (c.method == mid if c.method else
+                    not at_fork(c.rule, c.variant) and mid in _suggested_methods(c.rule, literals=False))
                for c in calls if c.rule in rules)
 
 
@@ -560,6 +573,12 @@ def test_strong_route_follows_the_signal_strength() -> None:
     ведёт его вариант scores с strength=HINT, как B4.6#blocks; к rm_anova и смешанной модели — сильные."""
     assert _strong_route("rm_anova") and _strong_route("mixed_model") and _strong_route("ancova")
     assert not _strong_route("friedman") and not _strong_route("kruskal_wallis")
+
+
+def test_strong_route_ignores_signals_that_stop_at_a_fork() -> None:
+    """Сигнал, ведущий на развилку, метод не выбирает (_picks): R2.1, R2.3 и R2.9 сильные, но ведут
+    на развилку «Доля» G1. К GLMM ведёт только подсказка G.4, к регрессии счётов — сильный R2.6#half."""
+    assert not _strong_route("glmm_analysis") and _strong_route("count_regression")
 
 
 @pytest.mark.parametrize("mid", sorted(m for m, c in CONTENTS.items() if "example" in c))
