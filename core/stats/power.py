@@ -163,10 +163,23 @@ def _fill_planning(rows: list[dict], fit: dict, s2: float, delta: float, target:
                            "Целевая мощность не достигнута в пределах n_max: уменьши число "
                            "вариантов, снизь фоновую вариацию или повтори опыт.",
                            Severity.INFO, params={"n_max": rows[-1]["n"] if rows else None})
-    if rows and rows[0]["df"] < 10:
+    _warn_few_df(rows, [n for n in (n_lsd, n_power) if n is not None], result)
+
+
+def _warn_few_df(rows: list[dict], found: list[int], result: StatResult) -> None:
+    """Правило 10–20 остаточных df (стр. 245, 521) — для рекомендуемого n = max(n_LSD, n_мощн.).
+
+    Не найдено ни одно n — молчит: об этом уже power_not_reached.
+    """
+    if not found:
+        return
+    n = max(found)
+    df = next(r["df"] for r in rows if r["n"] == n)
+    if df < 10:
         result.add_warning("few_residual_df",
-                           "Меньше 10 остаточных df при малых n: оценка фоновой вариации "
-                           "ненадёжна (правило стр. 245).", Severity.INFO)
+                           f"При n = {n} остаточных df {df} < 10: фоновая вариация в опыте будет "
+                           "оценена ненадёжно; правило — 10–20 df (стр. 245, 521).",
+                           Severity.INFO, params={"n": n, "df": df})
 
 
 # --- Эквивалентность (TOST) ---------------------------------------------------

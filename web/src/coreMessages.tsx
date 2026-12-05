@@ -287,9 +287,9 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `A potência pretendida não é atingida até {n_max} repetições: reduza o número de tratamentos, diminua a variação de fundo ou repita a experiência.`,
   },
   few_residual_df: {
-    ru: `При малом числе повторностей меньше 10 остаточных df — оценка фоновой вариации будет ненадёжной.`,
-    en: `With few replicates there are fewer than 10 residual df, so the background variance estimate will be unreliable.`,
-    pt: `Com poucas repetições há menos de 10 df residuais, pelo que a estimativa da variação de fundo será pouco fiável.`,
+    ru: `При n = {n} остаточных df {df} < 10: фоновая вариация в опыте будет оценена ненадёжно; правило — 10–20 df (Welham, стр. 245, 521).`,
+    en: `With n = {n} there are {df} < 10 residual df: the background variation of the experiment will be poorly estimated; the rule is 10–20 df (Welham, pp. 245, 521).`,
+    pt: `Com n = {n} há {df} < 10 df residuais: a variação de fundo da experiência será mal estimada; a regra é 10–20 df (Welham, pp. 245, 521).`,
   },
   equivalence_invalid: {
     ru: `Укажи стандарт (уровень или комбинацию уровней, как в данных) и границу эквивалентности c > 0.`,

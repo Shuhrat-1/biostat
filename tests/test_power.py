@@ -122,6 +122,51 @@ def test_lsd_fraction_of_mean_example_10_1b() -> None:
         assert row["lsd"] == pytest.approx(frac, abs=5e-3)
 
 
+def _pilot(t: int, reps: int = 3) -> tuple[list[float], list[str], list[str]]:
+    """Пилот t вариантов × reps повторов (блоки B1…): отклонения ±1, 0 — s² ≈ 1."""
+    dev = [-1.0, 0.0, 1.0, 0.5, -0.5][:reps]
+    y = [10.0 + i + d * (1 + 0.1 * i) for i in range(t) for d in dev]
+    g = [f"V{i + 1}" for i in range(t) for _ in dev]
+    b = [f"B{j + 1}" for _ in range(t) for j in range(len(dev))]
+    return y, g, b
+
+
+def _codes(result) -> list[str]:
+    return [w.code for w in result.warnings]
+
+
+def test_few_df_checks_recommended_n_not_n2() -> None:
+    """Welham, стр. 245, 521: 10–20 остаточных df — у планируемого опыта, т. е. при рекомендуемом n.
+
+    9 вариантов, CRD: при n = 2 ResDF = 9, но рекомендуемое n ≥ 3 даёт ≥ 18 df — предупреждения нет.
+    """
+    y, g, _ = _pilot(9)
+    res = replication_power(y, g, delta=2.5, s2_override=1.0, n_max=15)
+    n = max(res.statistics["n_required_lsd"], res.statistics["n_required_power"])
+    assert n >= 3 and 9 * (n - 1) >= 10
+    assert "few_residual_df" not in _codes(res)
+
+
+@pytest.mark.parametrize("blocked, df_of", [(False, lambda n, t: t * (n - 1)),
+                                            (True, lambda n, t: (n - 1) * (t - 1))])
+def test_few_df_at_recommended_n(blocked, df_of) -> None:
+    """Малое t: рекомендуемое n даёт < 10 df — предупреждение с n и df этого n (CRD и RCBD)."""
+    y, g, b = _pilot(2)
+    res = replication_power(y, g, b if blocked else None, delta=4.0, s2_override=1.0, n_max=15)
+    n = max(v for v in (res.statistics["n_required_lsd"], res.statistics["n_required_power"]) if v)
+    warn = next(w for w in res.warnings if w.code == "few_residual_df")
+    assert warn.params == {"n": n, "df": df_of(n, 2)}
+    assert df_of(n, 2) < 10
+
+
+def test_power_not_reached_without_few_df() -> None:
+    """Цель не достигнута ни по LSD, ни по мощности — только power_not_reached."""
+    y, g, _ = _pilot(2)
+    res = replication_power(y, g, delta=0.5, s2_override=4.0, n_max=5)
+    assert res.statistics["n_required_lsd"] is None and res.statistics["n_required_power"] is None
+    assert _codes(res) == ["power_not_reached"]
+
+
 def test_replication_power_invalid_delta() -> None:
     y, g = _calcium()
     assert replication_power(y, g, delta=0).warnings[-1].code == "power_invalid"
