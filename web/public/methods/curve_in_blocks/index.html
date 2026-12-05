@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curve in blocks and groups: polynomial or transformed x — BioStat</title>
-    <meta name="description" content="Dose–response curve in an RCBD: lack of fit, curves by group, CIs for an average block." />
+    <meta name="description" content="Curve within blocks: a polynomial in dose or a line in a transformed dose in an experiment with blocks (RCBD) — blocks first, lack of fit against dose as a factor, predictions for an average block — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/curve_in_blocks/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/curve_in_blocks/" />
@@ -22,38 +22,118 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Curve in blocks and groups: polynomial or transformed x</nav>
   <h1>Curve in blocks and groups: polynomial or transformed x</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Dose–response curve in an RCBD: lack of fit, curves by group, CIs for an average block.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>X (dose, quantitative treatment)</li>
-      <li>Block column (optional)</li>
-      <li>Group column (optional)</li>
+  <p class="lead">Nitrogen doses are laid out in blocks, and the yield grows ever more slowly — a line within blocks will not do? A curve within blocks adds the square of the dose to the line (or takes log or √ of the dose), keeps the blocks as shifts, and checks whether such a curve is enough.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The within-block analysis is the same as for a <a class="mlink" href="/methods/blocked_regression/" title="Open the method description">line within blocks</a>: the block is fitted first as a shift in level, then come the terms of the curve. The curve is given by powers of the dose — centered so that they depend less on each other — or by a line in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">\log x</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mi>x</mi></msqrt></mrow><annotation encoding="application/x-tex">\sqrt x</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">1/x</annotation></semantics></math></span>. If every dose occurs in every block, the same dose is added as a factor after the curve: its increment is the deviations of the dose means from the curve, the lack of fit (Welham, p. 405–409, 456–459; Exercises 17.1, 17.4).</p>
+    <p>The example is a BioStat illustrative data set following the design of the book&#x27;s Exercise 17.6: 5 nitrogen doses from 0 to 200 kg/ha in 4 blocks, the yield levels off at a plateau; the book does not give the data of the exercise (Welham, p. 478). A line within blocks does not fit: lack of fit F = 35.4, P &lt; 0.001. The square of the dose takes almost everything: F = 98.6, and the lack of fit of the parabola is F = 3.70, P = 0.056, borderline.</p>
+    <p>For an average block the parabola predicts 4.40 t/ha at 25 kg and 7.86 at 175 kg. But its maximum is at 176 kg, beyond which it falls, while a yield on a plateau does not fall: a quadratic curve describes the middle well and the edge poorly. A curve with an asymptote is given by the <a class="mlink" href="/methods/nonlinear_in_blocks/" title="Open the method description">nonlinear model within blocks</a> (Welham, p. 459, 473).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ x_{ij}</annotation></semantics></math></span></td><td>response and dose on plot <i>j</i> of block <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">b_i,\ b_1 = 0</annotation></semantics></math></span></td><td>shift of the line for block <i>i</i> relative to the first block</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>deviation of plot <i>j</i> of block <i>i</i> from the line of its block</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mn>2</mn></msub><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\beta_1,\ \beta_2,\ \bar x</annotation></semantics></math></span></td><td>coefficients of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(x - \bar x)</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">(x - \bar x)^2</annotation></semantics></math></span>: the slope and the curvature at the mean dose <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> (centering weakens the correlation of the powers)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>max</mi><mo>⁡</mo></msub><mo>=</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>2</mn><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_{\max} = \bar x - \beta_1/(2\beta_2)</annotation></semantics></math></span></td><td>the dose at which the parabola reaches its maximum; beyond it the quadratic curve falls</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">\mathrm{Fac}x</annotation></semantics></math></span></td><td>the same dose as a factor: a level for each value of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>; its increment after the line is the deviation of the dose means from the line</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span></td><td>number of distinct values of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> (levels) in the lack-of-fit test</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span></td><td>intercept of the line for the average conditions of the trial: the intercept plus the mean block shift</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Plot <i>j</i> of block <i>i</i>, dose <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{ij}</annotation></semantics></math></span> (Welham, p. 406, 458–459):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \alpha + b_i + \beta_1 (x_{ij} - \bar x) + \beta_2 (x_{ij} - \bar x)^2 + e_{ij},\qquad b_1 = 0</annotation></semantics></math></span></div>
+    <p>The blocks are shifts in level, the shape of the curve is common. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> = 100 kg: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\beta_1</annotation></semantics></math></span> is the slope, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msub><mi>β</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">2\beta_2</annotation></semantics></math></span> the curvature at the mean dose.</p>
+    <h3>Sequential ANOVA and lack of fit</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">k</mi></mrow><mo separator="true">,</mo><mtext>  </mtext><mo>+</mo><mtext> </mtext><mi>x</mi><mo separator="true">,</mo><mtext>  </mtext><mo>+</mo><mtext> </mtext><msup><mi>x</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext>  </mtext><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi><mo>:</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow></msub><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>3</mn><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>0.6051</mn><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mn>3.704</mn></mrow><annotation encoding="application/x-tex">+\,\mathrm{Block},\ \ +\,x,\ \ +\,x^2,\ \ +\,\mathrm{Fac}x:\qquad F_{\mathrm{Fac}x} = \frac{\mathrm{SS}(+\mathrm{Fac}x)/(k - 3)}{\mathrm{ResMS}} = \frac{0.6051/2}{0.0817} = 3.704</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> is the number of doses; for the line the lack of fit has <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k - 2</annotation></semantics></math></span> df and F = 35.35. The residual is the same — the residual of the RCBD with dose as a factor (Welham, p. 407–408).</p>
+    <h3>Parameters</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mn>0.02305</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.00106</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mn>1</mn><msup><mn>0</mn><mn>4</mn></msup><mtext> </mtext><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub><mo>=</mo><mo>−</mo><mn>1.517</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>x</mi><mi>max</mi><mo>⁡</mo></msub><mo>=</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>−</mo><mfrac><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>1</mn></msub><mrow><mn>2</mn><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub></mrow></mfrac><mo>=</mo><mn>176</mn></mrow><annotation encoding="application/x-tex">\hat\beta_1 = 0.02305\ (\mathrm{SE}\ 0.00106),\qquad 10^4\,\hat\beta_2 = -1.517,\qquad x_{\max} = \bar x - \frac{\hat\beta_1}{2\hat\beta_2} = 176</annotation></semantics></math></span></div>
+    <p>The shifts of blocks B2–B4 relative to B1: 0.448, −0.400, 0.090 (SE 0.213) — the same as in the analysis with dose as a factor.</p>
+    <h3>Prediction for an average block</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>=</mo><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup><mo>+</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>1</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>+</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>2</mn></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mn>0</mn></msub><mo>−</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>:</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>25</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.40</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>4.16</mn><mo>…</mo><mn>4.64</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x_0) = \hat\alpha^* + \hat\beta_1 (x_0 - \bar x) + \hat\beta_2 (x_0 - \bar x)^2:\qquad \hat\mu(25) = 4.40\ (4.16…4.64)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span> = 6.981 is the level at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span> for the average conditions of the experiment. For a new plot the interval is wider: 3.64…5.16 (Welham, p. 408–409).</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocks</td><td>3</td><td>1.82</td><td>0.607</td><td>7.429</td><td>0.005</td></tr>
+<tr><td>Nitrogen (slope)</td><td>1</td><td>53.13</td><td>53.13</td><td>650.568</td><td>&lt; 0.001</td></tr>
+<tr><td>Nitrogen²</td><td>1</td><td>8.056</td><td>8.056</td><td>98.644</td><td>&lt; 0.001</td></tr>
+<tr><td>Lack of fit (nitrogen as a factor)</td><td>2</td><td>0.605</td><td>0.303</td><td>3.704</td><td>0.056</td></tr>
+<tr><td>Residual</td><td>12</td><td>0.98</td><td>0.082</td><td></td><td></td></tr>
+<tr><td>Total</td><td>19</td><td>64.592</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">BioStat illustrative data set: the design of Welham&#x27;s Exercise 17.6 — 5 nitrogen doses (0–200 kg/ha) × 4 blocks = 20 plots; the yield is simulated as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>−</mo><mn>5</mn><msup><mi>e</mi><mrow><mo>−</mo><mn>0.015</mn><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">8 - 5e^{-0.015x}</annotation></semantics></math></span> plus block shifts and noise, t/ha. Blocks, nitrogen and nitrogen² are sequential; the lack-of-fit row is the same dose as a factor after the curve. The line within blocks on these data: lack of fit SS 8.661 on 3 df.</p>
+    <p class="src">Welham et al. (2015), p. 405–409, 456–459, 477–478 (Table 15.13; Exercises 17.4, 17.6); [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Blocks are accounted for:</b> the difference between blocks does not enter the error of the curve (Welham, p. 405–409).</li>
+      <li><b>A check of the shape is built in:</b> lack of fit against dose as a factor, if the doses are replicated (Welham, p. 407–408).</li>
+      <li><b>A model linear in the parameters:</b> exact F and SEs, no iterations — unlike nonlinear curves (Welham, p. 456).</li>
+      <li><b>Groups:</b> separate or common curves by group (variety, site) — the same logic as lines by group (Welham, ch. 15) [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Curve type</li>
-      <li>Polynomial order q</li>
-      <li>Transformation of x</li>
-      <li>Offset c for x</li>
-      <li>Prediction points x (separated by ;)</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>A polynomial does not level off:</b> a parabola necessarily turns back — here at 176 kg; predictions beyond the doses are not possible (Welham, p. 459).</li>
+      <li><b>High powers overfit:</b> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> doses a polynomial of degree <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> passes through the dose means and generalizes nothing (Welham, p. 459).</li>
+      <li><b>Parameters without biological meaning:</b> slope and curvature at the mean dose, not an asymptote or a rate (Welham, p. 459, 473).</li>
+      <li><b>Blocks are fixed shifts:</b> inter-block information is not used (Welham, p. 409).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 405–409, 456–459, 473; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Additive blocks</td><td>A block shifts the curve but does not change its shape.</td><td>Plots of the data by block with the curves (Welham, p. 406).</td></tr>
+<tr><td>Shape of the curve</td><td>The dose means lie on the chosen curve.</td><td>Checked: lack of fit after the curve; without replicated doses — a note that the shape cannot be checked.</td></tr>
+<tr><td>Deviations</td><td>Independent, normal, with a single variance.</td><td>Residual plots.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 406–408.</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>Dose in a blocked experiment</span>›<span class="here">Curve within blocks</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the branch “Dose in a blocked experiment” at the node “y as a function of x”. The signal <span class="sig">A1.3</span> (x and block assigned) leads to the branch, not to the leaf: a line, a polynomial or a nonlinear curve — the shape of the relation decides (Welham, p. 405–409).</p>
+    <p>The shape is suggested by the signals of the node “One x: shape of the relation”: <span class="sig">A2.2</span> — the lack of fit of a line is significant, <span class="sig">A2.3</span> — the residuals of a line are bent in an arc; <span class="sig">A2.1</span> — the doses are replicated, the lack of fit is checked (Welham, p. 308, 312).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/blocked_regression/" title="Open the method description">Regression in a blocked experiment (RCBD)</a></td><td><span class="sig">A1.3</span> (hint) branch “Dose in a blocked experiment”: a line shows no lack of fit</td><td>Two parameters, a slope with a clear meaning</td><td>The bend goes into the lack of fit</td></tr>
+<tr><td><a class="mlink" href="/methods/nonlinear_in_blocks/" title="Open the method description">Nonlinear curve in blocks and groups</a></td><td>branch “Dose in a blocked experiment”: the response levels off at a plateau</td><td>An asymptote and a rate with biological meaning</td><td>Iterative fitting, approximate SEs</td></tr>
+<tr><td><a class="mlink" href="/methods/polynomial_regression/" title="Open the method description">Curve: polynomial regression</a></td><td><span class="sig">A2.2</span> there are no blocks — the points are independent</td><td>Choice of the polynomial order and comparison by information criteria</td><td>Without blocks their difference goes into the error</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/blocked_regression/" title="Open the method description">Regression in a blocked experiment (RCBD)</a></li>
-      <li><a class="mlink" href="/methods/nonlinear_in_blocks/" title="Open the method description">Nonlinear curve in blocks and groups</a></li>
+      <li><span class="sig">A1.3</span> (hint) Dose and block are assigned — the signal leads to the branch “Dose in a blocked experiment”.</li>
+      <li><span class="sig">A2.1</span> / <span class="sig">A2.2</span> / <span class="sig">A2.3</span> Each of the 5 doses is replicated, the lack of fit of the line is significant, the residuals of the line are bent: a curve is needed — a polynomial or a nonlinear one.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the design (blocks, doses, replicates), the sequential ANOVA with lack of fit, the equation of the curve with SEs, predictions for an average block with CIs, a plot of the dose means with the curve (Welham, p. 407–409). If the response levels off at a plateau — the <a class="mlink" href="/methods/nonlinear_in_blocks/" title="Open the method description">nonlinear model within blocks</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -64,10 +144,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=curve_in_blocks&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#curve_in_blocks">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/ordinal_regression/"><small>← Previous</small>Ordinal regression (proportional odds)</a><a class="next" href="/methods/nonlinear_in_blocks/"><small>Next →</small>Nonlinear curve in blocks and groups</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=curve_in_blocks&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#curve_in_blocks">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#curve_in_blocks" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

@@ -137,5 +137,265 @@
    "loglik_aic",
    "P"
   ]
+ },
+ "en": {
+  "description": "GLMM (experimental): proportions and counts with a random grouping — herds, fields, animals; binomial and Poisson models with random intercepts, the grouping variance and its LR test, Wald tests for factors, Laplace and quadrature approximations — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Proportions of diseased animals were recorded several times in 15 herds? The herds differ in their own right, and a GLM in which the herds are a fixed block, or are forgotten altogether, sees overdispersion. A GLMM adds a random group effect to the GLM — as a mixed model does to ANOVA.",
+  "idea": [
+   "In a generalized linear mixed model the linear part of a GLM on the logit (or log) scale receives random effects: each group has its own shift $u_i$, and the shifts are a sample from a normal distribution with variance $\\sigma_u^2$. This is how a structure is described when there are many groups and they are a sample rather than treatments of the experiment. The book names the GLMM as an extension of chapter 18, without an example (Welham, p. 513) [proposed: Bolker et al. 2009].",
+   "The example is a BioStat test reference from the R package lme4: contagious bovine pleuropneumonia, ⟦n_groups⟧ zebu herds, 4 observation periods, new cases out of the herd size [proposed: Lesnoff et al. 2004; Bates et al. 2015]. The herd variance is $\\hat\\sigma_u^2$ = ⟦vc_variance:.2f⟧ (SD ⟦vc_sd:.2f⟧ on the logit scale), LR = ⟦vc_lr:.1f⟧, P ⟦vc_p:rel⟧. Period has an effect: Wald χ² = ⟦w0_chi2:.1f⟧ on ⟦w0_df⟧ df, P ⟦w0_p:rel⟧; the odds of disease in the second period are ⟦c0_ratio:.2f⟧ of those in the first, in the fourth ⟦c2_ratio:.2f⟧.",
+   "Without herds a GLM leaves overdispersion; the random herd effect absorbs it: Pearson χ² per df ⟦pearson_ratio:.2f⟧, P = ⟦od_p:.2f⟧. The probabilities are for a “typical” herd ($u = 0$): ⟦fp0_natural:.3f⟧ in the first period and ⟦fp3_natural:.3f⟧ in the fourth. These are not averages over all herds: on the proportion scale the average over herds differs from the proportion of a typical herd [BioStat]. The engine is experimental — the estimates are cross-checked against lme4 and other packages [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Period *j* in herd *i*, $m_{ij}$ animals [proposed: Lesnoff et al. 2004]:",
+    "tex": "y_{ij} \\sim \\mathrm{Bin}(m_{ij},\\ p_{ij}),\\qquad \\mathrm{logit}\\,p_{ij} = \\beta_0 + \\beta_j + u_i,\\qquad u_i \\sim N(0,\\ \\sigma_u^2)",
+    "text_after": "$\\beta_j$ is the effect of period (the first is the baseline), $u_i$ the shift of the herd. Unlike a fixed block, the herd shifts are “shrunk” towards zero the more, the fewer data the herd has [proposed: Bolker et al. 2009]."
+   },
+   {
+    "title": "Likelihood and approximations",
+    "tex": "L(\\beta, \\sigma_u) = \\prod_i \\int \\prod_j \\mathrm{Bin}(y_{ij} \\mid m_{ij}, p_{ij}(u))\\,\\varphi(u;\\,0,\\,\\sigma_u)\\,du:\\qquad -2\\ell = ⟦m2ll:.2f⟧,\\quad \\mathrm{AIC} = ⟦aic:.1f⟧",
+    "text_after": "The integral over the random effects has no closed form: it is approximated by the Laplace method or by Gauss–Hermite quadrature (for one random factor) [proposed: Bolker et al. 2009]."
+   },
+   {
+    "title": "Do the herds vary?",
+    "tex": "\\mathrm{LR} = (-2\\ell_{\\mathrm{GLM}}) - (-2\\ell_{\\mathrm{GLMM}}) = ⟦glm_m2ll:.2f⟧ - ⟦m2ll:.2f⟧ = ⟦vc_lr:.2f⟧",
+    "text_after": "$\\sigma_u^2 = 0$ lies on the boundary, so P is half the P for χ² on 1 df [BioStat]."
+   },
+   {
+    "title": "Period: odds ratios",
+    "tex": "\\mathrm{OR}_{P2:P1} = e^{⟦b1_estimate:.3f⟧} = ⟦c0_ratio:.2f⟧\\ (⟦c0_ratio_lower:.2f⟧…⟦c0_ratio_upper:.2f⟧),\\qquad \\mathrm{OR}_{P4:P1} = e^{⟦b3_estimate:.3f⟧} = ⟦c2_ratio:.2f⟧",
+    "text_after": "The odds ratios are within a herd: periods are compared at the same $u_i$. The SEs come from the approximate information matrix (Wald) [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat test reference: lme4, data set cbpp — ⟦n⟧ rows “herd × period” (not every herd has 4 periods), ⟦y_total:.0f⟧ new cases out of ⟦m_total:.0f⟧ animals. Parameters (logit): $\\hat\\beta_0$ = ⟦b0_estimate:.3f⟧ (SE ⟦b0_se:.3f⟧), periods 2–4: ⟦b1_estimate:.3f⟧, ⟦b2_estimate:.3f⟧, ⟦b3_estimate:.3f⟧ — agree with lme4 to 1e−4. Probabilities for a typical herd by period: ⟦fp0_natural:.3f⟧, ⟦fp1_natural:.3f⟧, ⟦fp2_natural:.3f⟧, ⟦fp3_natural:.3f⟧."
+  },
+  "pros": [
+   "**The structure by random effects,** as in a mixed model, but for proportions and counts (Welham, p. 513).",
+   "**Accounts for overdispersion from groups:** the spread of the herds is separated and estimated rather than smeared into the parameter $\\varphi$ [proposed: Bolker et al. 2009].",
+   "**Many groups and missing values:** no balance is needed, groups with few observations do not break the model [BioStat].",
+   "**Nested and crossed random factors** (up to three), factors, a covariate, an exposure — as in a GLM [BioStat]."
+  ],
+  "cons": [
+   "**An experimental method:** Laplace and quadrature approximations; the estimates are cross-checked against lme4 on reference data sets, but for important decisions they are worth rechecking [BioStat].",
+   "**Wald and LR are approximate;** especially with few groups and small $m$ (Welham, p. 513) [proposed: Bolker et al. 2009].",
+   "**Predictions are for a typical group ($u = 0$),** not averages over the population of groups; the two are easy to confuse [BioStat].",
+   "**Few grouping levels (< 5):** the variance is estimated unreliably, a fixed block in a GLM is better [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Distribution of the response",
+    "meaning": "Within a group — binomial (successes out of $m$) or Poisson given the effects.",
+    "biostat": "Checked: $0 \\le y \\le m$; residual overdispersion — Pearson χ² per df."
+   },
+   {
+    "name": "Random effects",
+    "meaning": "The group shifts are independent and normal on the link scale.",
+    "biostat": "Conditional modes $u_i$ with SD are in the output; on the boundary ($\\sigma_u^2 \\approx 0$) — a note, the model reduces to a GLM."
+   },
+   {
+    "name": "Independent groups",
+    "meaning": "The herds do not influence each other; observations are linked only through $u_i$.",
+    "biostat": "Not checked by the calculation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the hint `G.4`: a random grouping (the top level of the structure) is assigned, the response is proportions or counts, and the grouping has at least 5 levels [BioStat]. With fewer levels the same hint advises a fixed block in a GLM.",
+   "The leaf “With random grouping (GLMM)” is at both branches — “Proportion: k successes of m” and “Count of events”; they are reached by `R2.3` (number of trials) and `R2.2` (counts)."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "there is no grouping or it has few levels — a fixed block",
+    "advantage": "Exact fitting, analysis of deviance, term selection",
+    "cost": "The spread of the groups goes into the overdispersion $\\varphi$"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "the response is continuous and normal",
+    "advantage": "REML, the Kenward–Roger F, variance components",
+    "cost": "Not for proportions and counts without a transformation"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "G.4"
+    ],
+    "text": "Herd is assigned as a random grouping and has 15 levels — the hint leads to a GLMM."
+   },
+   {
+    "signals": [
+     "R2.3"
+    ],
+    "text": "The column “animals” is not smaller than the number of cases in any row — the response is successes out of $m$, the “Proportion” branch."
+   },
+   {
+    "signals": [
+     "G.1"
+    ],
+    "text": "GLM without herds: the residual deviance 114.1 on 52 df is larger than χ² (69.8) — overdispersion; its source here is the spread of the herds."
+   },
+   {
+    "signals": [
+     "R2.2",
+     "R2.6",
+     "G.2"
+    ],
+    "text": "The number of cases is integers with 39 % zeros, and the map asks about counts and excess zeros. These are successes out of the herd size — the hints can be dismissed."
+   }
+  ],
+  "next": "In the report — the distribution, link and random factors, the grouping variance with its LR test, Wald tests of the factors, parameters with SEs, odds ratios, probabilities for a typical group, residual overdispersion, the approximation (Laplace or quadrature) and the label “experimental”.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 513; [proposed: Bolker et al. 2009; Lesnoff et al. 2004; Bates et al. 2015]; [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 513; [proposed: Bolker et al. 2009]; [BioStat].",
+   "assumptions": "[proposed: Bolker et al. 2009]; [BioStat]."
+  },
+  "symbols": [
+   "y_bin",
+   "eta_logit",
+   "u_group",
+   "odds_ratio",
+   "lr_test",
+   "loglik_aic",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "GLMM (experimental): proporções e contagens com um agrupamento aleatório — efetivos, campos, animais; modelos binomial e de Poisson com interceções aleatórias, a variância do agrupamento e o seu teste LR, testes de Wald para os fatores, aproximações de Laplace e por quadratura — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "As proporções de animais doentes foram registadas várias vezes em 15 efetivos? Os efetivos diferem por si mesmos, e um GLM em que os efetivos são um bloco fixo, ou são de todo esquecidos, vê sobredispersão. O GLMM acrescenta ao GLM um efeito aleatório do grupo — como o modelo misto faz à ANOVA.",
+  "idea": [
+   "Num modelo linear generalizado misto, a parte linear do GLM na escala logit (ou logarítmica) recebe efeitos aleatórios: cada grupo tem o seu deslocamento $u_i$, e os deslocamentos são uma amostra de uma distribuição normal com variância $\\sigma_u^2$. É assim que se descreve a estrutura quando há muitos grupos e eles são uma amostra, não tratamentos do ensaio. O livro apresenta o GLMM como continuação do capítulo 18, sem exemplo (Welham, p. 513) [proposta: Bolker et al. 2009].",
+   "O exemplo é uma referência de testes do BioStat do pacote R lme4: pleuropneumonia contagiosa bovina, ⟦n_groups⟧ efetivos de zebu, 4 períodos de observação, casos novos em relação à dimensão do efetivo [proposta: Lesnoff et al. 2004; Bates et al. 2015]. A variância dos efetivos é $\\hat\\sigma_u^2$ = ⟦vc_variance:.2f⟧ (desvio padrão ⟦vc_sd:.2f⟧ na escala logit), LR = ⟦vc_lr:.1f⟧, P (valor de prova) ⟦vc_p:rel⟧. O período tem efeito: Wald χ² = ⟦w0_chi2:.1f⟧ com ⟦w0_df⟧ gl, P ⟦w0_p:rel⟧; as chances de adoecer no segundo período são ⟦c0_ratio:.2f⟧ das do primeiro, no quarto ⟦c2_ratio:.2f⟧.",
+   "Sem os efetivos, o GLM deixa sobredispersão; o efeito aleatório do efetivo absorve-a: χ² de Pearson por gl ⟦pearson_ratio:.2f⟧, P = ⟦od_p:.2f⟧. As probabilidades são para um efetivo «típico» ($u = 0$): ⟦fp0_natural:.3f⟧ no primeiro período e ⟦fp3_natural:.3f⟧ no quarto. Não são médias de todos os efetivos: na escala das proporções, a média dos efetivos difere da proporção de um efetivo típico [BioStat]. O motor é experimental — as estimativas foram comparadas com o lme4 e outros pacotes [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Período *j* no efetivo *i*, $m_{ij}$ animais [proposta: Lesnoff et al. 2004]:",
+    "tex": "y_{ij} \\sim \\mathrm{Bin}(m_{ij},\\ p_{ij}),\\qquad \\mathrm{logit}\\,p_{ij} = \\beta_0 + \\beta_j + u_i,\\qquad u_i \\sim N(0,\\ \\sigma_u^2)",
+    "text_after": "$\\beta_j$ é o efeito do período (o primeiro é a referência), $u_i$ o deslocamento do efetivo. Ao contrário de um bloco fixo, os deslocamentos dos efetivos são «encolhidos» para zero tanto mais quanto menos dados o efetivo tem [proposta: Bolker et al. 2009]."
+   },
+   {
+    "title": "Verosimilhança e aproximações",
+    "tex": "L(\\beta, \\sigma_u) = \\prod_i \\int \\prod_j \\mathrm{Bin}(y_{ij} \\mid m_{ij}, p_{ij}(u))\\,\\varphi(u;\\,0,\\,\\sigma_u)\\,du:\\qquad -2\\ell = ⟦m2ll:.2f⟧,\\quad \\mathrm{AIC} = ⟦aic:.1f⟧",
+    "text_after": "O integral sobre os efeitos aleatórios não tem forma fechada: aproxima-se pelo método de Laplace ou por quadratura de Gauss–Hermite (para um fator aleatório) [proposta: Bolker et al. 2009]."
+   },
+   {
+    "title": "Os efetivos variam?",
+    "tex": "\\mathrm{LR} = (-2\\ell_{\\mathrm{GLM}}) - (-2\\ell_{\\mathrm{GLMM}}) = ⟦glm_m2ll:.2f⟧ - ⟦m2ll:.2f⟧ = ⟦vc_lr:.2f⟧",
+    "text_after": "$\\sigma_u^2 = 0$ está na fronteira, por isso o P é metade do P do χ² com 1 gl [BioStat]."
+   },
+   {
+    "title": "Período: razões de chances",
+    "tex": "\\mathrm{OR}_{P2:P1} = e^{⟦b1_estimate:.3f⟧} = ⟦c0_ratio:.2f⟧\\ (⟦c0_ratio_lower:.2f⟧…⟦c0_ratio_upper:.2f⟧),\\qquad \\mathrm{OR}_{P4:P1} = e^{⟦b3_estimate:.3f⟧} = ⟦c2_ratio:.2f⟧",
+    "text_after": "As razões de chances são dentro de um efetivo: os períodos comparam-se com o mesmo $u_i$. Os erros padrão vêm da matriz de informação aproximada (Wald) [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "Referência de testes do BioStat: lme4, conjunto cbpp — ⟦n⟧ linhas «efetivo × período» (nem todos os efetivos têm 4 períodos), ⟦y_total:.0f⟧ casos novos em ⟦m_total:.0f⟧ animais. Parâmetros (logit): $\\hat\\beta_0$ = ⟦b0_estimate:.3f⟧ (erro padrão ⟦b0_se:.3f⟧), períodos 2–4: ⟦b1_estimate:.3f⟧, ⟦b2_estimate:.3f⟧, ⟦b3_estimate:.3f⟧ — coincidem com o lme4 até 1e−4. Probabilidades para um efetivo típico por período: ⟦fp0_natural:.3f⟧, ⟦fp1_natural:.3f⟧, ⟦fp2_natural:.3f⟧, ⟦fp3_natural:.3f⟧."
+  },
+  "pros": [
+   "**A estrutura por efeitos aleatórios,** como no modelo misto, mas para proporções e contagens (Welham, p. 513).",
+   "**Tem em conta a sobredispersão vinda dos grupos:** a dispersão dos efetivos é separada e estimada, em vez de diluída no parâmetro $\\varphi$ [proposta: Bolker et al. 2009].",
+   "**Muitos grupos e valores em falta:** não é preciso equilíbrio, grupos com poucas observações não estragam o modelo [BioStat].",
+   "**Fatores aleatórios hierarquizados e cruzados** (até três), fatores, uma covariável, uma exposição — como no GLM [BioStat]."
+  ],
+  "cons": [
+   "**Um método experimental:** aproximações de Laplace e por quadratura; as estimativas foram comparadas com o lme4 em conjuntos de referência, mas para decisões importantes convém voltar a verificá-las [BioStat].",
+   "**Wald e LR são aproximados;** sobretudo com poucos grupos e $m$ pequeno (Welham, p. 513) [proposta: Bolker et al. 2009].",
+   "**As previsões são para um grupo típico ($u = 0$),** não médias da população de grupos; é fácil confundi-las [BioStat].",
+   "**Poucos níveis do agrupamento (< 5):** a variância estima-se de forma pouco fiável, é melhor um bloco fixo num GLM [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Distribuição da resposta",
+    "meaning": "Dentro de um grupo — binomial (sucessos em $m$) ou de Poisson, dados os efeitos.",
+    "biostat": "Verifica-se: $0 \\le y \\le m$; a sobredispersão residual — χ² de Pearson por gl."
+   },
+   {
+    "name": "Efeitos aleatórios",
+    "meaning": "Os deslocamentos dos grupos são independentes e normais na escala da ligação.",
+    "biostat": "As modas condicionais $u_i$ com desvio padrão estão no resultado; na fronteira ($\\sigma_u^2 \\approx 0$) — uma nota, o modelo reduz-se a um GLM."
+   },
+   {
+    "name": "Grupos independentes",
+    "meaning": "Os efetivos não se influenciam; as observações estão ligadas só através de $u_i$.",
+    "biostat": "Não se verifica pelo cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pela sugestão `G.4`: está atribuído um agrupamento aleatório (o nível superior da estrutura), a resposta são proporções ou contagens, e o agrupamento tem pelo menos 5 níveis [BioStat]. Com menos níveis, a mesma sugestão aconselha um bloco fixo num GLM.",
+   "A folha «Com agrupamento aleatório (GLMM)» está nas duas bifurcações — «Proporção: k sucessos em m» e «Contagem de eventos»; chega-se a elas por `R2.3` (número de ensaios) e `R2.2` (contagens)."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "não há agrupamento ou tem poucos níveis — um bloco fixo",
+    "advantage": "Ajustamento exato, análise de desviância, seleção de termos",
+    "cost": "A dispersão dos grupos passa para a sobredispersão $\\varphi$"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "a resposta é contínua e normal",
+    "advantage": "REML, F de Kenward–Roger, componentes de variância",
+    "cost": "Não serve para proporções e contagens sem transformação"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "G.4"
+    ],
+    "text": "O efetivo está atribuído como agrupamento aleatório e tem 15 níveis — a sugestão conduz ao GLMM."
+   },
+   {
+    "signals": [
+     "R2.3"
+    ],
+    "text": "A coluna «animais» não é menor do que o número de casos em nenhuma linha — a resposta são sucessos em $m$, o ramo «Proporção»."
+   },
+   {
+    "signals": [
+     "G.1"
+    ],
+    "text": "GLM sem efetivos: a desviância residual 114.1 com 52 gl é maior do que χ² (69.8) — sobredispersão; a sua origem aqui é a dispersão dos efetivos."
+   },
+   {
+    "signals": [
+     "R2.2",
+     "R2.6",
+     "G.2"
+    ],
+    "text": "O número de casos são inteiros com 39 % de zeros, e o mapa pergunta por contagens e excesso de zeros. São sucessos em relação à dimensão do efetivo — a sugestão pode ser recusada."
+   }
+  ],
+  "next": "No relatório — a distribuição, a ligação e os fatores aleatórios, a variância do agrupamento com o teste LR, os testes de Wald dos fatores, parâmetros com erros padrão, razões de chances, probabilidades para um grupo típico, a sobredispersão residual, a aproximação (Laplace ou quadratura) e a indicação «experimental».",
+  "sources": {
+   "model": "Welham et al. (2015), p. 513; [proposta: Bolker et al. 2009; Lesnoff et al. 2004; Bates et al. 2015]; [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 513; [proposta: Bolker et al. 2009]; [BioStat].",
+   "assumptions": "[proposta: Bolker et al. 2009]; [BioStat]."
+  },
+  "symbols": [
+   "y_bin",
+   "eta_logit",
+   "u_group",
+   "odds_ratio",
+   "lr_test",
+   "loglik_aic",
+   "P"
+  ]
  }
 }

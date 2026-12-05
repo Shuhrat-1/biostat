@@ -52,5 +52,91 @@
   "sources": {
    "model": "Welham et al. (2015), стр. 532–535 (Case Study 19.3, Tables 19.3–19.4); [BioStat]."
   }
+ },
+ "en": {
+  "description": "Nested sampling scheme: how many units and how many subsamples from each to take so that, for the same number of measurements, treatments are compared more precisely — the idea, an example and how the BioStat map chooses this method.",
+  "lead": "600 pods can be measured — take more lines or more pods per plant? A nested sampling scheme predicts, from the variance components of each level, the SE and SED of treatment means and the power of each scheme.",
+  "idea": [
+   "An experimental unit — a plant in a pot — is often measured in parts: branches, pods on the branches. A treatment mean is imprecise because of all levels at once, but the contribution of the lowest level is divided by the number of subsamples taken, while that of the units only by the number of units. Knowing the variance components of each level — given by a pilot analyzed with a mixed model (Welham, Section 16.4.1) — the schemes can be compared in advance: how many units and how many subsamples to take for the same measurement budget (Welham, p. 532–534).",
+   "For $n_R$ blocks, $n_B$ branches per plant and $n_P$ pods per branch the variance of the unit stratum is $s_U^2 = n_B n_P\\sigma_U^2 + n_P\\sigma_B^2 + \\sigma_P^2$, the SE of a treatment mean is $\\sqrt{s_U^2/(n_R n_B n_P)}$, SED = √2·SE on $(n_R - 1)(n_T - 1)$ df, and the power for a difference δ comes from the non-central t, as in [replication planning](method:replication_power) (Welham, p. 534–535). The spread of the blocks does not affect treatment comparisons in an RCBD. It pays to cut back where the variance component is small (Welham, p. 535).",
+   "The book's example is 110 lines of oilseed rape, an RCBD with ⟦s1_n_blocks⟧ blocks, one plant per pot, a budget of 600 pods; a difference in seed weight δ = ⟦delta:.2f⟧ g is to be detected. Scheme 1 (⟦s1_n_treatments⟧ lines × ⟦s1_n1⟧ branches × ⟦s1_n2⟧ pods) gives power ⟦s1_power:.3f⟧ but covers only a little more than half of the lines. Scheme 2 — all ⟦s2_n_treatments⟧ lines with ⟦s2_n2⟧ pod from each of ⟦s2_n1⟧ branches: power ⟦s2_power:.3f⟧, almost the same. Scheme 3 — ⟦s3_n2⟧ pods from a single branch: ⟦s3_power:.3f⟧ — the branches differ more than the pods, and losing them costs more.",
+   "The book chooses the same scheme 2, but in schemes 2 and 3 it multiplies $\\sigma_U^2$ by $n_R n_P$ instead of $n_B n_P$: its $s_U^2$ are ⟦s2_book_s2:.4f⟧ and ⟦s3_book_s2:.4f⟧ instead of ⟦s2_s2_unit:.4f⟧ and ⟦s3_s2_unit:.4f⟧, and its powers ⟦s2_book_power:.3f⟧ and ⟦s3_book_power:.3f⟧ instead of ⟦s2_power:.3f⟧ and ⟦s3_power:.3f⟧ (Welham, p. 535). With the correct formula the conclusion is stronger: all lines with almost no loss of power [BioStat]."
+  ],
+  "example_table": {
+   "note": "Welham, Case Study 19.3 (Tables 19.3–19.4). The pilot is 10 lines × 3 blocks, 8 pods each from the 1st, 3rd and 5th branches; variance components of seed weight (g²): blocks ⟦sigma_Rep:.4f⟧, pots ⟦sigma_Unit:.4f⟧, branches ⟦sigma_Branch:.4f⟧, pods ⟦sigma_Pod:.4f⟧. The positions of branches and pods are fixed terms of the model. Scheme 1 includes the pilot (⟦s1_measurements⟧ measurements): $s_U^2$ = ⟦s1_s2_unit:.4f⟧ on ⟦s1_df_unit⟧ df, SE ⟦s1_se_mean:.4f⟧, SED ⟦s1_sed:.4f⟧; the branch stratum ⟦s1_Branch_var:.4f⟧ (⟦s1_Branch_df⟧ df) and the pod stratum ⟦s1_Pod_var:.4f⟧ (⟦s1_Pod_df⟧ df) — as in the book. Schemes 2 and 3 — ⟦s2_measurements⟧ measurements with the pilot: SE ⟦s2_se_mean:.4f⟧ and ⟦s3_se_mean:.4f⟧, SED ⟦s2_sed:.4f⟧ and ⟦s3_sed:.4f⟧ on ⟦s2_df_unit⟧ df (the book gives 0.056 and 0.079 for scheme 2). The variance of the block stratum of scheme 1 by the formula of Table 19.4a is ⟦s1_Rep_var:.4f⟧; Table 19.4b prints 0.6263. The power includes no adjustment for multiple comparisons (Welham, p. 535)."
+  },
+  "map_intro": [
+   "The map leads here from the first branch: “What do you need?” → “Plan an experiment” → “Nested sampling scheme”. No data are needed: the method works from the variance components and the schemes set by the researcher — so no signal points to the leaf. The variance components of a pilot with a nested structure are given by a [mixed model](method:mixed_model)."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_power",
+    "signals": [],
+    "when": "a unit is measured once (or the subsamples are averaged), and there is a pilot with the same treatments",
+    "advantage": "A table by the number of replicates: LSD, power, the minimum n",
+    "cost": "Does not split the spread by level — will not tell how many subsamples to take"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.9"
+    ],
+    "text": "A pilot with a nested structure (pots, branches) and at least 5 top-level units — a mixed model; its variance components are exactly the input of this method."
+   },
+   {
+    "signals": [
+     "B1.3"
+    ],
+    "text": "Data of the main experiment: subsamples within the units of blocks — [ANOVA with subsamples](method:rcbd_subsampling_anova) compares the treatments by the unit means."
+   }
+  ],
+  "next": "In the report of the plan — the variance components and their source, the schemes considered with the number of measurements, SED and power, the scheme chosen and why (Welham, p. 534–535). If the pilot was sampled by the same scheme, its data enter the main analysis (Welham, p. 535).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 532–535 (Case Study 19.3, Tables 19.3–19.4); [BioStat]."
+  }
+ },
+ "pt": {
+  "description": "Esquema de amostragem hierárquica: quantas unidades e quantas subamostras de cada tomar para que, com o mesmo número de medições, os tratamentos se comparem com mais precisão — a ideia, um exemplo e como o mapa do BioStat escolhe este método.",
+  "lead": "Podem medir-se 600 vagens — tomar mais linhas ou mais vagens por planta? Um esquema de amostragem hierárquica prevê, a partir das componentes de variância de cada nível, o erro padrão (EP) e o erro padrão da diferença (EPD) das médias dos tratamentos e a potência de cada esquema.",
+  "idea": [
+   "A unidade experimental — uma planta num vaso — mede-se muitas vezes por partes: ramos, vagens nos ramos. A média de um tratamento é imprecisa por causa de todos os níveis ao mesmo tempo, mas o contributo do nível inferior divide-se pelo número de subamostras tomadas, e o das unidades só pelo número de unidades. Conhecendo as componentes de variância de cada nível — dadas por um piloto analisado com um modelo misto (Welham, secção 16.4.1) —, os esquemas podem comparar-se de antemão: quantas unidades e quantas subamostras tomar com o mesmo orçamento de medições (Welham, p. 532–534).",
+   "Para $n_R$ blocos, $n_B$ ramos por planta e $n_P$ vagens por ramo, a variância do estrato das unidades é $s_U^2 = n_B n_P\\sigma_U^2 + n_P\\sigma_B^2 + \\sigma_P^2$, o EP da média de um tratamento é $\\sqrt{s_U^2/(n_R n_B n_P)}$, EPD = √2·EP com $(n_R - 1)(n_T - 1)$ gl, e a potência para uma diferença δ vem do t não central, como no [planeamento da repetição](method:replication_power) (Welham, p. 534–535). A dispersão dos blocos não afeta as comparações de tratamentos num RCBD. Compensa cortar onde a componente de variância é pequena (Welham, p. 535).",
+   "O exemplo do livro são 110 linhas de colza, um RCBD com ⟦s1_n_blocks⟧ blocos, uma planta por vaso, um orçamento de 600 vagens; pretende-se detetar uma diferença no peso das sementes δ = ⟦delta:.2f⟧ g. O esquema 1 (⟦s1_n_treatments⟧ linhas × ⟦s1_n1⟧ ramos × ⟦s1_n2⟧ vagens) dá potência ⟦s1_power:.3f⟧, mas abrange pouco mais de metade das linhas. O esquema 2 — todas as ⟦s2_n_treatments⟧ linhas com ⟦s2_n2⟧ vagem de cada um de ⟦s2_n1⟧ ramos: potência ⟦s2_power:.3f⟧, quase a mesma. O esquema 3 — ⟦s3_n2⟧ vagens de um só ramo: ⟦s3_power:.3f⟧ — os ramos diferem mais do que as vagens, e perdê-los custa mais.",
+   "O livro escolhe o mesmo esquema 2, mas nos esquemas 2 e 3 multiplica $\\sigma_U^2$ por $n_R n_P$ em vez de $n_B n_P$: os seus $s_U^2$ são ⟦s2_book_s2:.4f⟧ e ⟦s3_book_s2:.4f⟧ em vez de ⟦s2_s2_unit:.4f⟧ e ⟦s3_s2_unit:.4f⟧, e as potências ⟦s2_book_power:.3f⟧ e ⟦s3_book_power:.3f⟧ em vez de ⟦s2_power:.3f⟧ e ⟦s3_power:.3f⟧ (Welham, p. 535). Com a fórmula correta a conclusão é mais forte: todas as linhas quase sem perda de potência [BioStat]."
+  ],
+  "example_table": {
+   "note": "Welham, Case Study 19.3 (Tables 19.3–19.4). O piloto são 10 linhas × 3 blocos, 8 vagens de cada um dos ramos 1, 3 e 5; componentes de variância do peso das sementes (g²): blocos ⟦sigma_Rep:.4f⟧, vasos ⟦sigma_Unit:.4f⟧, ramos ⟦sigma_Branch:.4f⟧, vagens ⟦sigma_Pod:.4f⟧. As posições dos ramos e das vagens são termos fixos do modelo. O esquema 1 inclui o piloto (⟦s1_measurements⟧ medições): $s_U^2$ = ⟦s1_s2_unit:.4f⟧ com ⟦s1_df_unit⟧ gl, EP ⟦s1_se_mean:.4f⟧, EPD ⟦s1_sed:.4f⟧; o estrato dos ramos ⟦s1_Branch_var:.4f⟧ (⟦s1_Branch_df⟧ gl) e o das vagens ⟦s1_Pod_var:.4f⟧ (⟦s1_Pod_df⟧ gl) — como no livro. Esquemas 2 e 3 — ⟦s2_measurements⟧ medições com o piloto: EP ⟦s2_se_mean:.4f⟧ e ⟦s3_se_mean:.4f⟧, EPD ⟦s2_sed:.4f⟧ e ⟦s3_sed:.4f⟧ com ⟦s2_df_unit⟧ gl (o livro dá 0.056 e 0.079 para o esquema 2). A variância do estrato dos blocos do esquema 1 pela fórmula da Table 19.4a é ⟦s1_Rep_var:.4f⟧; a Table 19.4b imprime 0.6263. A potência não inclui correção para comparações múltiplas (Welham, p. 535)."
+  },
+  "map_intro": [
+   "O mapa conduz a esta folha a partir da primeira bifurcação: «O que precisa?» → «Planear um ensaio» → «Esquema de amostragem». Não são precisos dados: o método trabalha com as componentes de variância e os esquemas definidos pelo investigador — por isso nenhum sinal aponta para a folha. As componentes de variância de um piloto com estrutura hierárquica são dadas por um [modelo misto](method:mixed_model)."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_power",
+    "signals": [],
+    "when": "a unidade é medida uma vez (ou as subamostras são médias), e há um piloto com os mesmos tratamentos",
+    "advantage": "Uma tabela pelo número de repetições: DMS, potência, o n mínimo",
+    "cost": "Não separa a dispersão por níveis — não diz quantas subamostras tomar"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.9"
+    ],
+    "text": "Um piloto com estrutura hierárquica (vasos, ramos) e pelo menos 5 unidades do nível superior — um modelo misto; as suas componentes de variância são precisamente a entrada deste método."
+   },
+   {
+    "signals": [
+     "B1.3"
+    ],
+    "text": "Dados do ensaio principal: subamostras dentro das unidades dos blocos — a [ANOVA com subamostras](method:rcbd_subsampling_anova) compara os tratamentos pelas médias das unidades."
+   }
+  ],
+  "next": "No relatório do plano — as componentes de variância e a sua origem, os esquemas considerados com o número de medições, EPD e potência, o esquema escolhido e porquê (Welham, p. 534–535). Se o piloto foi amostrado pelo mesmo esquema, os seus dados entram na análise principal (Welham, p. 535).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 532–535 (Case Study 19.3, Tables 19.3–19.4); [BioStat]."
+  }
  }
 }

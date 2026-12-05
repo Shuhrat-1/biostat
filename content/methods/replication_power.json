@@ -136,5 +136,243 @@
    "F_nct",
    "power_beta"
   ]
+ },
+ "en": {
+  "description": "Replication and power from a pilot: how many replicates are needed for an experiment to detect an important difference — LSD, %CV and power by the non-central t; the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "How many pots (plots, animals) per treatment are needed for an experiment to notice a difference that matters in practice? Replication planning runs through the number of replicates n and computes for each the LSD and the power — the probability that a true difference δ will turn out significant.",
+  "idea": [
+   "Replication is chosen before the experiment, and three quantities are needed: the difference between two treatments that is important to detect, the significance level $\\alpha_s$ and the background variance $s^2$. The first two are set by the researcher, the third is not: it is taken from a pilot or earlier experiments with the same units, and as a last resort guessed from the range, $\\sigma \\approx (\\max - \\min)/4$ (Welham, p. 241, 245). The simplest criterion is the smallest n at which the LSD is no larger than the required difference d (Welham, p. 242).",
+   "The condition LSD ≤ d only guarantees that an observed difference d will be significant. A true difference δ = d is observed in the experiment sometimes larger and sometimes smaller than itself, and the probability of declaring it significant — the **power** — can be close to one half at such an n. Power is computed from the non-central t distribution with parameter δ/SED; the usual compromise is $\\alpha_s$ = 0.05 and power 0.8 (Welham, p. 246–248).",
+   "The book's example: a follow-up experiment with calcium, a CRD with ⟦t⟧ treatments, $s^2$ ≈ ⟦s2⟧ from a previous experiment (pilot ResMS ⟦pilot_s2_planning:.2f⟧), and a difference of ⟦delta⟧ cm to detect. LSD ≤ ⟦delta⟧ is first reached at n = ⟦n_required_lsd⟧ (LSD ⟦r7_lsd:.2f⟧, N = ⟦r7_N⟧), but the power there is ⟦r7_power:.3f⟧. Power 0.8 needs n = ⟦n_required_power⟧ (⟦r13_power:.3f⟧, N = ⟦r13_N⟧) (Welham, Examples 10.1A, 10.1C). With the pilot's own $s^2$ — the same ⟦pilot_n_required_lsd⟧ and ⟦pilot_n_required_power⟧.",
+   "The calculation is no more accurate than $s^2$, so it is repeated for a plausible range. With $s^2$ from ⟦lo_s2⟧ to ⟦hi_s2⟧ and n = ⟦n_check⟧ the LSD is from ⟦lo_lsd:.2f⟧ to ⟦hi_lsd:.2f⟧ cm (Welham, Example 10.1A), and the power from ⟦lo_power:.2f⟧ to ⟦hi_power:.2f⟧ [BioStat]. If the required n is out of reach, the number of treatments is reduced, the background variation is lowered or the experiment is repeated; too much replication is also bad — the experiment detects differences that do not matter biologically (Welham, p. 243, 249)."
+  ],
+  "formulas": [
+   {
+    "text_before": "CRD, $t$ treatments with $n$ units each; the smallest n for which (Welham, eq. 10.1–10.2):",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2s^2}{n}} \\le d",
+    "text_after": "In the example at n = ⟦n_required_lsd⟧: ⟦r7_t_crit:.3f⟧ × ⟦r7_sed:.2f⟧ = ⟦r7_lsd:.2f⟧ ≤ ⟦delta⟧; at n = ⟦r6_n⟧ the LSD = ⟦r6_lsd:.2f⟧ is still larger (Welham, Table 10.1)."
+   },
+   {
+    "title": "Residual df of the design",
+    "tex": "\\mathrm{ResDF} = N - t\\ \\ (\\mathrm{CRD}),\\qquad (n-1)(t-1)\\ \\ (\\mathrm{RCBD}),\\qquad (t-1)(t-2)\\ \\ (\\mathrm{LS})",
+    "text_after": "LS is the Latin square. For other designs — their SED and their ResDF; with unequal replication $\\mathrm{SED} = \\sqrt{s^2(1/n_i + 1/n_j)}$. At least 10 residual df are desirable; more than 20 add almost nothing (Welham, p. 244–245)."
+   },
+   {
+    "title": "Via the coefficient of variation",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2}{n}}\\cdot\\frac{\\%\\mathrm{CV}}{100}\\cdot\\bar y",
+    "text_after": "When the spread grows with the mean, %CV is more stable than $s^2$. The pilot's %CV = ⟦pilot_cv_pct:.1f⟧ (the book says “14 %”); at n = ⟦n_check⟧ and %CV = 14 the LSD = ⟦cv14_lsd_frac:.2f⟧$\\bar y$, at a worse 20 % — ⟦cv20_lsd_frac:.2f⟧$\\bar y$ (Welham, p. 243–244, Example 10.1B)."
+   },
+   {
+    "title": "Power of a two-sided test",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right) + F_t\\!\\left(-t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right)",
+    "text_after": "A one-sided test — a single term with $t_{\\mathrm{ResDF}}[\\alpha_s]$. In the example at n = ⟦n_required_lsd⟧: δ/SED = ⟦delta⟧/⟦r7_sed:.2f⟧ = ⟦r7_noncentrality:.2f⟧, power ⟦r7_power:.3f⟧; at n = ⟦r12_n⟧ — ⟦r12_power:.3f⟧, at n = ⟦n_required_power⟧ — ⟦r13_power:.3f⟧ (Welham, p. 248, Table 10.3)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 10.1A–C (Tables 10.1, 10.3). The pilot is the calcium experiment (Table 4.1): ⟦t⟧ concentrations with ⟦n_pilot⟧ pots each, root length, ResMS ⟦pilot_s2_planning:.2f⟧ on ⟦df_resid⟧ df, mean ⟦grand_mean:.2f⟧ cm. Design — CRD, $s^2$ = ⟦s2⟧ (as in the book), δ = ⟦delta⟧ cm, $\\alpha_s$ = 0.05, two-sided test. n = 2: SED ⟦r2_sed:.2f⟧, LSD ⟦r2_lsd:.2f⟧, power ⟦r2_power:.3f⟧; n = ⟦n_required_lsd⟧: ⟦r7_sed:.2f⟧, ⟦r7_lsd:.2f⟧ and ⟦r7_power:.3f⟧; n = ⟦r12_n⟧: ⟦r12_sed:.2f⟧, ⟦r12_lsd:.2f⟧ and ⟦r12_power:.3f⟧; n = ⟦n_required_power⟧: ⟦r13_sed:.2f⟧, ⟦r13_lsd:.2f⟧ and ⟦r13_power:.3f⟧. The book's LSDs for $s^2$ = 50 and 100 are 7.79 and 11.02: the SED is rounded to 3.78 and 5.35."
+  },
+  "pros": [
+   "**Two criteria in one table:** LSD ≤ d and power ≥ target for each n — the cost of each step of replication is visible (Welham, p. 242–249).",
+   "**$s^2$ from a pilot or by hand:** a pilot with the same treatments gives the ResMS itself, and a manual value lets you run through a plausible range (Welham, p. 243, 245).",
+   "**The pilot's blocks are accounted for:** with a block column the design is an RCBD, ResDF $(n-1)(t-1)$ (Welham, p. 244).",
+   "**One- and two-sided hypotheses; %CV and the LSD as a fraction of the mean** — for experiments where the spread grows with the mean (Welham, p. 243–244, 248).",
+   "**Warnings:** the target is not reached within n_max; fewer than 10 residual df at the recommended n — the rule is 10–20 df (Welham, p. 245, 521) [BioStat]."
+  ],
+  "cons": [
+   "**The result is no more accurate than $s^2$:** the real background variance of the future experiment is unknown — the range has to be run through by hand (Welham, p. 243, 245).",
+   "**The difference δ is the researcher's decision:** it is set by biological meaning; too small a δ makes the experiment excessively precise (Welham, p. 249).",
+   "**The power is for comparing two treatments:** not for the F test of all means and without adjustment for multiple comparisons (Welham, p. 248–249, 535).",
+   "**The number of treatments and the design are those of the pilot:** a different t, a Latin square (Welham, p. 245) and a split plot (Welham, p. 250–252) cannot be set in the method form [BioStat].",
+   "**Equal replication:** unequal replication is computed separately with an SED using $1/n_i + 1/n_j$ (Welham, p. 244) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "s² carries over to the new experiment",
+    "meaning": "The pilot or earlier experiments use the same units, conditions and procedure (Welham, p. 245).",
+    "biostat": "Not checked: $s^2$ is the pilot's ResMS or a value from the form; the method shows the pilot's %CV for comparison with the usual level in such experiments."
+   },
+   {
+    "name": "ANOVA assumptions",
+    "meaning": "Normal deviations with one variance for all treatments — the t and the LSD rest on them (Welham, p. 246).",
+    "biostat": "On the pilot the method fits the model “treatment” (with blocks — “treatment + block”) and flags units with |standardized residual| > 2 [BioStat]."
+   },
+   {
+    "name": "Independence",
+    "meaning": "Each observation is a separate experimental unit.",
+    "biostat": "Not checked by the calculation — it is a property of the design; units with subsamples — the [nested sampling scheme](method:sampling_scheme_power)."
+   }
+  ],
+  "map_intro": [
+   "The map leads here from the first branch: “What do you need?” → “Plan an experiment” → “Replication and power”. No signal points to the leaf: only the researcher knows that the experiment is still ahead. The data are a pilot or a previous experiment with the same treatments; the difference δ and the target power are set in the method form.",
+   "Next to it is the leaf “Split-plot power” (Welham, p. 250–252): there is no method for it yet."
+  ],
+  "neighbours": [
+   {
+    "method": "sampling_scheme_power",
+    "signals": [],
+    "when": "an experimental unit is measured in parts (branches, pods) — how many to take at each level",
+    "advantage": "Splits the spread by level and compares schemes at the same measurement budget",
+    "cost": "The variance components of each level are needed"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "A pilot in blocks: with a block column the method plans an RCBD — $s^2$ from the model with blocks, ResDF $(n-1)(t-1)$."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "The pilot has fewer than 10 residual df: its $s^2$ is unreliable — run through a range of values (Welham, p. 243, 245)."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Outliers in the pilot inflate $s^2$, and with it the required replication."
+   }
+  ],
+  "next": "In the report of the plan — $s^2$ and where it comes from, δ, $\\alpha_s$ and the type of hypothesis, the chosen n with LSD and power, and how they change over a plausible range of $s^2$ (Welham, p. 243, 248–249). If the aim of the experiment is to show that the treatments practically do not differ, it is analyzed with an [equivalence test](method:equivalence_test) (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 241–249 (Examples 10.1A–C, Tables 10.1, 10.3).",
+   "pros_cons": "Welham et al. (2015), p. 241–252, 535; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 245–246."
+  },
+  "symbols": [
+   "n_t_plan",
+   "s2_plan",
+   "d_delta_plan",
+   "alpha_s",
+   "ResDF_plan",
+   "t_quant_res",
+   "SED",
+   "LSD",
+   "CV_pct",
+   "ybar",
+   "F_nct",
+   "power_beta"
+  ]
+ },
+ "pt": {
+  "description": "Repetição e potência a partir de um piloto: quantas repetições são precisas para que um ensaio detete uma diferença importante — DMS, %CV e potência pelo t não central; a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Quantos vasos (parcelas, animais) por tratamento são precisos para que um ensaio note uma diferença importante na prática? O planeamento da repetição percorre o número de repetições n e calcula para cada um a DMS e a potência — a probabilidade de uma diferença verdadeira δ se revelar significativa.",
+  "idea": [
+   "A repetição escolhe-se antes do ensaio, e são precisas três grandezas: a diferença entre dois tratamentos que importa detetar, o nível de significância $\\alpha_s$ e a variância de fundo $s^2$. As duas primeiras são definidas pelo investigador, a terceira não: obtém-se de um piloto ou de ensaios anteriores com as mesmas unidades e, em último caso, estima-se pela amplitude, $\\sigma \\approx (\\max - \\min)/4$ (Welham, p. 241, 245). O critério mais simples é o menor n com o qual a diferença mínima significativa (DMS) não é maior do que a diferença pretendida d (Welham, p. 242). Nas fórmulas: SED e LSD.",
+   "A condição DMS ≤ d só garante que uma diferença observada d será significativa. Uma diferença verdadeira δ = d observa-se no ensaio ora maior, ora menor do que ela própria, e a probabilidade de a declarar significativa — a **potência** — pode estar perto de metade com esse n. A potência calcula-se pela distribuição t não central com parâmetro δ/EPD (erro padrão da diferença); o compromisso habitual é $\\alpha_s$ = 0.05 e potência 0.8 (Welham, p. 246–248).",
+   "O exemplo do livro: um ensaio de seguimento com cálcio, CRD com ⟦t⟧ tratamentos, $s^2$ ≈ ⟦s2⟧ de um ensaio anterior (QMRE do piloto ⟦pilot_s2_planning:.2f⟧), e uma diferença de ⟦delta⟧ cm a detetar. DMS ≤ ⟦delta⟧ atinge-se pela primeira vez com n = ⟦n_required_lsd⟧ (DMS ⟦r7_lsd:.2f⟧, N = ⟦r7_N⟧), mas a potência é então ⟦r7_power:.3f⟧. A potência 0.8 exige n = ⟦n_required_power⟧ (⟦r13_power:.3f⟧, N = ⟦r13_N⟧) (Welham, Examples 10.1A, 10.1C). Com o $s^2$ do próprio piloto — os mesmos ⟦pilot_n_required_lsd⟧ e ⟦pilot_n_required_power⟧.",
+   "O cálculo não é mais exato do que $s^2$, por isso repete-se para um intervalo plausível. Com $s^2$ de ⟦lo_s2⟧ a ⟦hi_s2⟧ e n = ⟦n_check⟧, a DMS vai de ⟦lo_lsd:.2f⟧ a ⟦hi_lsd:.2f⟧ cm (Welham, Example 10.1A), e a potência de ⟦lo_power:.2f⟧ a ⟦hi_power:.2f⟧ [BioStat]. Se o n necessário não está ao alcance, reduz-se o número de tratamentos, baixa-se a variabilidade residual ou repete-se o ensaio; repetição a mais também é má — o ensaio deteta diferenças sem importância biológica (Welham, p. 243, 249)."
+  ],
+  "formulas": [
+   {
+    "text_before": "CRD, $t$ tratamentos com $n$ unidades cada; o menor n com o qual se verifica (Welham, eq. 10.1–10.2):",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2s^2}{n}} \\le d",
+    "text_after": "No exemplo, com n = ⟦n_required_lsd⟧: ⟦r7_t_crit:.3f⟧ × ⟦r7_sed:.2f⟧ = ⟦r7_lsd:.2f⟧ ≤ ⟦delta⟧; com n = ⟦r6_n⟧ a DMS = ⟦r6_lsd:.2f⟧ ainda é maior (Welham, Table 10.1)."
+   },
+   {
+    "title": "Graus de liberdade residuais do delineamento",
+    "tex": "\\mathrm{ResDF} = N - t\\ \\ (\\mathrm{CRD}),\\qquad (n-1)(t-1)\\ \\ (\\mathrm{RCBD}),\\qquad (t-1)(t-2)\\ \\ (\\mathrm{LS})",
+    "text_after": "LS é o quadrado latino. Para outros delineamentos — o seu EPD e os seus ResDF; com repetição desigual $\\mathrm{SED} = \\sqrt{s^2(1/n_i + 1/n_j)}$. São desejáveis pelo menos 10 gl residuais; mais de 20 quase nada acrescentam (Welham, p. 244–245)."
+   },
+   {
+    "title": "Pelo coeficiente de variação",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2}{n}}\\cdot\\frac{\\%\\mathrm{CV}}{100}\\cdot\\bar y",
+    "text_after": "Quando a dispersão cresce com a média, o %CV é mais estável do que $s^2$. O %CV do piloto = ⟦pilot_cv_pct:.1f⟧ (o livro diz «14 %»); com n = ⟦n_check⟧ e %CV = 14 a DMS = ⟦cv14_lsd_frac:.2f⟧$\\bar y$, com uns piores 20 % — ⟦cv20_lsd_frac:.2f⟧$\\bar y$ (Welham, p. 243–244, Example 10.1B)."
+   },
+   {
+    "title": "Potência de um teste bilateral",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right) + F_t\\!\\left(-t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right)",
+    "text_after": "Um teste unilateral — um só termo com $t_{\\mathrm{ResDF}}[\\alpha_s]$. No exemplo, com n = ⟦n_required_lsd⟧: δ/EPD = ⟦delta⟧/⟦r7_sed:.2f⟧ = ⟦r7_noncentrality:.2f⟧, potência ⟦r7_power:.3f⟧; com n = ⟦r12_n⟧ — ⟦r12_power:.3f⟧, com n = ⟦n_required_power⟧ — ⟦r13_power:.3f⟧ (Welham, p. 248, Table 10.3)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 10.1A–C (Tables 10.1, 10.3). O piloto é o ensaio com cálcio (Table 4.1): ⟦t⟧ concentrações com ⟦n_pilot⟧ vasos cada, comprimento das raízes, QMRE ⟦pilot_s2_planning:.2f⟧ com ⟦df_resid⟧ gl, média ⟦grand_mean:.2f⟧ cm. Delineamento — CRD, $s^2$ = ⟦s2⟧ (como no livro), δ = ⟦delta⟧ cm, $\\alpha_s$ = 0.05, teste bilateral. n = 2: EPD ⟦r2_sed:.2f⟧, DMS ⟦r2_lsd:.2f⟧, potência ⟦r2_power:.3f⟧; n = ⟦n_required_lsd⟧: ⟦r7_sed:.2f⟧, ⟦r7_lsd:.2f⟧ e ⟦r7_power:.3f⟧; n = ⟦r12_n⟧: ⟦r12_sed:.2f⟧, ⟦r12_lsd:.2f⟧ e ⟦r12_power:.3f⟧; n = ⟦n_required_power⟧: ⟦r13_sed:.2f⟧, ⟦r13_lsd:.2f⟧ e ⟦r13_power:.3f⟧. As DMS do livro para $s^2$ = 50 e 100 são 7.79 e 11.02: o EPD está arredondado para 3.78 e 5.35."
+  },
+  "pros": [
+   "**Dois critérios numa só tabela:** DMS ≤ d e potência ≥ objetivo para cada n — vê-se quanto custa cada passo da repetição (Welham, p. 242–249).",
+   "**$s^2$ de um piloto ou indicado à mão:** um piloto com os mesmos tratamentos dá o QMRE por si, e um valor indicado permite percorrer um intervalo plausível (Welham, p. 243, 245).",
+   "**Os blocos do piloto são tidos em conta:** com uma coluna de blocos o delineamento é um RCBD, ResDF $(n-1)(t-1)$ (Welham, p. 244).",
+   "**Hipóteses unilateral e bilateral; %CV e DMS como fração da média** — para ensaios em que a dispersão cresce com a média (Welham, p. 243–244, 248).",
+   "**Avisos:** o objetivo não é atingido até n_max; menos de 10 gl residuais com o n recomendado — a regra é 10–20 gl (Welham, p. 245, 521) [BioStat]."
+  ],
+  "cons": [
+   "**O resultado não é mais exato do que $s^2$:** a verdadeira variância de fundo do futuro ensaio é desconhecida — o intervalo tem de ser percorrido à mão (Welham, p. 243, 245).",
+   "**A diferença δ é decisão do investigador:** define-se pelo sentido biológico; um δ pequeno demais torna o ensaio excessivamente preciso (Welham, p. 249).",
+   "**A potência é para comparar dois tratamentos:** não para o teste F de todas as médias e sem correção para comparações múltiplas (Welham, p. 248–249, 535).",
+   "**O número de tratamentos e o delineamento são os do piloto:** outro t, um quadrado latino (Welham, p. 245) e parcelas subdivididas (Welham, p. 250–252) não se definem no formulário do método [BioStat].",
+   "**Repetição igual:** a repetição desigual calcula-se à parte, com um EPD com $1/n_i + 1/n_j$ (Welham, p. 244) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "s² transfere-se para o novo ensaio",
+    "meaning": "O piloto ou os ensaios anteriores usam as mesmas unidades, condições e procedimento (Welham, p. 245).",
+    "biostat": "Não se verifica: $s^2$ é o QMRE do piloto ou um valor do formulário; o método mostra o %CV do piloto para comparar com o nível habitual nesses ensaios."
+   },
+   {
+    "name": "Pressupostos da ANOVA",
+    "meaning": "Desvios normais com uma só variância para todos os tratamentos — o t e a DMS assentam neles (Welham, p. 246).",
+    "biostat": "No piloto, o método ajusta o modelo «tratamento» (com blocos — «tratamento + bloco») e assinala unidades com |resíduo estandardizado| > 2 [BioStat]."
+   },
+   {
+    "name": "Independência",
+    "meaning": "Cada observação é uma unidade experimental separada.",
+    "biostat": "Não se verifica pelo cálculo — é uma propriedade do delineamento; unidades com subamostras — o [esquema de amostragem hierárquica](method:sampling_scheme_power)."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha a partir da primeira bifurcação: «O que precisa?» → «Planear um ensaio» → «Repetição e potência». Nenhum sinal aponta para a folha: só o investigador sabe que o ensaio ainda está por fazer. Os dados são um piloto ou um ensaio anterior com os mesmos tratamentos; a diferença δ e a potência pretendida definem-se no formulário do método.",
+   "Ao lado está a folha «Potência split-plot» (Welham, p. 250–252): ainda não há método para ela."
+  ],
+  "neighbours": [
+   {
+    "method": "sampling_scheme_power",
+    "signals": [],
+    "when": "uma unidade experimental é medida por partes (ramos, vagens) — quantas tomar em cada nível",
+    "advantage": "Separa a dispersão por níveis e compara esquemas com o mesmo orçamento de medições",
+    "cost": "São precisas as componentes de variância de cada nível"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Um piloto em blocos: com uma coluna de blocos o método planeia um RCBD — $s^2$ do modelo com blocos, ResDF $(n-1)(t-1)$."
+   },
+   {
+    "signals": [
+     "DIAG.3"
+    ],
+    "text": "O piloto tem menos de 10 gl residuais: o seu $s^2$ é pouco fiável — convém percorrer um intervalo de valores (Welham, p. 243, 245)."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Valores atípicos no piloto inflacionam $s^2$ e, com ele, a repetição necessária."
+   }
+  ],
+  "next": "No relatório do plano — $s^2$ e de onde vem, δ, $\\alpha_s$ e o tipo de hipótese, o n escolhido com DMS e potência, e como mudam num intervalo plausível de $s^2$ (Welham, p. 243, 248–249). Se o objetivo do ensaio é mostrar que os tratamentos praticamente não diferem, analisa-se com um [teste de equivalência](method:equivalence_test) (Welham, p. 253).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 241–249 (Examples 10.1A–C, Tables 10.1, 10.3).",
+   "pros_cons": "Welham et al. (2015), p. 241–252, 535; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 245–246."
+  },
+  "symbols": [
+   "n_t_plan",
+   "s2_plan",
+   "d_delta_plan",
+   "alpha_s",
+   "ResDF_plan",
+   "t_quant_res",
+   "SED",
+   "LSD",
+   "CV_pct",
+   "ybar",
+   "F_nct",
+   "power_beta"
+  ]
  }
 }

@@ -134,5 +134,259 @@
    "fac_x",
    "P"
   ]
+ },
+ "en": {
+  "description": "Nonlinear curve within blocks: exponential, inverse linear, logistic, Gompertz with block shifts in an RCBD experiment — the asymptote, the rate of approach to the plateau, lack of fit, curves by group — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "The yield grows with the dose and levels off at a plateau, and the doses are laid out in blocks? A nonlinear curve within blocks describes the response by an asymptote and the rate of approach to it, and the blocks by shifts in level, as in a within-block analysis.",
+  "idea": [
+   "Curves with a plateau — the exponential, the inverse linear, the logistic — have parameters with a meaning: the plateau level, the range of the response, the rate. A polynomial cannot do this: it has to turn back (Welham, p. 459, 473). In an experiment with blocks a block shifts the curve vertically, that is, it changes only the asymptote $\\alpha$; the shape is common to all blocks — the nonlinear analogue of the [line within blocks](method:blocked_regression) (Welham, p. 405–409, 476).",
+   "The example is a BioStat illustrative data set following the design of the book's Exercise 17.6: ⟦n_doses⟧ nitrogen doses in ⟦n_blocks⟧ blocks, the yield levels off at a plateau; the book does not give the data of the exercise (Welham, p. 478). The exponential with block shifts gives a plateau for an average block of ⟦alpha_avg:.2f⟧ t/ha and a rate $\\hat\\gamma$ = ⟦b5_estimate:.4f⟧ (SE ⟦b5_se:.4f⟧) per 1 kg. Half of the increase is reached by ⟦x50:.0f⟧ kg of nitrogen.",
+   "There is no lack of fit: F = ⟦lof_F:.2f⟧, P = ⟦lof_p:.2f⟧ — for the [parabola within blocks](method:curve_in_blocks) on the same data P = ⟦q_p_lof:.3f⟧. Three curve parameters, as for the parabola, but they describe both the middle and the edge. The SEs and F of a nonlinear model are approximate — by linearization at the estimates (Welham, p. 476)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Plot *j* of block *i*, dose $x_{ij}$ (Welham, p. 473, eq. 17.7):",
+    "tex": "y_{ij} = \\alpha + b_i + \\beta\\,e^{-\\gamma x_{ij}} + e_{ij},\\qquad b_1 = 0",
+    "text_after": "At $x = 0$ the response is $\\alpha + b_i + \\beta$, at a large dose the asymptote $\\alpha + b_i$. $\\beta < 0$ means growth towards a plateau; $\\gamma$ sets how fast. For a fixed $\\gamma$ the model is linear in $\\alpha$, $b_i$, $\\beta$ — these are computed by least squares, and iterations are needed only over $\\gamma$ [BioStat]."
+   },
+   {
+    "title": "Estimates",
+    "tex": "\\hat\\alpha = ⟦b0_estimate:.3f⟧,\\quad \\hat\\alpha^* = ⟦alpha_avg:.3f⟧,\\quad \\hat\\beta = ⟦b4_estimate:.3f⟧\\ (\\mathrm{SE}\\ ⟦b4_se:.3f⟧),\\quad \\hat\\gamma = ⟦b5_estimate:.4f⟧\\ (\\mathrm{SE}\\ ⟦b5_se:.4f⟧)",
+    "text_after": "$\\hat\\alpha$ is the asymptote of block B1, $\\hat\\alpha^*$ that of an average block. The shifts of blocks B2–B4: ⟦b1_estimate:.3f⟧, ⟦b2_estimate:.3f⟧, ⟦b3_estimate:.3f⟧; the residual variance is ⟦ms_resid:.4f⟧ on ⟦df_resid⟧ df."
+   },
+   {
+    "title": "Lack of fit",
+    "tex": "F_{\\mathrm{LoF}} = \\frac{\\bigl(\\mathrm{ResSS} - \\mathrm{ResSS}_{\\mathrm{Block}\\,+\\,\\mathrm{Fac}x}\\bigr)/⟦lof_df⟧}{⟦lof_ms_resid:.4f⟧} = \\frac{⟦lof_ss:.4f⟧/⟦lof_df⟧}{⟦lof_ms_resid:.4f⟧} = ⟦lof_F:.3f⟧",
+    "text_after": "A comparison with the model “block + dose as a factor”: the deviations of the dose means from the curve against the RCBD residual (Welham, p. 407–408) [BioStat]."
+   },
+   {
+    "title": "Dose for half the response and predictions",
+    "tex": "x_{50} = \\frac{\\ln 2}{\\hat\\gamma} = ⟦x50:.0f⟧;\\qquad \\hat\\mu(25) = ⟦pr0_fitted:.2f⟧\\ (⟦pr0_mean_lower:.2f⟧…⟦pr0_mean_upper:.2f⟧),\\quad \\hat\\mu(175) = ⟦pr1_fitted:.2f⟧\\ (⟦pr1_mean_lower:.2f⟧…⟦pr1_mean_upper:.2f⟧)",
+    "text_after": "Predictions are for an average block, with CIs by the delta method (Welham, p. 476) [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat illustrative data set: the design of Welham's Exercise 17.6 — ⟦n_doses⟧ nitrogen doses (0–200 kg/ha) × ⟦n_blocks⟧ blocks = ⟦n⟧ plots; the yield is simulated as $8 - 5e^{-0.015x}$ plus block shifts and noise, t/ha — the estimates are close to the values built in. The residual SS of the exponential is ⟦rss:.4f⟧; the lack of fit ⟦lof_ss:.4f⟧ on ⟦lof_df⟧ df. The parabola within blocks on the same data: lack of fit F = ⟦q_F_lof:.2f⟧."
+  },
+  "pros": [
+   "**Parameters with biological meaning:** the plateau, the range of the response, the rate, the dose for half the response (Welham, p. 473).",
+   "**The plateau does not turn back:** the curve does not fall beyond the last dose, unlike a parabola (Welham, p. 459).",
+   "**Blocks are accounted for** as shifts of the asymptote, lack of fit — against dose as a factor (Welham, p. 405–409) [BioStat].",
+   "**Groups:** a common curve → separate $\\alpha$ → separate $\\alpha$ and $\\beta$ → all parameters separate, with F tests and model choice (Welham, p. 476) [BioStat].",
+   "**Several shapes:** exponential, inverse linear, logistic, Gompertz, power [BioStat]."
+  ],
+  "cons": [
+   "**Approximate SEs and F:** linearization at the estimates; different programs give slightly different numbers (Welham, p. 476).",
+   "**Doses near the plateau and at the bend are needed:** without them the asymptote and the rate are poorly estimated (Welham, p. 475–476).",
+   "**The fit may fail to converge** with poor starting values or an unsuitable shape (Welham, p. 473).",
+   "**Blocks shift only the level:** if a block also changes the range of the response, the model does not see it [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Shape of the curve",
+    "meaning": "The dose means lie on the chosen curve; blocks shift it vertically.",
+    "biostat": "Checked: lack of fit against dose as a factor; plots of the data and the curve by block."
+   },
+   {
+    "name": "Deviations",
+    "meaning": "Independent, normal, with a single variance at all doses.",
+    "biostat": "Residual plots (Welham, p. 473)."
+   },
+   {
+    "name": "Convergence",
+    "meaning": "The global minimum of the residual sum of squares is found.",
+    "biostat": "Starting values from the data and a grid search over the nonlinear parameter [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "This is a leaf of the branch “Dose in a blocked experiment” at the node “y as a function of x”. The signal `A1.3` (x and block assigned) leads to the branch, not to the leaf: a line, a polynomial or a nonlinear curve — the shape of the relation decides (Welham, p. 405–409, 476).",
+   "The shape is indicated by the signals of the node “One x: shape of the relation”: `A2.2` and `A2.3` — a line will not do. The map does not recognize a plateau — the choice between a polynomial and a nonlinear curve is made by the user (Welham, p. 312, 459)."
+  ],
+  "neighbours": [
+   {
+    "method": "curve_in_blocks",
+    "signals": [],
+    "when": "branch “Dose in a blocked experiment”: a bend without a plateau within the range of doses",
+    "advantage": "A linear model: exact F and SEs, no iterations",
+    "cost": "A polynomial turns back beyond the doses"
+   },
+   {
+    "method": "blocked_regression",
+    "signals": [
+     "A1.3"
+    ],
+    "when": "branch “Dose in a blocked experiment”: a line shows no lack of fit",
+    "advantage": "Two parameters, a slope with a clear meaning",
+    "cost": "The bend goes into the lack of fit"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [
+     "A2.2"
+    ],
+    "when": "there are no blocks — the points are independent",
+    "advantage": "Comparison of curve shapes, predictions",
+    "cost": "Without blocks their difference goes into the error"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.3"
+    ],
+    "text": "Dose and block are assigned — the signal leads to the branch “Dose in a blocked experiment”."
+   },
+   {
+    "signals": [
+     "A2.1",
+     "A2.2",
+     "A2.3"
+    ],
+    "text": "The doses are replicated, the lack of fit of the line is significant, the residuals of the line are bent — a curve is needed; a plateau on the plot decides in favor of a nonlinear one."
+   }
+  ],
+  "next": "In the report — the shape of the curve and why, parameters with SEs, the asymptote for an average block, lack of fit, predictions with CIs, a plot of the dose means with the curve by block (Welham, p. 473–476).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 405–409, 473–478 (eq. 17.7; Exercise 17.6); [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 405–409, 459, 473–476; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 473; [BioStat]."
+  },
+  "symbols": [
+   "yx_block",
+   "b_i",
+   "e_plot",
+   "abg_exp",
+   "alpha_star",
+   "x50",
+   "fac_x",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Curva não linear em blocos: exponencial, linear inversa, logística, Gompertz com deslocamentos dos blocos num ensaio RCBD — a assíntota, a taxa de aproximação ao patamar, falta de ajuste, curvas por grupo — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A produção cresce com a dose e atinge um patamar, e as doses estão distribuídas por blocos? A curva não linear em blocos descreve a resposta por uma assíntota e pela taxa de aproximação a ela, e os blocos por deslocamentos do nível, como numa análise dentro dos blocos.",
+  "idea": [
+   "As curvas com patamar — a exponencial, a linear inversa, a logística — têm parâmetros com sentido: o nível do patamar, a amplitude da resposta, a taxa. Um polinómio não consegue isto: tem de voltar para trás (Welham, p. 459, 473). Num ensaio em blocos, o bloco desloca a curva na vertical, ou seja, muda apenas a assíntota $\\alpha$; a forma é comum a todos os blocos — o análogo não linear da [reta em blocos](method:blocked_regression) (Welham, p. 405–409, 476).",
+   "O exemplo é um conjunto ilustrativo do BioStat segundo o delineamento do exercício 17.6 do livro: ⟦n_doses⟧ doses de azoto em ⟦n_blocks⟧ blocos, a produção atinge um patamar; o livro não dá os dados do exercício (Welham, p. 478). A exponencial com deslocamentos dos blocos dá um patamar para um bloco médio de ⟦alpha_avg:.2f⟧ t/ha e uma taxa $\\hat\\gamma$ = ⟦b5_estimate:.4f⟧ (erro padrão ⟦b5_se:.4f⟧) por 1 kg. Metade do acréscimo é atingida com ⟦x50:.0f⟧ kg de azoto.",
+   "Não há falta de ajuste: F = ⟦lof_F:.2f⟧, P (valor de prova) = ⟦lof_p:.2f⟧ — para a [parábola em blocos](method:curve_in_blocks) nos mesmos dados P = ⟦q_p_lof:.3f⟧. Três parâmetros da curva, como na parábola, mas descrevem tanto o meio como a extremidade. Os erros padrão e o F de um modelo não linear são aproximados — pela linearização no ponto das estimativas (Welham, p. 476)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Parcela *j* do bloco *i*, dose $x_{ij}$ (Welham, p. 473, eq. 17.7):",
+    "tex": "y_{ij} = \\alpha + b_i + \\beta\\,e^{-\\gamma x_{ij}} + e_{ij},\\qquad b_1 = 0",
+    "text_after": "Com $x = 0$ a resposta é $\\alpha + b_i + \\beta$, com uma dose grande a assíntota $\\alpha + b_i$. $\\beta < 0$ significa crescimento até um patamar; $\\gamma$ define a rapidez. Com $\\gamma$ fixo, o modelo é linear em $\\alpha$, $b_i$, $\\beta$ — estes calculam-se por mínimos quadrados, e as iterações só são precisas em $\\gamma$ [BioStat]."
+   },
+   {
+    "title": "Estimativas",
+    "tex": "\\hat\\alpha = ⟦b0_estimate:.3f⟧,\\quad \\hat\\alpha^* = ⟦alpha_avg:.3f⟧,\\quad \\hat\\beta = ⟦b4_estimate:.3f⟧\\ (\\mathrm{SE}\\ ⟦b4_se:.3f⟧),\\quad \\hat\\gamma = ⟦b5_estimate:.4f⟧\\ (\\mathrm{SE}\\ ⟦b5_se:.4f⟧)",
+    "text_after": "$\\hat\\alpha$ é a assíntota do bloco B1, $\\hat\\alpha^*$ a de um bloco médio. Os deslocamentos dos blocos B2–B4: ⟦b1_estimate:.3f⟧, ⟦b2_estimate:.3f⟧, ⟦b3_estimate:.3f⟧; a variância residual é ⟦ms_resid:.4f⟧ com ⟦df_resid⟧ gl."
+   },
+   {
+    "title": "Falta de ajuste",
+    "tex": "F_{\\mathrm{LoF}} = \\frac{\\bigl(\\mathrm{ResSS} - \\mathrm{ResSS}_{\\mathrm{Block}\\,+\\,\\mathrm{Fac}x}\\bigr)/⟦lof_df⟧}{⟦lof_ms_resid:.4f⟧} = \\frac{⟦lof_ss:.4f⟧/⟦lof_df⟧}{⟦lof_ms_resid:.4f⟧} = ⟦lof_F:.3f⟧",
+    "text_after": "Uma comparação com o modelo «bloco + dose como fator»: os desvios das médias das doses em relação à curva contra o resíduo do RCBD (Welham, p. 407–408) [BioStat]."
+   },
+   {
+    "title": "Dose para metade da resposta e previsões",
+    "tex": "x_{50} = \\frac{\\ln 2}{\\hat\\gamma} = ⟦x50:.0f⟧;\\qquad \\hat\\mu(25) = ⟦pr0_fitted:.2f⟧\\ (⟦pr0_mean_lower:.2f⟧…⟦pr0_mean_upper:.2f⟧),\\quad \\hat\\mu(175) = ⟦pr1_fitted:.2f⟧\\ (⟦pr1_mean_lower:.2f⟧…⟦pr1_mean_upper:.2f⟧)",
+    "text_after": "As previsões são para um bloco médio, com IC pelo método delta (Welham, p. 476) [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "Conjunto ilustrativo do BioStat: o delineamento do exercício 17.6 de Welham — ⟦n_doses⟧ doses de azoto (0–200 kg/ha) × ⟦n_blocks⟧ blocos = ⟦n⟧ parcelas; a produção é simulada como $8 - 5e^{-0.015x}$ mais deslocamentos dos blocos e ruído, t/ha — as estimativas são próximas dos valores usados. A SQ residual da exponencial é ⟦rss:.4f⟧; a falta de ajuste ⟦lof_ss:.4f⟧ com ⟦lof_df⟧ gl. A parábola em blocos nos mesmos dados: falta de ajuste F = ⟦q_F_lof:.2f⟧."
+  },
+  "pros": [
+   "**Parâmetros com sentido biológico:** o patamar, a amplitude da resposta, a taxa, a dose para metade da resposta (Welham, p. 473).",
+   "**O patamar não volta para trás:** a curva não desce depois da última dose, ao contrário da parábola (Welham, p. 459).",
+   "**Os blocos são tidos em conta** como deslocamentos da assíntota, a falta de ajuste — contra a dose como fator (Welham, p. 405–409) [BioStat].",
+   "**Grupos:** curva comum → $\\alpha$ separados → $\\alpha$ e $\\beta$ separados → todos os parâmetros separados, com testes F e escolha do modelo (Welham, p. 476) [BioStat].",
+   "**Várias formas:** exponencial, linear inversa, logística, Gompertz, potência [BioStat]."
+  ],
+  "cons": [
+   "**Erros padrão e F aproximados:** linearização no ponto das estimativas; programas diferentes dão números ligeiramente diferentes (Welham, p. 476).",
+   "**São precisas doses perto do patamar e na curvatura:** sem elas, a assíntota e a taxa estimam-se mal (Welham, p. 475–476).",
+   "**O ajustamento pode não convergir** com maus valores iniciais ou uma forma inadequada (Welham, p. 473).",
+   "**Os blocos deslocam só o nível:** se um bloco muda também a amplitude da resposta, o modelo não o vê [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Forma da curva",
+    "meaning": "As médias das doses estão sobre a curva escolhida; os blocos deslocam-na na vertical.",
+    "biostat": "Verifica-se: falta de ajuste contra a dose como fator; gráficos dos dados e da curva por bloco."
+   },
+   {
+    "name": "Desvios",
+    "meaning": "Independentes, normais, com uma só variância em todas as doses.",
+    "biostat": "Gráficos de resíduos (Welham, p. 473)."
+   },
+   {
+    "name": "Convergência",
+    "meaning": "É encontrado o mínimo global da soma de quadrados residual.",
+    "biostat": "Valores iniciais a partir dos dados e pesquisa em grelha do parâmetro não linear [BioStat]."
+   }
+  ],
+  "map_intro": [
+   "É uma folha da bifurcação «Dose num ensaio em blocos» no nó «y em função de x». O sinal `A1.3` (x e bloco atribuídos) conduz à bifurcação, não à folha: reta, polinómio ou curva não linear — decide a forma da relação (Welham, p. 405–409, 476).",
+   "Da forma falam os sinais do nó «Um x: forma da relação»: `A2.2` e `A2.3` — a reta não serve. O mapa não reconhece um patamar — a escolha entre polinómio e curva não linear é do utilizador (Welham, p. 312, 459)."
+  ],
+  "neighbours": [
+   {
+    "method": "curve_in_blocks",
+    "signals": [],
+    "when": "bifurcação «Dose num ensaio em blocos»: uma curvatura sem patamar no intervalo das doses",
+    "advantage": "Um modelo linear: F e erros padrão exatos, sem iterações",
+    "cost": "Um polinómio volta para trás fora das doses"
+   },
+   {
+    "method": "blocked_regression",
+    "signals": [
+     "A1.3"
+    ],
+    "when": "bifurcação «Dose num ensaio em blocos»: a reta não mostra falta de ajuste",
+    "advantage": "Dois parâmetros, um declive com sentido claro",
+    "cost": "A curvatura vai para a falta de ajuste"
+   },
+   {
+    "method": "nonlinear_regression",
+    "signals": [
+     "A2.2"
+    ],
+    "when": "não há blocos — os pontos são independentes",
+    "advantage": "Comparação de formas da curva, previsões",
+    "cost": "Sem blocos, a sua diferença vai para o erro"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.3"
+    ],
+    "text": "A dose e o bloco estão atribuídos — o sinal conduz à bifurcação «Dose num ensaio em blocos»."
+   },
+   {
+    "signals": [
+     "A2.1",
+     "A2.2",
+     "A2.3"
+    ],
+    "text": "As doses são repetidas, a falta de ajuste da reta é significativa, os resíduos da reta curvam-se — é precisa uma curva; um patamar no gráfico decide a favor da não linear."
+   }
+  ],
+  "next": "No relatório — a forma da curva e porquê, parâmetros com erros padrão, a assíntota para um bloco médio, a falta de ajuste, previsões com IC, um gráfico das médias das doses com a curva por bloco (Welham, p. 473–476).",
+  "sources": {
+   "model": "Welham et al. (2015), p. 405–409, 473–478 (eq. 17.7; exercício 17.6); [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 405–409, 459, 473–476; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 473; [BioStat]."
+  },
+  "symbols": [
+   "yx_block",
+   "b_i",
+   "e_plot",
+   "abg_exp",
+   "alpha_star",
+   "x50",
+   "fac_x",
+   "P"
+  ]
  }
 }

@@ -1510,7 +1510,7 @@ def _curve_blocks(cfg: dict) -> dict:
     centre = float(np.mean(x))
     shifts = [0.0] + [r["estimate"] for r in par["parameter_tests"] if r["term"].startswith(cfg["block"] + " ")]
     out["alpha_avg"] = est[0] + float(np.mean(shifts))  # уровень параболы в x̄ для среднего блока
-    out |= {"centre": centre, "x_top": centre - est[-2] / (2 * est[-1]), "beta2_1e4": est[-1] * 1e4,
+    out |= {"x_center": centre, "x_top": centre - est[-2] / (2 * est[-1]), "beta2_1e4": est[-1] * 1e4,
             "n": len(y), "n_blocks": len(set(blk)),
             "n_doses": len(set(x)), "x_max": max(x)}
     return out | {"anova_table": par["sequential"]}

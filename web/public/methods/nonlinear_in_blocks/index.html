@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nonlinear curve in blocks and groups — BioStat</title>
-    <meta name="description" content="Exponential, logistic and others in an RCBD: common or separate group parameters, lack of fit." />
+    <meta name="description" content="Nonlinear curve within blocks: exponential, inverse linear, logistic, Gompertz with block shifts in an RCBD experiment — the asymptote, the rate of approach to the plateau, lack of fit, curves by group — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/nonlinear_in_blocks/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nonlinear_in_blocks/" />
@@ -22,36 +22,107 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Nonlinear curve in blocks and groups</nav>
   <h1>Nonlinear curve in blocks and groups</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Exponential, logistic and others in an RCBD: common or separate group parameters, lack of fit.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Numeric column</li>
-      <li>X (dose, quantitative treatment)</li>
-      <li>Block column (optional)</li>
-      <li>Group column (optional)</li>
+  <p class="lead">The yield grows with the dose and levels off at a plateau, and the doses are laid out in blocks? A nonlinear curve within blocks describes the response by an asymptote and the rate of approach to it, and the blocks by shifts in level, as in a within-block analysis.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Curves with a plateau — the exponential, the inverse linear, the logistic — have parameters with a meaning: the plateau level, the range of the response, the rate. A polynomial cannot do this: it has to turn back (Welham, p. 459, 473). In an experiment with blocks a block shifts the curve vertically, that is, it changes only the asymptote <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>; the shape is common to all blocks — the nonlinear analogue of the <a class="mlink" href="/methods/blocked_regression/" title="Open the method description">line within blocks</a> (Welham, p. 405–409, 476).</p>
+    <p>The example is a BioStat illustrative data set following the design of the book&#x27;s Exercise 17.6: 5 nitrogen doses in 4 blocks, the yield levels off at a plateau; the book does not give the data of the exercise (Welham, p. 478). The exponential with block shifts gives a plateau for an average block of 8.16 t/ha and a rate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\gamma</annotation></semantics></math></span> = 0.0144 (SE 0.0017) per 1 kg. Half of the increase is reached by 48 kg of nitrogen.</p>
+    <p>There is no lack of fit: F = 1.08, P = 0.37 — for the <a class="mlink" href="/methods/curve_in_blocks/" title="Open the method description">parabola within blocks</a> on the same data P = 0.056. Three curve parameters, as for the parabola, but they describe both the middle and the edge. The SEs and F of a nonlinear model are approximate — by linearization at the estimates (Welham, p. 476).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ x_{ij}</annotation></semantics></math></span></td><td>response and dose on plot <i>j</i> of block <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">b_i,\ b_1 = 0</annotation></semantics></math></span></td><td>shift of the line for block <i>i</i> relative to the first block</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>deviation of plot <i>j</i> of block <i>i</i> from the line of its block</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi><mo separator="true">,</mo><mtext> </mtext><mi>γ</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta,\ \gamma</annotation></semantics></math></span></td><td>parameters of the exponential: the asymptote (the response at a large dose), the difference between the response at zero dose and the asymptote, the rate of approach to the plateau</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span></td><td>intercept of the line for the average conditions of the trial: the intercept plus the mean block shift</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>50</mn></msub><mo>=</mo><mi>ln</mi><mo>⁡</mo><mn>2</mn><mi mathvariant="normal">/</mi><mi>γ</mi></mrow><annotation encoding="application/x-tex">x_{50} = \ln 2/\gamma</annotation></semantics></math></span></td><td>the dose at which the response covers half the way from its value at zero dose to the asymptote</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">\mathrm{Fac}x</annotation></semantics></math></span></td><td>the same dose as a factor: a level for each value of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>; its increment after the line is the deviation of the dose means from the line</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Plot <i>j</i> of block <i>i</i>, dose <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{ij}</annotation></semantics></math></span> (Welham, p. 473, eq. 17.7):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></msup><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \alpha + b_i + \beta\,e^{-\gamma x_{ij}} + e_{ij},\qquad b_1 = 0</annotation></semantics></math></span></div>
+    <p>At <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x = 0</annotation></semantics></math></span> the response is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha + b_i + \beta</annotation></semantics></math></span>, at a large dose the asymptote <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\alpha + b_i</annotation></semantics></math></span>. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &lt; 0</annotation></semantics></math></span> means growth towards a plateau; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> sets how fast. For a fixed <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> the model is linear in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> — these are computed by least squares, and iterations are needed only over <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> [BioStat].</p>
+    <h3>Estimates</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>=</mo><mn>8.124</mn><mo separator="true">,</mo><mspace width="1em"/><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup><mo>=</mo><mn>8.159</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>5.106</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.229</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mo>=</mo><mn>0.0144</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.0017</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\alpha = 8.124,\quad \hat\alpha^* = 8.159,\quad \hat\beta = -5.106\ (\mathrm{SE}\ 0.229),\quad \hat\gamma = 0.0144\ (\mathrm{SE}\ 0.0017)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> is the asymptote of block B1, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span> that of an average block. The shifts of blocks B2–B4: 0.448, −0.400, 0.090; the residual variance is 0.0826 on 14 df.</p>
+    <h3>Lack of fit</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">F</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>−</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">k</mi></mrow><mtext> </mtext><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mfrac><mrow><mn>0.1765</mn><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mn>1.080</mn></mrow><annotation encoding="application/x-tex">F_{\mathrm{LoF}} = \frac{\bigl(\mathrm{ResSS} - \mathrm{ResSS}_{\mathrm{Block}\,+\,\mathrm{Fac}x}\bigr)/2}{0.0817} = \frac{0.1765/2}{0.0817} = 1.080</annotation></semantics></math></span></div>
+    <p>A comparison with the model “block + dose as a factor”: the deviations of the dose means from the curve against the RCBD residual (Welham, p. 407–408) [BioStat].</p>
+    <h3>Dose for half the response and predictions</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>x</mi><mn>50</mn></msub><mo>=</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><mn>2</mn></mrow><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mfrac><mo>=</mo><mn>48</mn><mo separator="true">;</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>25</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.60</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>4.37</mn><mo>…</mo><mn>4.82</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>175</mn><mo stretchy="false">)</mo><mo>=</mo><mn>7.75</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>7.54</mn><mo>…</mo><mn>7.96</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_{50} = \frac{\ln 2}{\hat\gamma} = 48;\qquad \hat\mu(25) = 4.60\ (4.37…4.82),\quad \hat\mu(175) = 7.75\ (7.54…7.96)</annotation></semantics></math></span></div>
+    <p>Predictions are for an average block, with CIs by the delta method (Welham, p. 476) [BioStat].</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat illustrative data set: the design of Welham&#x27;s Exercise 17.6 — 5 nitrogen doses (0–200 kg/ha) × 4 blocks = 20 plots; the yield is simulated as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>−</mo><mn>5</mn><msup><mi>e</mi><mrow><mo>−</mo><mn>0.015</mn><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">8 - 5e^{-0.015x}</annotation></semantics></math></span> plus block shifts and noise, t/ha — the estimates are close to the values built in. The residual SS of the exponential is 1.1565; the lack of fit 0.1765 on 2 df. The parabola within blocks on the same data: lack of fit F = 3.70.</p>
+    <p class="src">Welham et al. (2015), p. 405–409, 473–478 (eq. 17.7; Exercise 17.6); [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Parameters with biological meaning:</b> the plateau, the range of the response, the rate, the dose for half the response (Welham, p. 473).</li>
+      <li><b>The plateau does not turn back:</b> the curve does not fall beyond the last dose, unlike a parabola (Welham, p. 459).</li>
+      <li><b>Blocks are accounted for</b> as shifts of the asymptote, lack of fit — against dose as a factor (Welham, p. 405–409) [BioStat].</li>
+      <li><b>Groups:</b> a common curve → separate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> → separate <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> → all parameters separate, with F tests and model choice (Welham, p. 476) [BioStat].</li>
+      <li><b>Several shapes:</b> exponential, inverse linear, logistic, Gompertz, power [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Curve</li>
-      <li>Group model</li>
-      <li>Prediction points x (separated by ;)</li>
-      <li>Significance level α</li>
-      <li>Transformation</li>
-      <li>Offset c</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Approximate SEs and F:</b> linearization at the estimates; different programs give slightly different numbers (Welham, p. 476).</li>
+      <li><b>Doses near the plateau and at the bend are needed:</b> without them the asymptote and the rate are poorly estimated (Welham, p. 475–476).</li>
+      <li><b>The fit may fail to converge</b> with poor starting values or an unsuitable shape (Welham, p. 473).</li>
+      <li><b>Blocks shift only the level:</b> if a block also changes the range of the response, the model does not see it [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 405–409, 459, 473–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Shape of the curve</td><td>The dose means lie on the chosen curve; blocks shift it vertically.</td><td>Checked: lack of fit against dose as a factor; plots of the data and the curve by block.</td></tr>
+<tr><td>Deviations</td><td>Independent, normal, with a single variance at all doses.</td><td>Residual plots (Welham, p. 473).</td></tr>
+<tr><td>Convergence</td><td>The global minimum of the residual sum of squares is found.</td><td>Starting values from the data and a grid search over the nonlinear parameter [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 473; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>Dose in a blocked experiment</span>›<span class="here">Nonlinear within blocks</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>This is a leaf of the branch “Dose in a blocked experiment” at the node “y as a function of x”. The signal <span class="sig">A1.3</span> (x and block assigned) leads to the branch, not to the leaf: a line, a polynomial or a nonlinear curve — the shape of the relation decides (Welham, p. 405–409, 476).</p>
+    <p>The shape is indicated by the signals of the node “One x: shape of the relation”: <span class="sig">A2.2</span> and <span class="sig">A2.3</span> — a line will not do. The map does not recognize a plateau — the choice between a polynomial and a nonlinear curve is made by the user (Welham, p. 312, 459).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/curve_in_blocks/" title="Open the method description">Curve in blocks and groups: polynomial or transformed x</a></td><td>branch “Dose in a blocked experiment”: a bend without a plateau within the range of doses</td><td>A linear model: exact F and SEs, no iterations</td><td>A polynomial turns back beyond the doses</td></tr>
+<tr><td><a class="mlink" href="/methods/blocked_regression/" title="Open the method description">Regression in a blocked experiment (RCBD)</a></td><td><span class="sig">A1.3</span> (hint) branch “Dose in a blocked experiment”: a line shows no lack of fit</td><td>Two parameters, a slope with a clear meaning</td><td>The bend goes into the lack of fit</td></tr>
+<tr><td><a class="mlink" href="/methods/nonlinear_regression/" title="Open the method description">Curve: nonlinear regression</a></td><td><span class="sig">A2.2</span> there are no blocks — the points are independent</td><td>Comparison of curve shapes, predictions</td><td>Without blocks their difference goes into the error</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/blocked_regression/" title="Open the method description">Regression in a blocked experiment (RCBD)</a></li>
-      <li><a class="mlink" href="/methods/curve_in_blocks/" title="Open the method description">Curve in blocks and groups: polynomial or transformed x</a></li>
+      <li><span class="sig">A1.3</span> (hint) Dose and block are assigned — the signal leads to the branch “Dose in a blocked experiment”.</li>
+      <li><span class="sig">A2.1</span> / <span class="sig">A2.2</span> / <span class="sig">A2.3</span> The doses are replicated, the lack of fit of the line is significant, the residuals of the line are bent — a curve is needed; a plateau on the plot decides in favor of a nonlinear one.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the shape of the curve and why, parameters with SEs, the asymptote for an average block, lack of fit, predictions with CIs, a plot of the dose means with the curve by block (Welham, p. 473–476).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -62,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nonlinear_in_blocks&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#nonlinear_in_blocks">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/curve_in_blocks/"><small>← Previous</small>Curve in blocks and groups: polynomial or transformed x</a><a class="next" href="/methods/mixed_model/"><small>Next →</small>Mixed model (REML)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=nonlinear_in_blocks&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#nonlinear_in_blocks">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#nonlinear_in_blocks" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curva não linear em blocos e grupos — BioStat</title>
-    <meta name="description" content="Exponencial, logística e outras num RCBD: parâmetros comuns ou separados por grupo, falta de ajustamento." />
+    <meta name="description" content="Curva não linear em blocos: exponencial, linear inversa, logística, Gompertz com deslocamentos dos blocos num ensaio RCBD — a assíntota, a taxa de aproximação ao patamar, falta de ajuste, curvas por grupo — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/nonlinear_in_blocks/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nonlinear_in_blocks/" />
@@ -22,36 +22,107 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Curva não linear em blocos e grupos</nav>
   <h1>Curva não linear em blocos e grupos</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Exponencial, logística e outras num RCBD: parâmetros comuns ou separados por grupo, falta de ajustamento.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Coluna numérica</li>
-      <li>X (dose, tratamento quantitativo)</li>
-      <li>Coluna de blocos (opcional)</li>
-      <li>Coluna de grupos (opcional)</li>
+  <p class="lead">A produção cresce com a dose e atinge um patamar, e as doses estão distribuídas por blocos? A curva não linear em blocos descreve a resposta por uma assíntota e pela taxa de aproximação a ela, e os blocos por deslocamentos do nível, como numa análise dentro dos blocos.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>As curvas com patamar — a exponencial, a linear inversa, a logística — têm parâmetros com sentido: o nível do patamar, a amplitude da resposta, a taxa. Um polinómio não consegue isto: tem de voltar para trás (Welham, p. 459, 473). Num ensaio em blocos, o bloco desloca a curva na vertical, ou seja, muda apenas a assíntota <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>; a forma é comum a todos os blocos — o análogo não linear da <a class="mlink" href="/pt/methods/blocked_regression/" title="Abrir a descrição do método">reta em blocos</a> (Welham, p. 405–409, 476).</p>
+    <p>O exemplo é um conjunto ilustrativo do BioStat segundo o delineamento do exercício 17.6 do livro: 5 doses de azoto em 4 blocos, a produção atinge um patamar; o livro não dá os dados do exercício (Welham, p. 478). A exponencial com deslocamentos dos blocos dá um patamar para um bloco médio de 8.16 t/ha e uma taxa <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\gamma</annotation></semantics></math></span> = 0.0144 (erro padrão 0.0017) por 1 kg. Metade do acréscimo é atingida com 48 kg de azoto.</p>
+    <p>Não há falta de ajuste: F = 1.08, P (valor de prova) = 0.37 — para a <a class="mlink" href="/pt/methods/curve_in_blocks/" title="Abrir a descrição do método">parábola em blocos</a> nos mesmos dados P = 0.056. Três parâmetros da curva, como na parábola, mas descrevem tanto o meio como a extremidade. Os erros padrão e o F de um modelo não linear são aproximados — pela linearização no ponto das estimativas (Welham, p. 476).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ x_{ij}</annotation></semantics></math></span></td><td>resposta e dose na parcela <i>j</i> do bloco <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">b_i,\ b_1 = 0</annotation></semantics></math></span></td><td>deslocamento da reta do bloco <i>i</i> em relação ao primeiro bloco</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>desvio da parcela <i>j</i> do bloco <i>i</i> em relação à reta do seu bloco</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo separator="true">,</mo><mtext> </mtext><mi>β</mi><mo separator="true">,</mo><mtext> </mtext><mi>γ</mi></mrow><annotation encoding="application/x-tex">\alpha,\ \beta,\ \gamma</annotation></semantics></math></span></td><td>parâmetros da exponencial: a assíntota (a resposta com dose grande), a diferença entre a resposta com dose nula e a assíntota, a velocidade de aproximação ao patamar</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span></td><td>ordenada na origem da reta para as condições médias do ensaio: a ordenada na origem mais o deslocamento médio dos blocos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>50</mn></msub><mo>=</mo><mi>ln</mi><mo>⁡</mo><mn>2</mn><mi mathvariant="normal">/</mi><mi>γ</mi></mrow><annotation encoding="application/x-tex">x_{50} = \ln 2/\gamma</annotation></semantics></math></span></td><td>a dose em que a resposta percorre metade do caminho entre o seu valor com dose nula e a assíntota</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">\mathrm{Fac}x</annotation></semantics></math></span></td><td>a mesma dose como fator: um nível por valor de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span>; o seu incremento após a reta são os desvios das médias das doses em relação à reta</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Parcela <i>j</i> do bloco <i>i</i>, dose <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{ij}</annotation></semantics></math></span> (Welham, p. 473, eq. 17.7):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><mi>β</mi><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><mi>γ</mi><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></msup><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{ij} = \alpha + b_i + \beta\,e^{-\gamma x_{ij}} + e_{ij},\qquad b_1 = 0</annotation></semantics></math></span></div>
+    <p>Com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x = 0</annotation></semantics></math></span> a resposta é <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha + b_i + \beta</annotation></semantics></math></span>, com uma dose grande a assíntota <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\alpha + b_i</annotation></semantics></math></span>. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta &lt; 0</annotation></semantics></math></span> significa crescimento até um patamar; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> define a rapidez. Com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> fixo, o modelo é linear em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> — estes calculam-se por mínimos quadrados, e as iterações só são precisas em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi></mrow><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></span> [BioStat].</p>
+    <h3>Estimativas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>=</mo><mn>8.124</mn><mo separator="true">,</mo><mspace width="1em"/><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup><mo>=</mo><mn>8.159</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>5.106</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.229</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mo>=</mo><mn>0.0144</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.0017</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\alpha = 8.124,\quad \hat\alpha^* = 8.159,\quad \hat\beta = -5.106\ (\mathrm{SE}\ 0.229),\quad \hat\gamma = 0.0144\ (\mathrm{SE}\ 0.0017)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> é a assíntota do bloco B1, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>α</mi><mo>^</mo></mover><mo>∗</mo></msup></mrow><annotation encoding="application/x-tex">\hat\alpha^*</annotation></semantics></math></span> a de um bloco médio. Os deslocamentos dos blocos B2–B4: 0.448, −0.400, 0.090; a variância residual é 0.0826 com 14 gl.</p>
+    <h3>Falta de ajuste</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">F</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>−</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">k</mi></mrow><mtext> </mtext><mo>+</mo><mtext> </mtext><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi></mrow><mi>x</mi></mrow></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mfrac><mrow><mn>0.1765</mn><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>0.0817</mn></mfrac><mo>=</mo><mn>1.080</mn></mrow><annotation encoding="application/x-tex">F_{\mathrm{LoF}} = \frac{\bigl(\mathrm{ResSS} - \mathrm{ResSS}_{\mathrm{Block}\,+\,\mathrm{Fac}x}\bigr)/2}{0.0817} = \frac{0.1765/2}{0.0817} = 1.080</annotation></semantics></math></span></div>
+    <p>Uma comparação com o modelo «bloco + dose como fator»: os desvios das médias das doses em relação à curva contra o resíduo do RCBD (Welham, p. 407–408) [BioStat].</p>
+    <h3>Dose para metade da resposta e previsões</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>x</mi><mn>50</mn></msub><mo>=</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><mn>2</mn></mrow><mover accent="true"><mi>γ</mi><mo>^</mo></mover></mfrac><mo>=</mo><mn>48</mn><mo separator="true">;</mo><mspace width="2em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>25</mn><mo stretchy="false">)</mo><mo>=</mo><mn>4.60</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>4.37</mn><mo>…</mo><mn>4.82</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mn>175</mn><mo stretchy="false">)</mo><mo>=</mo><mn>7.75</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>7.54</mn><mo>…</mo><mn>7.96</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">x_{50} = \frac{\ln 2}{\hat\gamma} = 48;\qquad \hat\mu(25) = 4.60\ (4.37…4.82),\quad \hat\mu(175) = 7.75\ (7.54…7.96)</annotation></semantics></math></span></div>
+    <p>As previsões são para um bloco médio, com IC pelo método delta (Welham, p. 476) [BioStat].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Conjunto ilustrativo do BioStat: o delineamento do exercício 17.6 de Welham — 5 doses de azoto (0–200 kg/ha) × 4 blocos = 20 parcelas; a produção é simulada como <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>−</mo><mn>5</mn><msup><mi>e</mi><mrow><mo>−</mo><mn>0.015</mn><mi>x</mi></mrow></msup></mrow><annotation encoding="application/x-tex">8 - 5e^{-0.015x}</annotation></semantics></math></span> mais deslocamentos dos blocos e ruído, t/ha — as estimativas são próximas dos valores usados. A SQ residual da exponencial é 1.1565; a falta de ajuste 0.1765 com 2 gl. A parábola em blocos nos mesmos dados: falta de ajuste F = 3.70.</p>
+    <p class="src">Welham et al. (2015), p. 405–409, 473–478 (eq. 17.7; exercício 17.6); [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Parâmetros com sentido biológico:</b> o patamar, a amplitude da resposta, a taxa, a dose para metade da resposta (Welham, p. 473).</li>
+      <li><b>O patamar não volta para trás:</b> a curva não desce depois da última dose, ao contrário da parábola (Welham, p. 459).</li>
+      <li><b>Os blocos são tidos em conta</b> como deslocamentos da assíntota, a falta de ajuste — contra a dose como fator (Welham, p. 405–409) [BioStat].</li>
+      <li><b>Grupos:</b> curva comum → <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> separados → <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> separados → todos os parâmetros separados, com testes F e escolha do modelo (Welham, p. 476) [BioStat].</li>
+      <li><b>Várias formas:</b> exponencial, linear inversa, logística, Gompertz, potência [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Curva</li>
-      <li>Modelo de grupos</li>
-      <li>Pontos de previsão x (separados por ;)</li>
-      <li>Nível de significância α</li>
-      <li>Transformação</li>
-      <li>Desvio c</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Erros padrão e F aproximados:</b> linearização no ponto das estimativas; programas diferentes dão números ligeiramente diferentes (Welham, p. 476).</li>
+      <li><b>São precisas doses perto do patamar e na curvatura:</b> sem elas, a assíntota e a taxa estimam-se mal (Welham, p. 475–476).</li>
+      <li><b>O ajustamento pode não convergir</b> com maus valores iniciais ou uma forma inadequada (Welham, p. 473).</li>
+      <li><b>Os blocos deslocam só o nível:</b> se um bloco muda também a amplitude da resposta, o modelo não o vê [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 405–409, 459, 473–476; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Forma da curva</td><td>As médias das doses estão sobre a curva escolhida; os blocos deslocam-na na vertical.</td><td>Verifica-se: falta de ajuste contra a dose como fator; gráficos dos dados e da curva por bloco.</td></tr>
+<tr><td>Desvios</td><td>Independentes, normais, com uma só variância em todas as doses.</td><td>Gráficos de resíduos (Welham, p. 473).</td></tr>
+<tr><td>Convergência</td><td>É encontrado o mínimo global da soma de quadrados residual.</td><td>Valores iniciais a partir dos dados e pesquisa em grelha do parâmetro não linear [BioStat].</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 473; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Dose num ensaio em blocos</span>›<span class="here">Não linear em blocos</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>É uma folha da bifurcação «Dose num ensaio em blocos» no nó «y em função de x». O sinal <span class="sig">A1.3</span> (x e bloco atribuídos) conduz à bifurcação, não à folha: reta, polinómio ou curva não linear — decide a forma da relação (Welham, p. 405–409, 476).</p>
+    <p>Da forma falam os sinais do nó «Um x: forma da relação»: <span class="sig">A2.2</span> e <span class="sig">A2.3</span> — a reta não serve. O mapa não reconhece um patamar — a escolha entre polinómio e curva não linear é do utilizador (Welham, p. 312, 459).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/curve_in_blocks/" title="Abrir a descrição do método">Curva em blocos e grupos: polinómio ou x transformado</a></td><td>bifurcação «Dose num ensaio em blocos»: uma curvatura sem patamar no intervalo das doses</td><td>Um modelo linear: F e erros padrão exatos, sem iterações</td><td>Um polinómio volta para trás fora das doses</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/blocked_regression/" title="Abrir a descrição do método">Regressão num ensaio em blocos (RCBD)</a></td><td><span class="sig">A1.3</span> (sugestão) bifurcação «Dose num ensaio em blocos»: a reta não mostra falta de ajuste</td><td>Dois parâmetros, um declive com sentido claro</td><td>A curvatura vai para a falta de ajuste</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/nonlinear_regression/" title="Abrir a descrição do método">Curva: regressão não linear</a></td><td><span class="sig">A2.2</span> não há blocos — os pontos são independentes</td><td>Comparação de formas da curva, previsões</td><td>Sem blocos, a sua diferença vai para o erro</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/blocked_regression/" title="Abrir a descrição do método">Regressão num ensaio em blocos (RCBD)</a></li>
-      <li><a class="mlink" href="/pt/methods/curve_in_blocks/" title="Abrir a descrição do método">Curva em blocos e grupos: polinómio ou x transformado</a></li>
+      <li><span class="sig">A1.3</span> (sugestão) A dose e o bloco estão atribuídos — o sinal conduz à bifurcação «Dose num ensaio em blocos».</li>
+      <li><span class="sig">A2.1</span> / <span class="sig">A2.2</span> / <span class="sig">A2.3</span> As doses são repetidas, a falta de ajuste da reta é significativa, os resíduos da reta curvam-se — é precisa uma curva; um patamar no gráfico decide a favor da não linear.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a forma da curva e porquê, parâmetros com erros padrão, a assíntota para um bloco médio, a falta de ajuste, previsões com IC, um gráfico das médias das doses com a curva por bloco (Welham, p. 473–476).</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -62,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nonlinear_in_blocks&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#nonlinear_in_blocks">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/curve_in_blocks/"><small>← Anterior</small>Curva em blocos e grupos: polinómio ou x transformado</a><a class="next" href="/pt/methods/mixed_model/"><small>Seguinte →</small>Modelo misto (REML)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=nonlinear_in_blocks&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#nonlinear_in_blocks">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#nonlinear_in_blocks" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

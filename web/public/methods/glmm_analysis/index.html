@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GLMM: proportions and counts with random effects (experimental) — BioStat</title>
-    <meta name="description" content="Random intercepts in binomial and Poisson GLMs: Laplace or quadrature, approximate estimates." />
+    <meta name="description" content="GLMM (experimental): proportions and counts with a random grouping — herds, fields, animals; binomial and Poisson models with random intercepts, the grouping variance and its LR test, Wald tests for factors, Laplace and quadrature approximations — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/glmm_analysis/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/glmm_analysis/" />
@@ -22,49 +22,106 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › GLMM: proportions and counts with random effects (experimental)</nav>
   <h1>GLMM: proportions and counts with random effects (experimental)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Random intercepts in binomial and Poisson GLMs: Laplace or quadrature, approximate estimates.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Response: number of successes, count or two “yes/no” labels</li>
-      <li>Number of trials m (for proportions; optional)</li>
-      <li>Factor A (optional)</li>
-      <li>Factor B (optional)</li>
-      <li>Covariate (optional)</li>
-      <li>Random factor 1 (farm, block, individual)</li>
-      <li>Random factor 2 (optional)</li>
-      <li>Random factor 3 (optional)</li>
-      <li>Exposure: time, area, volume (Poisson; optional)</li>
+  <p class="lead">Proportions of diseased animals were recorded several times in 15 herds? The herds differ in their own right, and a GLM in which the herds are a fixed block, or are forgotten altogether, sees overdispersion. A GLMM adds a random group effect to the GLM — as a mixed model does to ANOVA.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>In a generalized linear mixed model the linear part of a GLM on the logit (or log) scale receives random effects: each group has its own shift <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">u_i</annotation></semantics></math></span>, and the shifts are a sample from a normal distribution with variance <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_u^2</annotation></semantics></math></span>. This is how a structure is described when there are many groups and they are a sample rather than treatments of the experiment. The book names the GLMM as an extension of chapter 18, without an example (Welham, p. 513) [proposed: Bolker et al. 2009].</p>
+    <p>The example is a BioStat test reference from the R package lme4: contagious bovine pleuropneumonia, 15 zebu herds, 4 observation periods, new cases out of the herd size [proposed: Lesnoff et al. 2004; Bates et al. 2015]. The herd variance is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover accent="true"><mi>σ</mi><mo>^</mo></mover><mi>u</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\hat\sigma_u^2</annotation></semantics></math></span> = 0.41 (SD 0.64 on the logit scale), LR = 14.0, P &lt; 0.001. Period has an effect: Wald χ² = 24.9 on 3 df, P &lt; 0.001; the odds of disease in the second period are 0.37 of those in the first, in the fourth 0.21.</p>
+    <p>Without herds a GLM leaves overdispersion; the random herd effect absorbs it: Pearson χ² per df 1.24, P = 0.12. The probabilities are for a “typical” herd (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u = 0</annotation></semantics></math></span>): 0.198 in the first period and 0.048 in the fourth. These are not averages over all herds: on the proportion scale the average over herds differs from the proportion of a typical herd [BioStat]. The engine is experimental — the estimates are cross-checked against lme4 and other packages [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><mi>m</mi><mo separator="true">,</mo><mtext> </mtext><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y \sim \mathrm{Bin}(m,\ p)</annotation></semantics></math></span></td><td>binomial response: the number of “successes” <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> out of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> trials of a unit, each with success probability <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><mi>p</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mfrac><mi>p</mi><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\eta = \mathrm{logit}\,p = \ln\frac{p}{1 - p}</annotation></semantics></math></span></td><td>linear predictor: the sum of the model effects on the logit scale; the back-transformation <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><msup><mi>e</mi><mi>η</mi></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mi>η</mi></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p = e^{\eta}/(1 + e^{\eta})</annotation></semantics></math></span> gives the probability</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">u_i \sim N(0,\ \sigma_u^2)</annotation></semantics></math></span></td><td>the random effect of group <i>i</i> (a herd) on the logit scale: a draw from a normal distribution with variance <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_u^2</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><msup><mi>e</mi><mi>β</mi></msup></mrow><annotation encoding="application/x-tex">\mathrm{OR} = e^{\beta}</annotation></semantics></math></span></td><td>odds ratio: how many times the odds <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p/(1 - p)</annotation></semantics></math></span> (for an ordinal response, the odds of a higher category) are larger at one level than at another</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{LR} = 2(\ell_1 - \ell_0)</annotation></semantics></math></span></td><td>likelihood-ratio statistic: the model with a term against the model without it; compared with χ² on the number of added parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>2</mn><mi>p</mi><mo>−</mo><mn>2</mn><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell,\ \mathrm{AIC} = 2p - 2\ell</annotation></semantics></math></span></td><td>the log-likelihood of the model and Akaike&#x27;s information criterion (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> is the number of parameters); a smaller AIC is better</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Period <i>j</i> in herd <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">m_{ij}</annotation></semantics></math></span> animals [proposed: Lesnoff et al. 2004]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><msub><mi>u</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>u</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{ij} \sim \mathrm{Bin}(m_{ij},\ p_{ij}),\qquad \mathrm{logit}\,p_{ij} = \beta_0 + \beta_j + u_i,\qquad u_i \sim N(0,\ \sigma_u^2)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span> is the effect of period (the first is the baseline), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">u_i</annotation></semantics></math></span> the shift of the herd. Unlike a fixed block, the herd shifts are “shrunk” towards zero the more, the fewer data the herd has [proposed: Bolker et al. 2009].</p>
+    <h3>Likelihood and approximations</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>L</mi><mo stretchy="false">(</mo><mi>β</mi><mo separator="true">,</mo><msub><mi>σ</mi><mi>u</mi></msub><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mi>i</mi></munder><mo>∫</mo><munder><mo>∏</mo><mi>j</mi></munder><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∣</mo><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mtext> </mtext><mi>φ</mi><mo stretchy="false">(</mo><mi>u</mi><mo separator="true">;</mo><mtext> </mtext><mn>0</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>σ</mi><mi>u</mi></msub><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>u</mi><mo>:</mo><mspace width="2em"/><mo>−</mo><mn>2</mn><mi mathvariant="normal">ℓ</mi><mo>=</mo><mn>184.05</mn><mo separator="true">,</mo><mspace width="1em"/><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>194.1</mn></mrow><annotation encoding="application/x-tex">L(\beta, \sigma_u) = \prod_i \int \prod_j \mathrm{Bin}(y_{ij} \mid m_{ij}, p_{ij}(u))\,\varphi(u;\,0,\,\sigma_u)\,du:\qquad -2\ell = 184.05,\quad \mathrm{AIC} = 194.1</annotation></semantics></math></span></div>
+    <p>The integral over the random effects has no closed form: it is approximated by the Laplace method or by Gauss–Hermite quadrature (for one random factor) [proposed: Bolker et al. 2009].</p>
+    <h3>Do the herds vary?</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mo stretchy="false">(</mo><mo>−</mo><mn>2</mn><msub><mi mathvariant="normal">ℓ</mi><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">L</mi><mi mathvariant="normal">M</mi></mrow></msub><mo stretchy="false">)</mo><mo>−</mo><mo stretchy="false">(</mo><mo>−</mo><mn>2</mn><msub><mi mathvariant="normal">ℓ</mi><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">L</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">M</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><mn>198.06</mn><mo>−</mo><mn>184.05</mn><mo>=</mo><mn>14.01</mn></mrow><annotation encoding="application/x-tex">\mathrm{LR} = (-2\ell_{\mathrm{GLM}}) - (-2\ell_{\mathrm{GLMM}}) = 198.06 - 184.05 = 14.01</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma_u^2 = 0</annotation></semantics></math></span> lies on the boundary, so P is half the P for χ² on 1 df [BioStat].</p>
+    <h3>Period: odds ratios</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mrow><mi>P</mi><mn>2</mn><mo>:</mo><mi>P</mi><mn>1</mn></mrow></msub><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>0.992</mn></mrow></msup><mo>=</mo><mn>0.37</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>0.20</mn><mo>…</mo><mn>0.68</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mrow><mi>P</mi><mn>4</mn><mo>:</mo><mi>P</mi><mn>1</mn></mrow></msub><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>1.580</mn></mrow></msup><mo>=</mo><mn>0.21</mn></mrow><annotation encoding="application/x-tex">\mathrm{OR}_{P2:P1} = e^{-0.992} = 0.37\ (0.20…0.68),\qquad \mathrm{OR}_{P4:P1} = e^{-1.580} = 0.21</annotation></semantics></math></span></div>
+    <p>The odds ratios are within a herd: periods are compared at the same <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">u_i</annotation></semantics></math></span>. The SEs come from the approximate information matrix (Wald) [BioStat].</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat test reference: lme4, data set cbpp — 56 rows “herd × period” (not every herd has 4 periods), 99 new cases out of 842 animals. Parameters (logit): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\hat\beta_0</annotation></semantics></math></span> = −1.399 (SE 0.232), periods 2–4: −0.992, −1.129, −1.580 — agree with lme4 to 1e−4. Probabilities for a typical herd by period: 0.198, 0.084, 0.074, 0.048.</p>
+    <p class="src">Welham et al. (2015), p. 513; [proposed: Bolker et al. 2009; Lesnoff et al. 2004; Bates et al. 2015]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>The structure by random effects,</b> as in a mixed model, but for proportions and counts (Welham, p. 513).</li>
+      <li><b>Accounts for overdispersion from groups:</b> the spread of the herds is separated and estimated rather than smeared into the parameter <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span> [proposed: Bolker et al. 2009].</li>
+      <li><b>Many groups and missing values:</b> no balance is needed, groups with few observations do not break the model [BioStat].</li>
+      <li><b>Nested and crossed random factors</b> (up to three), factors, a covariate, an exposure — as in a GLM [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Distribution</li>
-      <li>Link function</li>
-      <li>Constant number of trials m (if there is no column)</li>
-      <li>Covariate transformation</li>
-      <li>Offset c for the covariate</li>
-      <li>Interactions</li>
-      <li>Random factors</li>
-      <li>Likelihood approximation</li>
-      <li>Quadrature nodes (one random factor)</li>
-      <li>Significance level α</li>
-      <li>Success level (empty — 1 / yes or the first)</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>An experimental method:</b> Laplace and quadrature approximations; the estimates are cross-checked against lme4 on reference data sets, but for important decisions they are worth rechecking [BioStat].</li>
+      <li><b>Wald and LR are approximate;</b> especially with few groups and small <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> (Welham, p. 513) [proposed: Bolker et al. 2009].</li>
+      <li><b>Predictions are for a typical group (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u = 0</annotation></semantics></math></span>),</b> not averages over the population of groups; the two are easy to confuse [BioStat].</li>
+      <li><b>Few grouping levels (&lt; 5):</b> the variance is estimated unreliably, a fixed block in a GLM is better [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 513; [proposed: Bolker et al. 2009]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Distribution of the response</td><td>Within a group — binomial (successes out of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>) or Poisson given the effects.</td><td>Checked: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>y</mi><mo>≤</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">0 \le y \le m</annotation></semantics></math></span>; residual overdispersion — Pearson χ² per df.</td></tr>
+<tr><td>Random effects</td><td>The group shifts are independent and normal on the link scale.</td><td>Conditional modes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">u_i</annotation></semantics></math></span> with SD are in the output; on the boundary (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>u</mi><mn>2</mn></msubsup><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma_u^2 \approx 0</annotation></semantics></math></span>) — a note, the model reduces to a GLM.</td></tr>
+<tr><td>Independent groups</td><td>The herds do not influence each other; observations are linked only through <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">u_i</annotation></semantics></math></span>.</td><td>Not checked by the calculation — it is a property of the design.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Bolker et al. 2009]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
-    <h3>Paths to the method&#x27;s leaves</h3>
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Proportion</span>›<span class="here">With random grouping (GLMM)</span></div>
-    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Count of events</span>›<span class="here">With random grouping (GLMM)</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the hint <span class="sig">G.4</span>: a random grouping (the top level of the structure) is assigned, the response is proportions or counts, and the grouping has at least 5 levels [BioStat]. With fewer levels the same hint advises a fixed block in a GLM.</p>
+    <p>The leaf “With random grouping (GLMM)” is at both branches — “Proportion: k successes of m” and “Count of events”; they are reached by <span class="sig">R2.3</span> (number of trials) and <span class="sig">R2.2</span> (counts).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions (binomial) and counts (Poisson)</a></td><td><span class="sig">G.4</span> (hint) there is no grouping or it has few levels — a fixed block</td><td>Exact fitting, analysis of deviance, term selection</td><td>The spread of the groups goes into the overdispersion <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span></td></tr>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B1.9</span> the response is continuous and normal</td><td>REML, the Kenward–Roger F, variance components</td><td>Not for proportions and counts without a transformation</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions (binomial) and counts (Poisson)</a></li>
-      <li><a class="mlink" href="/methods/one_proportion/" title="Open the method description">One proportion: CI and test of H0: p = p₀</a></li>
-      <li><a class="mlink" href="/methods/two_proportions/" title="Open the method description">Two proportions: difference with CI</a></li>
-      <li><a class="mlink" href="/methods/count_regression/" title="Open the method description">Counts: negative binomial and zero-inflated</a></li>
+      <li><span class="sig">G.4</span> (hint) Herd is assigned as a random grouping and has 15 levels — the hint leads to a GLMM.</li>
+      <li><span class="sig">R2.3</span> The column “animals” is not smaller than the number of cases in any row — the response is successes out of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>, the “Proportion” branch.</li>
+      <li><span class="sig">G.1</span> GLM without herds: the residual deviance 114.1 on 52 df is larger than χ² (69.8) — overdispersion; its source here is the spread of the herds.</li>
+      <li><span class="sig">R2.2</span> (hint) / <span class="sig">R2.6</span> (hint) / <span class="sig">G.2</span> (hint) The number of cases is integers with 39 % zeros, and the map asks about counts and excess zeros. These are successes out of the herd size — the hints can be dismissed.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the distribution, link and random factors, the grouping variance with its LR test, Wald tests of the factors, parameters with SEs, odds ratios, probabilities for a typical group, residual overdispersion, the approximation (Laplace or quadrature) and the label “experimental”.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -76,10 +133,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=glmm_analysis&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#glmm_analysis">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/count_regression/"><small>← Previous</small>Counts: negative binomial and zero-inflated</a><a class="next" href="/methods/ordinal_regression/"><small>Next →</small>Ordinal regression (proportional odds)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=glmm_analysis&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#glmm_analysis">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#glmm_analysis" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

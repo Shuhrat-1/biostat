@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nested sampling plan: SE and power from variance components — BioStat</title>
-    <meta name="description" content="How many units to take at each level: stratum variances, SED and power of schemes." />
+    <meta name="description" content="Nested sampling scheme: how many units and how many subsamples from each to take so that, for the same number of measurements, treatments are compared more precisely — the idea, an example and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/sampling_scheme_power/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/sampling_scheme_power/" />
@@ -22,29 +22,38 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-planning">Experiment planning</a> › Nested sampling plan: SE and power from variance components</nav>
   <h1>Nested sampling plan: SE and power from variance components</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>How many units to take at each level: stratum variances, SED and power of schemes.</p>
-    <h3>What the data need</h3>
-    <p>No data needed: the method works from the values in the form.</p>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Variance components from the top (Block=…; Unit=…; …)</li>
-      <li>Schemes: n_T n_R n_1 … space-separated, schemes separated by ;</li>
-      <li>Difference δ for power</li>
-      <li>Significance level α</li>
-      <li>Sub-level positions as fixed terms</li>
-    </ul>
+  <p class="lead">600 pods can be measured — take more lines or more pods per plant? A nested sampling scheme predicts, from the variance components of each level, the SE and SED of treatment means and the power of each scheme.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>An experimental unit — a plant in a pot — is often measured in parts: branches, pods on the branches. A treatment mean is imprecise because of all levels at once, but the contribution of the lowest level is divided by the number of subsamples taken, while that of the units only by the number of units. Knowing the variance components of each level — given by a pilot analyzed with a mixed model (Welham, Section 16.4.1) — the schemes can be compared in advance: how many units and how many subsamples to take for the same measurement budget (Welham, p. 532–534).</p>
+    <p>For <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">n_R</annotation></semantics></math></span> blocks, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">n_B</annotation></semantics></math></span> branches per plant and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">n_P</annotation></semantics></math></span> pods per branch the variance of the unit stratum is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>U</mi><mn>2</mn></msubsup><mo>=</mo><msub><mi>n</mi><mi>B</mi></msub><msub><mi>n</mi><mi>P</mi></msub><msubsup><mi>σ</mi><mi>U</mi><mn>2</mn></msubsup><mo>+</mo><msub><mi>n</mi><mi>P</mi></msub><msubsup><mi>σ</mi><mi>B</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>P</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_U^2 = n_B n_P\sigma_U^2 + n_P\sigma_B^2 + \sigma_P^2</annotation></semantics></math></span>, the SE of a treatment mean is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><msubsup><mi>s</mi><mi>U</mi><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mi>n</mi><mi>R</mi></msub><msub><mi>n</mi><mi>B</mi></msub><msub><mi>n</mi><mi>P</mi></msub><mo stretchy="false">)</mo></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{s_U^2/(n_R n_B n_P)}</annotation></semantics></math></span>, SED = √2·SE on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>n</mi><mi>R</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>n</mi><mi>T</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(n_R - 1)(n_T - 1)</annotation></semantics></math></span> df, and the power for a difference δ comes from the non-central t, as in <a class="mlink" href="/methods/replication_power/" title="Open the method description">replication planning</a> (Welham, p. 534–535). The spread of the blocks does not affect treatment comparisons in an RCBD. It pays to cut back where the variance component is small (Welham, p. 535).</p>
+    <p>The book&#x27;s example is 110 lines of oilseed rape, an RCBD with 3 blocks, one plant per pot, a budget of 600 pods; a difference in seed weight δ = 0.16 g is to be detected. Scheme 1 (60 lines × 2 branches × 2 pods) gives power 0.669 but covers only a little more than half of the lines. Scheme 2 — all 110 lines with 1 pod from each of 2 branches: power 0.645, almost the same. Scheme 3 — 2 pods from a single branch: 0.560 — the branches differ more than the pods, and losing them costs more.</p>
+    <p>The book chooses the same scheme 2, but in schemes 2 and 3 it multiplies <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>U</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_U^2</annotation></semantics></math></span> by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>R</mi></msub><msub><mi>n</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">n_R n_P</annotation></semantics></math></span> instead of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>B</mi></msub><msub><mi>n</mi><mi>P</mi></msub></mrow><annotation encoding="application/x-tex">n_B n_P</annotation></semantics></math></span>: its <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>U</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_U^2</annotation></semantics></math></span> are 0.0186 and 0.0355 instead of 0.0140 and 0.0171, and its powers 0.525 and 0.310 instead of 0.645 and 0.560 (Welham, p. 535). With the correct formula the conclusion is stronger: all lines with almost no loss of power [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>On the example</h2>
+    <p class="note">Welham, Case Study 19.3 (Tables 19.3–19.4). The pilot is 10 lines × 3 blocks, 8 pods each from the 1st, 3rd and 5th branches; variance components of seed weight (g²): blocks 0.0050, pots 0.0046, branches 0.0031, pods 0.0017. The positions of branches and pods are fixed terms of the model. Scheme 1 includes the pilot (720 measurements): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>U</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_U^2</annotation></semantics></math></span> = 0.0263 on 118 df, SE 0.0468, SED 0.0662; the branch stratum 0.0079 (179 df) and the pod stratum 0.0017 (359 df) — as in the book. Schemes 2 and 3 — 660 measurements with the pilot: SE 0.0483 and 0.0534, SED 0.0683 and 0.0755 on 218 df (the book gives 0.056 and 0.079 for scheme 2). The variance of the block stratum of scheme 1 by the formula of Table 19.4a is 1.2263; Table 19.4b prints 0.6263. The power includes no adjustment for multiple comparisons (Welham, p. 535).</p>
+    <p class="src">Welham et al. (2015), p. 532–535 (Case Study 19.3, Tables 19.3–19.4); [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Plan an experiment</span>›<span class="here">Nested sampling scheme</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here from the first branch: “What do you need?” → “Plan an experiment” → “Nested sampling scheme”. No data are needed: the method works from the variance components and the schemes set by the researcher — so no signal points to the leaf. The variance components of a pilot with a nested structure are given by a <a class="mlink" href="/methods/mixed_model/" title="Open the method description">mixed model</a>.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/replication_power/" title="Open the method description">Replication and power (from a pilot)</a></td><td>a unit is measured once (or the subsamples are averaged), and there is a pilot with the same treatments</td><td>A table by the number of replicates: LSD, power, the minimum n</td><td>Does not split the spread by level — will not tell how many subsamples to take</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/replication_power/" title="Open the method description">Replication and power (from a pilot)</a></li>
+      <li><span class="sig">B1.9</span> A pilot with a nested structure (pots, branches) and at least 5 top-level units — a mixed model; its variance components are exactly the input of this method.</li>
+      <li><span class="sig">B1.3</span> Data of the main experiment: subsamples within the units of blocks — <a class="mlink" href="/methods/rcbd_subsampling_anova/" title="Open the method description">ANOVA with subsamples</a> compares the treatments by the unit means.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report of the plan — the variance components and their source, the schemes considered with the number of measurements, SED and power, the scheme chosen and why (Welham, p. 534–535). If the pilot was sampled by the same scheme, its data enter the main analysis (Welham, p. 535).</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -55,10 +64,19 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=sampling_scheme_power&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#sampling_scheme_power">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/replication_power/"><small>← Previous</small>Replication and power (from a pilot)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">On the example</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=sampling_scheme_power&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#sampling_scheme_power">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#sampling_scheme_power" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>
