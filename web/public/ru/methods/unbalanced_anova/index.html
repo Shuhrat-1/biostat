@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Неортогональный ANOVA (неравная повторность) — BioStat</title>
-    <meta name="description" content="Факторы с неравной повторностью или пустыми ячейками: порядок подгонки, отбор модели." />
+    <meta name="description" content="Неортогональный ANOVA: факторы с неравной повторностью или пустыми сочетаниями — последовательные таблицы в двух порядках, суммы квадратов типов I–III, отбор модели и предсказания — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/unbalanced_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/unbalanced_anova/" />
@@ -22,39 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Неортогональный ANOVA (неравная повторность)</nav>
   <h1>Неортогональный ANOVA (неравная повторность)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Факторы с неравной повторностью или пустыми ячейками: порядок подгонки, отбор модели.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Фактор A</li>
-      <li>Фактор B (необязательно)</li>
-      <li>Фактор C (необязательно)</li>
-      <li>Колонка блоков (необязательно)</li>
-      <li>Посторонний фактор (необязательно)</li>
+  <p class="lead">Часть сочетаний факторов потерялась или повторена неодинаково? Тогда эффекты факторов перестают быть независимыми, и неортогональный ANOVA разбирает, что даёт каждый фактор с учётом другого.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Факторы ортогональны, если оценка и сумма квадратов каждого не зависят от того, есть ли в модели другой; при равной повторности всех сочетаний так и есть (Welham, стр. 257–258). Неравная повторность или пустые сочетания обычно нарушают ортогональность: в средних одного фактора уровни другого представлены неравно, и эффекты частично смешиваются (Welham, стр. 258–259).</p>
+    <p>Пример книги — рост корня у потомков от скрещивания 5 материнских и 2 отцовских растений. Планировали по 8 семян на скрещивание, но из-за генетической несовместимости проросли только 30, от 1 до 6 на сочетание (Welham, стр. 259–260). Отец, добавленный после матери, даёт SS = 136.5, а без неё — 354.1; мать после отца — 393.0 против 610.6. SS взаимодействия одна и та же в обоих порядках: этот член всегда входит последним (Welham, стр. 268, Table 11.13).</p>
+    <p>Поэтому смотрят несколько последовательностей или суммы квадратов, не зависящие от порядка: тип II — член добавлен к модели со всеми маргинальными к нему членами, тип III — член исключён из полной модели (Welham, стр. 269–270). Модель упрощают снизу вверх, соблюдая маргинальность: проверяют только члены, не входящие в другие, и исключают наименее значимый (Welham, стр. 270). Здесь взаимодействие (P = 0.053) исключено — его средний квадрат намного меньше, чем у главных эффектов, — и предсказания строятся по аддитивной модели (Welham, стр. 271).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rsk}</annotation></semantics></math></span></td><td>отклик единицы <i>k</i>, получившей уровень <i>r</i> фактора A и уровень <i>s</i> фактора B</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>r</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mo>⋅</mo><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">n_{rs},\ n_{r\cdot},\ n_{\cdot s}</annotation></semantics></math></span></td><td>повторность сочетания (уровень <i>r</i> фактора A, уровень <i>s</i> фактора B) и её суммы по уровню <i>r</i> и по уровню <i>s</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>11</mn></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>η</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>ζ</mi><mi>s</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mu_{11},\ \eta_r,\ \zeta_s,\ (\eta\zeta)_{rs}</annotation></semantics></math></span></td><td>параметры с нулевым первым уровнем: среднее при первых уровнях обоих факторов, отличия уровня <i>r</i> фактора A и уровня <i>s</i> фактора B от первых, поправка взаимодействия</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rsk}</annotation></semantics></math></span></td><td>отклонение единицы от среднего своего сочетания</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{ModSS},\ \mathrm{ResSS},\ \mathrm{TotSS}</annotation></semantics></math></span></td><td>суммы квадратов: описанная моделью, остаточная и общая; TotSS = ModSS + ResSS</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi mathvariant="normal">B</mi><mo>∣</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SS}(+\mathrm{B} \mid [1] + \mathrm{A})</annotation></semantics></math></span></td><td>последовательная (тип I) сумма квадратов: прирост ModSS от добавления члена B к модели, где уже есть [1] и A</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{SS}_{\mathrm{II}},\ \mathrm{SS}_{\mathrm{III}}</annotation></semantics></math></span></td><td>суммы квадратов типа II — член добавлен к модели со всеми маргинальными к нему членами — и типа III — член исключён из полной модели</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>средний квадрат — сумма квадратов, делённая на свои степени свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Модель с нулевым первым уровнем (Welham, стр. 263):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>μ</mi><mn>11</mn></msub><mo>+</mo><msub><mi>η</mi><mi>r</mi></msub><mo>+</mo><msub><mi>ζ</mi><mi>s</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>η</mi><mn>1</mn></msub><mo>=</mo><msub><mi>ζ</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mn>1</mn><mi>s</mi></mrow></msub><mo>=</mo><mo stretchy="false">(</mo><mi>η</mi><mi>ζ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">y_{rsk} = \mu_{11} + \eta_r + \zeta_s + (\eta\zeta)_{rs} + e_{rsk},\qquad \eta_1 = \zeta_1 = 0,\quad (\eta\zeta)_{1s} = (\eta\zeta)_{r1} = 0</annotation></semantics></math></span></div>
+    <p>Смысл параметров меняется с составом модели, поэтому толкуют предсказания, а не параметры. При неортогональности меняются и оценки: эффект отца M2 — −4.8 мм в модели с матерью и −7.1 мм без неё (Welham, стр. 262–264, Table 11.5).</p>
+    <h3>Условие ортогональности</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>n</mi><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>n</mi><mrow><mi>r</mi><mo>⋅</mo></mrow></msub><mtext> </mtext><msub><mi>n</mi><mrow><mo>⋅</mo><mi>s</mi></mrow></msub></mrow><mi>N</mi></mfrac><mo>:</mo><mspace width="2em"/><msub><mi>n</mi><mrow><mi mathvariant="normal">F</mi><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">M</mi><mn>1</mn></mrow></msub><mo>=</mo><mn>6</mn><mtext> </mtext><mo mathvariant="normal">≠</mo><mtext> </mtext><mfrac><mrow><mn>8</mn><mo>⋅</mo><mn>19</mn></mrow><mn>30</mn></mfrac><mo>=</mo><mn>5.07</mn></mrow><annotation encoding="application/x-tex">n_{rs} = \frac{n_{r\cdot}\,n_{\cdot s}}{N}:\qquad n_{\mathrm{F1,\,M1}} = 6\ \ne\ \frac{8 \cdot 19}{30} = 5.07</annotation></semantics></math></span></div>
+    <p>Достаточное условие ортогональности двух факторов (ур. 11.1). Здесь оно нарушено: ожидаемое число не целое и не равно фактическому (Welham, стр. 258–259, Table 11.3).</p>
+    <h3>Последовательная сумма квадратов</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo>+</mo><mi mathvariant="normal">B</mi><mo>∣</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo><mo>=</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo>+</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo><mo>−</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo stretchy="false">(</mo><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo><mo>+</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo><mo>=</mo><mn>747.1</mn><mo>−</mo><mn>610.6</mn><mo>=</mo><mn>136.5</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}(+\mathrm{B} \mid [1] + \mathrm{A}) = \mathrm{ModSS}([1] + \mathrm{A} + \mathrm{B}) - \mathrm{ModSS}([1] + \mathrm{A}) = 747.1 - 610.6 = 136.5</annotation></semantics></math></span></div>
+    <p>A — мать, B — отец. F каждого члена — его средний квадрат, делённый на ResMS полной модели (Welham, стр. 265–267, Tables 11.9–11.11).</p>
+    <h3>Две последовательности</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right left right right" columnlines="none none solid none none" columnspacing="1em" rowlines="solid none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>член</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>член</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>мать</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>610.6</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>41.32</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>отец</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>354.1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>95.85</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>отец</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>136.5</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>36.94</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>мать</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>393.0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>26.60</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>мать.отец</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>41.7</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.821</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>отец.мать</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>41.7</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.821</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrr|lrr} \text{член} &amp; \mathrm{SS} &amp; F &amp; \text{член} &amp; \mathrm{SS} &amp; F \\ \hline +\,\text{мать} &amp; 610.6 &amp; 41.32 &amp; +\,\text{отец} &amp; 354.1 &amp; 95.85 \\ +\,\text{отец} &amp; 136.5 &amp; 36.94 &amp; +\,\text{мать} &amp; 393.0 &amp; 26.60 \\ +\,\text{мать.отец} &amp; 41.7 &amp; 2.821 &amp; +\,\text{отец.мать} &amp; 41.7 &amp; 2.821 \end{array}</annotation></semantics></math></span></div>
+    <p>Table 11.13 книги. В обоих порядках оба главных эффекта значимы, взаимодействие — нет (Welham, стр. 268). Суммы типа II совпадают со строками «после другого фактора»: мать | отец = 393.0, отец | мать = 136.5.</p>
+    <h3>Предсказания аддитивной модели</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mn>11</mn></msub><mo>+</mo><msub><mover accent="true"><mi>η</mi><mo>^</mo></mover><mi>r</mi></msub><mo>+</mo><msub><mover accent="true"><mi>ζ</mi><mo>^</mo></mover><mi>s</mi></msub><mo>:</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mrow><mi mathvariant="normal">F</mi><mn>3</mn></mrow><mo>⋅</mo></mrow></msub><mo>=</mo><mn>72.8</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.91</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mo>⋅</mo><mrow><mi mathvariant="normal">M</mi><mn>2</mn></mrow></mrow></msub><mo>=</mo><mn>75.8</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.70</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu_{rs} = \hat\mu_{11} + \hat\eta_r + \hat\zeta_s:\qquad \hat\mu_{\mathrm{F3}\cdot} = 72.8\ (\mathrm{SE}\ 0.91),\qquad \hat\mu_{\cdot\mathrm{M2}} = 75.8\ (\mathrm{SE}\ 0.70)</annotation></semantics></math></span></div>
+    <p>Маргинальные средние — средние предсказаний по уровням другого фактора; их SE отражают, сколько данных у каждого сочетания (Welham, стр. 270–271, Table 11.15). Разность F3 − F1 = −9.9 мм (SED 1.24, 95 % ДИ −12.4…−7.3).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>+ мать</td><td>4</td><td>610.6</td><td>152.66</td><td>41.324</td><td>&lt; 0.001</td></tr>
+<tr><td>+ отец</td><td>1</td><td>136.5</td><td>136.48</td><td>36.945</td><td>&lt; 0.001</td></tr>
+<tr><td>+ мать × отец</td><td>4</td><td>41.7</td><td>10.42</td><td>2.821</td><td>0.053</td></tr>
+<tr><td>Остаток</td><td>20</td><td>73.9</td><td>3.69</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 11.2, 11.3, 11.13: рост корня (мм), 5 матерей × 2 отца, 30 потомков; повторность сочетаний от 1 до 6 (F1 × M1 — 6, F4 × M2 и F5 × M2 — по 1). Порядок «мать, отец, взаимодействие»; другой порядок — в формулах. В книге Total df напечатан 28, при N = 30 он равен 29. После исключения взаимодействия остаточная дисперсия — 4.82 на 24 df.</p>
+    <p class="src">Welham et al. (2015), стр. 257–271 (Example 11.2, Tables 11.2, 11.3, 11.5, 11.9, 11.13, 11.15).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Анализ при неравной повторности и пустых сочетаниях</b> — частых при потерях, гибели и несовместимости (Welham, стр. 259, 274).</li>
+      <li><b>Обе последовательности и суммы типа II в одном результате</b> — видно, зависит ли вывод от порядка (Welham, стр. 265–270) [BioStat].</li>
+      <li><b>Отбор модели с маргинальностью</b> по суммам типа III — обратное исключение (Welham, стр. 270).</li>
+      <li><b>Блоки, посторонний фактор, пропуски:</b> блок — структура, его не исключают; посторонний фактор учитывается до вариантов; для пропусков — сравнение с алгоритмом Хили–Уэстмакотта (Welham, стр. 270, 275–284).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Модель</li>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
-      <li>Сравнить с Хили–Уэстмакоттом</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Единственной таблицы ANOVA нет:</b> суммы зависят от порядка, и противоречивые последовательности приходится толковать по смыслу (Welham, стр. 268–269, Table 11.14).</li>
+      <li><b>Средние зависят от модели и весов:</b> маргинальные средние берутся с равными весами; при пустых сочетаниях и значимом взаимодействии часть предсказаний не оценивается (Welham, стр. 271–272).</li>
+      <li><b>Пропуски должны быть случайными:</b> если потеря связана с самим откликом (предел обнаружения, удалённые выбросы), анализ оставшихся данных смещён (Welham, стр. 274–275).</li>
+      <li><b>Редкие сочетания оцениваются грубо:</b> SE предсказаний растут там, где данных мало (Welham, стр. 271).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 258–284; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Пропуски случайны</td><td>Потеря наблюдения не связана с его значением.</td><td>Не проверяется расчётом — решает знание опыта (Welham, стр. 274–275).</td></tr>
+<tr><td>Нормальность и однородность остатков</td><td>Остатки полной модели нормальны, разброс одинаков во всех сочетаниях.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка (Welham, стр. 109).</td></tr>
+<tr><td>Независимые единицы</td><td>Каждое растение — своя единица; несколько измерений одного растения — не повторности.</td><td>Не проверяется расчётом — это свойство плана.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 109, 274–275.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span class="here">Неполные комбинации</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B2.2</span>: в форме назначены факторы A и B, и сочетания неполные или повторены неодинаково (Welham, стр. 258). Неравная повторность в ячейках блок × вариант — <span class="sig">B1.7</span>: несбалансированный анализ или смешанная модель (Welham, стр. 258, 427).</p>
+    <p>При полном наборе сочетаний с равной повторностью — <span class="sig">B2.1</span> и факторный ANOVA: таблица одна, и порядок членов не важен (Welham, стр. 172).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">Факторный ANOVA (A×B, A×B×C)</a></td><td><span class="sig">B2.1</span> все сочетания с равной повторностью</td><td>Одна таблица ANOVA, средние — по таблицам наблюдений</td><td>Не работает при неравной повторности</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.7</span> неравная повторность в ячейках блок × вариант, блоки — случайный фактор</td><td>Использует и межблочную информацию</td><td>Сложнее модель, df приближённые</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">Факторный ANOVA (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/ru/methods/simple_effects/" title="Открыть описание метода">Простые эффекты (A при каждом B и B при каждом A)</a></li>
-      <li><a class="mlink" href="/ru/methods/nested_anova/" title="Открыть описание метода">Вложенные варианты: группа / член (оба фактора фиксированы)</a></li>
-      <li><a class="mlink" href="/ru/methods/ancova/" title="Открыть описание метода">Ковариационный анализ (ANCOVA)</a></li>
+      <li><span class="sig">B2.2</span> Факторы «мать» и «отец» назначены, пустых сочетаний нет, но повторность от 1 до 6 — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">B5.3</span> (подсказка) Подсказка шага «После ANOVA»: сравнивать по таблицам предсказаний модели, как в Table 11.15, а не все пары сочетаний подряд (Welham, стр. 205).</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — таблица повторности сочетаний, обе последовательные таблицы (или суммы типа II и III), шаги отбора, итоговая модель, предсказания с SE и SED (Welham, стр. 268–271). Если неравная повторность связана с блоками и их стоит считать случайными — <a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">смешанная модель</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -65,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=unbalanced_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#unbalanced_anova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/equivalence_test/"><small>← Предыдущий</small>Тест эквивалентности (TOST)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=unbalanced_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#unbalanced_anova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#unbalanced_anova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

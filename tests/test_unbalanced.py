@@ -41,6 +41,13 @@ CUTTINGS = ("1 D M 15.16|1 E L 18.31|1 A M 23.94|1 B S 24.37|1 C L 12.04|2 D L 1
             "4 A S 25.77|4 C M 18.34|5 A S 23.01|5 C L 14.74|5 E M 21.67|5 D S 17.30|5 B M 16.63")
 
 
+def cross_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_cross.json: мать, отец, рост корня (Table 11.2)."""
+    cells = [c.split() for c in CROSS.split("|")]
+    return {"мать": [c[0] for c in cells], "отец": [c[1] for c in cells],
+            "рост корня": [float(c[2]) for c in cells]}
+
+
 def _rows(table: list[dict]) -> dict[str, dict]:
     return {r["term"]: r for r in table}
 

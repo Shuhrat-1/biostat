@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Факторный ANOVA (A×B, A×B×C) — BioStat</title>
-    <meta name="description" content="Главные эффекты и взаимодействия; средние по членам, отобранным по маргинальности." />
+    <meta name="description" content="Факторный ANOVA: главные эффекты и взаимодействие двух и трёх факторов, отбор членов по маргинальности и таблицы средних — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/factorial_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/factorial_anova/" />
@@ -22,37 +22,122 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Факторный ANOVA (A×B, A×B×C)</nav>
   <h1>Факторный ANOVA (A×B, A×B×C)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Главные эффекты и взаимодействия; средние по членам, отобранным по маргинальности.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Фактор A</li>
-      <li>Фактор B</li>
-      <li>Фактор C (необязательно)</li>
-      <li>Колонка блоков (необязательно)</li>
+  <p class="lead">В опыте два фактора или больше, и каждый уровень одного сочетается с каждым уровнем другого? Факторный ANOVA раскладывает различия вариантов на действие каждого фактора и их взаимодействие — зависит ли эффект одного фактора от уровня другого.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Набор вариантов «все сочетания уровней» отвечает на два вопроса сразу: каков общий эффект каждого фактора и действуют ли факторы независимо (Welham, стр. 150). Главный эффект фактора — его эффект, усреднённый по уровням другого. Если факторы независимы, линии средних одного фактора по уровням другого параллельны; отклонение от параллельности — взаимодействие (Welham, стр. 152–153). Сумма квадратов вариантов делится на SS(A), SS(B) и SS(A.B); при равной повторности эти части не зависят от порядка членов (Welham, стр. 158–159).</p>
+    <p>Пример книги — самки двух видов ивового листоеда, скрещенные с самцом своего или чужого вида, по 10 самок на сочетание; отклик — число яиц на шкале log10, она выравнивает разброс, растущий со средним (Welham, стр. 116–117). Взаимодействие на грани порога: F = 3.84, P = 0.058, против 37.9 и 16.0 у главных эффектов. Книга предсказывает по модели без взаимодействия: самки P. vulgatissima откладывают больше яиц, а скрещивание с чужим видом снижает плодовитость у обоих видов примерно одинаково (Welham, стр. 159–160).</p>
+    <p>Члены для предсказания отбирают снизу вверх, соблюдая маргинальность: сначала проверяют взаимодействие высшего порядка, главный эффект — только когда все взаимодействия с ним незначимы. Предсказывают по таблицам средних оставшихся старших членов (Welham, стр. 159, 166–167). Значимость взаимодействия зависит от шкалы: на исходной шкале числа яиц у того же взаимодействия P = 0.66. Сначала выбирают шкалу, на которой выполнены допущения, и только потом упрощают модель (Welham, стр. 171).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rsk}</annotation></semantics></math></span></td><td>отклик единицы <i>k</i>, получившей уровень <i>r</i> фактора A и уровень <i>s</i> фактора B</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>t</mi><mo>=</mo><msub><mi>t</mi><mi>A</mi></msub><msub><mi>t</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">t_A,\ t_B,\ t = t_A t_B,\ n</annotation></semantics></math></span></td><td>число уровней факторов A и B, число вариантов (сочетаний) и повторность каждого</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>s</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\alpha_r,\ \beta_s,\ (\alpha\beta)_{rs}</annotation></semantics></math></span></td><td>главные эффекты факторов A и B и эффект взаимодействия — отклонения от общего среднего; сумма каждого набора по уровням равна нулю</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rsk}</annotation></semantics></math></span></td><td>отклонение единицы от среднего своего сочетания</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{SS(A)},\ \mathrm{SS(B)},\ \mathrm{SS(A.B)}</annotation></semantics></math></span></td><td>суммы квадратов главных эффектов и взаимодействия; вместе — сумма квадратов вариантов TrtSS</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>средний квадрат — сумма квадратов, делённая на свои степени свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS},\ N - t</annotation></semantics></math></span></td><td>остаточная дисперсия (средний квадрат внутри сочетаний) и её степени свободы; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — всего единиц</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>наименьшая существенная разность на уровне 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Единица <i>k</i> при уровне <i>r</i> фактора A и уровне <i>s</i> фактора B (Welham, стр. 155, ур. 8.2):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>α</mi><mi>r</mi></msub><mo>+</mo><msub><mi>β</mi><mi>s</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>r</mi></msub><msub><mi>α</mi><mi>r</mi></msub><mo>=</mo><msub><mo>∑</mo><mi>s</mi></msub><msub><mi>β</mi><mi>s</mi></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>r</mi></msub><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mo>∑</mo><mi>s</mi></msub><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">y_{rsk} = \mu + \alpha_r + \beta_s + (\alpha\beta)_{rs} + e_{rsk},\qquad \textstyle\sum_r \alpha_r = \sum_s \beta_s = 0,\quad \sum_r (\alpha\beta)_{rs} = \sum_s (\alpha\beta)_{rs} = 0</annotation></semantics></math></span></div>
+    <p>Символьно — [1] + A*B = [1] + A + B + A.B. Главный эффект — отклонение маргинальной средней от общей, взаимодействие — то, что остаётся в ячейке после главных эффектов (Welham, стр. 155–156).</p>
+    <h3>Эффекты в примере</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mo>=</mo><mn>1.8085</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">g</mi></mrow></msub><mo>=</mo><mn>0.1503</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi></mrow></msub><mo>=</mo><mn>0.0976</mn><mo separator="true">,</mo><mspace width="2em"/><mo stretchy="false">(</mo><mover accent="true"><mrow><mi>α</mi><mi>β</mi></mrow><mo stretchy="true">^</mo></mover><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow></msub><mo>=</mo><mo>−</mo><mn>0.0478</mn></mrow><annotation encoding="application/x-tex">\hat\mu = 1.8085,\qquad \hat\alpha_{\mathrm{vulg}} = 0.1503,\qquad \hat\beta_{\mathrm{intra}} = 0.0976,\qquad (\widehat{\alpha\beta})_{\mathrm{vit,\,inter}} = -0.0478</annotation></semantics></math></span></div>
+    <p>Table 8.2c книги: 1.8085, 0.1503, 0.0976, −0.0478. У факторов с двумя уровнями эффекты одного набора равны по величине и противоположны по знаку (Welham, стр. 157).</p>
+    <h3>Разложение и F</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mo>=</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mo stretchy="false">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mo>+</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mo>:</mo><mspace width="1em"/><mn>1.3751</mn><mo>=</mo><mn>0.9031</mn><mo>+</mo><mn>0.3807</mn><mo>+</mo><mn>0.0913</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">A</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">B</mi><mo stretchy="false">)</mo></mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mfrac><mo>=</mo><mn>3.837</mn></mrow><annotation encoding="application/x-tex">\mathrm{TrtSS} = \mathrm{SS(A)} + \mathrm{SS(B)} + \mathrm{SS(A.B)}:\quad 1.3751 = 0.9031 + 0.3807 + 0.0913,\qquad F_{\mathrm{A.B}} = \frac{\mathrm{MS(A.B)}}{\mathrm{ResMS}} = 3.837</annotation></semantics></math></span></div>
+    <p>Каждый F — средний квадрат члена, делённый на ResMS. Степени свободы: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t_A - 1</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t_B - 1</annotation></semantics></math></span>, у взаимодействия <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>t</mi><mi>A</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi>t</mi><mi>B</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(t_A - 1)(t_B - 1)</annotation></semantics></math></span>, у остатка <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> (Welham, стр. 158–159, Table 8.3).</p>
+    <h3>Средние и их сравнение</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow><mrow><mi>n</mi><mtext> </mtext><msub><mi>t</mi><mi>B</mi></msub></mrow></mfrac></msqrt><mo>=</mo><mn>0.0488</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>t</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></msub><mo stretchy="false">[</mo><mn>0.025</mn><mo stretchy="false">]</mo><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>0.0990</mn></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{\frac{2s^2}{n\,t_B}} = 0.0488,\qquad \mathrm{LSD} = t_{N-t}[0.025]\cdot \mathrm{SED} = 0.0990</annotation></semantics></math></span></div>
+    <p>Средняя вида — по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><msub><mi>t</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">n t_B</annotation></semantics></math></span> = 20 самкам. Разность видов 0.301 (95 % ДИ 0.202…0.399) на шкале log10 — это отношение 2.00 (1.59…2.51) на исходной: самки P. vulgatissima откладывают примерно вдвое больше яиц. При скрещивании со своим видом яиц в 1.57 раза больше (1.25…1.97) (Welham, стр. 161–162, Table 8.5).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Вид самки</td><td>1</td><td>0.9031</td><td>0.9031</td><td>37.932</td><td>&lt; 0.001</td></tr>
+<tr><td>Скрещивание</td><td>1</td><td>0.3807</td><td>0.3807</td><td>15.992</td><td>&lt; 0.001</td></tr>
+<tr><td>Вид × скрещивание</td><td>1</td><td>0.0913</td><td>0.0913</td><td>3.837</td><td>0.058</td></tr>
+<tr><td>Остаток</td><td>36</td><td>0.8571</td><td>0.0238</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 6.1 и Table 8.4: число яиц на шкале log10, 2 вида × 2 типа скрещивания, по 10 самок. Средние ячеек: P. vitellinae — 1.5129 (самец чужого вида) и 1.8036 (своего), P. vulgatissima — 1.9089 и 2.0085 (Table 8.2a). На исходной шкале (геометрические средние): 45.5 и 90.9 яйца у видов, 51.4 и 80.5 при чужом и своём самце. В книге верхняя граница ДИ отношения видов напечатана 2.52; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><msup><mn>0</mn><mn>0.399</mn></msup></mrow><annotation encoding="application/x-tex">10^{0.399}</annotation></semantics></math></span> = 2.51.</p>
+    <p class="src">Welham et al. (2015), стр. 116–117 (Table 6.1), 150–172 (Example 8.1, Tables 8.2–8.5).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Два вопроса в одном опыте:</b> главные эффекты и взаимодействие; в двух отдельных опытах взаимодействие не оценить — различие могло прийти от смены условий между ними (Welham, стр. 162–163).</li>
+      <li><b>Скрытая повторность:</b> без взаимодействия средняя каждого фактора — по 20 самкам, а не по 10, как в отдельных опытах; точнее и мощнее, а главные эффекты проверены на нескольких уровнях другого фактора (Welham, стр. 163, 172).</li>
+      <li><b>Отбор членов по маргинальности</b> выполняется сам, пограничное взаимодействие (P &lt; 0.10) отмечается для решения (Welham, стр. 159–160, 166–167) [BioStat].</li>
+      <li><b>Три фактора и блоки:</b> A × B × C; блок выносится в свою страту, варианты проверяются против остатка внутри блоков (Welham, стр. 164–170).</li>
+      <li><b>Трансформация отклика — в той же форме:</b> средние и ДИ — на исходной шкале, для log — отношения (Welham, стр. 162) [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
-      <li>Контрасты (A + C vs B; A vs C)</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нужна полная ортогональная схема:</b> все сочетания с равной повторностью (в каждом блоке). Иначе BioStat останавливается с ошибкой и отсылает к <a class="mlink" href="/ru/methods/unbalanced_anova/" title="Открыть описание метода">неортогональному ANOVA</a> (Welham, стр. 172) [BioStat].</li>
+      <li><b>Число вариантов — произведение уровней:</b> 3 × 3 × 2 — уже 18. Выход — серии полных повторений, неполные блоки, дробные схемы (Welham, стр. 150, 172).</li>
+      <li><b>Взаимодействия высоких порядков трудно толковать,</b> а при большом числе df значимым становится и биологически ничтожное взаимодействие (Welham, стр. 165, 171).</li>
+      <li><b>Порог 0.05 механичен:</b> пограничное взаимодействие (P = 0.058) решают по его вкладу рядом с главными эффектами, а не только по P (Welham, стр. 159–160).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 159–172; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Полная схема с равной повторностью</td><td>Каждое сочетание уровней встречается одинаковое число раз (в каждом блоке) — схема ортогональна.</td><td>Проверяется: иначе ошибка с отсылкой к неортогональному анализу (Welham, стр. 172).</td></tr>
+<tr><td>Повторности внутри сочетаний</td><td>В каждом сочетании больше одной независимой единицы — иначе остатка нет.</td><td>Проверяется: без повторностей — ошибка «остаточных степеней свободы нет».</td></tr>
+<tr><td>Нормальность и однородность остатков</td><td>Остатки полной модели нормальны, их разброс одинаков во всех сочетаниях.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка (Welham, стр. 109, 169–170). Если разброс растёт со средним — параметр «Трансформация» (Welham, стр. 116).</td></tr>
+<tr><td>Независимые единицы</td><td>Каждая единица получила сочетание случайно; несколько измерений одной единицы — не повторности.</td><td>Не проверяется расчётом — это свойство плана. Измерения внутри делянки анализирует <a class="mlink" href="/ru/methods/rcbd_subsampling_anova/" title="Открыть описание метода">ANOVA с субвыборками</a> (Welham, стр. 141–146).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 109, 116, 141–146, 169–172.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span class="here">Все комбинации факторов</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B2.1</span>: в форме назначены факторы A и B, все их сочетания есть и повторены одинаково (Welham, стр. 172). Если второй фактор не назначен, но колонка без роли полностью скрещена с вариантами при равной повторности, — подсказка <span class="sig">B2.7</span>.</p>
+    <p>Соседние структуры ведут на другие листья: неполные сочетания или неравная повторность — <span class="sig">B2.2</span>, второй фактор вложен в первый — <span class="sig">B2.3</span>, уровень одного фактора постоянен внутри крупной единицы — split-plot (<span class="sig">B1.6</span>). Простые эффекты — лист выбора на той же развилке: его берут, когда взаимодействие значимо и нужно понять, при каких уровнях действует фактор.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/unbalanced_anova/" title="Открыть описание метода">Неортогональный ANOVA (неравная повторность)</a></td><td><span class="sig">B2.2</span> сочетания неполные или повторность неравная</td><td>Анализ при любой раскладке: последовательные таблицы, отбор модели</td><td>Суммы квадратов зависят от порядка — нужны обе таблицы</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/simple_effects/" title="Открыть описание метода">Простые эффекты (A при каждом B и B при каждом A)</a></td><td>развилка «Без блоков или полные блоки»: взаимодействие значимо — при каких уровнях действует фактор</td><td>F фактора при каждом уровне другого, пары ячеек с d</td><td>Два фактора без блоков; много тестов</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/nested_anova/" title="Открыть описание метода">Вложенные варианты: группа / член (оба фактора фиксированы)</a></td><td><span class="sig">B2.3</span> уровни второго фактора имеют смысл только внутри первого (изоляты внутри видов)</td><td>Различия групп и членов внутри групп</td><td>Нет главного эффекта вложенного фактора</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/split_plot_anova/" title="Открыть описание метода">Расщеплённые делянки (split-plot)</a></td><td><span class="sig">B1.6</span> один фактор назначен крупным единицам, другой — их частям</td><td>Каждый фактор проверяется против своей ошибки</td><td>Фактор крупных единиц оценивается грубее</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/simple_effects/" title="Открыть описание метода">Простые эффекты (A при каждом B и B при каждом A)</a></li>
-      <li><a class="mlink" href="/ru/methods/unbalanced_anova/" title="Открыть описание метода">Неортогональный ANOVA (неравная повторность)</a></li>
-      <li><a class="mlink" href="/ru/methods/nested_anova/" title="Открыть описание метода">Вложенные варианты: группа / член (оба фактора фиксированы)</a></li>
-      <li><a class="mlink" href="/ru/methods/ancova/" title="Открыть описание метода">Ковариационный анализ (ANCOVA)</a></li>
+      <li><span class="sig">B2.1</span> Факторы «вид» и «скрещивание» назначены, все 4 сочетания по 10 самок — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">B4.3</span> / <span class="sig">B4.2</span> На исходной шкале разброс растёт со средним (r = 0.98), дисперсии сочетаний неоднородны (Бартлетт: 9.99 &gt; 7.81): карта предлагает трансформацию. Книга берёт log10 (Welham, стр. 116).</li>
+      <li><span class="sig">B5.3</span> (подсказка) Подсказка шага «После ANOVA»: варианты структурированы — сравнивать по таблицам средних модели, как здесь, а не все пары подряд (Welham, стр. 205).</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — схема опыта (факторы, уровни, повторность), шкала анализа, таблица ANOVA, какие члены оставлены и почему, таблицы средних с SED или ДИ, на исходной шкале — отношения (Welham, стр. 160–162). Если взаимодействие значимо — <a class="mlink" href="/ru/methods/simple_effects/" title="Открыть описание метода">простые эффекты</a> или сравнения по таблице средних ячеек; уровни-дозы — <a class="mlink" href="/ru/methods/polynomial_contrasts/" title="Открыть описание метода">полиномиальные контрасты</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -64,10 +149,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=factorial_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#factorial_anova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/rcbd_anova/"><small>← Предыдущий</small>Блочный ANOVA (RCBD)</a><a class="next" href="/ru/methods/simple_effects/"><small>Следующий →</small>Простые эффекты (A при каждом B и B при каждом A)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=factorial_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#factorial_anova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#factorial_anova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

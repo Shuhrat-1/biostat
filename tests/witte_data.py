@@ -139,6 +139,13 @@ SMOKE = _long_cells({
     ("0", "nondangerous"): [9, 11], ("2", "nondangerous"): [15, 19], ("4", "nondangerous"): [24, 18],
 })
 
+
+def smoke_columns() -> dict[str, list]:
+    """Колонки примера content/examples/witte_smoke.json: толпа, опасность, минуты (Table 18.1)."""
+    values, crowd, danger = SMOKE
+    return {"толпа": crowd, "опасность": danger, "минуты": values}
+
+
 # Progress Check 18.3 (стр. 353): агрессия первоклассников; A — часы просмотра, B — тип программы.
 TV = _long_cells({
     ("0", "cartoon"): [0, 1], ("1", "cartoon"): [1, 0], ("2", "cartoon"): [3, 5], ("3", "cartoon"): [6, 9],

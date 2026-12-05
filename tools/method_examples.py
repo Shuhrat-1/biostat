@@ -991,6 +991,113 @@ def _surface(cfg: dict) -> dict:
 
 
 
+def _factor_columns(cfg: dict) -> tuple[list[float], list[str], list[str]]:
+    """Отклик и два фактора примера: cfg["response"], cfg["factor_a"], cfg["factor_b"]."""
+    example = load_example(cfg["data"])
+    return (numbers(column(example, cfg["response"])), column(example, cfg["factor_a"]),
+            column(example, cfg["factor_b"]))
+
+
+def _table_values(tables: list[dict]) -> dict:
+    """Таблицы средних по порядку: m_<уровни>_{mean|se|back_mean|…}; t<i>_{sed|lsd|…}; первая пара — c<i>_{…}."""
+    out = {}
+    for i, t in enumerate(tables):
+        for row in t["rows"]:
+            key = _key(" ".join(part.split("=")[-1] for part in row["label"].split(" × ")))
+            out |= {f"m_{key}_{k}": v for k, v in _scalars(row).items()}
+        out |= {f"t{i}_{k}": v for k, v in _scalars(t).items()}
+        if t.get("comparisons"):
+            out |= {f"c{i}_{k}": v for k, v in _scalars(t["comparisons"][0]).items()}
+    return out
+
+
+def _factorial(cfg: dict) -> dict:
+    """factorial_anova: два фактора (Example 8.1: Tables 8.2, 8.4, 8.5) на шкале cfg["transform"]
+    и, для сравнения, на исходной шкале; средние ячеек — для таблицы 8.2a."""
+    from core.stats.factorial import factorial_anova
+
+    y, a, b = _factor_columns(cfg)
+    names = {"factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"]}
+    res = factorial_anova(y, a, b, transform_kind=cfg.get("transform", "none"), column_names=names)
+    raw = factorial_anova(y, a, b, column_names=names)
+    out = (_rows_by_term(res.parameters["anova_table"], "a") | _rows_by_term(raw.parameters["anova_table"], "raw")
+           | _table_values(res.parameters["tables"]) | _scalars(res.statistics))
+    z = np.log10(y) if cfg.get("transform") == "log10" else np.asarray(y, float)
+    cells: dict[tuple[str, str], list[float]] = {}
+    for v, la, lb in zip(z, a, b):
+        cells.setdefault((la, lb), []).append(float(v))
+    out |= {f"cell_{_key(la)}_{_key(lb)}": float(np.mean(v)) for (la, lb), v in cells.items()}
+    for i, effects in enumerate(res.parameters["effects"].values()):
+        out |= {f"e{i}_{_key(lv)}": v for lv, v in effects.items()}
+    out |= {"grand": float(np.mean(z)), "n_cell": len(next(iter(cells.values()))), "N": len(y),
+            "n_terms": len(res.parameters["prediction_terms"]),
+            "borderline": any(w.code == "interaction_borderline" for w in res.warnings),
+            "trt_ss": sum(r["ss"] for r in res.parameters["anova_table"] if r["term"] != "Residual")}
+    return out | {"anova_table": res.parameters["anova_table"]}
+
+
+def _simple(cfg: dict) -> dict:
+    """simple_effects (Witte 18.9): F_se по уровням другого фактора, пары ячеек; рядом — двухфакторный
+    ANOVA тех же данных (Table 18.6). Строки таблицы примера — простые эффекты и остаток."""
+    from core.stats.factorial import factorial_anova
+    from core.stats.simple_effects import simple_effects
+
+    y, a, b = _factor_columns(cfg)
+    names = {"factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"]}
+    res, two = simple_effects(y, a, b, column_names=names), factorial_anova(y, a, b, column_names=names)
+    rows = [{"term": f"{r['effect_of']} | {r['level']}", **{k: r[k] for k in ("df", "ss", "ms", "F", "p")}}
+            for r in res.parameters["simple_effects"]]
+    side = {cfg["factor_a"]: "a", cfg["factor_b"]: "b"}  # чей эффект: a — фактора A при уровне B
+    out = {f"se_{side[r['effect_of']]}_{_key(r['level'])}_{k}": r[k]
+           for r in res.parameters["simple_effects"] for k in ("ss", "df", "ms", "F", "p", "p_bonferroni")}
+    for c in res.parameters["comparisons"]:
+        key = "_".join(_key(g.replace(" @ ", " ")) for g in (c["group1"], c["group2"]))
+        out |= {f"pair_{key}_{k}": v for k, v in c.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    for m in res.parameters["cell_means"]:
+        out[f"cell_{_key(m['a'])}_{_key(m['b'])}"] = m["mean"]
+        out[f"sum_{_key(m['a'])}_{_key(m['b'])}"] = m["mean"] * m["n"]
+        out[f"G_{_key(m['b'])}"] = out.get(f"G_{_key(m['b'])}", 0.0) + m["mean"] * m["n"]
+        out[f"N_{_key(m['b'])}"] = out.get(f"N_{_key(m['b'])}", 0) + m["n"]
+    out |= _rows_by_term(two.parameters["anova_table"], "a") | _scalars(res.statistics)
+    out |= {"n_cell": len(y) // len(res.parameters["cell_means"]), "N": len(y),
+            "sd_within": res.statistics["ms_within"] ** 0.5}
+    residual = {"term": "Residual", "df": res.statistics["df_within"],
+                "ss": res.statistics["ms_within"] * res.statistics["df_within"], "ms": res.statistics["ms_within"]}
+    return out | {"anova_table": rows + [residual]}
+
+
+def _unbalanced(cfg: dict) -> dict:
+    """unbalanced_anova (Example 11.2): последовательные таблицы в двух порядках (Table 11.13), Type II,
+    отбор модели и предсказания аддитивной модели (Table 11.15); число повторов в ячейках (Table 11.3)."""
+    from core.stats.unbalanced import unbalanced_anova
+
+    y, a, b = _factor_columns(cfg)
+    res = unbalanced_anova(y, a, b, column_names={"factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"]})
+    p = res.parameters
+    out = (_rows_by_term(p["anova_table"], "s") | _rows_by_term(p["sequential_reverse"], "r")
+           | _rows_by_term(p["type2"], "t2") | _rows_by_term(p["selection_steps"][-1]["tests"], "d")
+           | _table_values(p["tables"]) | _scalars(res.statistics))
+    counts = p["orthogonality"][0]["counts"]
+    out |= {f"n_{_key(la)}_{_key(lb)}": n for la, row in counts.items() for lb, n in row.items()}
+    totals_a = {la: sum(row.values()) for la, row in counts.items()}
+    totals_b: dict[str, int] = {}
+    for row in counts.values():
+        for lb, n in row.items():
+            totals_b[lb] = totals_b.get(lb, 0) + n
+    first_a, first_b = next(iter(counts)), next(iter(totals_b))
+    out |= {"n_a1": totals_a[first_a], "n_b1": totals_b[first_b], "N": len(y),
+            "n_a1b1_orth": totals_a[first_a] * totals_b[first_b] / len(y),
+            "n_final_terms": len(p["final_terms"]),
+            "raw_diff_b": float(np.mean([v for v, lb in zip(y, b) if lb != first_b])
+                                - np.mean([v for v, lb in zip(y, b) if lb == first_b])),
+            "modss_a": p["anova_table"][0]["ss"], "modss_b": p["sequential_reverse"][0]["ss"],
+            "modss_ab": p["anova_table"][0]["ss"] + p["anova_table"][1]["ss"]}
+    g1, g2 = (f"{cfg['factor_a']}={lv}" for lv in cfg["pair"])  # пара уровней A для текста
+    pair = next(c for t in p["tables"] for c in t["comparisons"] if (c["group1"], c["group2"]) == (g1, g2))
+    out |= {f"pair_{k}": v for k, v in _scalars(pair).items()}
+    return out | {"anova_table": p["anova_table"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1010,7 +1117,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "curve_comparison": _comparison, "trigonometric_regression": _trigonometric,
            "multiple_regression": _mlr, "regression_subsets": _subsets,
            "stepwise_selection": _stepwise, "model_cross_validation": _model_cv,
-           "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface}
+           "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
+           "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced}
 
 
 def example_values(method: str, cfg: dict) -> dict:

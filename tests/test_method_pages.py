@@ -391,9 +391,9 @@ def test_welch_widget_n_slider_keeps_mean_and_sd() -> None:
 # туда, когда ни один сигнал не уводит в сторону.
 DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 
-# Листья, которые пользователь выбирает сам — шаг «После ANOVA» (B5), цель «доказать
-# отсутствие различий» (B6), диагностика (DIAG): сигнал за них не обязателен, но ни один
-# сигнал на данных примера не должен уводить к соседу.
+# Листья, которые пользователь выбирает сам — шаг «После ANOVA» (B5), разбор взаимодействия
+# (B2.simple), цель «доказать отсутствие различий» (B6), диагностика (DIAG): сигнал за них
+# не обязателен, но ни один сигнал на данных примера не должен уводить к соседу.
 MONTHS = list(range(1, 13))  # месяцы 1–12 примера температуры (Welham, Table 17.5)
 CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
                   "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
@@ -403,7 +403,7 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "normality_test", "chi2_goodness_of_fit", "anova_residuals",
                   "x_transform_regression", "polynomial_regression", "smooth_curve",
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
-                  "blocked_regression", "response_surface"}
+                  "blocked_regression", "response_surface", "simple_effects"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:
@@ -458,6 +458,12 @@ def _example_signals(cfg: dict) -> list[dict]:
         names = [cfg["y"], *_regressors(cfg, example)]
         roles = {"y": cfg["y"]}
         rows = list(zip(*[[repr(v) for v in me.numbers(me.column(example, n))] for n in names]))
+    elif "factor_a" in cfg:  # два фактора: роли формы факторных методов, как в сценариях S14 и S15
+        names = [cfg["factor_a"], cfg["factor_b"], cfg["response"]]
+        cols = [me.column(example, cfg["factor_a"]), me.column(example, cfg["factor_b"]),
+                [repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
+        rows = list(zip(*cols))
+        roles = {"value": cfg["response"], "factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"]}
     elif "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
@@ -609,6 +615,9 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                        for c in ("тип", "густота", "диаметр", "ln густоты", "ln диаметра")}),
     ("welham_forage", {c: ("tests.book_ch15_data", "forage_columns") for c in ("блок", "азот", "урожай")}),
     ("welham_cotton", {c: ("tests.book_ch17_data", "cotton_columns") for c in ("гербицид", "инсектицид", "биомасса")}),
+    ("welham_beetles", {c: ("tests.test_factorial", "beetles_columns") for c in ("вид", "скрещивание", "яйца")}),
+    ("witte_smoke", {c: ("tests.witte_data", "smoke_columns") for c in ("толпа", "опасность", "минуты")}),
+    ("welham_cross", {c: ("tests.test_unbalanced", "cross_columns") for c in ("мать", "отец", "рост корня")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

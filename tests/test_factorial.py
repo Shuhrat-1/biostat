@@ -67,6 +67,12 @@ def _beetles() -> tuple[list[float], list[str], list[str]]:
     return y, sp, mt
 
 
+def beetles_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_beetles.json: вид самки, тип скрещивания, яйца."""
+    y, sp, mt = _beetles()
+    return {"вид": sp, "скрещивание": mt, "яйца": y}
+
+
 def _ladybird() -> pd.DataFrame:
     """Процент заражённых (inf + 1)/(live + 2)·100 (стр. 168)."""
     rows = [(run, host, str(cad), lb, 100 * (inf + 1) / (live + 2))
