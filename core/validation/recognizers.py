@@ -60,8 +60,12 @@ def _cells(ctx: Context, a: str, b: str) -> Counter:
 
 
 def _treatment_columns(ctx: Context) -> list[str]:
-    """Колонки факторов вариантов: основной, второй, третий (без повторов)."""
-    names = [ctx.factor, ctx.role("factor_b"), ctx.role("factor_c")]
+    """Колонки факторов вариантов: основной, второй, третий, член группы (без повторов).
+
+    Во вложенной структуре вариант — пара группа/член [кн. стр. 173]: без колонки
+    члена разное число членов у групп выглядело неравной повторностью (B1.7).
+    """
+    names = [ctx.factor, ctx.role("factor_b"), ctx.role("factor_c"), ctx.role("member")]
     return [n for i, n in enumerate(names) if n and n not in names[:i]]
 
 
@@ -555,6 +559,8 @@ def rcbd_layout(ctx: Context) -> Signal | None:
         return Signal("Каждый вариант ровно раз в каждом блоке ({t} × {b}): RCBD.",
                       {"t": t, "b": b})
     if split_plot_layout(ctx) is not None:  # блоки те же, но рандомизация в два этапа
+        return None
+    if ctx.role("member"):  # вложенные варианты в полных блоках ведёт B2.3, не факторный анализ
         return None
     return Signal("Каждая комбинация факторов ровно раз в каждом блоке ({t} × {b}):"
                   " факторный опыт в полных блоках.",

@@ -352,6 +352,23 @@ def test_nested_isolates_table_8_10():
     assert "B2.3" not in _fired(data, value="res", group="species", member="rep")
 
 
+def test_nested_members_in_blocks_are_not_unbalanced():
+    """Изоляты внутри видов в 3 полных повторах (Table 8.10, стр. 175): каждый вариант
+    вид/изолят ровно раз в повторе. Вариант — комбинация группы и члена, а не группа:
+    разное число изолятов у видов (9 и 4) — не неравная повторность (B1.7), и не
+    факторный опыт в блоках (B1.2 с factorial_anova)."""
+    data: dict[str, list] = {"rep": [], "species": [], "isolate": [], "res": []}
+    for rep, cells in _BRASSICA.items():
+        for cell in cells.split(","):
+            iso, res = cell.split()
+            for k, v in zip(data, (f"r{rep}", iso[0], iso, res)):
+                data[k].append(v)
+    fired = _fired(data, value="res", group="species", member="isolate", block="rep")
+    assert "B2.3" in fired
+    assert "B1.7" not in fired
+    assert "B1.2" not in fired
+
+
 def test_control_level_and_dunnett_hint():
     fired = _fired(_potato(), value="yield", group="treatment", block="block")
     assert fired["B2.4"]["message"]["params"] == {"c": "treatment", "lv": "Control"}
