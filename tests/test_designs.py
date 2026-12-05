@@ -78,6 +78,16 @@ def _competition() -> dict[str, list]:
     return data
 
 
+def competition_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_competition.json (Table 9.10, стр. 222): блок B1–B4,
+    целая делянка B<блок>-W<номер>, орошение (нет / да), сорняк (Am, Ga, Sm; «без сорняков» — контроль
+    «–» книги), урожай зерна (т/га)."""
+    d = _competition()
+    return {"блок": [f"B{b}" for b in d["block"]], "делянка": [f"B{b}-W{w}" for b, w in zip(d["block"], d["wp"])],
+            "орошение": [{"no": "нет", "yes": "да"}[i] for i in d["irr"]],
+            "сорняк": [s if s != "-" else "без сорняков" for s in d["species"]], "урожай": d["y"]}
+
+
 def _bibd(design: list[list[int]], seed: int = 5) -> tuple[list[float], list[str], list[str]]:
     rng = np.random.default_rng(seed)
     block = [str(i) for i, b in enumerate(design, 1) for _ in b]

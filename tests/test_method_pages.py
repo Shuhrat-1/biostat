@@ -458,19 +458,21 @@ def _example_signals(cfg: dict) -> list[dict]:
         names = [cfg["y"], *_regressors(cfg, example)]
         roles = {"y": cfg["y"]}
         rows = list(zip(*[[repr(v) for v in me.numbers(me.column(example, n))] for n in names]))
-    elif "factor_a" in cfg:  # два фактора: роли формы факторных методов, как в сценариях S14 и S15
-        names = [cfg["factor_a"], cfg["factor_b"], cfg["response"]]
+    elif "factor_a" in cfg:  # два фактора: роли формы факторных методов, как в сценариях S14, S15 и S19
+        slots = [k for k in ("block", "whole_plot") if k in cfg]  # split-plot: блок и целая делянка
+        names = [cfg["factor_a"], cfg["factor_b"], cfg["response"]] + [cfg[k] for k in slots]
         cols = [me.column(example, cfg["factor_a"]), me.column(example, cfg["factor_b"]),
                 [repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
-        rows = list(zip(*cols))
+        rows = list(zip(*cols, *[me.column(example, cfg[k]) for k in slots]))
         roles = {"value": cfg["response"], "factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"]}
+        roles |= {k: cfg[k] for k in slots}
     elif "before" in cfg:  # пары до/после: две числовые колонки, роли формы парных методов
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
         rows = list(zip(*cols))
-    else:  # отклик и фактор; структура — блоки, делянки (unit), ряды и колонки (col), члены групп
+    else:  # отклик и фактор; структура — блоки, делянки (unit), ряды и колонки (col), члены групп; ковариата
         main = "member" if "member" in cfg else "factor"
-        slots = [k for k in ("block", "unit", "row", "col", "group") if k in cfg and k != main]
+        slots = [k for k in ("block", "unit", "row", "col", "group", "covariate") if k in cfg and k != main]
         names = [cfg[main], cfg["response"]] + [cfg[k] for k in slots]
         cols = [me.column(example, n) for n in names]
         cols[1] = [repr(v) for v in me.numbers(cols[1])]
@@ -548,7 +550,7 @@ def test_example_data_lead_the_map_to_the_method(mid: str) -> None:
                for f in fired), picks
 
 
-@pytest.mark.parametrize("sid", ["S04", "S07", "S08", "S09", "S12", "S13"])
+@pytest.mark.parametrize("sid", ["S04", "S07", "S08", "S09", "S12", "S13", "S21"])
 def test_training_sets_are_copies_of_map_scenarios(sid: str) -> None:
     """content/examples/scenario_<sid>.json — колонки сценария карты без изменений."""
     import method_examples as me
@@ -627,6 +629,10 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                             for c in ("блок", "вариант", "делянка", "урожай")}),
     ("welham_lupin_ls", {c: ("tests.test_designs", "lupin_ls_columns")
                          for c in ("ряд", "колонка", "вариант", "почва", "вода", "высота")}),
+    ("welham_competition", {c: ("tests.test_designs", "competition_columns")
+                            for c in ("блок", "делянка", "орошение", "сорняк", "урожай")}),
+    ("welham_tgw", {c: ("tests.book_ch15_data", "tgw_columns")
+                    for c in ("регулятор", "сорт", "вариант", "повреждение", "масса 1000 зёрен")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

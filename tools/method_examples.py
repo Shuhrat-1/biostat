@@ -1161,6 +1161,103 @@ def _latin(cfg: dict) -> dict:
     return out | {"anova_table": two.parameters["anova_table"]}
 
 
+
+def _split(cfg: dict) -> dict:
+    """split_plot_anova (Example 9.5, Tables 9.12, 9.14): средние сочетаний m<i>_<j>_* по порядку уровней
+    cfg["order_a"] × cfg["order_b"]; SED внутри и между уровнями A; разности A по уровням B (d<j>); LSD с
+    поправкой Бонферрони на cfg["tests"] сравнений (Example 9.5C); для сравнения — неверный анализ как
+    факторного опыта в блоках, без страты целых делянок."""
+    from scipy import stats as sps
+
+    from core.stats.designs import split_plot_anova
+    from core.stats.factorial import factorial_anova
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    a, b, blk = (column(example, cfg[k]) for k in ("factor_a", "factor_b", "block"))
+    names = {"factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"]}
+    res = split_plot_anova(y, a, b, block=blk, whole_plot=column(example, cfg["whole_plot"]), column_names=names)
+    table = res.parameters["tables"][0]
+    out = _scalars(res.statistics) | _rows_by_term(res.parameters["anova_table"], "a") | {"t0_se_df": table["se_df"]}
+    cell = {tuple(part.split("=", 1)[1] for part in r["label"].split(" × ")): r for r in table["rows"]}
+    for i, la in enumerate(cfg["order_a"]):
+        for j, lb in enumerate(cfg["order_b"]):
+            out |= {f"m{i}_{j}_{k}": v for k, v in _scalars(cell[(la, lb)]).items()}
+            # средняя 4 значений с двумя знаками точна в 4-м знаке (8.1175): округление до 4 знаков
+            # даёт одно и то же число при любых версиях numpy, и формат .3f не зависит от них
+            out[f"m{i}_{j}_mean"] = round(out[f"m{i}_{j}_mean"], 4)
+    for j in range(len(cfg["order_b"])):
+        out[f"d{j}"] = round(out[f"m0_{j}_mean"] - out[f"m1_{j}_mean"], 4)
+    pairs = {(c["group1"].split(" × ")[0] == c["group2"].split(" × ")[0]): c for c in table["comparisons"]}
+    out |= {f"within_{k}": v for k, v in _scalars(pairs[True]).items()}
+    out |= {f"across_{k}": v for k, v in _scalars(pairs[False]).items()}
+    q = 1 - 0.05 / cfg["tests"] / 2
+    out |= {"t_within": float(sps.t.ppf(q, out["within_df"])), "t_across": float(sps.t.ppf(q, out["across_df"]))}
+    out |= {"lsd_within": out["t_within"] * out["within_sed"], "lsd_across": out["t_across"] * out["across_sed"]}
+    naive = factorial_anova(y, a, b, block=blk, column_names=names)
+    out |= _rows_by_term(naive.parameters["anova_table"], "n")
+    out |= {"N": len(y), "m": len(set(blk)), "tA": len(set(a)), "tB": len(set(b))}
+    return out | {"anova_table": res.parameters["anova_table"]}
+
+
+def _bibd(cfg: dict) -> dict:
+    """bibd_anova: внутриблочный анализ (Table 9.21), параметры плана и коэффициент SED/s (Example 9.9B);
+    скорректированные и простые средние adj_<уровень>, raw_<уровень>; план (a) книги — формулой по
+    cfg["plan_a"] = [λ, n] при том же t."""
+    from core.stats.designs import bibd_anova
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    res = bibd_anova(y, column(example, cfg["factor"]), column(example, cfg["block"]))
+    info = res.parameters["design"]
+    out = _scalars(res.statistics) | _rows_by_term(res.parameters["anova_table"], "a")
+    out |= {f"d_{k}": v for k, v in _scalars(info).items()}
+    out |= {f"adj_{_key(k)}": v for k, v in res.parameters["adjusted_means"].items()}
+    out |= {f"raw_{_key(k)}": v for k, v in res.parameters["unadjusted_means"].items()}
+    out |= {"sed_factor": res.statistics["sed"] / np.sqrt(res.statistics["ms_resid"])}
+    lam, n = cfg["plan_a"]
+    ef_a = lam * info["t"] / (n * n)
+    out |= {"a_ef": ef_a, "a_factor": float(np.sqrt(2 / (n * ef_a))), "a_N": info["t"] * n,
+            "a_df": info["t"] * n - 2 * info["t"] + 1}
+    return out | {"anova_table": res.parameters["anova_table"]}
+
+
+def _ancova(cfg: dict) -> dict:
+    """ancova (Example 15.4A, Tables 15.16, 15.17): проверка ковариаты cc*, последовательная таблица q*,
+    отбор sel<шаг>_*, параметры e*; средние adj<i>_*, raw<i>_* по порядку cfg["order"]. С двумя факторами
+    cfg["factors"] (Example 15.4B, Table 15.18): шаги f<шаг>_<терм>_p, линии сортов line<i>_*."""
+    from core.stats.ancova import ancova
+
+    example = load_example(cfg["data"])
+    y, cov = numbers(column(example, cfg["response"])), numbers(column(example, cfg["covariate"]))
+    names = {"group": cfg["factor"], "covariate": cfg["covariate"]}
+    res = ancova(y, column(example, cfg["factor"]), cov, column_names=names)
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(par["covariate_check"], "cc") | _rows_by_term(par["sequential"], "q")
+    out |= _rows_by_term(par["parameter_tests"], "e")
+    for step, sel in enumerate(par["selection"]):
+        out |= _rows_by_term(sel["tests"], f"sel{step}_")
+    for prefix, key in (("adj", "adjusted_means"), ("raw", "unadjusted_means")):
+        by = {m["group"]: m for m in par[key]}
+        for i, g in enumerate(cfg["order"]):
+            out |= {f"{prefix}{i}_{k}": v for k, v in _scalars(by[g]).items()}
+    fa, fb = cfg["factors"]
+    two = ancova(y, column(example, fa), cov, factor_b=column(example, fb),
+                 column_names={"group": fa, "factor_b": fb, "covariate": cfg["covariate"]})
+    out |= _rows_by_term(two.parameters["covariate_check"], "fcc")
+    for step, sel in enumerate(two.parameters["selection"]):
+        out |= _rows_by_term(sel["tests"], f"f{step}_")
+    for i, line in enumerate(two.parameters["group_lines"]):
+        out |= {f"line{i}_{k}": v for k, v in _scalars(line).items()} | {f"line{i}_drop10": -10 * line["slope"]}
+    out |= _rows_by_term(two.parameters["parameter_tests"], "fe")
+    from scipy import stats as sps
+
+    resid = par["plots"]["residual_vs_fitted"]["residuals"]  # R2.7 смотрит на отклик, а не на остатки
+    out |= {"N": len(y), "n_groups": len(cfg["order"]), "y_skew": float(sps.skew(y)),
+            "resid_skew": float(sps.skew(resid))}
+    return out | {"anova_table": par["sequential"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1182,7 +1279,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "stepwise_selection": _stepwise, "model_cross_validation": _model_cv,
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
-           "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin}
+           "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
+           "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova}
 
 
 def example_values(method: str, cfg: dict) -> dict:

@@ -196,3 +196,12 @@ def forage_columns() -> dict[str, list]:
     """Колонки примера content/examples/welham_forage.json: блок (B1–B3, как в сценарии S31), N, урожай."""
     return {"блок": [f"B{r[0]}" for r in FORAGE], "азот": [r[2] for r in FORAGE],
             "урожай": [r[3] for r in FORAGE]}
+
+
+def tgw_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_tgw.json (Table 15.15, стр. 411): регулятор роста (+ / −),
+    сорт (B, N), вариант (+B … −N, минус — «−»), повреждение голубями (% площади), масса 1000 зёрен."""
+    minus = {"+": "+", "-": "\u2212"}
+    return {"регулятор": [minus[r[1]] for r in TGW], "сорт": [r[2] for r in TGW],
+            "вариант": [minus[r[1]] + r[2] for r in TGW], "повреждение": [r[4] for r in TGW],
+            "масса 1000 зёрен": [r[5] for r in TGW]}

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ковариационный анализ (ANCOVA) — BioStat</title>
-    <meta name="description" content="Сравнить варианты с поправкой на ковариату: проверка параллельности, средние." />
+    <meta name="description" content="Ковариационный анализ (ANCOVA): сравнение вариантов с поправкой на сопутствующую числовую переменную — проверка ковариаты, отдельные и параллельные линии, скорректированные средние, факторные варианты — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/ancova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/ancova/" />
@@ -22,39 +22,121 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Ковариационный анализ (ANCOVA)</nav>
   <h1>Ковариационный анализ (ANCOVA)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Сравнить варианты с поправкой на ковариату: проверка параллельности, средние.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка вариантов (фактор A)</li>
-      <li>Ковариата</li>
-      <li>Фактор B (необязательно)</li>
-      <li>Колонка блоков (необязательно)</li>
+  <p class="lead">Голуби объели часть делянок, и повреждение разное у вариантов? Ковариационный анализ сравнивает варианты при одном и том же значении сопутствующей переменной и убирает её разброс из ошибки.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Ковариата — числовая переменная, которая влияет на отклик, но не была заложена в план опыта. ANCOVA — частный случай регрессии с группами: у каждого варианта своя линия по ковариате, и если линии параллельны, разность вариантов одна при любом её значении; варианты сравнивают при средней ковариате (Welham, стр. 409). Поправка убирает смещение от ковариаты и обычно уменьшает ошибку (Welham, стр. 409, 413).</p>
+    <p>Порядок книги: сначала проверить, не зависит ли сама ковариата от вариантов; затем подогнать отдельные линии и проверить разницу наклонов; если линии можно считать параллельными — подогнать их, ковариату первой, и сравнить варианты (Welham, стр. 410–411).</p>
+    <p>Пример книги — масса 1000 зёрен рапса: 2 сорта × регулятор роста (с ним и без), 24 делянок, повреждение голубями — % объеденной площади (Welham, стр. 411, Table 15.15). Повреждение между вариантами различается не явно (F = 2.642, P = 0.077), наклоны — тоже (F = 2.710, P = 0.080), и после учёта повреждения варианты различаются сильно: F = 28.874 на 3 и 19 df, P &lt; 0.001 (Welham, стр. 412, Example 15.4A).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mi>j</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{jk},\ x_{jk},\ j = 1,\dots,t,\ k = 1,\dots,n_j</annotation></semantics></math></span></td><td>отклик и x наблюдения <i>k</i> в группе <i>j</i>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — число групп, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">n_j</annotation></semantics></math></span> — наблюдений в группе <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_j,\ \beta_j</annotation></semantics></math></span></td><td>сдвиг и наклон линии группы <i>j</i>; у параллельных линий наклон общий — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span>, у одной линии общие и сдвиг, и наклон</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{jk}</annotation></semantics></math></span></td><td>отклонение наблюдения <i>k</i> группы <i>j</i> от линии своей группы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo separator="true">,</mo><mtext> </mtext><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></mrow><annotation encoding="application/x-tex">\mathrm{grp},\ x.\mathrm{grp}</annotation></semantics></math></span></td><td>члены модели: фактор групп (свой сдвиг у каждой группы) и его сочетание с x (свой наклон у каждой группы)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu_j(\bar x)</annotation></semantics></math></span></td><td>скорректированная средняя группы <i>j</i>: значение её линии при средней ковариате <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar x</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>стандартная ошибка среднего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>наименьшая существенная разность на уровне 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Наблюдение <i>k</i> варианта <i>j</i> с ковариатой <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">x_{jk}</annotation></semantics></math></span> — параллельные линии (Welham, стр. 412):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>α</mi><mi>j</mi></msub><mo>+</mo><mi>β</mi><msub><mi>x</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">(</mo><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>+</mo><mover accent="true"><mi>β</mi><mo>^</mo></mover><mtext> </mtext><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">y_{jk} = \alpha_j + \beta x_{jk} + e_{jk},\qquad \hat\mu_j(\bar x) = \hat\alpha_j + \hat\beta\,\bar x</annotation></semantics></math></span></div>
+    <p>Символьно: [1] + Damage + Trt — ковариата первой, чтобы варианты оценивались после неё. Отдельные линии — ещё член Damage.Trt со своим наклоном у каждого варианта (Welham, стр. 411–412).</p>
+    <h3>Шаги проверки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>ковариата</mtext><mo>∼</mo><mtext>вариант</mtext><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>20</mn></mrow></msub><mo>=</mo><mn>2.642</mn><mo separator="true">;</mo><mspace width="2em"/><mi>x</mi><mi mathvariant="normal">.</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>16</mn></mrow></msub><mo>=</mo><mn>2.710</mn><mo separator="true">;</mo><mspace width="2em"/><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow><mo>∣</mo><mi>x</mi><mo>:</mo><mtext> </mtext><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>19</mn></mrow></msub><mo>=</mo><mn>28.874</mn></mrow><annotation encoding="application/x-tex">\text{ковариата} \sim \text{вариант}:\ F_{3,20} = 2.642;\qquad x.\mathrm{grp}:\ F_{3,16} = 2.710;\qquad \mathrm{grp}\mid x:\ F_{3,19} = 28.874</annotation></semantics></math></span></div>
+    <p>Наклон у −B положительный, но там повреждение почти одинаково (20 и 30 %), и его линии книга не доверяет; параллельные линии приняты. Книга пишет для вариантов <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mn>3</mn><mo separator="true">,</mo><mn>16</mn></mrow></msub></mrow><annotation encoding="application/x-tex">F_{3,16}</annotation></semantics></math></span>, но 28.874 получается против остатка модели параллельных линий с 19 df (Welham, стр. 412).</p>
+    <h3>Параметры параллельных линий</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mtext>+B</mtext></msub><mo>=</mo><mn>3.926</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>β</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mn>0.0190</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.00237</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mi>j</mi></msub><mo>−</mo><msub><mover accent="true"><mi>α</mi><mo>^</mo></mover><mtext>+B</mtext></msub><mo>:</mo><mtext>  +N </mtext><mn>0.648</mn><mo separator="true">,</mo><mtext>  −B </mtext><mo>−</mo><mn>0.026</mn><mo separator="true">,</mo><mtext>  −N </mtext><mn>0.787</mn></mrow><annotation encoding="application/x-tex">\hat\alpha_{\text{+B}} = 3.926,\quad \hat\beta = -0.0190\ (\mathrm{SE}\ 0.00237),\quad \hat\alpha_j - \hat\alpha_{\text{+B}}:\ \ \text{+N}\ 0.648,\ \ \text{−B}\ -0.026,\ \ \text{−N}\ 0.787</annotation></semantics></math></span></div>
+    <p>Каждый процент повреждения меняет массу 1000 зёрен на −0.0190 у всех вариантов (Welham, стр. 413, Table 15.16).</p>
+    <h3>Скорректированные средние</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>=</mo><mn>30.83</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo>:</mo><mspace width="2em"/><mtext>+B </mtext><mn>3.339</mn><mo separator="true">,</mo><mtext>  +N </mtext><mn>3.987</mn><mo separator="true">,</mo><mtext>  −B </mtext><mn>3.313</mn><mo separator="true">,</mo><mtext>  −N </mtext><mn>4.126</mn><mo separator="true">;</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.0780</mn><mtext>–</mtext><mn>0.0881</mn></mrow><annotation encoding="application/x-tex">\bar x = 30.83\,\%:\qquad \text{+B}\ 3.339,\ \ \text{+N}\ 3.987,\ \ \text{−B}\ 3.313,\ \ \text{−N}\ 4.126;\qquad \mathrm{SE}\ 0.0780\text{–}0.0881</annotation></semantics></math></span></div>
+    <p>Без ковариаты — 3.4817, 3.6540, 3.3605 и 4.2685 при SE 0.1586. Сильнее объеденный +N поднят, мало объеденные +B и −N опущены, а SE вдвое меньше. LSD — от 0.2301 до 0.2615 на 19 df: сорт N тяжелее сорта B, внутри сорта различий нет (Welham, стр. 412–413, Table 15.17).</p>
+    <h3>Факторные варианты</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>B</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>3.744</mn><mo>−</mo><mn>0.0125</mn><mtext> </mtext><mi>x</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>N</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>4.795</mn><mo>−</mo><mn>0.0233</mn><mtext> </mtext><mi>x</mi></mrow><annotation encoding="application/x-tex">\hat\mu_B(x) = 3.744 -0.0125\,x,\qquad \hat\mu_N(x) = 4.795 -0.0233\,x</annotation></semantics></math></span></div>
+    <p>Те же данные как сорт × регулятор (Example 15.4B): регулятор не влияет (P = 0.839), а наклоны сортов различаются (P = 0.015) — это уже не классическая ANCOVA, а отдельные линии сортов. На каждые 10 % повреждения сорт B теряет 0.125, сорт N — 0.233 (Welham, стр. 415–416, Table 15.18).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Повреждение</td><td>1</td><td>2.1179</td><td>2.1179</td><td>74.205</td><td>&lt; 0.001</td></tr>
+<tr><td>Вариант (после повреждения)</td><td>3</td><td>3.1399</td><td>1.0466</td><td>36.672</td><td>&lt; 0.001</td></tr>
+<tr><td>Повреждение × вариант (разные наклоны)</td><td>3</td><td>0.2321</td><td>0.0774</td><td>2.71</td><td>0.080</td></tr>
+<tr><td>Остаток</td><td>16</td><td>0.4567</td><td>0.0285</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>23</td><td>5.9465</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Table 15.15: масса 1000 зёрен рапса, 4 варианта по 6 делянок, повреждение голубями — % площади делянки. Последовательная таблица модели отдельных линий: ковариата первой, потом варианты, потом разница наклонов. Строка «Вариант» здесь проверена против остатка полной модели; в модели параллельных линий тот же член даёт F = 28.874.</p>
+    <p class="src">Welham et al. (2015), стр. 409–416 (Example 15.4, Tables 15.15–15.18).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Убирает смещение</b> от переменной, которую не заложили в план: повреждение, глубина почвы, исходный размер (Welham, стр. 409).</li>
+      <li><b>Уменьшает ошибку:</b> разброс, объяснённый ковариатой, уходит из остатка — в примере SE средних вдвое меньше (Welham, стр. 413, Table 15.17).</li>
+      <li><b>Проверка допущений входит в метод:</b> связь ковариаты с вариантами и разница наклонов проверяются явно (Welham, стр. 410–412).</li>
+      <li><b>Факторные варианты и блоки:</b> второй фактор и колонка блоков — необязательные колонки метода; отбор членов соблюдает маргинальность (Welham, стр. 414–416).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Если наклоны различаются</b>, одной поправленной таблицы средних нет: разность вариантов зависит от ковариаты, нужны отдельные линии (Welham, стр. 409, 416).</li>
+      <li><b>Если ковариата зависит от вариантов</b>, поправка может исказить их сравнение; без перекрытия значений средние сравниваются экстраполяцией (Welham, стр. 409–410).</li>
+      <li><b>При ≤ 5 наблюдениях на вариант</b> отдельные линии ненадёжны, и проверку наклонов можно пропустить (Welham, стр. 410).</li>
+      <li><b>Ковариата, измеренная после обработки</b>, может сама от неё зависеть — тогда поправка убирает часть эффекта [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 409–416; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Параллельные линии</td><td>Наклон по ковариате одинаков у всех вариантов.</td><td>Проверяется: член «ковариата × вариант» в модели отдельных линий; при значимом — итоговая модель с отдельными линиями.</td></tr>
+<tr><td>Ковариата не связана с вариантами</td><td>Значения ковариаты не различаются систематически между вариантами и перекрываются.</td><td>Проверяется: ANOVA ковариаты по вариантам; при P &lt; 0.05 — предупреждение. Перекрытие — по графику.</td></tr>
+<tr><td>Линейность, нормальность, однородность</td><td>Зависимость от ковариаты линейна; остатки нормальны, разброс одинаков.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка; при 5 и меньше наблюдениях в варианте — заметка.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 409–412.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
-    <h3>Пути к листьям метода</h3>
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span class="here">С сопутствующей переменной</span></div>
-    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span>y как функция x</span>›<span class="here">Варианты + ковариата</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B2.5</span>: назначены фактор и сопутствующая переменная (Welham, стр. 409). Если роль ковариаты не назначена, но в файле есть ещё числовая колонка, тот же <span class="sig">B2.5</span> — только подсказка.</p>
+    <p>Тот же метод — лист «Варианты + ковариата» в ветке регрессии (A1): туда приходят, когда в форме назначен x.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/regression_with_groups/" title="Открыть описание метода">Регрессия с группами (параллельные линии)</a></td><td><span class="sig">A1.2</span> (подсказка) интересна сама зависимость от x, и наклоны групп разные</td><td>Свои наклоны и их сравнение</td><td>Нет одной таблицы скорректированных средних</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">Факторный ANOVA (A×B, A×B×C)</a></td><td><span class="sig">B2.1</span> сопутствующей переменной нет или она не связана с откликом</td><td>Проще, на 1 df ошибки больше</td><td>Разброс от ковариаты остаётся в ошибке</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.9</span> ковариата в опыте со сложной структурой или несбалансированными блоками</td><td>Ковариата и случайные эффекты в одной модели</td><td>Приближённые df, модель сложнее</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">Факторный ANOVA (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/ru/methods/simple_effects/" title="Открыть описание метода">Простые эффекты (A при каждом B и B при каждом A)</a></li>
-      <li><a class="mlink" href="/ru/methods/unbalanced_anova/" title="Открыть описание метода">Неортогональный ANOVA (неравная повторность)</a></li>
-      <li><a class="mlink" href="/ru/methods/nested_anova/" title="Открыть описание метода">Вложенные варианты: группа / член (оба фактора фиксированы)</a></li>
-      <li><a class="mlink" href="/ru/methods/regression_with_groups/" title="Открыть описание метода">Регрессия с группами (параллельные линии)</a></li>
-      <li><a class="mlink" href="/ru/methods/response_surface/" title="Открыть описание метода">Поверхность отклика (2–4 переменные)</a></li>
+      <li><span class="sig">B2.5</span> Фактор «вариант» и ковариата «повреждение» назначены — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">R2.7</span> (подсказка) Подсказка о логарифме смотрит на сам отклик: асимметрию 1.15 дают неповреждённые делянки с крупным зерном. Остатки модели параллельных линий симметричны (асимметрия −0.01) [BioStat] — подсказку можно отклонить.</li>
+      <li><span class="sig">B3.1</span> Четыре варианта — карта переходит к выбору метода для нескольких групп; для ANCOVA его уже определила ковариата.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — проверка ковариаты, последовательная таблица отдельных линий, шаги отбора, параметры итоговой модели; для параллельных линий — скорректированные и простые средние с SE, SED и LSD, иначе — линии вариантов (Welham, стр. 411–416).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -65,10 +147,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=ancova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#ancova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/unbalanced_anova/"><small>← Предыдущий</small>Неортогональный ANOVA (неравная повторность)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=ancova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#ancova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#ancova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

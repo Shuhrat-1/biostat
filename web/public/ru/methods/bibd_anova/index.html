@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Неполные блоки (BIBD) — BioStat</title>
-    <meta name="description" content="Блок меньше числа вариантов: внутриблочные средние, эффективность EF." />
+    <meta name="description" content="Сбалансированные неполные блоки (BIBD): блок меньше числа вариантов, каждая пара вариантов встречается в блоках одинаково часто; внутриблочный анализ, коэффициент эффективности, скорректированные средние — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/bibd_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/bibd_anova/" />
@@ -22,34 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Неполные блоки (BIBD)</nav>
   <h1>Неполные блоки (BIBD)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Блок меньше числа вариантов: внутриблочные средние, эффективность EF.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка вариантов</li>
-      <li>Колонка блоков</li>
+  <p class="lead">Однородный блок вмещает 4 горшка, а сортов 7? Сбалансированные неполные блоки раскладывают варианты так, что каждая пара встречается вместе одинаково часто, и сравнивают их внутри блоков с одинаковой точностью.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>В BIBD <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> блоков по <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> единиц, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>&lt;</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">u &lt; t</annotation></semantics></math></span>: в блок попадает только часть вариантов, но каждая пара вариантов встречается в одном блоке ровно <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> раз. Тогда все разности вариантов оцениваются с одинаковой точностью (Welham, стр. 232–233). Блоки и варианты не ортогональны, поэтому средние вариантов корректируют на блоки: сравнение внутри блоков — внутриблочный анализ (Welham, стр. 235).</p>
+    <p>Пример книги — 7 вариантов в 7 блоках: по 3 единицы (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> = 1) или по 4 (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> = 2). Коэффициент эффективности — доля информации о вариантах внутри блоков — 0.778 и 0.875; SED 0.93<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> на 8 df и 0.76<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> на 15 df. На треть больше единиц — и почти вдвое больше df ошибки: книга выбирает второй план (Welham, стр. 234, 237, Example 9.9, Table 9.20).</p>
+    <p>Отклика у этих планов в книге нет, поэтому пример страницы — учебный набор BioStat на раскладке Table 9.20b. Сорта внутри блоков различаются: F = 31.8, P &lt; 0.001. Информация о сортах есть и между блоками (SS = 43.4 на 6 df), но при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">m = t</annotation></semantics></math></span> в страте блоков нет df остатка и F не строится; объединить обе части помогает смешанная модель (Welham, стр. 236–237).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>отклик единицы с вариантом <i>j</i> в блоке <i>i</i>; есть не все сочетания блок × вариант</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span></td><td>эффект блока <i>i</i>: отклонение его среднего от общего среднего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\tau_j</annotation></semantics></math></span></td><td>эффект варианта <i>j</i>: отклонение его среднего от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ij}</annotation></semantics></math></span></td><td>отклонение единицы — ошибка внутри блока</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>m</mi><mo separator="true">,</mo><mtext> </mtext><mi>u</mi><mo separator="true">,</mo><mtext> </mtext><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>λ</mi><mo separator="true">,</mo><mtext> </mtext><mi>N</mi><mo>=</mo><mi>m</mi><mi>u</mi><mo>=</mo><mi>t</mi><mi>n</mi></mrow><annotation encoding="application/x-tex">t,\ m,\ u,\ n,\ \lambda,\ N = mu = tn</annotation></semantics></math></span></td><td>число вариантов, блоков, единиц в блоке и повторов варианта; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span> — сколько раз каждая пара вариантов встречается в одном блоке; всего единиц</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mi>λ</mi><mi>t</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>n</mi><mi>u</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{EF} = \lambda t/(nu)</annotation></semantics></math></span></td><td>коэффициент эффективности: доля информации о разностях вариантов, доступная внутри блоков (от 0 до 1)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>B</mi><mo>ˉ</mo></mover><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\bar B_j</annotation></semantics></math></span></td><td>средняя всех единиц в блоках, где есть вариант <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mrow><mi>j</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mrow><mi>j</mi><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\hat\tau_{j(w)},\ \hat\tau_{j(b)}</annotation></semantics></math></span></td><td>внутриблочная и межблочная оценки эффекта варианта <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>наименьшая существенная разность на уровне 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Единица с вариантом <i>j</i> в блоке <i>i</i> (Welham, стр. 235):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>j</mi></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + b_i + \tau_j + e_{ij}</annotation></semantics></math></span></div>
+    <p>Символьно: [1] + Treatment, структура Block/Unit — как у RCBD, но в каждом блоке есть не все варианты (Welham, стр. 235).</p>
+    <h3>Условия плана и коэффициент эффективности</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mi>n</mi><mo>=</mo><mi>m</mi><mi>u</mi><mo separator="true">,</mo><mspace width="2em"/><mi>n</mi><mo stretchy="false">(</mo><mi>u</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mi>λ</mi><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">F</mi></mrow><mo>=</mo><mfrac><mrow><mi>λ</mi><mi>t</mi></mrow><mrow><mi>n</mi><mi>u</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>2</mn><mo>⋅</mo><mn>7</mn></mrow><mrow><mn>4</mn><mo>⋅</mo><mn>4</mn></mrow></mfrac><mo>=</mo><mn>0.875</mn></mrow><annotation encoding="application/x-tex">tn = mu,\qquad n(u - 1) = \lambda(t - 1),\qquad \mathrm{EF} = \frac{\lambda t}{nu} = \frac{2 \cdot 7}{4 \cdot 4} = 0.875</annotation></semantics></math></span></div>
+    <p>Без этих равенств BIBD не существует, хотя они его и не гарантируют; число блоков не меньше числа вариантов, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>≥</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">m \ge t</annotation></semantics></math></span> (Welham, стр. 233–234).</p>
+    <h3>Внутриблочные и межблочные оценки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mrow><mi>j</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>B</mi><mo>ˉ</mo></mover><mi>j</mi></msub></mrow><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">F</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mrow><mi>j</mi><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>B</mi><mo>ˉ</mo></mover><mi>j</mi></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub></mrow><mrow><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">F</mi></mrow></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mrow><mi>j</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo>+</mo><msub><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mrow><mi>j</mi><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\hat\tau_{j(w)} = \frac{\bar y_{\cdot j} - \bar B_j}{\mathrm{EF}},\qquad \hat\tau_{j(b)} = \frac{\bar B_j - \bar y_{\cdot\cdot}}{1 - \mathrm{EF}},\qquad \hat\mu_{j(w)} = \bar y_{\cdot\cdot} + \hat\tau_{j(w)}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>B</mi><mo>ˉ</mo></mover><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\bar B_j</annotation></semantics></math></span> — средняя блоков, где есть вариант <i>j</i>: средняя варианта, попавшего в «хорошие» блоки, завышена, и поправка это снимает (Welham, стр. 235–236).</p>
+    <h3>Точность сравнений</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow><mrow><mi>n</mi><mtext> </mtext><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">F</mi></mrow></mrow></mfrac></msqrt><mo>=</mo><mn>0.756</mn><mtext> </mtext><mi>s</mi><mo>=</mo><mn>0.657</mn><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msub><mi>t</mi><mn>15</mn></msub><mo stretchy="false">[</mo><mn>0.025</mn><mo stretchy="false">]</mo><mo>⋅</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>1.400</mn></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{\frac{2 s^2}{n\, \mathrm{EF}}} = 0.756\, s = 0.657,\qquad \mathrm{LSD} = t_{15}[0.025]\cdot \mathrm{SED} = 1.400</annotation></semantics></math></span></div>
+    <p>Ошибка внутри блоков имеет <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>m</mi><mo>−</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N - m - t + 1</annotation></semantics></math></span> = 15 df (Welham, стр. 236–237, Table 9.21). Множитель <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">E</mi><mi mathvariant="normal">F</mi></mrow></mrow><annotation encoding="application/x-tex">1/\mathrm{EF}</annotation></semantics></math></span> — цена неполных блоков по сравнению с RCBD при той же <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span>.</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Сорта между блоками</td><td>6</td><td>43.416</td><td>7.236</td><td></td><td></td></tr>
+<tr><td>Сорта внутри блоков</td><td>6</td><td>143.89</td><td>23.982</td><td>31.76</td><td>&lt; 0.001</td></tr>
+<tr><td>Остаток внутри блоков</td><td>15</td><td>11.326</td><td>0.755</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Учебный набор BioStat: раскладка Welham, Table 9.20b — 7 сортов V1–V7, 7 блоков по 4 единицы, каждая пара сортов вместе в 2 блоках, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> = 28; отклик синтетический — у BIBD в книге данных нет. Первая строка — страта блоков: в ней 6 df сортов и 0 df остатка, F нет. Средние, скорректированные на блоки, от 22.50 (V1) до 30.01 (V7), простые — от 22.79 до 29.34.</p>
+    <p class="src">Welham et al. (2015), стр. 232–237 (Examples 9.8–9.9, Tables 9.19–9.21).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Много вариантов при малых однородных блоках:</b> сортоиспытания, микрочипы на два красителя, сессии лабораторного анализа (Welham, стр. 62, 232).</li>
+      <li><b>Все разности вариантов одинаково точны</b> — в этом смысл баланса (Welham, стр. 233).</li>
+      <li><b>Цена неполных блоков известна заранее:</b> коэффициент эффективности и SED планов сравнивают ещё до опыта (Welham, стр. 237, Example 9.9B).</li>
+      <li><b>Если EF близок к 1</b>, почти вся информация внутри блоков, и внутриблочного анализа достаточно (Welham, стр. 236).</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>BIBD есть не для любых <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span>:</b> может потребоваться больше повторов, чем возможно, и блоков не меньше, чем вариантов (Welham, стр. 233–234, 237).</li>
+      <li><b>Межблочная информация теряется:</b> объединение двух страт — смешанная модель, а не этот метод (Welham, стр. 236–237) [BioStat].</li>
+      <li><b>Пропавшая единица ломает баланс</b> — метод такой план не считает; несбалансированные неполные блоки — смешанная модель [BioStat].</li>
+      <li><b>Факторные варианты в BIBD</b> требуют ещё более редких планов (Welham, стр. 237); метод работает с одним фактором [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 62, 232–237; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Раскладка BIBD</td><td>Блоки одного размера меньше числа вариантов; вариант не повторяется в блоке; повторность равная; каждая пара вместе одинаковое число раз.</td><td>Проверяется: иная раскладка — ошибка «не BIBD»; полные блоки — подсказка перейти к ANOVA с блоками.</td></tr>
+<tr><td>Аддитивность блоков и вариантов</td><td>Эффекты блоков и вариантов складываются.</td><td>Не проверяется: взаимодействие блок × вариант входит в ошибку.</td></tr>
+<tr><td>Нормальность и однородность остатков</td><td>Остатки нормальны, разброс одинаков у вариантов.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка (в примере 1).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 233–236.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span class="here">Неполные блоки (BIBD)</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B1.4</span>: назначен блок, блоки одного размера меньше числа вариантов, и каждая пара вариантов встречается вместе одинаково часто (Welham, стр. 232–234).</p>
+    <p>Если пары встречаются неодинаково или есть пропуски — <span class="sig">B1.7</span>, неполные несбалансированные блоки и смешанная модель. Без роли блока колонка с частью вариантов в каждом уровне получает подсказку <span class="sig">B1.8</span> о неполных блоках.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/rcbd_anova/" title="Открыть описание метода">Блочный ANOVA (RCBD)</a></td><td><span class="sig">B1.2</span> в однородный блок помещаются все варианты</td><td>Сравнения без поправки на блоки, EF = 1</td><td>Нужны блоки размером с число вариантов</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/latin_square_anova/" title="Открыть описание метода">Латинский квадрат</a></td><td><span class="sig">B1.5</span> неоднородность в двух направлениях, а вариантов столько же, сколько рядов и колонок</td><td>Убирает из ошибки оба направления</td><td>Жёсткая раскладка, мало df ошибки</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.9</span> нужна и межблочная информация, или блоки несбалансированы</td><td>Объединяет информацию двух страт</td><td>Приближённые df, модель сложнее</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/rcbd_subsampling_anova/" title="Открыть описание метода">Блочный ANOVA с повторными измерениями делянки</a></li>
-      <li><a class="mlink" href="/ru/methods/latin_square_anova/" title="Открыть описание метода">Латинский квадрат</a></li>
-      <li><a class="mlink" href="/ru/methods/split_plot_anova/" title="Открыть описание метода">Расщеплённые делянки (split-plot)</a></li>
-      <li><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></li>
+      <li><span class="sig">B1.4</span> Роль блока назначена; 7 блоков по 4 сорта из 7, каждая пара сортов вместе в 2 блоках — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">B3.1</span> Семь сортов — карта переходит к выбору метода для нескольких групп; для BIBD его уже определила структура.</li>
+      <li><span class="sig">B5.4</span> (подсказка) Сравнения — по модели с блоками: скорректированные средние, SED и LSD уже в результате метода.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — параметры плана (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span>, EF), многостратная таблица ANOVA, скорректированные и простые средние, SED и LSD; при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">m = t</annotation></semantics></math></span> — заметка, что межблочный F не строится (Welham, стр. 235–237).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -60,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=bibd_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#bibd_anova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/split_plot_anova/"><small>← Предыдущий</small>Расщеплённые делянки (split-plot)</a><a class="next" href="/ru/methods/equivalence_test/"><small>Следующий →</small>Тест эквивалентности (TOST)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=bibd_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#bibd_anova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#bibd_anova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
