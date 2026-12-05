@@ -8,13 +8,13 @@ P = 0.003805. Остальное — сверка со scipy и инвариан
 from __future__ import annotations
 
 import json
-import warnings
 
 import numpy as np
 import pytest
 from scipy import stats
 
 from core.stats.friedman import friedman, friedman_statistic
+from core.stats.rank_exact import signed_rank_p
 from tests import witte_data as W
 
 ROUNDING = np.array([
@@ -59,19 +59,32 @@ def test_agrees_with_scipy_and_iman_davenport_formula():
 
 
 def test_pairs_are_wilcoxon_with_holm():
-    """Пары: P = scipy.wilcoxon по разностям, Холм; сдвиг ХЛ рядом с медианой разностей."""
+    """Пары: точный знаково-ранговый P по разностям (rank_exact, сверен с перебором в аудите 02-02),
+    Холм; сдвиг ХЛ рядом с медианой разностей."""
     res = friedman(*_long(ROUNDING, METHODS))
     rows = res.parameters["comparisons"]
     assert [(r["group1"], r["group2"]) for r in rows] == [
         ("round_out", "narrow_angle"), ("round_out", "wide_angle"),
         ("narrow_angle", "wide_angle")]
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        raw = [stats.wilcoxon(ROUNDING[:, j] - ROUNDING[:, i]).pvalue
-               for i, j in ((0, 1), (0, 2), (1, 2))]
+    raw = [signed_rank_p(ROUNDING[:, j] - ROUNDING[:, i]) for i, j in ((0, 1), (0, 2), (1, 2))]
     assert [r["p"] for r in rows] == pytest.approx(raw)
     assert all(r["p_adj"] >= r["p"] for r in rows)
     assert rows[1]["hl_shift"] < 0 and rows[1]["reject"]
+
+
+def test_pair_p_is_exact_with_ties_and_zeros():
+    """Пары — точный знаково-ранговый P, как у метода wilcoxon (аудит 02-02): баллы 1–5, одна
+    нулевая разность и совпадения. scipy 1.12 (как в Pyodide) давал нормальное приближение 0.023,
+    новые версии — 0.03125: страница и расчёт в браузере расходились. Точно — 2/2⁶ = 0.03125."""
+    a, b = [2, 3, 1, 4, 2, 3, 2], [3, 4, 3, 5, 3, 5, 2]
+    c = [4, 4, 5, 5, 4, 5, 3]
+    values = [v for row in zip(a, b, c) for v in row]
+    res = friedman(values, ["a", "b", "c"] * 7, [f"s{i}" for i in range(7) for _ in range(3)])
+    rows = {(r["group1"], r["group2"]): r for r in res.parameters["comparisons"]}
+    assert rows[("a", "b")]["p"] == pytest.approx(0.03125)
+    y = np.column_stack([a, b, c]).astype(float)
+    for (i, g1), (j, g2) in [((0, "a"), (1, "b")), ((0, "a"), (2, "c")), ((1, "b"), (2, "c"))]:
+        assert rows[(g1, g2)]["p"] == pytest.approx(signed_rank_p(y[:, j] - y[:, i]))
 
 
 def test_witte_rm_sleep_ranks():

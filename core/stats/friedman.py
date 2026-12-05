@@ -25,6 +25,7 @@ from statsmodels.stats.multitest import multipletests
 
 from core.report.schema import Severity, StatResult
 from core.stats.hodges_lehmann import hl_one_sample
+from core.stats.rank_exact import signed_rank_p
 from core.stats.repeated import _matrix
 
 _SMALL_N = 10  # ниже — χ²-приближение грубое, смотреть F Имана–Давенпорта
@@ -52,10 +53,15 @@ def friedman_statistic(y: np.ndarray) -> tuple[dict[str, float], np.ndarray]:
 
 
 def _signed_rank_p(d: np.ndarray) -> float:
-    """Двусторонний P Уилкоксона; все разности нулевые — P = 1."""
+    """Двусторонний P Уилкоксона, точный при нулях и совпадениях — как у метода wilcoxon
+    (аудит 02-02); все разности нулевые — P = 1. Нормальное приближение scipy — только за
+    пределом точного расчёта: версии scipy при совпадениях считают по-разному (1.12 — приближённо)."""
     if np.all(d == 0):
         return 1.0
-    with warnings.catch_warnings():  # scipy: нули/совпадения → нормальное приближение
+    exact = signed_rank_p(d)
+    if exact is not None:
+        return exact
+    with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return float(stats.wilcoxon(d).pvalue)
 
