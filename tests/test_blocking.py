@@ -55,6 +55,14 @@ def _row_data():
     return y, trt, blk, unit
 
 
+def potato_rows_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_potato_rows.json: блок B1–B4, вариант, делянка
+    (B<блок>-P<номер в блоке>), урожай ряда (Table 7.5, стр. 142)."""
+    y, trt, blk, unit = _row_data()
+    return {"блок": [f"B{b}" for b in blk], "вариант": trt,
+            "делянка": [f"B{b}-P{u}" for b, u in zip(blk, unit)], "урожай": y}
+
+
 def _codes(result) -> set[str]:
     return {w.code for w in result.warnings}
 

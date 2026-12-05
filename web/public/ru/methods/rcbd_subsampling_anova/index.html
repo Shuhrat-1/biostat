@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Блочный ANOVA с повторными измерениями делянки — BioStat</title>
-    <meta name="description" content="Несколько измерений на делянку (ряды, растения): варианты против разброса делянок." />
+    <meta name="description" content="ANOVA с субвыборками: несколько измерений на делянку в опыте с блоками — страты блоков, делянок и измерений, псевдоповторности и правильная ошибка для вариантов — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/rcbd_subsampling_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/rcbd_subsampling_anova/" />
@@ -22,35 +22,119 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Блочный ANOVA с повторными измерениями делянки</nav>
   <h1>Блочный ANOVA с повторными измерениями делянки</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Несколько измерений на делянку (ряды, растения): варианты против разброса делянок.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка вариантов</li>
-      <li>Колонка блоков</li>
-      <li>Колонка делянок</li>
+  <p class="lead">С каждой делянки сняли несколько измерений — ряды, растения, пробы? Это не повторности варианта: вариант назначен делянке, и сравнивать варианты нужно по разбросу между делянками. ANOVA с субвыборками разделяет эти уровни.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Измерения внутри одной единицы опыта — псевдоповторности: они говорят о разбросе внутри единицы, а не о разбросе между единицами, получившими один вариант (Welham, стр. 46). В опыте с блоками у данных три уровня — страты: блоки, делянки внутри блоков, измерения внутри делянок. Варианты различаются между делянками, поэтому их F строится по остатку страты делянок (Welham, стр. 141–145).</p>
+    <p>Пример книги — опыт с фунгицидами на картофеле: 4 блока × 5 вариантов, с каждой делянки — урожай 4 рядов (Welham, стр. 141–142). Суммы квадратов блоков, вариантов и остатка делянок ровно в 4 раза больше, чем в анализе средних делянок, а df те же, поэтому и F вариантов тот же: 9.58 (Welham, стр. 145, Table 7.7).</p>
+    <p>Если страту делянок не указать, разброс делянок и рядов смешается: остаточный средний квадрат станет 4917 на 72 df вместо 13932 на 12, F вариантов — 27.1 вместо 9.58, а SED и LSD окажутся сильно занижены (Welham, стр. 145–146, Table 7.8). Вывод о вариантах будет увереннее, чем позволяют данные.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>отклик измерения <i>k</i> (ряда, растения) на делянке с вариантом <i>j</i> в блоке <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>b</mi><mi>p</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_i,\ (bp)_{ij}</annotation></semantics></math></span></td><td>эффект блока <i>i</i> и эффект делянки — отклонение делянки с вариантом <i>j</i> в блоке <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\tau_j</annotation></semantics></math></span></td><td>эффект варианта <i>j</i>: отклонение его среднего от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>отклонение измерения от среднего своей делянки</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{ResMS}_{\mathrm{plot}},\ \mathrm{ResMS}_{\mathrm{row}}</annotation></semantics></math></span></td><td>остаточные средние квадраты страт: между делянками внутри блоков и между измерениями внутри делянок</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>средний квадрат — сумма квадратов, делённая на свои степени свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>наименьшая существенная разность на уровне 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Измерение <i>k</i> на делянке с вариантом <i>j</i> в блоке <i>i</i> (Welham, стр. 142):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>j</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>b</mi><mi>p</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + b_i + \tau_j + (bp)_{ij} + e_{ijk}</annotation></semantics></math></span></div>
+    <p>Символьно: [1] + Fungicide, структура Block/Plot/Row — три страты (Welham, стр. 142, 145).</p>
+    <h3>F вариантов — в страте делянок</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mtext>варианты</mtext></msub></mrow><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub></mfrac><mo>=</mo><mfrac><mn>133419.2</mn><mn>13932.27</mn></mfrac><mo>=</mo><mn>9.576</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>12</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mn>0.001</mn></mrow><annotation encoding="application/x-tex">F = \frac{MS_{\text{варианты}}}{\mathrm{ResMS}_{\mathrm{plot}}} = \frac{133419.2}{13932.27} = 9.576,\qquad df = (4;\ 12),\qquad P = 0.001</annotation></semantics></math></span></div>
+    <p>Остаток страты делянок можно сравнить с разбросом измерений внутри делянок: F = 4.474 — делянки различаются сильнее, чем ряды в них. Это побочный вопрос, полезный для планирования следующего опыта (Welham, стр. 146).</p>
+    <h3>Средние и SED</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mtext> </mtext><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub></mrow><mrow><mi>b</mi><mtext> </mtext><mi>k</mi></mrow></mfrac></msqrt><mo>=</mo><mn>41.73</mn><mo separator="true">,</mo><mspace width="2em"/><mfrac><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">t</mi></mrow></msub><mi>k</mi></mfrac><mo>=</mo><mn>3483.07</mn></mrow><annotation encoding="application/x-tex">\mathrm{SED} = \sqrt{\frac{2\,\mathrm{ResMS}_{\mathrm{plot}}}{b\,k}} = 41.73,\qquad \frac{\mathrm{ResMS}_{\mathrm{plot}}}{k} = 3483.07</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> — блоков, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> — измерений на делянку. ResMS страты делянок, делённый на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>, — ровно остаточный средний квадрат анализа средних делянок (Table 7.4: 3483.07); средние, SED и LSD совпадают (Welham, стр. 141, 145).</p>
+    <h3>Без страты делянок — неверно</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mtext>неверно</mtext></msub><mo>=</mo><mfrac><mn>133419.2</mn><mn>4917.16</mn></mfrac><mo>=</mo><mn>27.133</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>72</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">F_{\text{неверно}} = \frac{133419.2}{4917.16} = 27.133,\qquad df = (4;\ 72)</annotation></semantics></math></span></div>
+    <p>Так получится, если указать только блок и вариант: ошибка занижена почти втрое, df раздуты в шесть раз (Welham, стр. 145–146, Table 7.8).</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Блоки</td><td>3</td><td>59948.8</td><td>19982.93</td><td>1.434</td><td>0.281</td></tr>
+<tr><td>Варианты (фунгицид)</td><td>4</td><td>533676.8</td><td>133419.2</td><td>9.576</td><td>0.001</td></tr>
+<tr><td>Делянки внутри блоков</td><td>12</td><td>167187.2</td><td>13932.27</td><td>4.474</td><td>&lt; 0.001</td></tr>
+<tr><td>Ряды внутри делянок</td><td>60</td><td>186848</td><td>3114.13</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>79</td><td>947660.8</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 7.5, 7.7: урожай рядов картофеля, 4 блока × 5 вариантов × 4 ряда = 80 измерений. F строки «Делянки внутри блоков» — против рядов внутри делянок. Средние вариантов по 4 × 4 рядам: контроль 404.5, F1 567.5, F2 612.5, F3 629.0, F4 600.5; SE 29.51, SED 41.73, LSD (5 %) 90.93 — те же, что по средним делянок (Welham, стр. 141). P блоков в книге напечатан 0.283; точно 0.2814.</p>
+    <p class="src">Welham et al. (2015), стр. 46, 141–146 (Examples 7.1–7.2, Tables 7.4, 7.5, 7.7, 7.8).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Правильная ошибка для вариантов</b> — разброс между делянками, с верными df (Welham, стр. 144–145).</li>
+      <li><b>Те же выводы, что по средним делянок,</b> но видны оба уровня изменчивости — делянок и измерений (Welham, стр. 145–146).</li>
+      <li><b>Отношение изменчивостей уровней</b> подсказывает, что выгоднее в следующем опыте: больше делянок или больше измерений на делянку (Welham, стр. 146).</li>
+      <li><b>Трансформация — до усреднения:</b> каждое измерение переводится на шкалу анализа, потом считаются средние делянок [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нужно одинаковое число измерений на каждой делянке</b> и полный план блоков; иначе — ошибка, и нужна <a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">смешанная модель</a> (Welham, стр. 146) [BioStat].</li>
+      <li><b>Нужна колонка делянки:</b> без неё анализ не отличит делянки от измерений (Welham, стр. 146).</li>
+      <li><b>Измерения не прибавляют df для вариантов:</b> точность сравнения растёт с числом делянок, а не рядов (Welham, стр. 145).</li>
+      <li><b>Попарные сравнения метода — без поправки на множественность</b> (LSD) [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 141–146; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Измерения вложены в делянку</td><td>Каждое измерение принадлежит одной делянке, делянка — одному блоку и варианту.</td><td>Проверяется: делянка с разными вариантами или блоками — ошибка.</td></tr>
+<tr><td>Равное число измерений</td><td>На каждой делянке столько же измерений, сколько на других.</td><td>Проверяется: иначе ошибка с отсылкой к смешанной модели.</td></tr>
+<tr><td>Нормальность и однородность</td><td>Отклонения на каждом уровне нормальны, разброс одинаков у вариантов.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка (Welham, стр. 109).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 109, 142–146; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span class="here">Блоки + несколько измерений на делянку</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B1.3</span>: колонке назначена роль «блок», и в каждой ячейке блок × вариант несколько строк — одинаково во всех (Welham, стр. 46, 145). Колонка делянки (роль «делянка») нужна методу, но не карте: сигнал видит повторы в ячейках.</p>
+    <p>Если строк в ячейке по одной — <span class="sig">B1.2</span> и обычная ANOVA с блоками; если повторность в ячейках разная — <span class="sig">B1.7</span>, несбалансированный анализ или смешанная модель.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/rcbd_anova/" title="Открыть описание метода">Блочный ANOVA (RCBD)</a></td><td><span class="sig">B1.2</span> по одному измерению на делянку — или уже посчитаны средние делянок</td><td>Проще таблица, те же выводы о вариантах</td><td>Не видно изменчивости внутри делянок</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.9</span> разное число измерений на делянках или сложная структура единиц</td><td>Работает при неравном числе измерений</td><td>Сложнее модель, df приближённые</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/split_plot_anova/" title="Открыть описание метода">Расщеплённые делянки (split-plot)</a></td><td><span class="sig">B1.6</span> части делянки получили разные уровни второго фактора</td><td>Части — единицы своей страты со своей ошибкой</td><td>Нужна схема с двумя рандомизациями</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/bibd_anova/" title="Открыть описание метода">Неполные блоки (BIBD)</a></li>
-      <li><a class="mlink" href="/ru/methods/latin_square_anova/" title="Открыть описание метода">Латинский квадрат</a></li>
-      <li><a class="mlink" href="/ru/methods/split_plot_anova/" title="Открыть описание метода">Расщеплённые делянки (split-plot)</a></li>
-      <li><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></li>
+      <li><span class="sig">B1.3</span> Роль «блок» назначена, в каждой ячейке блок × вариант 4 строки — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">B2.4</span> (подсказка) / <span class="sig">B5.2</span> (подсказка) В вариантах есть «Control»: подсказки о контроле и о сравнениях с ним по Даннету (Welham, стр. 179, 201).</li>
+      <li><span class="sig">B5.4</span> (подсказка) Опыт с блоками: сравнения с поправкой — по модели с блоками (<a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">сравнения средних</a>); их стоит делать по средним делянок.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — структура (блоки, делянки, измерения на делянку), многостратная таблица ANOVA, средние вариантов с SE, SED или LSD на df страты делянок (Welham, стр. 141, 145). Для планирования — сравнение остатков страт: больше делянок или больше измерений (Welham, стр. 146).</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -61,10 +145,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=rcbd_subsampling_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#rcbd_subsampling_anova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/rcbd_anova/"><small>← Предыдущий</small>Блочный ANOVA (RCBD)</a><a class="next" href="/ru/methods/factorial_anova/"><small>Следующий →</small>Факторный ANOVA (A×B, A×B×C)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=rcbd_subsampling_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#rcbd_subsampling_anova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#rcbd_subsampling_anova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

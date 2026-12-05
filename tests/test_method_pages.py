@@ -468,12 +468,15 @@ def _example_signals(cfg: dict) -> list[dict]:
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
         rows = list(zip(*cols))
-    else:
-        names = [cfg["factor"], cfg["response"]] + ([cfg["block"]] if "block" in cfg else [])
+    else:  # отклик и фактор; структура — блоки, делянки (unit), ряды и колонки (col), члены групп
+        main = "member" if "member" in cfg else "factor"
+        slots = [k for k in ("block", "unit", "row", "col", "group") if k in cfg and k != main]
+        names = [cfg[main], cfg["response"]] + [cfg[k] for k in slots]
         cols = [me.column(example, n) for n in names]
         cols[1] = [repr(v) for v in me.numbers(cols[1])]
         rows = [r for r in zip(*cols) if r[0] in cfg.get("levels", [r[0]])]
-        roles = {"value": cfg["response"], "group": cfg["factor"]} | ({"block": cfg["block"]} if "block" in cfg else {})
+        first = {"member": "member", "factor": "factor_a" if "row" in cfg else "group"}[main]
+        roles = {"value": cfg["response"], first: cfg[main]} | {{"col": "column"}.get(k, k): cfg[k] for k in slots}
     text = "\n".join(";".join(r) for r in [names, *rows]) + "\n"
     out = recognize(parse_file(text.encode("utf-8")), roles)
     assert out["errors"] == []
@@ -618,6 +621,12 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_beetles", {c: ("tests.test_factorial", "beetles_columns") for c in ("вид", "скрещивание", "яйца")}),
     ("witte_smoke", {c: ("tests.witte_data", "smoke_columns") for c in ("толпа", "опасность", "минуты")}),
     ("welham_cross", {c: ("tests.test_unbalanced", "cross_columns") for c in ("мать", "отец", "рост корня")}),
+    ("welham_brassica", {c: ("tests.test_factorial", "brassica_columns")
+                         for c in ("повтор", "вид", "изолят", "устойчивых", "проростков", "процент")}),
+    ("welham_potato_rows", {c: ("tests.test_blocking", "potato_rows_columns")
+                            for c in ("блок", "вариант", "делянка", "урожай")}),
+    ("welham_lupin_ls", {c: ("tests.test_designs", "lupin_ls_columns")
+                         for c in ("ряд", "колонка", "вариант", "почва", "вода", "высота")}),
 ])
 def test_column_sets_are_copies_of_their_sources(name: str, columns: dict) -> None:
     """Наборы по колонкам — те же числа, что в данных тестов (список или функция → колонки)."""

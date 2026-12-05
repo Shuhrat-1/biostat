@@ -60,6 +60,14 @@ def _lupin() -> dict[str, list[str] | list[float]]:
     return data
 
 
+def lupin_ls_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_lupin_ls.json: ряд R1–R4, колонка C1–C4 (как в
+    сценарии карты S20), вариант (почва и вода), почва, вода, высота (Table 9.1, стр. 211)."""
+    d = _lupin()
+    return {"ряд": [f"R{r}" for r in d["row"]], "колонка": [f"C{c}" for c in d["col"]], "вариант": [s + w for s, w in zip(d["soil"], d["water"])],
+            "почва": d["soil"], "вода": d["water"], "высота": d["y"]}
+
+
 def _competition() -> dict[str, list]:
     data: dict[str, list] = {"y": [], "irr": [], "species": [], "block": [], "wp": []}
     for block, plots in COMPETITION.items():

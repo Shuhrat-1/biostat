@@ -92,6 +92,16 @@ def _brassica() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["rep", "species", "isolate", "pct"])
 
 
+def brassica_columns() -> dict[str, list]:
+    """Колонки примера content/examples/welham_brassica.json: повтор r1–r3, вид, изолят (A1…B4,
+    как в Table 8.10 и сценарии карты S22), устойчивых проростков и всего в лотке (Table 8.10, стр. 175)."""
+    rows = [(rep, cell.split()) for rep, cells in _BRASSICA.items() for cell in cells.split(",")]
+    return {"повтор": [f"r{r}" for r, _ in rows], "вид": [c[0][0] for _, c in rows],
+            "изолят": [c[0] for _, c in rows], "устойчивых": [int(c[1]) for _, c in rows],
+            "проростков": [_SEEDLINGS[r] for r, _ in rows],
+            "процент": [100 * (int(c[1]) + 1) / (_SEEDLINGS[r] + 2) for r, c in rows]}
+
+
 def _potato() -> tuple[list[float], list[str], list[str], list[str]]:
     y, typ, trt, blk = [], [], [], []
     for b, layout in LAYOUT.items():

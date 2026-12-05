@@ -251,7 +251,7 @@ def _mean_comparisons(cfg: dict) -> dict:
 
 def _key(label: str) -> str:
     """Метка уровня → часть имени подстановки: «S × 50 × 60» → «S_50_60»."""
-    return "_".join(label.replace("×", " ").replace("-", " ").split())
+    return "_".join(label.replace("×", " ").replace("-", " ").replace("/", " ").split())
 
 
 def _equivalence(cfg: dict) -> dict:
@@ -1098,6 +1098,69 @@ def _unbalanced(cfg: dict) -> dict:
     return out | {"anova_table": p["anova_table"]}
 
 
+
+def _nested(cfg: dict) -> dict:
+    """nested_anova: группа/член в блоках (Example 8.3: Tables 8.11, 8.12, 8.14) на шкале cfg["transform"];
+    разбиение суммы квадратов членов по группам, средние групп со SED."""
+    from core.stats.factorial import nested_anova
+
+    example = load_example(cfg["data"])
+    y, g, m = numbers(column(example, cfg["response"])), column(example, cfg["group"]), column(example, cfg["member"])
+    block = column(example, cfg["block"]) if "block" in cfg else None
+    res = nested_anova(y, g, m, block=block, transform_kind=cfg.get("transform", "none"),
+                       column_names={"group": cfg["group"], "member": cfg["member"]})
+    out = _rows_by_term(res.parameters["anova_table"], "a") | _table_values(res.parameters["tables"]) | _scalars(res.statistics)
+    for i, effects in enumerate(res.parameters["effects"].values()):
+        out |= {f"e{i}_{_key(lv)}": v for lv, v in effects.items()}
+    sizes: dict[str, set] = {}
+    for gg, mm in zip(g, m):
+        sizes.setdefault(gg, set()).add(mm)
+    out |= {f"k_{_key(gg)}": len(ms) for gg, ms in sizes.items()}
+    out |= {"N": len(y), "n_groups": len(sizes), "n_members": sum(len(ms) for ms in sizes.values()),
+            "n_blocks": len(set(block)) if block else 1}
+    return out | {"anova_table": res.parameters["anova_table"]}
+
+
+def _subsampling(cfg: dict) -> dict:
+    """rcbd_subsampling_anova (Example 7.2B, Table 7.7) и, для сравнения, неверная таблица без страты
+    делянок (Table 7.8): блок + вариант против разброса всех строк."""
+    from core.stats.blocking import rcbd_subsampling_anova
+
+    example = load_example(cfg["data"])
+    y, trt, blk = numbers(column(example, cfg["response"])), column(example, cfg["factor"]), column(example, cfg["block"])
+    res = rcbd_subsampling_anova(y, trt, blk, column(example, cfg["unit"]))
+    st = res.statistics
+    naive_df = len(y) - 1 - st["df_block"] - st["df_treatment"]
+    naive_ms = (st["ss_total"] - st["ss_block"] - st["ss_treatment"]) / naive_df
+    out = _scalars(st) | _rows_by_term(res.parameters["anova_table"], "a")
+    out |= {k.removeprefix("mean_"): v for k, v in _estimates(res).items() if k.startswith("mean_")}
+    out |= {"se_mean": res.estimates[0].std_error, "k": res.parameters["subsamples_per_unit"],
+            "t": len(res.parameters["labels"]), "n_blocks": len(res.parameters["blocks"]), "N": len(y),
+            "naive_df": naive_df, "naive_ms": naive_ms, "naive_F": st["ms_treatment"] / naive_ms,
+            "naive_F_block": st["ms_block"] / naive_ms,
+            "plot_ms": st["ms_resid"] / res.parameters["subsamples_per_unit"]}
+    return out | {"anova_table": res.parameters["anova_table"]}
+
+
+def _latin(cfg: dict) -> dict:
+    """latin_square_anova: один фактор вариантов (Table 9.4) и два фактора cfg["factors"] (Tables 9.2,
+    9.5, 9.6): страты рядов и колонок, эффекты рядов и колонок, таблица средних."""
+    from core.stats.designs import latin_square_anova
+
+    example = load_example(cfg["data"])
+    y, rows, cols = numbers(column(example, cfg["response"])), column(example, cfg["row"]), column(example, cfg["col"])
+    one = latin_square_anova(y, column(example, cfg["factor"]), rows, cols, column_names={"factor_a": cfg["factor"]})
+    fa, fb = cfg["factors"]
+    two = latin_square_anova(y, column(example, fa), rows, cols, factor_b=column(example, fb),
+                             column_names={"factor_a": fa, "factor_b": fb})
+    out = (_rows_by_term(one.parameters["anova_table"], "s") | _rows_by_term(two.parameters["anova_table"], "a")
+           | _table_values(two.parameters["tables"]) | _scalars(two.statistics))
+    for name in ("Row", "Column"):
+        out |= {f"e_{_key(lv)}": v for lv, v in two.parameters["effects"][name].items()}
+    out |= {"grand": float(np.mean(y)), "t": len(set(rows)), "N": len(y)}
+    return out | {"anova_table": two.parameters["anova_table"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1118,7 +1181,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "multiple_regression": _mlr, "regression_subsets": _subsets,
            "stepwise_selection": _stepwise, "model_cross_validation": _model_cv,
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
-           "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced}
+           "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
+           "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin}
 
 
 def example_values(method: str, cfg: dict) -> dict:

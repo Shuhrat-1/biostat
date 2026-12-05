@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Вложенные варианты: группа / член (оба фактора фиксированы) — BioStat</title>
-    <meta name="description" content="Различия между группами и между членами внутри групп (контроль против остальных), когда члены — варианты опыта, а строки — независимые делянки (Welham, гл. 8.4). Оба фактора фиксированы; если члены — единицы выборки (растения, листья), используйте смешанную модель." />
+    <meta name="description" content="Вложенный ANOVA: группы и их члены (изоляты внутри видов, линии внутри семейств), контроль против остальных вариантов, разбиение изменчивости членов по группам — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/nested_anova/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/nested_anova/" />
@@ -22,35 +22,120 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Вложенные варианты: группа / член (оба фактора фиксированы)</nav>
   <h1>Вложенные варианты: группа / член (оба фактора фиксированы)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Различия между группами и между членами внутри групп (контроль против остальных), когда члены — варианты опыта, а строки — независимые делянки (Welham, гл. 8.4). Оба фактора фиксированы; если члены — единицы выборки (растения, листья), используйте смешанную модель.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Числовая колонка</li>
-      <li>Колонка групп</li>
-      <li>Колонка членов группы</li>
-      <li>Колонка блоков (необязательно)</li>
+  <p class="lead">Варианты опыта делятся на группы, и у каждой группы свои члены — изоляты внутри видов, линии внутри семейств? Вложенный ANOVA отвечает на два вопроса: различаются ли группы и различаются ли члены внутри групп.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Номер члена имеет смысл только внутри своей группы: изолят 1 вида A не связан с изолятом 1 вида B, поэтому главного эффекта «номера» нет. Вместо взаимодействия появляется вложенный член: эффект группы и отклонения её членов от средней группы. Символьно [1] + Group/Member = [1] + Group + Group.Member (Welham, стр. 151, 173–174). Число членов в группах может быть разным.</p>
+    <p>Пример книги — устойчивость проростков масличного рапса к изолятам грибного патогена, собранным с двух видов Brassica: 9 изолятов вида A и 4 — вида B, 3 повтора во времени, по лотку на изолят. Отклик — процент устойчивых проростков на логит-шкале: так в книге выровняли разброс (Welham, стр. 174). Виды различаются: F = 29.84; изоляты внутри видов — тоже: F = 15.22 (Welham, стр. 175–176, Table 8.12).</p>
+    <p>Значимый вложенный член говорит, что члены различаются хотя бы в одной группе. Его сумму квадратов можно разбить по группам: внутри вида A изоляты различаются (F = 20.35), внутри вида B — нет (F = 1.54, P = 0.23) (Welham, стр. 177–179, Table 8.14). BioStat делает это разбиение сам. Та же структура описывает контроль против остальных вариантов: «тип» (контроль или препарат) — группа, препараты — её члены (Welham, стр. 179–182).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rsk}</annotation></semantics></math></span></td><td>отклик единицы в повторе <i>k</i> у члена <i>s</i> группы <i>r</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>G</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">t_G,\ t_r</annotation></semantics></math></span></td><td>число групп и число членов в группе <i>r</i>; члены разных групп не связаны между собой</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\rho_k</annotation></semantics></math></span></td><td>эффект повтора (блока) <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>δ</mi><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\gamma_r,\ \delta(\gamma)_{rs}</annotation></semantics></math></span></td><td>эффект группы <i>r</i> и вложенный эффект члена <i>s</i> — отклонение его средней от средней своей группы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rsk}</annotation></semantics></math></span></td><td>отклонение единицы от среднего своего сочетания</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mfrac><mi>P</mi><mrow><mn>100</mn><mo>−</mo><mi>P</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi>P</mi><mo>=</mo><mn>100</mn><mtext> </mtext><mfrac><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mrow><mi>m</mi><mo>+</mo><mn>2</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">z = \ln\frac{P}{100 - P},\quad P = 100\,\frac{x + 1}{m + 2}</annotation></semantics></math></span></td><td>логит процента: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span> устойчивых проростков из <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> в лотке; +1 и +2 убирают нули и 100 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>средний квадрат — сумма квадратов, делённая на свои степени свободы</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Единица в повторе <i>k</i> у члена <i>s</i> группы <i>r</i>, с блоками (Welham, стр. 173, 175, ур. 8.3):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>ρ</mi><mi>k</mi></msub><mo>+</mo><msub><mi>γ</mi><mi>r</mi></msub><mo>+</mo><mi>δ</mi><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>s</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mstyle scriptlevel="0" displaystyle="false"><msub><mo>∑</mo><mi>r</mi></msub><msub><mi>γ</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mo>∑</mo><mi>s</mi></msub><mi>δ</mi><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>0</mn></mstyle></mrow><annotation encoding="application/x-tex">y_{rsk} = \mu + \rho_k + \gamma_r + \delta(\gamma)_{rs} + e_{rsk},\qquad \textstyle\sum_r \gamma_r = 0,\quad \sum_s \delta(\gamma)_{rs} = 0</annotation></semantics></math></span></div>
+    <p>Эффект группы — отклонение её средней от общей, вложенный эффект — отклонение средней члена от средней своей группы (Welham, стр. 174).</p>
+    <h3>Эффекты в примере</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mi mathvariant="normal">A</mi></msub><mo>=</mo><mn>0.221</mn><mo separator="true">,</mo><mspace width="1em"/><msub><mover accent="true"><mi>γ</mi><mo>^</mo></mover><mi mathvariant="normal">B</mi></msub><mo>=</mo><mo>−</mo><mn>0.497</mn><mo separator="true">;</mo><mspace width="2em"/><mover accent="true"><mi>δ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">A</mi><mn>6</mn></mrow></msub><mo>=</mo><mn>1.556</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>δ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">A</mi><mn>9</mn></mrow></msub><mo>=</mo><mo>−</mo><mn>1.332</mn><mo separator="true">,</mo><mspace width="1em"/><mover accent="true"><mi>δ</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>γ</mi><msub><mo stretchy="false">)</mo><mrow><mi mathvariant="normal">B</mi><mn>3</mn></mrow></msub><mo>=</mo><mn>0.396</mn></mrow><annotation encoding="application/x-tex">\hat\gamma_{\mathrm{A}} = 0.221,\quad \hat\gamma_{\mathrm{B}} = -0.497;\qquad \hat\delta(\gamma)_{\mathrm{A6}} = 1.556,\quad \hat\delta(\gamma)_{\mathrm{A9}} = -1.332,\quad \hat\delta(\gamma)_{\mathrm{B3}} = 0.396</annotation></semantics></math></span></div>
+    <p>Table 8.11 книги: 0.221, −0.498, 1.555, −1.331, 0.397; книга округляет до 0.001 (Welham, стр. 176).</p>
+    <h3>Разложение и разбиение по группам</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">G</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">M</mi><mo stretchy="false">)</mo></mrow><mo>=</mo><munder><mo>∑</mo><mi>r</mi></munder><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi><mo stretchy="false">(</mo><mi mathvariant="normal">G</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">M</mi><mo stretchy="false">)</mo></mrow><mi>r</mi></msub><mo>:</mo><mspace width="2em"/><mn>24.0655</mn><mo>=</mo><mn>23.4012</mn><mo>+</mo><mn>0.6643</mn><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mn>11</mn><mo>=</mo><mn>8</mn><mo>+</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS(G.M)} = \sum_r \mathrm{SS(G.M)}_r:\qquad 24.0655 = 23.4012 + 0.6643,\qquad df = 11 = 8 + 3</annotation></semantics></math></span></div>
+    <p>df вложенного члена — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>r</mi></msub><mo stretchy="false">(</mo><msub><mi>t</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sum_r (t_r - 1)</annotation></semantics></math></span>, у каждой группы — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t_r - 1</annotation></semantics></math></span>. Все F — против остатка между лотками внутри повторов (Welham, стр. 177–178).</p>
+    <h3>Средние групп</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi mathvariant="normal">A</mi></msub><mo>=</mo><mo>−</mo><mn>1.341</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>20.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi mathvariant="normal">B</mi></msub><mo>=</mo><mo>−</mo><mn>2.060</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>11.3</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mo>=</mo><mn>0.1315</mn></mrow><annotation encoding="application/x-tex">\hat\mu_{\mathrm{A}} = -1.341\ (20.7\,\%),\qquad \hat\mu_{\mathrm{B}} = -2.060\ (11.3\,\%),\qquad \mathrm{SED} = 0.1315</annotation></semantics></math></span></div>
+    <p>У групп разное число членов, поэтому SE средних разные, а SED считается для пары (Welham, стр. 176). К изолятам вида B устойчивых проростков меньше.</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Повторы</td><td>2</td><td>1.8664</td><td>0.9332</td><td>6.492</td><td>0.006</td></tr>
+<tr><td>Вид</td><td>1</td><td>4.2896</td><td>4.2896</td><td>29.841</td><td>&lt; 0.001</td></tr>
+<tr><td>Изоляты внутри видов</td><td>11</td><td>24.0655</td><td>2.1878</td><td>15.219</td><td>&lt; 0.001</td></tr>
+<tr><td>… внутри вида A</td><td>8</td><td>23.4012</td><td>2.9251</td><td>20.349</td><td>&lt; 0.001</td></tr>
+<tr><td>… внутри вида B</td><td>3</td><td>0.6643</td><td>0.2214</td><td>1.541</td><td>0.230</td></tr>
+<tr><td>Остаток</td><td>24</td><td>3.45</td><td>0.1437</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Welham, Tables 8.10, 8.12, 8.14: логит процента устойчивых проростков, 13 изолятов × 3 повтора = 39 лотков. Строки «… внутри вида» — разбиение строки «Изоляты внутри видов», в сумму не входят. Повторы — отдельная страта; их F = 6.49 говорит, что повторы во времени различались (Welham, стр. 175–176).</p>
+    <p class="src">Welham et al. (2015), стр. 151, 173–182 (Examples 8.3–8.4, Tables 8.10–8.14).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Правильная структура при неповторяющихся членах:</b> нет бессмысленного главного эффекта «номера» члена (Welham, стр. 151, 173).</li>
+      <li><b>Разбиение по группам</b> показывает, в какой группе члены различаются (Welham, стр. 177–179) [BioStat].</li>
+      <li><b>Контроль против остальных:</b> «тип» как группа отделяет вопрос «работают ли препараты» от «различаются ли препараты» (Welham, стр. 179–182).</li>
+      <li><b>Блоки, трансформация отклика,</b> средние групп и членов с SE на исходной шкале [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Уровень значимости α</li>
-      <li>Трансформация</li>
-      <li>Сдвиг c</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Члены — фиксированные варианты:</b> если это единицы выборки (растения, листья, животные), строки внутри них — не повторности, нужна <a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">смешанная модель</a> (Welham, стр. 46, 427–428).</li>
+      <li><b>Нужна равная повторность</b> каждого члена (в каждом блоке); иначе — ошибка [BioStat].</li>
+      <li><b>У группы с одним членом</b> эффекты группы и члена неразделимы — вложенный эффект равен нулю (Welham, стр. 177).</li>
+      <li><b>Средние групп — по разному числу членов:</b> точность сравнения групп зависит от их состава (Welham, стр. 176).</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 46, 151, 173–182, 427–428; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Члены — варианты опыта</td><td>Каждый член назначен своим единицам; повторности — независимые единицы.</td><td>Не проверяется расчётом; карта отличает вложенные единицы выборки (<span class="sig">B2.8</span>) и ведёт их к смешанной модели или анализу с субвыборками (Welham, стр. 46).</td></tr>
+<tr><td>Равная повторность</td><td>Каждый член представлен одинаковым числом единиц (в каждом блоке).</td><td>Проверяется: иначе ошибка.</td></tr>
+<tr><td>Нормальность и однородность остатков</td><td>Остатки нормальны, разброс одинаков у всех членов.</td><td>Графики остатков; единицы с |стандартизованным остатком| &gt; 2 — справка. Для процентов — «Трансформация» (логит), как в примере (Welham, стр. 174).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 46, 173–174.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
+    <h2>Как метод выбирает карта</h2>
     <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span>Без блоков или полные блоки</span>›<span class="here">Вложенные варианты</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт сюда сигналом <span class="sig">B2.3</span>: в форме назначены группа и член, и каждый уровень члена встречается только в одной группе (Welham, стр. 173). Если колонка без роли вложена в фактор или фактор вложен в неё — подсказка <span class="sig">B2.8</span>.</p>
+    <p>Подсказка <span class="sig">B2.4</span> — в факторе есть уровень-контроль: это та же вложенная структура «тип / вариант» (Welham, стр. 179).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">Факторный ANOVA (A×B, A×B×C)</a></td><td><span class="sig">B2.1</span> уровни второго фактора одни и те же при всех уровнях первого — скрещённая структура</td><td>Главные эффекты обоих факторов и взаимодействие</td><td>Для вложенных членов главный эффект бессмыслен</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.9</span> члены — случайная выборка единиц (растения, животные), а не варианты</td><td>Изменчивость между единицами — компонента дисперсии</td><td>Сложнее модель, df приближённые</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/rcbd_subsampling_anova/" title="Открыть описание метода">Блочный ANOVA с повторными измерениями делянки</a></td><td><span class="sig">B1.3</span> в каждой делянке опыта с блоками несколько измерений</td><td>Варианты — против разброса делянок</td><td>Один фактор вариантов</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">Факторный ANOVA (A×B, A×B×C)</a></li>
-      <li><a class="mlink" href="/ru/methods/simple_effects/" title="Открыть описание метода">Простые эффекты (A при каждом B и B при каждом A)</a></li>
-      <li><a class="mlink" href="/ru/methods/unbalanced_anova/" title="Открыть описание метода">Неортогональный ANOVA (неравная повторность)</a></li>
-      <li><a class="mlink" href="/ru/methods/ancova/" title="Открыть описание метода">Ковариационный анализ (ANCOVA)</a></li>
+      <li><span class="sig">B2.3</span> Группа «вид» и член «изолят» назначены, у каждого изолята один вид — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">R2.7</span> (подсказка) / <span class="sig">B4.1</span> Проценты скошены вправо, остатки на исходной шкале ненормальны — карта предлагает трансформацию. Книга берёт логит (Welham, стр. 174).</li>
+      <li><span class="sig">R2.4</span> (подсказка) Колонка процентов — подсказка о долях: устойчивых из числа проростков можно анализировать и биномиальной моделью (<a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM</a>); книга работает с логитом процента.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — какие группы и члены, шкала анализа, таблица ANOVA с разбиением по группам, средние групп со SED и, если члены различаются, — средние членов внутри групп (Welham, стр. 175–179). Сравнения конкретных членов — <a class="mlink" href="/ru/methods/treatment_contrasts/" title="Открыть описание метода">контрасты</a>.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -61,10 +146,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=nested_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#nested_anova">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/simple_effects/"><small>← Предыдущий</small>Простые эффекты (A при каждом B и B при каждом A)</a><a class="next" href="/ru/methods/mean_comparisons/"><small>Следующий →</small>Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=nested_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#nested_anova">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#nested_anova" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>
