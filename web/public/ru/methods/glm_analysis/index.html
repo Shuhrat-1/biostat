@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GLM: доли (биномиальная) и счёты (Пуассон) — BioStat</title>
-    <meta name="description" content="Логистическая и лог-линейная регрессия: ANODEV, сверхдисперсия, отношения шансов." />
+    <meta name="description" content="Обобщённая линейная модель (GLM): доли «k из m» (биномиальная, логит) и счёты (Пуассон, логарифм) с факторами, блоками и ковариатами; анализ девианса, сверхдисперсия, отбор членов, отношения шансов — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/ru/methods/glm_analysis/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/glm_analysis/" />
@@ -22,50 +22,108 @@
 <article>
   <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › GLM: доли (биномиальная) и счёты (Пуассон)</nav>
   <h1>GLM: доли (биномиальная) и счёты (Пуассон)</h1>
-  <p class="lead">Подробное объяснение (идея, формулы, сильные и слабые стороны) готовится. Пока здесь — что делает метод, что ему нужно и где он на карте.</p>
-  <section id="what">
-    <h2>Что делает метод</h2>
-    <p>Логистическая и лог-линейная регрессия: ANODEV, сверхдисперсия, отношения шансов.</p>
-    <h3>Что нужно в данных</h3>
-    <ul>
-      <li>Отклик: число успехов, счёт или две метки «да/нет»</li>
-      <li>Число испытаний m (для долей; необязательно)</li>
-      <li>Фактор A (необязательно)</li>
-      <li>Фактор B (необязательно)</li>
-      <li>Ковариата (необязательно)</li>
-      <li>Колонка блоков (необязательно)</li>
-      <li>Экспозиция: время, площадь, объём (Пуассон; необязательно)</li>
+  <p class="lead">Отклик — сколько из m семян проросло, сколько из 6 жертв съедено, сколько насекомых в ловушке? Такие данные не нормальны и не однородны по разбросу. GLM описывает их родным распределением и сравнивает варианты на шкале логита или логарифма — без трансформации отклика.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>У доли из <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> испытаний разброс зависит от самой вероятности, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">mp(1 - p)</annotation></semantics></math></span>, а значения ограничены нулём и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>. GLM задаёт три вещи: распределение отклика (биномиальное или пуассоновское), функцию связи (логит для долей, логарифм для счётов) и линейную часть — те же факторы, блоки и ковариаты, что в ANOVA и регрессии. Вместо сумм квадратов — девианс, вместо таблицы ANOVA — анализ девианса (Welham, стр. 481–488, 502–504).</p>
+    <p>Пример книги — хищничество божьей коровки Harmonia axyridis: в каждой из 60 чашек одна самка или самец и 6 жертв — тли или личинки златоглазки; 15 рядов по 4 чашки — блоки RCBD (Welham, стр. 490–491, Table 18.5). Модель [1] + ряд + пол × жертва оставляет девианс 69.66 на 42 df — больше, чем допускает биномиальное распределение (P = 0.005): сверхдисперсия. Её учитывают параметром <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> = 1.659, а члены проверяют по F (Welham, стр. 492, Table 18.6).</p>
+    <p>Пол важен в любом порядке (F = 20.18 и 20.50), жертва — нет (P = 0.085 и 0.103), взаимодействие — тем более (P = 0.690). Обратный отбор с соблюдением маргинальности оставляет [1] + ряд + пол (Welham, стр. 493–494, Table 18.7). Для среднего ряда самка съедает каждую жертву с вероятностью 0.37 (95 % ДИ 0.27…0.47), самец — 0.11 (0.06…0.19): отношение шансов самец : самка — 0.21, примерно впятеро ниже (Welham, стр. 500, Example 18.2E).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><mi>m</mi><mo separator="true">,</mo><mtext> </mtext><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y \sim \mathrm{Bin}(m,\ p)</annotation></semantics></math></span></td><td>биномиальный отклик: число «успехов» <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> из <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> испытаний единицы с вероятностью успеха <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> в каждом</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><mi>p</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mfrac><mi>p</mi><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\eta = \mathrm{logit}\,p = \ln\frac{p}{1 - p}</annotation></semantics></math></span></td><td>линейный предиктор: сумма эффектов модели на шкале логита; обратное преобразование <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><msup><mi>e</mi><mi>η</mi></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mi>η</mi></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p = e^{\eta}/(1 + e^{\eta})</annotation></semantics></math></span> даёт вероятность</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">Δ</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">D,\ \Delta D</annotation></semantics></math></span></td><td>девианс: насколько модель хуже насыщенной (аналог остаточной суммы квадратов); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">\Delta D</annotation></semantics></math></span> — его уменьшение при добавлении члена</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover><mo>=</mo><mi>D</mi><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mrow><annotation encoding="application/x-tex">\hat\varphi = D/\mathrm{df}</annotation></semantics></math></span></td><td>параметр дисперсии: во сколько раз разброс больше, чем допускает биномиальное или пуассоновское распределение; оценка — остаточный средний девианс</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><msup><mi>e</mi><mi>β</mi></msup></mrow><annotation encoding="application/x-tex">\mathrm{OR} = e^{\beta}</annotation></semantics></math></span></td><td>отношение шансов: во сколько раз шансы <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p/(1 - p)</annotation></semantics></math></span> (у порядкового отклика — шансы более высокой категории) больше на одном уровне, чем на другом</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Чашка ряда <i>i</i>, пол <i>r</i>, жертва <i>s</i> (Welham, стр. 491–492):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><mn>6</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>p</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>η</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><msub><mi>p</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>η</mi><mn>111</mn></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow><mi>i</mi></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi></mrow><mi>r</mi></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">y</mi></mrow><mi>s</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">y</mi></mrow><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{irs} \sim \mathrm{Bin}(6,\ p_{irs}),\qquad \eta_{irs} = \mathrm{logit}\,p_{irs} = \eta_{111} + \mathrm{Row}_i + \mathrm{Sex}_r + \mathrm{Prey}_s + (\mathrm{Sex.Prey})_{rs}</annotation></semantics></math></span></div>
+    <p>Эффекты складываются на шкале логита, поэтому вероятность остаётся между 0 и 1 при любых значениях. Для счётов — распределение Пуассона и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>μ</mi></mrow><annotation encoding="application/x-tex">\ln\mu</annotation></semantics></math></span> (Welham, стр. 483–484, 502–504).</p>
+    <h3>Девианс и сверхдисперсия</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi></mrow></msub><mo>=</mo><mn>69.66</mn><mo>&gt;</mo><msubsup><mi>χ</mi><mn>42</mn><mn>2</mn></msubsup><mo stretchy="false">[</mo><mn>0.05</mn><mo stretchy="false">]</mo><mo>=</mo><mn>58.12</mn><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>φ</mi><mo>^</mo></mover><mo>=</mo><mfrac><msub><mi>D</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mfrac><mo>=</mo><mfrac><mn>69.66</mn><mn>42</mn></mfrac><mo>=</mo><mn>1.659</mn></mrow><annotation encoding="application/x-tex">D_{\mathrm{res}} = 69.66 &gt; \chi^2_{42}[0.05] = 58.12,\qquad \hat\varphi = \frac{D_{\mathrm{res}}}{\mathrm{df}} = \frac{69.66}{42} = 1.659</annotation></semantics></math></span></div>
+    <p>Без сверхдисперсии остаточный девианс близок к своим df, и члены проверяют по χ². Здесь он больше — разброс между божьими коровками шире биномиального, поэтому SE умножаются на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mover accent="true"><mi>φ</mi><mo>^</mo></mover></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{\hat\varphi}</annotation></semantics></math></span>, а члены проверяются по F (Welham, стр. 488–493). Оценка по статистике Пирсона — 1.411.</p>
+    <h3>Последовательный анализ девианса</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right right right right" columnspacing="1em" rowlines="solid none none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>член</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>d</mi><mi>f</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>P</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>ряд</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>14</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>32.75</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.34</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1.41</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.191</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>пол</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>33.47</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>33.47</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>20.18</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>&lt;</mo><mn>0.001</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>жертва</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>5.15</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>5.15</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3.10</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.085</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>пол.жертва</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.27</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.27</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.16</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.690</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrrrrr} \text{член} &amp; df &amp; \Delta D &amp; \Delta D/df &amp; F &amp; P \\ \hline +\,\text{ряд} &amp; 14 &amp; 32.75 &amp; 2.34 &amp; 1.41 &amp; 0.191 \\ +\,\text{пол} &amp; 1 &amp; 33.47 &amp; 33.47 &amp; 20.18 &amp; &lt; 0.001 \\ +\,\text{жертва} &amp; 1 &amp; 5.15 &amp; 5.15 &amp; 3.10 &amp; 0.085 \\ +\,\text{пол.жертва} &amp; 1 &amp; 0.27 &amp; 0.27 &amp; 0.16 &amp; 0.690 \end{array}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="normal">Δ</mi><mi>D</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">F = (\Delta D/df)/\hat\varphi</annotation></semantics></math></span>. Даже при сбалансированном плане члены GLM не ортогональны: жертва после пола даёт 3.10, до него — 2.79 (Welham, стр. 493–494, Table 18.7).</p>
+    <h3>Итоговая модель и отношение шансов</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>η</mi><mo>^</mo></mover><mi>M</mi></msub><mo>−</mo><msub><mover accent="true"><mi>η</mi><mo>^</mo></mover><mi>F</mi></msub><mo>=</mo><mo>−</mo><mn>1.550</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.372</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mrow><mi>M</mi><mi mathvariant="normal">/</mi><mi>F</mi></mrow></msub><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>1.550</mn></mrow></msup><mo>=</mo><mn>0.212</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>0.100</mn><mo>…</mo><mn>0.450</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\eta_M - \hat\eta_F = -1.550\ (\mathrm{SE}\ 0.372),\qquad \mathrm{OR}_{M/F} = e^{-1.550} = 0.212\ (0.100…0.450)</annotation></semantics></math></span></div>
+    <p>Модель [1] + ряд + пол: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> = 1.706 на 44 df, F пола = 19.62 (Welham, стр. 494). Средние для среднего ряда считаются на шкале логита и переводятся в вероятности: логиты −0.553 и −2.103 (Welham, стр. 500).</p>
+    <h3>На примере</h3>
+    <p class="note">Welham, Table 18.5: 60 чашек, 15 рядов × (2 пола × 2 жертвы), съедено из 6 жертв. Анализ девианса полной модели (Table 18.6): модель 71.635 на 17 df, остаток 69.659 на 42, всего 141.294 на 59; F модели 2.54, P = 0.007. Обратный отбор: взаимодействие (F = 0.16), затем жертва (F = 3.17, P = 0.082) исключены; ряд — структура опыта, его не проверяют. Средние доли съеденных без модели: самки 0.383, самцы 0.133.</p>
+    <p class="src">Welham et al. (2015), стр. 481–504 (Examples 18.1–18.2, Tables 18.5–18.9).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Родное распределение вместо трансформации:</b> разброс, зависящий от среднего, и границы 0 и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> заложены в модель; средние уровней — обратным преобразованием с ДИ (Welham, стр. 481–484, 497–500).</li>
+      <li><b>Те же факторы, блоки и ковариаты, что в ANOVA и регрессии,</b> анализ девианса с последовательными таблицами и обратный отбор с маргинальностью (Welham, стр. 493–494) [BioStat].</li>
+      <li><b>Сверхдисперсия учитывается:</b> проверка остаточного девианса, параметр <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> и F-тесты (Welham, стр. 488–493).</li>
+      <li><b>Отношения шансов и отношения средних</b> с ДИ для сравнения уровней (Welham, стр. 497–500, 507–509); для дозы — доза с заданной вероятностью отклика (LD50) с пределами Филлера [BioStat].</li>
+      <li><b>Одна форма — доли и счёты:</b> биномиальная модель с логитом, пуассоновская с логарифмом (Welham, стр. 502–504); пробит и смещение log(экспозиция) — параметры метода [BioStat].</li>
     </ul>
-    <h3>Настройки в форме метода</h3>
-    <ul>
-      <li>Распределение</li>
-      <li>Функция связи</li>
-      <li>Постоянное число испытаний m (если нет колонки)</li>
-      <li>Преобразование ковариаты</li>
-      <li>Сдвиг c для ковариаты</li>
-      <li>Взаимодействия</li>
-      <li>Фактор неадекватности по ковариате</li>
-      <li>Отбор членов (маргинальные тесты)</li>
-      <li>Параметр дисперсии φ</li>
-      <li>Точки предсказания ковариаты (через ;)</li>
-      <li>Доза для вероятностей p (LD50: 0.5; через ;)</li>
-      <li>Уровень значимости α</li>
-      <li>Уровень «успех» (пусто — 1 / yes / да или первый)</li>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Структура опыта — только фиксированный блок:</b> страт, как в многостратной ANOVA, нет; блоки вычитаются внутриблочным анализом, случайные эффекты — в GLMM (Welham, стр. 491, 513).</li>
+      <li><b>Члены не ортогональны:</b> суммы девианса зависят от порядка даже в сбалансированном опыте — нужны обе последовательности (Welham, стр. 493–494).</li>
+      <li><b>Тесты приближённые:</b> χ² и F девианса надёжны при достаточных <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> и df; при малых — осторожно (Welham, стр. 493).</li>
+      <li><b>Бинарный отклик (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> = 1):</b> параметр дисперсии не оценивается и сверхдисперсию не видно — по возможности суммируют по единицам опыта (Welham, стр. 501).</li>
+      <li><b>Полное разделение</b> (в одной ячейке все успехи или все неудачи) уводит оценки в бесконечность — такие уровни объединяют [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 481–513; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Распределение отклика</td><td>Доля — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> из <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> независимых испытаний с одной вероятностью на единицу; счёт — пуассоновский.</td><td>Проверяется: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>y</mi><mo>≤</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">0 \le y \le m</annotation></semantics></math></span>, целые значения; иначе ошибка или предупреждение. Сверхдисперсия — по остаточному девиансу.</td></tr>
+<tr><td>Функция связи и линейная часть</td><td>Эффекты складываются на шкале логита (логарифма); форма зависимости от ковариаты — линейная на этой шкале.</td><td>Графики остатков и кривая на шкале линейного предиктора; неадекватность — параметр метода (Welham, стр. 494–497).</td></tr>
+<tr><td>Независимые единицы</td><td>Чашки (делянки, растения) независимы; испытания внутри единицы — её <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>, а не повторности.</td><td>Не проверяется расчётом — это свойство плана; сверхдисперсия часто говорит о связанных испытаниях (Welham, стр. 492).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 481–484, 492–497.</p>
   </section>
   <section id="map">
-    <h2>Где метод на карте</h2>
-    <h3>Пути к листьям метода</h3>
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
     <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Доля</span>›<span class="here">Биномиальная GLM</span></div>
-    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Доля</span>›<span class="here">Доза–отклик (LD50)</span></div>
-    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Счёт событий</span>›<span class="here">Пуассоновская GLM</span></div>
-    <h3>Соседи на той же развилке</h3>
+    <p>Карта ведёт к развилке «Доля: k успехов из m» сигналами <span class="sig">R2.3</span> (колонка ≥ отклика — число испытаний) и <span class="sig">R2.9</span> (малые <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>: GLM, а не логит). Лист на развилке выбирает пользователь: одна или две доли — простые тесты, факторы, блоки и ковариаты — биномиальная GLM (Welham, стр. 481, 501).</p>
+    <p>Тот же метод — лист «Доза–отклик (LD50)» той же развилки и «Пуассоновская GLM» на развилке «Счёт событий». Подсказка <span class="sig">G.4</span> с вариантом «блок» ведёт к GLM, когда у группировки мало уровней; при многих уровнях — к GLMM.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/glmm_analysis/" title="Открыть описание метода">GLMM: доли и счёты со случайными эффектами (экспериментально)</a></td><td><span class="sig">G.4</span> (подсказка) группировка (поле, ферма, животное) — случайный фактор с многими уровнями</td><td>Структура опыта — случайными эффектами, как в смешанной модели</td><td>Приближённая подгонка; экспериментальный метод</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/two_proportions/" title="Открыть описание метода">Две доли: разность с ДИ</a></td><td>развилка «Доля: k успехов из m»: всего две группы без блоков и ковариат</td><td>Простое сравнение двух долей с ДИ</td><td>Ни блоков, ни факторов, ни сверхдисперсии</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/ordinal_regression/" title="Открыть описание метода">Порядковая регрессия (пропорциональные шансы)</a></td><td><span class="sig">R2.5</span> исходов больше двух, и они упорядочены (здоров — слабо — сильно поражён)</td><td>Порядок категорий без числовых баллов</td><td>Требует пропорциональности шансов</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
     <ul>
-      <li><a class="mlink" href="/ru/methods/glmm_analysis/" title="Открыть описание метода">GLMM: доли и счёты со случайными эффектами (экспериментально)</a></li>
-      <li><a class="mlink" href="/ru/methods/one_proportion/" title="Открыть описание метода">Одна доля: ДИ и тест H0: p = p₀</a></li>
-      <li><a class="mlink" href="/ru/methods/two_proportions/" title="Открыть описание метода">Две доли: разность с ДИ</a></li>
-      <li><a class="mlink" href="/ru/methods/count_regression/" title="Открыть описание метода">Счёты: отрицательная биномиальная и с нулевым раздуванием</a></li>
+      <li><span class="sig">R2.3</span> / <span class="sig">R2.9</span> Колонка «предложено» (6 в каждой чашке) назначена числом испытаний и не меньше отклика — ветка «Доля»; при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> = 6 логит-трансформация не годится, нужна GLM.</li>
+      <li><span class="sig">G.1</span> Остаточный девианс 69.7 больше χ² на 42 df (58.1) — сверхдисперсия: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> оценивается по данным, сравнения — по F.</li>
+      <li><span class="sig">R2.2</span> (подсказка) / <span class="sig">R2.6</span> (подсказка) / <span class="sig">R2.11</span> (подсказка) Отклик — целые 0–5 с 35 % нулей, и карта спрашивает про счёты, избыток нулей и коды классов. Это успехи из 6 — подсказки можно отклонить.</li>
+      <li><span class="sig">B1.2</span> / <span class="sig">B2.1</span> Сигналы структуры видят ряды-блоки и скрещённые пол × жертва. В GLM эта структура — члены модели: ряд + пол × жертва.</li>
     </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — распределение и связь, анализ девианса и проверка сверхдисперсии (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span>), последовательные таблицы, шаги отбора, итоговая модель с параметрами и SE, средние уровней на шкале логита и в вероятностях с ДИ, отношения шансов (Welham, стр. 492–500). Для дозы — кривая доза–отклик и LD50.</p>
   </section>
   <details class="check" id="sources">
     <summary>Источники</summary>
@@ -77,10 +135,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=glm_analysis&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
-  <p><a class="back" href="/ru/methods/#glm_analysis">↑ К списку методов</a></p>
+  <div class="pager"><a href="/ru/methods/ancova/"><small>← Предыдущий</small>Ковариационный анализ (ANCOVA)</a><a class="next" href="/ru/methods/count_regression/"><small>Следующий →</small>Счёты: отрицательная биномиальная и с нулевым раздуванием</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=glm_analysis&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#glm_analysis">↑ К списку методов</a>
+</aside>
 <a class="to-list" href="/ru/methods/#glm_analysis" aria-label="К списку методов">↑</a>
+</div>
       <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
     </main>
   </body>

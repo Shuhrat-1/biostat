@@ -404,6 +404,7 @@ CHOICE_METHODS = {"treatment_means", "tukey_hsd", "mean_comparisons", "equivalen
                   "x_transform_regression", "polynomial_regression", "smooth_curve",
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
                   "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
+                  "glm_analysis",
                   "scheffe_test"}
 
 
@@ -471,8 +472,13 @@ def _example_signals(cfg: dict) -> list[dict]:
         cols = [[repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
         rows = list(zip(*cols, *[me.column(example, cfg[k]) for k in slots]))
         roles = {"value": cfg["response"]} | {k: cfg[k] for k in slots}
+    elif "categories" in cfg:  # порядковый отклик-метки и фактор, как в сценарии S38
+        names = [cfg["response"], cfg["factor_a"]]
+        rows = list(zip(me.column(example, cfg["response"]), me.column(example, cfg["factor_a"])))
+        roles = {"response": cfg["response"], "factor_a": cfg["factor_a"]}
     elif "factor_a" in cfg:  # два фактора: роли формы факторных методов, как в сценариях S14, S15 и S19
-        slots = [k for k in ("block", "whole_plot") if k in cfg]  # split-plot: блок и целая делянка
+        # split-plot: блок и целая делянка; GLM: число испытаний m (роль trials, как в сценарии S34)
+        slots = [k for k in ("block", "whole_plot", "trials") if k in cfg]
         names = [cfg["factor_a"], cfg["factor_b"], cfg["response"]] + [cfg[k] for k in slots]
         cols = [me.column(example, cfg["factor_a"]), me.column(example, cfg["factor_b"]),
                 [repr(v) for v in me.numbers(me.column(example, cfg["response"]))]]
@@ -580,7 +586,7 @@ def test_example_data_lead_the_map_to_the_method(mid: str) -> None:
                for f in fired), picks
 
 
-@pytest.mark.parametrize("sid", ["S04", "S07", "S08", "S09", "S12", "S13", "S21"])
+@pytest.mark.parametrize("sid", ["S04", "S07", "S08", "S09", "S12", "S13", "S21", "S37", "S38"])
 def test_training_sets_are_copies_of_map_scenarios(sid: str) -> None:
     """content/examples/scenario_<sid>.json — колонки сценария карты без изменений."""
     import method_examples as me
@@ -667,6 +673,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("biostat_tasting", {c: ("tests.test_friedman", "tasting_columns") for c in ("дегустатор", "сорт", "балл")}),
     ("welham_voltage", {c: ("tests.test_contrasts", "voltage_columns") for c in ("повтор", "напряжение", "Km")}),
     ("witte_sleep", {c: ("tests.witte_data", "sleep_columns") for c in ("без сна", "агрессия")}),
+    ("welham_ladybird", {c: ("tests.book_ch18_data", "ladybird_columns")
+                         for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("welham_fse", {c: ("tests.book_ch16_data", "fse_columns")
                     for c in ("ферма", "поле", "год", "вариант", "сорняки", "банк семян")}),
 ])

@@ -1405,6 +1405,87 @@ def _scheffe(cfg: dict) -> dict:
     return out
 
 
+def _glm(cfg: dict) -> dict:
+    """glm_analysis (Example 18.2): полная модель — таблица девианса d<i>_*, φ, последовательные
+    таблицы q<i>_* и r<i>_*; обратный отбор — шаги st<k>_<j>_*, итоговая модель (statistics),
+    средние уровней fp<i>_* и сравнение c<i>_* (отношение шансов)."""
+    from core.stats.glm import glm_analysis
+
+    ex = load_example(cfg["data"])
+    col = lambda k: column(ex, cfg[k]) if k in cfg else None  # noqa: E731
+    names = {k: cfg[k] for k in ("factor_a", "factor_b", "block") if k in cfg}
+    res = glm_analysis(numbers(column(ex, cfg["response"])), factor_a=col("factor_a"), factor_b=col("factor_b"),
+                       block=col("block"), trials=col("trials"), selection=cfg.get("selection", "none"),
+                       column_names=names)
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(par["anodev"], "d")
+    out |= {"phi_full": par["dispersion"]["phi"], "p_over": par["dispersion"]["p_overdispersion"],
+            "phi_pearson": par["dispersion"]["pearson_estimate"]}
+    from scipy import stats  # критическое χ² остаточного девианса (проверка сверхдисперсии, стр. 488)
+
+    out["chi_crit"] = float(stats.chi2.ppf(0.95, out["d1_df"]))
+    out |= _rows_by_term(par["sequential"], "q") | _rows_by_term(par["sequential_reverse"], "r")
+    for step in par.get("selection_steps", []):
+        out |= _rows_by_term(step["tests"], f"st{step['step']}_")
+        out[f"st{step['step']}_phi"] = step["phi"]
+    out |= _rows_by_term(par["factor_predictions"], "fp") | _rows_by_term(par["comparisons"], "c")
+    blocks = col("block")
+    return out | {"n_units": len(blocks or []), "n_blocks": len(set(blocks or [])),
+                  "m_trials": numbers(col("trials"))[0] if "trials" in cfg else 0}
+
+
+def _counts(cfg: dict) -> dict:
+    """count_regression: одни и те же счёты и фактор в моделях Пуассона (p_), NB (nb_), ZIP (zip_)
+    — log L, AIC, нули, LR против Пуассона, α и π; средние уровней <m>_fp<i>_* по порядку
+    cfg["order"]; ZINB — zinb_failed = 1, если подгонка вырождена."""
+    from core.stats.counts import count_regression
+
+    y, g, _ = _factor_block(cfg)
+    out = {"n": len(y), "zeros": sum(v == 0 for v in y), "ratio_var_mean": float(np.var(y, ddof=1) / np.mean(y))}
+    for model, key in (("poisson", "p"), ("negbin", "nb"), ("zip", "zip")):
+        res = count_regression(y, factor_a=g, model=model, column_names={"factor_a": cfg["factor"]})
+        out |= {f"{key}_{k}": v for k, v in _scalars(res.statistics).items()}
+        preds = {p["level"]: p for p in res.parameters["factor_predictions"]}
+        out |= _rows_by_term([preds[lv] for lv in cfg["order"]], f"{key}_fp")
+        out |= _rows_by_term(res.parameters["term_tests"], f"{key}_t")
+        extra = res.parameters.get("nb_alpha") or {}
+        out |= {f"{key}_alpha": extra["estimate"], f"{key}_alpha_se": extra["se"]} if extra else {}
+        zi = res.parameters.get("zero_inflation")
+        out |= {f"{key}_pi": zi["pi"], f"{key}_pi_lower": zi["lower"], f"{key}_pi_upper": zi["upper"]} if zi else {}
+    out["aic_gap"] = out["zip_aic"] - out["nb_aic"]
+    zinb = count_regression(y, factor_a=g, model="zinb")
+    out["zinb_failed"] = int(any(w.code == "count_fit_failed" for w in zinb.warnings))
+    groups = [[v for v, x in zip(y, g) if x == lv] for lv in cfg["order"]]
+    out |= {f"g{i}_mean": float(np.mean(gr)) for i, gr in enumerate(groups)}
+    return out | {f"g{i}_zeros": sum(v == 0 for v in gr) for i, gr in enumerate(groups)}
+
+
+def _ordinal(cfg: dict) -> dict:
+    """ordinal_regression (пропорциональные шансы): коэффициенты co<i>_*, пороги th<i>_*,
+    вероятности категорий pr<i>_<j> и наблюдённые доли obs<i>_<j> по уровням фактора (i) и
+    категориям cfg["categories"] (j), наклоны по порогам sl<c>_<i>."""
+    from core.stats.categorical import ordinal_regression
+
+    ex = load_example(cfg["data"])
+    resp, fac = column(ex, cfg["response"]), column(ex, cfg["factor_a"])
+    cats = [c.strip() for c in cfg["categories"].split(",")]
+    res = ordinal_regression(resp, factor_a=fac, levels=cfg["categories"],
+                             column_names={"factor_a": cfg["factor_a"]})
+    par = res.parameters
+    out = _scalars(res.statistics) | {"ord_p": res.p_value}
+    out |= _rows_by_term(par["coefficients"], "co") | _rows_by_term(par["thresholds"], "th")
+    levels = sorted(set(fac))
+    probs = {p["level"]: p["probabilities"] for p in par["category_probabilities"]}
+    for i, lv in enumerate(levels):
+        sub = [r for r, f in zip(resp, fac) if f == lv]
+        out |= {f"pr{i}_{j}": probs[lv][c] for j, c in enumerate(cats)}
+        out |= {f"obs{i}_{j}": sub.count(c) / len(sub) for j, c in enumerate(cats)}
+        out[f"n{i}"] = len(sub)
+    for c, cut in enumerate(par["proportionality"]):
+        out |= {f"sl{c}_{i}": v for i, v in enumerate(cut["slopes"].values())}
+    return out | {"n_levels": len(levels), "n_categories": len(cats)}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1429,7 +1510,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
            "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
-           "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe}
+           "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
+           "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal}
 
 
 def example_values(method: str, cfg: dict) -> dict:

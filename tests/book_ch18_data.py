@@ -34,3 +34,11 @@ _CONIDIA = {("Standard", 1): (6, 71, 157, 568, 883, 1436, 3543),
             ("Clone", 1): (8, 173, 165, 584, 1296, 400, 4981),
             ("Clone", 2): (44, 209, 383, 1188, 627, 1628, 4302)}
 CONIDIA = [(s, r, t, c) for (s, r), counts in _CONIDIA.items() for t, c in zip(_TIMES, counts)]
+
+
+def ladybird_columns() -> dict[str, list]:
+    """Колонки примера glm_analysis: ряды — метки R1…R15 (числовые метки карта считает
+    измерениями), из 6 жертв в каждой чашке."""
+    return {"ряд": [f"R{r[0]}" for r in LADYBIRD], "пол": [r[2] for r in LADYBIRD],
+            "жертва": [r[3] for r in LADYBIRD], "съедено": [r[4] for r in LADYBIRD],
+            "предложено": [6] * len(LADYBIRD)}
