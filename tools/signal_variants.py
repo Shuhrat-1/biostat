@@ -16,12 +16,14 @@ STRENGTHS = {"HINT": "hint", "STRONG": "strong"}  # имена констант 
 
 @dataclass(frozen=True)
 class SignalCall:
-    """Один вызов Signal(...) в правиле: strength — явная сила вызова или None."""
+    """Один вызов Signal(...) в правиле: strength — явная сила вызова или None; method —
+    метод, который вызов подставляет в params.method (Фридман у B0.5), или None."""
 
     rule: str
     variant: str | None
     text: str
     strength: str | None
+    method: str | None = None
 
     @property
     def key(self) -> str:
@@ -33,10 +35,11 @@ def _rule_id(fn: ast.FunctionDef) -> str | None:
                  if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "rule"), None)
 
 
-def _variant(call: ast.Call) -> str | None:
+def _param(call: ast.Call, name: str) -> str | None:
+    """Строковое значение ключа name в словаре params вызова Signal(текст, params)."""
     if len(call.args) > 1 and isinstance(call.args[1], ast.Dict):
         for k, v in zip(call.args[1].keys, call.args[1].values):
-            if getattr(k, "value", None) == "variant":
+            if getattr(k, "value", None) == name and isinstance(getattr(v, "value", None), str):
                 return v.value
     return None
 
@@ -53,17 +56,20 @@ def module_calls(src: str) -> list[SignalCall]:
         rid = _rule_id(fn)
         if rid is None:
             continue
-        out += [SignalCall(rid, _variant(c), ast.literal_eval(c.args[0]), _strength(c))
+        out += [SignalCall(rid, _param(c, "variant"), ast.literal_eval(c.args[0]), _strength(c),
+                           _param(c, "method"))
                 for c in ast.walk(fn) if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "Signal"]
     return out
 
 
-def rule_calls() -> dict[str, SignalCall]:
-    """Все вызовы правил карты по ключу id / id#variant."""
+def all_calls() -> list[SignalCall]:
+    """Все вызовы Signal(...) правил карты, по порядку исходника."""
     from core.validation import recognizers, recognizers_computed
 
-    out: dict[str, SignalCall] = {}
-    for module in (recognizers, recognizers_computed):
-        for call in module_calls(Path(module.__file__).read_text(encoding="utf-8")):
-            out[call.key] = call
-    return out
+    return [call for module in (recognizers, recognizers_computed)
+            for call in module_calls(Path(module.__file__).read_text(encoding="utf-8"))]
+
+
+def rule_calls() -> dict[str, SignalCall]:
+    """Вызовы правил карты по ключу id / id#variant (у вызовов без варианта — последний)."""
+    return {call.key: call for call in all_calls()}

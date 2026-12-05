@@ -91,7 +91,7 @@ def test_leaf_neighbours_and_signals_follow_the_map(mid: str) -> None:
         assert set(linked) <= METHOD_IDS
 
 
-def _suggested_methods(signal: str) -> set[str]:
+def _suggested_methods(signal: str, literals: bool = True) -> set[str]:
     """Методы, к которым ведёт сигнал.
 
     suggests — метод или узел; узел (и слот targets) раскрывается до листьев
@@ -107,7 +107,7 @@ def _suggested_methods(signal: str) -> set[str]:
     slots = [targets.get(rule.suggests, [rule.suggests])]  # цель правила и цели его вариантов
     slots += [v for k, v in targets.items() if k.startswith(rule.suggests + "#")]
     found = {rule.suggests} | {m for ids in slots for nid in ids for m in _leaf_methods(nid, nodes)}
-    if rule.fn is not None:
+    if literals and rule.fn is not None:
         source = inspect.getsource(inspect.unwrap(rule.fn))
         found |= {m for m in METHOD_IDS if f'"{m}"' in source}
     return found
@@ -519,11 +519,28 @@ def _target_nodes(fired: dict, nodes: dict, targets: dict) -> list[str]:
 
 
 def _strong_route(mid: str) -> bool:
-    """Есть ли в REGISTRY сильный сигнал, ведущий к методу mid."""
+    """Есть ли сильный сигнал, ведущий к методу mid: вызов Signal(...) с силой strong (явной или
+    правила), который ведёт к mid — через params.method или, без него, целью правила (метод, узел,
+    слот targets). Правило без вызовов (расчётное) — по своей силе."""
     import core.validation.recognizers  # noqa: F401
+    import signal_variants
     from core.validation.recognize import REGISTRY, STRONG
 
-    return any(r.strength == STRONG and mid in _suggested_methods(r.id) for r in REGISTRY)
+    rules, calls = {r.id: r.strength for r in REGISTRY}, signal_variants.all_calls()
+    with_calls = {c.rule for c in calls}
+    if any(s == STRONG and rid not in with_calls and mid in _suggested_methods(rid, literals=False)
+           for rid, s in rules.items()):
+        return True
+    return any((c.strength or rules[c.rule]) == STRONG
+               and (c.method == mid if c.method else mid in _suggested_methods(c.rule, literals=False))
+               for c in calls if c.rule in rules)
+
+
+def test_strong_route_follows_the_signal_strength() -> None:
+    """Сильный путь — по силе вызова Signal(...), а не правила: B0.5 объявлен сильным, но к Фридману
+    ведёт его вариант scores с strength=HINT, как B4.6#blocks; к rm_anova и смешанной модели — сильные."""
+    assert _strong_route("rm_anova") and _strong_route("mixed_model") and _strong_route("ancova")
+    assert not _strong_route("friedman") and not _strong_route("kruskal_wallis")
 
 
 @pytest.mark.parametrize("mid", sorted(m for m, c in CONTENTS.items() if "example" in c))
