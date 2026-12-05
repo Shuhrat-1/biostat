@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GLM: proporções (binomial) e contagens (Poisson) — BioStat</title>
-    <meta name="description" content="Regressão logística e log-linear: análise de desvio, sobredispersão, razões de chances." />
+    <meta name="description" content="Modelo linear generalizado (GLM): proporções «k em m» (binomial, logit) e contagens (Poisson, logaritmo) com fatores, blocos e covariáveis; análise de desviância, sobredispersão, seleção de termos, razões de chances — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/glm_analysis/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/glm_analysis/" />
@@ -22,50 +22,108 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › GLM: proporções (binomial) e contagens (Poisson)</nav>
   <h1>GLM: proporções (binomial) e contagens (Poisson)</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Regressão logística e log-linear: análise de desvio, sobredispersão, razões de chances.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Resposta: número de sucessos, contagem ou dois rótulos «sim/não»</li>
-      <li>Número de ensaios m (para proporções; opcional)</li>
-      <li>Fator A (opcional)</li>
-      <li>Fator B (opcional)</li>
-      <li>Covariável (opcional)</li>
-      <li>Coluna de blocos (opcional)</li>
-      <li>Exposição: tempo, área, volume (Poisson; opcional)</li>
+  <p class="lead">A resposta é quantas de m sementes germinaram, quantas de 6 presas foram comidas, quantos insetos há numa armadilha? Estes dados não são normais nem têm dispersão constante. O GLM descreve-os pela sua própria distribuição e compara os tratamentos na escala logit ou logarítmica — sem transformar a resposta.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Numa proporção de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> ensaios a dispersão depende da própria probabilidade, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">mp(1 - p)</annotation></semantics></math></span>, e os valores estão limitados por zero e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>. O GLM define três coisas: a distribuição da resposta (binomial ou de Poisson), a função de ligação (logit para proporções, logaritmo para contagens) e a parte linear — os mesmos fatores, blocos e covariáveis da ANOVA e da regressão. Em vez de somas de quadrados há a desviância, em vez da tabela ANOVA a análise de desviância (Welham, p. 481–488, 502–504).</p>
+    <p>O exemplo do livro é a predação da joaninha-arlequim Harmonia axyridis: em cada uma de 60 caixas de Petri há uma fêmea ou um macho e 6 presas — afídeos ou larvas de crisopa; 15 filas de 4 caixas são os blocos de um RCBD (Welham, p. 490–491, Table 18.5). O modelo [1] + fila + sexo × presa deixa uma desviância de 69.66 com 42 gl — mais do que a distribuição binomial permite, P (valor de prova) = 0.005: sobredispersão. É tida em conta pelo parâmetro <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> = 1.659, e os termos são testados por F (Welham, p. 492, Table 18.6).</p>
+    <p>O sexo importa em qualquer ordem (F = 20.18 e 20.50), a presa não (P = 0.085 e 0.103), a interação ainda menos (P = 0.690). A seleção para trás, respeitando a marginalidade, deixa [1] + fila + sexo (Welham, p. 493–494, Table 18.7). Para uma fila média, a fêmea come cada presa com probabilidade 0.37 (IC 95 % 0.27…0.47), o macho com 0.11 (0.06…0.19): a razão de chances macho : fêmea é 0.21, cerca de cinco vezes menor (Welham, p. 500, Example 18.2E).</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><mi>m</mi><mo separator="true">,</mo><mtext> </mtext><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y \sim \mathrm{Bin}(m,\ p)</annotation></semantics></math></span></td><td>resposta binomial: o número de «sucessos» <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> ensaios de uma unidade, cada um com probabilidade de sucesso <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><mi>p</mi><mo>=</mo><mi>ln</mi><mo>⁡</mo><mfrac><mi>p</mi><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\eta = \mathrm{logit}\,p = \ln\frac{p}{1 - p}</annotation></semantics></math></span></td><td>preditor linear: a soma dos efeitos do modelo na escala logit; a retransformação <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><msup><mi>e</mi><mi>η</mi></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><mi>η</mi></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p = e^{\eta}/(1 + e^{\eta})</annotation></semantics></math></span> dá a probabilidade</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">Δ</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">D,\ \Delta D</annotation></semantics></math></span></td><td>desviância: quanto o modelo é pior do que o saturado (análogo da soma de quadrados residual); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">\Delta D</annotation></semantics></math></span> é a sua diminuição ao juntar um termo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover><mo>=</mo><mi>D</mi><mi mathvariant="normal">/</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mrow><annotation encoding="application/x-tex">\hat\varphi = D/\mathrm{df}</annotation></semantics></math></span></td><td>parâmetro de dispersão: quantas vezes a dispersão excede a permitida pela distribuição binomial ou de Poisson; estima-se pela desviância média residual</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><msup><mi>e</mi><mi>β</mi></msup></mrow><annotation encoding="application/x-tex">\mathrm{OR} = e^{\beta}</annotation></semantics></math></span></td><td>razão de chances: quantas vezes as chances <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p/(1 - p)</annotation></semantics></math></span> (numa resposta ordinal, as chances de uma categoria mais alta) são maiores num nível do que noutro</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Caixa da fila <i>i</i>, sexo <i>r</i>, presa <i>s</i> (Welham, p. 491–492):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo stretchy="false">(</mo><mn>6</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>p</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>η</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><msub><mi>p</mi><mrow><mi>i</mi><mi>r</mi><mi>s</mi></mrow></msub><mo>=</mo><msub><mi>η</mi><mn>111</mn></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow><mi>i</mi></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi></mrow><mi>r</mi></msub><mo>+</mo><msub><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">y</mi></mrow><mi>s</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">y</mi></mrow><msub><mo stretchy="false">)</mo><mrow><mi>r</mi><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{irs} \sim \mathrm{Bin}(6,\ p_{irs}),\qquad \eta_{irs} = \mathrm{logit}\,p_{irs} = \eta_{111} + \mathrm{Row}_i + \mathrm{Sex}_r + \mathrm{Prey}_s + (\mathrm{Sex.Prey})_{rs}</annotation></semantics></math></span></div>
+    <p>Os efeitos somam-se na escala logit, pelo que a probabilidade fica entre 0 e 1 quaisquer que sejam os seus valores. Para contagens — a distribuição de Poisson e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>μ</mi></mrow><annotation encoding="application/x-tex">\ln\mu</annotation></semantics></math></span> (Welham, p. 483–484, 502–504).</p>
+    <h3>Desviância e sobredispersão</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi></mrow></msub><mo>=</mo><mn>69.66</mn><mo>&gt;</mo><msubsup><mi>χ</mi><mn>42</mn><mn>2</mn></msubsup><mo stretchy="false">[</mo><mn>0.05</mn><mo stretchy="false">]</mo><mo>=</mo><mn>58.12</mn><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>φ</mi><mo>^</mo></mover><mo>=</mo><mfrac><msub><mi>D</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi></mrow></msub><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow></mfrac><mo>=</mo><mfrac><mn>69.66</mn><mn>42</mn></mfrac><mo>=</mo><mn>1.659</mn></mrow><annotation encoding="application/x-tex">D_{\mathrm{res}} = 69.66 &gt; \chi^2_{42}[0.05] = 58.12,\qquad \hat\varphi = \frac{D_{\mathrm{res}}}{\mathrm{df}} = \frac{69.66}{42} = 1.659</annotation></semantics></math></span></div>
+    <p>Sem sobredispersão a desviância residual é próxima dos seus gl, e os termos testam-se por χ². Aqui é maior — a dispersão entre joaninhas é mais larga do que a binomial, pelo que os erros padrão são multiplicados por <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mover accent="true"><mi>φ</mi><mo>^</mo></mover></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{\hat\varphi}</annotation></semantics></math></span> e os termos testam-se por F (Welham, p. 488–493). A estimativa pela estatística de Pearson é 1.411.</p>
+    <h3>Análise de desviância sequencial</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.16em" columnalign="left right right right right right" columnspacing="1em" rowlines="solid none none none"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mtext>termo</mtext></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>d</mi><mi>f</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi mathvariant="normal">Δ</mi><mi>D</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>F</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>P</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>fila</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>14</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>32.75</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>2.34</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1.41</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.191</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>sexo</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>33.47</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>33.47</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>20.18</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>&lt;</mo><mn>0.001</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>presa</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>5.15</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>5.15</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>3.10</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.085</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>+</mo><mtext> </mtext><mtext>sexo.presa</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.27</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.27</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.16</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0.690</mn></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{array}{lrrrrr} \text{termo} &amp; df &amp; \Delta D &amp; \Delta D/df &amp; F &amp; P \\ \hline +\,\text{fila} &amp; 14 &amp; 32.75 &amp; 2.34 &amp; 1.41 &amp; 0.191 \\ +\,\text{sexo} &amp; 1 &amp; 33.47 &amp; 33.47 &amp; 20.18 &amp; &lt; 0.001 \\ +\,\text{presa} &amp; 1 &amp; 5.15 &amp; 5.15 &amp; 3.10 &amp; 0.085 \\ +\,\text{sexo.presa} &amp; 1 &amp; 0.27 &amp; 0.27 &amp; 0.16 &amp; 0.690 \end{array}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="normal">Δ</mi><mi>D</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">F = (\Delta D/df)/\hat\varphi</annotation></semantics></math></span>. Mesmo num delineamento equilibrado os termos de um GLM não são ortogonais: a presa depois do sexo dá 3.10, antes dele 2.79 (Welham, p. 493–494, Table 18.7).</p>
+    <h3>Modelo final e razão de chances</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>η</mi><mo>^</mo></mover><mi>M</mi></msub><mo>−</mo><msub><mover accent="true"><mi>η</mi><mo>^</mo></mover><mi>F</mi></msub><mo>=</mo><mo>−</mo><mn>1.550</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.372</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mrow><mi>M</mi><mi mathvariant="normal">/</mi><mi>F</mi></mrow></msub><mo>=</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>1.550</mn></mrow></msup><mo>=</mo><mn>0.212</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>0.100</mn><mo>…</mo><mn>0.450</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\eta_M - \hat\eta_F = -1.550\ (\mathrm{SE}\ 0.372),\qquad \mathrm{OR}_{M/F} = e^{-1.550} = 0.212\ (0.100…0.450)</annotation></semantics></math></span></div>
+    <p>Modelo [1] + fila + sexo: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> = 1.706 com 44 gl, F do sexo = 19.62 (Welham, p. 494). As médias para uma fila média calculam-se na escala logit e convertem-se em probabilidades: logits −0.553 e −2.103 (Welham, p. 500).</p>
+    <h3>No exemplo</h3>
+    <p class="note">Welham, Table 18.5: 60 caixas, 15 filas × (2 sexos × 2 presas), número comido de 6 presas. Análise de desviância do modelo completo (Table 18.6): modelo 71.635 com 17 gl, resíduo 69.659 com 42, total 141.294 com 59; F do modelo 2.54, P = 0.007. Seleção para trás: a interação (F = 0.16) e depois a presa (F = 3.17, P = 0.082) são retiradas; a fila é a estrutura do ensaio e não se testa. Proporções médias comidas, sem modelo: fêmeas 0.383, machos 0.133.</p>
+    <p class="src">Welham et al. (2015), p. 481–504 (Examples 18.1–18.2, Tables 18.5–18.9).</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>A distribuição própria em vez de uma transformação:</b> uma dispersão que depende da média e os limites 0 e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> estão incorporados no modelo; médias dos níveis por transformação inversa, com IC (Welham, p. 481–484, 497–500).</li>
+      <li><b>Os mesmos fatores, blocos e covariáveis da ANOVA e da regressão,</b> análise de desviância com tabelas sequenciais e seleção para trás respeitando a marginalidade (Welham, p. 493–494) [BioStat].</li>
+      <li><b>A sobredispersão é tida em conta:</b> verificação da desviância residual, o parâmetro <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> e testes F (Welham, p. 488–493).</li>
+      <li><b>Razões de chances e razões de médias</b> com IC para comparar níveis (Welham, p. 497–500, 507–509); para uma dose — a dose com uma dada probabilidade de resposta (LD50) com limites de Fieller [BioStat].</li>
+      <li><b>Uma só forma para proporções e contagens:</b> modelo binomial com logit, de Poisson com logaritmo (Welham, p. 502–504); probit e o desvio log(exposição) são parâmetros do método [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Distribuição</li>
-      <li>Função de ligação</li>
-      <li>Número constante de ensaios m (se não houver coluna)</li>
-      <li>Transformação da covariável</li>
-      <li>Desvio c para a covariável</li>
-      <li>Interações</li>
-      <li>Fator de falta de ajustamento da covariável</li>
-      <li>Seleção de termos (testes marginais)</li>
-      <li>Parâmetro de dispersão φ</li>
-      <li>Pontos de previsão da covariável (separados por ;)</li>
-      <li>Dose para probabilidades p (DL50: 0.5; separadas por ;)</li>
-      <li>Nível de significância α</li>
-      <li>Nível «sucesso» (vazio — 1 / sim ou o primeiro)</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>A estrutura do ensaio — só como bloco fixo:</b> não há estratos como na ANOVA com vários estratos; os blocos são retirados por uma análise intrablocos, os efeitos aleatórios pertencem ao GLMM (Welham, p. 491, 513).</li>
+      <li><b>Os termos não são ortogonais:</b> as somas de desviância dependem da ordem mesmo num ensaio equilibrado — são precisas as duas sequências (Welham, p. 493–494).</li>
+      <li><b>Os testes são aproximados:</b> χ² e F da desviância são fiáveis com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> e gl suficientes; com valores pequenos — com cautela (Welham, p. 493).</li>
+      <li><b>Resposta binária (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> = 1):</b> o parâmetro de dispersão não se estima e a sobredispersão não se vê — sempre que possível, soma-se por unidade experimental (Welham, p. 501).</li>
+      <li><b>A separação completa</b> (numa célula só sucessos ou só insucessos) leva as estimativas para o infinito — esses níveis juntam-se [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 481–513; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Distribuição da resposta</td><td>Uma proporção é <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> ensaios independentes com uma só probabilidade por unidade; uma contagem é de Poisson.</td><td>Verifica-se: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>y</mi><mo>≤</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">0 \le y \le m</annotation></semantics></math></span>, valores inteiros; caso contrário, um erro ou um aviso. A sobredispersão — pela desviância residual.</td></tr>
+<tr><td>Função de ligação e parte linear</td><td>Os efeitos somam-se na escala logit (logarítmica); a dependência de uma covariável é linear nessa escala.</td><td>Gráficos de resíduos e a curva na escala do preditor linear; a falta de ajuste é um parâmetro do método (Welham, p. 494–497).</td></tr>
+<tr><td>Unidades independentes</td><td>As caixas (parcelas, plantas) são independentes; os ensaios dentro de uma unidade são o seu <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span>, não repetições.</td><td>Não se verifica pelo cálculo — é uma propriedade do delineamento; a sobredispersão indica muitas vezes ensaios ligados (Welham, p. 492).</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 481–484, 492–497.</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
-    <h3>Caminhos até às folhas do método</h3>
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Proporção</span>›<span class="here">GLM binomial</span></div>
-    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Proporção</span>›<span class="here">Dose–resposta (LD50)</span></div>
-    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contagem de eventos</span>›<span class="here">GLM de Poisson</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz à bifurcação «Proporção: k sucessos em m» pelos sinais <span class="sig">R2.3</span> (uma coluna ≥ à resposta é o número de ensaios) e <span class="sig">R2.9</span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> pequeno: um GLM, não o logit). A folha na bifurcação é escolhida pelo utilizador: uma ou duas proporções — testes simples; fatores, blocos e covariáveis — um GLM binomial (Welham, p. 481, 501).</p>
+    <p>O mesmo método é a folha «Dose–resposta (LD50)» da mesma bifurcação e «GLM de Poisson» na bifurcação «Contagem de eventos». A sugestão <span class="sig">G.4</span> com a variante «bloco» conduz ao GLM quando o agrupamento tem poucos níveis; com muitos níveis — ao GLMM.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM: proporções e contagens com efeitos aleatórios (experimental)</a></td><td><span class="sig">G.4</span> (sugestão) o agrupamento (campo, exploração, animal) é um fator aleatório com muitos níveis</td><td>A estrutura do ensaio por efeitos aleatórios, como num modelo misto</td><td>Ajustamento aproximado; método experimental</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/two_proportions/" title="Abrir a descrição do método">Duas proporções: diferença com IC</a></td><td>bifurcação «Proporção: k sucessos em m»: só dois grupos, sem blocos nem covariáveis</td><td>Uma comparação simples de duas proporções com IC</td><td>Sem blocos, sem fatores, sem sobredispersão</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/ordinal_regression/" title="Abrir a descrição do método">Regressão ordinal (chances proporcionais)</a></td><td><span class="sig">R2.5</span> há mais de dois resultados, e são ordenados (sã — pouco — muito afetada)</td><td>A ordem das categorias sem pontuações numéricas</td><td>Exige chances proporcionais</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM: proporções e contagens com efeitos aleatórios (experimental)</a></li>
-      <li><a class="mlink" href="/pt/methods/one_proportion/" title="Abrir a descrição do método">Uma proporção: IC e teste de H0: p = p₀</a></li>
-      <li><a class="mlink" href="/pt/methods/two_proportions/" title="Abrir a descrição do método">Duas proporções: diferença com IC</a></li>
-      <li><a class="mlink" href="/pt/methods/count_regression/" title="Abrir a descrição do método">Contagens: binomial negativa e com inflação de zeros</a></li>
+      <li><span class="sig">R2.3</span> / <span class="sig">R2.9</span> A coluna «oferecidas» (6 em cada caixa) está atribuída como número de ensaios e não é menor do que a resposta — o ramo «Proporção»; com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> = 6 a transformação logit não serve, é preciso um GLM.</li>
+      <li><span class="sig">G.1</span> A desviância residual 69.7 é maior do que χ² com 42 gl (58.1) — sobredispersão: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> estima-se a partir dos dados, as comparações usam F.</li>
+      <li><span class="sig">R2.2</span> (sugestão) / <span class="sig">R2.6</span> (sugestão) / <span class="sig">R2.11</span> (sugestão) A resposta são inteiros 0–5 com 35 % de zeros, e o mapa pergunta por contagens, excesso de zeros e códigos de classe. São sucessos em 6 — a sugestão pode ser recusada.</li>
+      <li><span class="sig">B1.2</span> / <span class="sig">B2.1</span> Os sinais de estrutura veem filas como blocos e sexo × presa cruzados. Num GLM esta estrutura são os termos do modelo: fila + sexo × presa.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — a distribuição e a ligação, a análise de desviância e a verificação da sobredispersão (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span>), as tabelas sequenciais, os passos da seleção, o modelo final com parâmetros e erros padrão, as médias dos níveis na escala logit e como probabilidades com IC, as razões de chances (Welham, p. 492–500). Para uma dose — a curva dose–resposta e a LD50.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -77,10 +135,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=glm_analysis&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#glm_analysis">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/ancova/"><small>← Anterior</small>Análise de covariância (ANCOVA)</a><a class="next" href="/pt/methods/count_regression/"><small>Seguinte →</small>Contagens: binomial negativa e com inflação de zeros</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=glm_analysis&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#glm_analysis">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#glm_analysis" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>

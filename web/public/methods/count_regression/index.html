@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Counts: negative binomial and zero-inflated — BioStat</title>
-    <meta name="description" content="Clustered counts and excess zeros: α, share of zeros π, comparison with Poisson." />
+    <meta name="description" content="Count regression beyond Poisson: the negative binomial model (clusters), zero-inflated models ZIP and ZINB (excess zeros), comparison with Poisson by likelihood, AIC and expected zeros — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/count_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/count_regression/" />
@@ -22,37 +22,104 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Counts: negative binomial and zero-inflated</nav>
   <h1>Counts: negative binomial and zero-inflated</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Clustered counts and excess zeros: α, share of zeros π, comparison with Poisson.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Count</li>
-      <li>Factor A (optional)</li>
-      <li>Factor B (optional)</li>
-      <li>Covariate (optional)</li>
-      <li>Block column (optional)</li>
-      <li>Exposure: time, area, volume (optional)</li>
+  <p class="lead">Insects in traps — either none at all or many at once? In a Poisson model the variance equals the mean, and it does not trust such counts. The negative binomial model allows clusters, zero-inflated models allow extra zeros.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>A Poisson GLM assumes that the variance of a count equals its mean. For real counts it is often larger: individuals keep together in groups (clustering), and some units always give zero — the species is simply absent there. The negative binomial model adds a parameter <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> to the variance, zero-inflated models add a proportion <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span> of “structural” zeros (Welham, p. 126, 512) [proposed: Lambert 1992].</p>
+    <p>The example is a BioStat illustrative data set: beetles in 36 traps, 12 each at the edge, in the middle and in the core of a site; 25 zeros. The Poisson model expects only 6.2 zeros and finds a difference between traps (LR = 23.1, P &lt; 0.001). The negative binomial (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> = 6.9) expects 24.4 zeros and sees no difference: P = 0.48. ZIP (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>π</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\pi</annotation></semantics></math></span> = 0.69) expects 25.0 and again finds a difference (P &lt; 0.001) — but now in the counts of the non-zero part.</p>
+    <p>Both models are much better than Poisson (AIC 120.2 and 123.1 against 270.1) and close to each other, although their conclusions differ. The choice is a question of biology: zeros from aggregations of beetles — negative binomial, zeros from traps outside the habitat — ZIP [BioStat]. ZINB, which combines both ideas, cannot be fitted on 36 traps with 11 non-zero counts — BioStat reports this instead of showing degenerate estimates. On Welham&#x27;s aphids (Table 18.10) there are almost no zeros — there the map leads to the branch “Count of events”.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>μ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ \mu_j</annotation></semantics></math></span></td><td>the count <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> of unit <i>i</i> at level <i>j</i> of the factor and its expected value; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\ln\mu_j</annotation></semantics></math></span> is the linear predictor</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span></td><td>parameter of the negative binomial model NB2: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><mi>μ</mi><mo>+</mo><mi>α</mi><msup><mi>μ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mathrm{Var}(y) = \mu + \alpha\mu^2</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha = 0</annotation></semantics></math></span> is Poisson, a large <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> means strong clustering</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span></td><td>the share of structural zeros in a zero-inflated model: with probability <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span> the count is always 0, otherwise it comes from a Poisson distribution</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>2</mn><mi>p</mi><mo>−</mo><mn>2</mn><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell,\ \mathrm{AIC} = 2p - 2\ell</annotation></semantics></math></span></td><td>the log-likelihood of the model and Akaike&#x27;s information criterion (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> is the number of parameters); a smaller AIC is better</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{LR} = 2(\ell_1 - \ell_0)</annotation></semantics></math></span></td><td>likelihood-ratio statistic: the model with a term against the model without it; compared with χ² on the number of added parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Count of trap <i>i</i> at level <i>j</i> (Welham, p. 502–504, 512):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>:</mo><mspace width="2em"/><mtext>Poisson</mtext><mo>:</mo><mtext> </mtext><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>μ</mi><mi>j</mi></msub><mo separator="true">;</mo><mspace width="2em"/><mtext>NB2</mtext><mo>:</mo><mtext> </mtext><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>+</mo><mi>α</mi><msubsup><mi>μ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\ln\mu_j = \beta_0 + \beta_j:\qquad \text{Poisson}:\ \mathrm{Var}(y_{ij}) = \mu_j;\qquad \text{NB2}:\ \mathrm{Var}(y_{ij}) = \mu_j + \alpha\mu_j^2</annotation></semantics></math></span></div>
+    <p>With a factor the level means in both models are the mean counts: 0.92, 2.33 and 3.83 (edge, middle, core). Their SEs on the log scale differ: for NB2 from 0.77 to 0.82, for Poisson from 0.15 to 0.30; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> = 6.9 (SE 2.7) [proposed: Cameron &amp; Trivedi 2013].</p>
+    <h3>Zero inflation (ZIP)</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><mi>π</mi><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mi>k</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false">)</mo><mtext> </mtext><mfrac><mrow><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow></msup><msubsup><mi>μ</mi><mi>j</mi><mi>k</mi></msubsup></mrow><mrow><mi>k</mi><mo stretchy="false">!</mo></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi>k</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">P(y = 0) = \pi + (1 - \pi)\,e^{-\mu_j},\qquad P(y = k) = (1 - \pi)\,\frac{e^{-\mu_j}\mu_j^k}{k!},\quad k \ge 1</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>π</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\pi</annotation></semantics></math></span> = 0.69 (95 % CI 0.52…0.82) — one for all traps. The means of the Poisson part are 3.5, 7.0 and 11.5; the mean count is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false">)</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">(1 - \pi)\mu_j</annotation></semantics></math></span> [proposed: Lambert 1992].</p>
+    <h3>Expected zeros</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo><mo>:</mo><mspace width="2em"/><mtext>Poisson </mtext><mn>6.2</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>NB2 </mtext><mn>24.4</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>ZIP </mtext><mn>25.0</mn><mspace width="1em"/><mo stretchy="false">(</mo><mtext>observed </mtext><mn>25</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sum_i \hat P(y_i = 0):\qquad \text{Poisson}\ 6.2,\quad \text{NB2}\ 24.4,\quad \text{ZIP}\ 25.0\quad (\text{observed}\ 25)</annotation></semantics></math></span></div>
+    <p>The most telling check of a count model: the Poisson model underestimates the zeros fourfold [BioStat].</p>
+    <h3>Comparing the models</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>2</mn><mi>p</mi><mo>−</mo><mn>2</mn><mi mathvariant="normal">ℓ</mi><mo>:</mo><mspace width="1em"/><mn>270.1</mn><mo separator="true">,</mo><mtext> </mtext><mn>120.2</mn><mo separator="true">,</mo><mtext> </mtext><mn>123.1</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mtext>NB2 : Poisson</mtext></msub><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mrow><mi mathvariant="normal">N</mi><mi mathvariant="normal">B</mi><mn>2</mn></mrow></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mi mathvariant="normal">P</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mn>151.9</mn></mrow><annotation encoding="application/x-tex">\mathrm{AIC} = 2p - 2\ell:\quad 270.1,\ 120.2,\ 123.1;\qquad \mathrm{LR}_{\text{NB2 : Poisson}} = 2(\ell_{\mathrm{NB2}} - \ell_{\mathrm{P}}) = 151.9</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha = 0</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\pi = 0</annotation></semantics></math></span> lie on the boundary, so the P of the test against Poisson is halved [BioStat]. NB2 and ZIP are not nested in each other — only AIC compares them; the difference of 2.9 is small.</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat illustrative data set (map scenario S37): 36 traps — edge, mid, core, 12 each, counts of beetles (beetles); zeros 9, 8 and 8. The variance of the counts is 10.0 times the mean. Tests of the factor — LR: Poisson 23.11, NB2 1.46, ZIP 14.86 on 2 df; log L −132.0, −56.1 and −57.5.</p>
+    <p class="src">Welham et al. (2015), p. 126, 502–504, 512; [proposed: Lambert 1992; Cameron &amp; Trivedi 2013]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Counts as counts:</b> the level mean is the arithmetic mean, not the geometric mean after a log; zeros are no obstacle (Welham, p. 512).</li>
+      <li><b>Clusters and extra zeros</b> are described by a model parameter rather than hidden in “overdispersion” (Welham, p. 512).</li>
+      <li><b>The comparison with Poisson is built in:</b> LR, AIC and the expected number of zeros for each model [BioStat].</li>
+      <li><b>Factors, blocks, a covariate and an offset log(exposure)</b> — as in a GLM; ratios of level means with CIs [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Count model</li>
-      <li>Covariate transformation</li>
-      <li>Offset c for the covariate</li>
-      <li>Interactions</li>
-      <li>Significance level α</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Different models — different conclusions:</b> NB2 and ZIP are close by AIC, yet only one finds the difference between traps; the choice must rest on biology, not on P [BioStat].</li>
+      <li><b>Non-zero counts are needed:</b> on small data ZINB degenerates (α ≤ 0, π = 1) — the method refuses [BioStat].</li>
+      <li><b>The structure of the experiment — fixed blocks:</b> random effects belong to a GLMM (Welham, p. 513).</li>
+      <li><b>The tests are asymptotic:</b> LR and z are reliable with enough units; with 12 traps per level — with caution [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 512–513; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Counts</td><td>The response is non-negative integer numbers of events or individuals per unit.</td><td>Checked: negative values are an error, fractional ones a warning.</td></tr>
+<tr><td>Shape of the distribution</td><td>NB2: the variance grows as <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>+</mo><mi>α</mi><msup><mi>μ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mu + \alpha\mu^2</annotation></semantics></math></span>; ZIP: the proportion of structural zeros is the same for all units.</td><td>Comparison with Poisson and the expected zeros; π → 0 gives the warning “no zero inflation”.</td></tr>
+<tr><td>Independent units</td><td>Traps (plots, samples) are independent.</td><td>Not checked by the calculation — it is a property of the design.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 502, 512; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Count of events</span>›<span class="here">Clustered, many zeros</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the signal <span class="sig">R2.6</span>: the proportion of zeros in the counts is at least 50 % — confidently, from 30 % — as a hint (Welham, p. 126, 512; thresholds by BioStat). In the GLM or counts form the hint <span class="sig">G.2</span> suggests the negative binomial model when the variance of the counts is more than twice the mean.</p>
+    <p>Without excess zeros the map leads to the branch “Count of events” (<span class="sig">R2.2</span>): usually a Poisson GLM first, which accounts for overdispersion by the parameter <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> (Welham, p. 502–507).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions (binomial) and counts (Poisson)</a></td><td><span class="sig">R2.2</span> (hint) few zeros, overdispersion is enough to account for by the parameter <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span></td><td>Analysis of deviance, F tests, as in the book</td><td>Describes neither clusters nor extra zeros</td></tr>
+<tr><td><a class="mlink" href="/methods/glmm_analysis/" title="Open the method description">GLMM: proportions and counts with random effects (experimental)</a></td><td><span class="sig">G.4</span> (hint) counts are grouped by fields or animals with many levels</td><td>Random effects of the grouping</td><td>An experimental method; approximate fitting</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions (binomial) and counts (Poisson)</a></li>
-      <li><a class="mlink" href="/methods/glmm_analysis/" title="Open the method description">GLMM: proportions and counts with random effects (experimental)</a></li>
+      <li><span class="sig">R2.6</span> (hint) 69 % zeros — the signal fires as strong: a model for excess zeros, not ANOVA and not a transformation.</li>
+      <li><span class="sig">R2.2</span> (hint) Non-negative integers are counts; without excess zeros the “Count of events” branch would start with a Poisson GLM.</li>
+      <li><span class="sig">DIAG.1</span> Under ANOVA the large counts (12, 15, 21) look like outliers. For clustered counts these are ordinary values — a count model, not removal of rows.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — which model and why, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>π</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\pi</annotation></semantics></math></span> with SE, LR and AIC against Poisson, observed and expected zeros, parameters and level means with CIs, ratios of means.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -63,10 +130,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=count_regression&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#count_regression">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/glm_analysis/"><small>← Previous</small>GLM: proportions (binomial) and counts (Poisson)</a><a class="next" href="/methods/ordinal_regression/"><small>Next →</small>Ordinal regression (proportional odds)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=count_regression&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#count_regression">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#count_regression" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

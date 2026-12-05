@@ -149,5 +149,285 @@
    "odds_ratio",
    "P"
   ]
+ },
+ "en": {
+  "description": "Generalized linear model (GLM): proportions “k out of m” (binomial, logit) and counts (Poisson, log) with factors, blocks and covariates; analysis of deviance, overdispersion, term selection, odds ratios — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "The response is how many of m seeds germinated, how many of 6 prey were eaten, how many insects are in a trap? Such data are not normal and do not have a constant spread. A GLM describes them by their own distribution and compares the treatments on the logit or log scale — without transforming the response.",
+  "idea": [
+   "For a proportion out of $m$ trials the spread depends on the probability itself, $mp(1 - p)$, and the values are bounded by zero and $m$. A GLM specifies three things: the distribution of the response (binomial or Poisson), the link function (logit for proportions, log for counts) and the linear part — the same factors, blocks and covariates as in ANOVA and regression. Instead of sums of squares there is the deviance, instead of the ANOVA table the analysis of deviance (Welham, p. 481–488, 502–504).",
+   "The book's example is predation by the harlequin ladybird Harmonia axyridis: in each of ⟦n_units⟧ Petri dishes there is one female or male and 6 prey — aphids or lacewing larvae; ⟦n_blocks⟧ rows of 4 dishes are the blocks of an RCBD (Welham, p. 490–491, Table 18.5). The model [1] + row + sex × prey leaves a deviance of ⟦d1_deviance:.2f⟧ on ⟦d1_df⟧ df — more than the binomial distribution allows (P = ⟦p_over:.3f⟧): overdispersion. It is accounted for by the parameter $\\hat\\varphi$ = ⟦phi_full:.3f⟧, and the terms are tested by F (Welham, p. 492, Table 18.6).",
+   "Sex matters in either order (F = ⟦q1_F:.2f⟧ and ⟦r2_F:.2f⟧), prey does not (P = ⟦q2_p:.3f⟧ and ⟦r1_p:.3f⟧), the interaction even less so (P = ⟦q3_p:.3f⟧). Backward selection respecting marginality leaves [1] + row + sex (Welham, p. 493–494, Table 18.7). For an average row a female eats each prey with probability ⟦fp0_natural:.2f⟧ (95 % CI ⟦fp0_natural_lower:.2f⟧…⟦fp0_natural_upper:.2f⟧), a male with ⟦fp1_natural:.2f⟧ (⟦fp1_natural_lower:.2f⟧…⟦fp1_natural_upper:.2f⟧): the odds ratio male : female is ⟦c0_ratio:.2f⟧, about five times lower (Welham, p. 500, Example 18.2E)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Dish in row *i*, sex *r*, prey *s* (Welham, p. 491–492):",
+    "tex": "y_{irs} \\sim \\mathrm{Bin}(6,\\ p_{irs}),\\qquad \\eta_{irs} = \\mathrm{logit}\\,p_{irs} = \\eta_{111} + \\mathrm{Row}_i + \\mathrm{Sex}_r + \\mathrm{Prey}_s + (\\mathrm{Sex.Prey})_{rs}",
+    "text_after": "The effects add up on the logit scale, so the probability stays between 0 and 1 whatever their values. For counts — the Poisson distribution and $\\ln\\mu$ (Welham, p. 483–484, 502–504)."
+   },
+   {
+    "title": "Deviance and overdispersion",
+    "tex": "D_{\\mathrm{res}} = ⟦d1_deviance:.2f⟧ > \\chi^2_{⟦d1_df⟧}[0.05] = ⟦chi_crit:.2f⟧,\\qquad \\hat\\varphi = \\frac{D_{\\mathrm{res}}}{\\mathrm{df}} = \\frac{⟦d1_deviance:.2f⟧}{⟦d1_df⟧} = ⟦phi_full:.3f⟧",
+    "text_after": "Without overdispersion the residual deviance is close to its df, and terms are tested by χ². Here it is larger — the spread between ladybirds is wider than binomial, so the SEs are multiplied by $\\sqrt{\\hat\\varphi}$ and terms are tested by F (Welham, p. 488–493). The estimate from the Pearson statistic is ⟦phi_pearson:.3f⟧."
+   },
+   {
+    "title": "Sequential analysis of deviance",
+    "tex": "\\begin{array}{lrrrrr} \\text{term} & df & \\Delta D & \\Delta D/df & F & P \\\\ \\hline +\\,\\text{row} & ⟦q0_df⟧ & ⟦q0_deviance:.2f⟧ & ⟦q0_mean_deviance:.2f⟧ & ⟦q0_F:.2f⟧ & ⟦q0_p:.3f⟧ \\\\ +\\,\\text{sex} & ⟦q1_df⟧ & ⟦q1_deviance:.2f⟧ & ⟦q1_mean_deviance:.2f⟧ & ⟦q1_F:.2f⟧ & ⟦q1_p:rel⟧ \\\\ +\\,\\text{prey} & ⟦q2_df⟧ & ⟦q2_deviance:.2f⟧ & ⟦q2_mean_deviance:.2f⟧ & ⟦q2_F:.2f⟧ & ⟦q2_p:.3f⟧ \\\\ +\\,\\text{sex.prey} & ⟦q3_df⟧ & ⟦q3_deviance:.2f⟧ & ⟦q3_mean_deviance:.2f⟧ & ⟦q3_F:.2f⟧ & ⟦q3_p:.3f⟧ \\end{array}",
+    "text_after": "$F = (\\Delta D/df)/\\hat\\varphi$. Even in a balanced design the terms of a GLM are not orthogonal: prey after sex gives ⟦q2_F:.2f⟧, before it ⟦r1_F:.2f⟧ (Welham, p. 493–494, Table 18.7)."
+   },
+   {
+    "title": "Final model and odds ratio",
+    "tex": "\\hat\\eta_M - \\hat\\eta_F = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR}_{M/F} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.3f⟧\\ (⟦c0_ratio_lower:.3f⟧…⟦c0_ratio_upper:.3f⟧)",
+    "text_after": "Model [1] + row + sex: $\\hat\\varphi$ = ⟦phi:.3f⟧ on ⟦df_resid⟧ df, F for sex = ⟦st3_0_F:.2f⟧ (Welham, p. 494). The means for an average row are computed on the logit scale and converted to probabilities: logits ⟦fp0_eta:.3f⟧ and ⟦fp1_eta:.3f⟧ (Welham, p. 500)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 18.5: ⟦n_units⟧ dishes, ⟦n_blocks⟧ rows × (2 sexes × 2 prey types), number eaten out of ⟦m_trials:.0f⟧ prey. Analysis of deviance of the full model (Table 18.6): model ⟦d0_deviance:.3f⟧ on ⟦d0_df⟧ df, residual ⟦d1_deviance:.3f⟧ on ⟦d1_df⟧, total ⟦d2_deviance:.3f⟧ on ⟦d2_df⟧; model F ⟦d0_F:.2f⟧, P = ⟦d0_p:.3f⟧. Backward selection: the interaction (F = ⟦st1_0_F:.2f⟧), then prey (F = ⟦st2_1_F:.2f⟧, P = ⟦st2_1_p:.3f⟧) are removed; row is the structure of the experiment and is not tested. Raw mean proportions eaten: females ⟦fp0_mean_after:.3f⟧, males ⟦fp1_mean_after:.3f⟧."
+  },
+  "pros": [
+   "**The natural distribution instead of a transformation:** a spread that depends on the mean and the bounds 0 and $m$ are built into the model; level means by back-transformation with CIs (Welham, p. 481–484, 497–500).",
+   "**The same factors, blocks and covariates as in ANOVA and regression,** analysis of deviance with sequential tables and backward selection respecting marginality (Welham, p. 493–494) [BioStat].",
+   "**Overdispersion is accounted for:** a check of the residual deviance, the parameter $\\hat\\varphi$ and F tests (Welham, p. 488–493).",
+   "**Odds ratios and ratios of means** with CIs for comparing levels (Welham, p. 497–500, 507–509); for a dose — the dose with a given response probability (LD50) with Fieller limits [BioStat].",
+   "**One form for proportions and counts:** a binomial model with logit, a Poisson model with log (Welham, p. 502–504); probit and an offset log(exposure) are parameters of the method [BioStat]."
+  ],
+  "cons": [
+   "**The structure of the experiment — only as a fixed block:** there are no strata as in multi-stratum ANOVA; blocks are removed by an intra-block analysis, random effects belong to a GLMM (Welham, p. 491, 513).",
+   "**The terms are not orthogonal:** the deviance sums depend on the order even in a balanced experiment — both sequences are needed (Welham, p. 493–494).",
+   "**The tests are approximate:** χ² and F of the deviance are reliable for large enough $m$ and df; for small ones — with caution (Welham, p. 493).",
+   "**Binary response ($m$ = 1):** the dispersion parameter cannot be estimated and overdispersion cannot be seen — where possible, sum over experimental units (Welham, p. 501).",
+   "**Complete separation** (all successes or all failures in one cell) sends the estimates to infinity — such levels are merged [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Distribution of the response",
+    "meaning": "A proportion is $y$ out of $m$ independent trials with one probability per unit; a count is Poisson.",
+    "biostat": "Checked: $0 \\le y \\le m$, integer values; otherwise an error or a warning. Overdispersion — from the residual deviance."
+   },
+   {
+    "name": "Link function and linear part",
+    "meaning": "The effects add up on the logit (log) scale; the dependence on a covariate is linear on that scale.",
+    "biostat": "Residual plots and the curve on the scale of the linear predictor; lack of fit is a parameter of the method (Welham, p. 494–497)."
+   },
+   {
+    "name": "Independent units",
+    "meaning": "Dishes (plots, plants) are independent; the trials within a unit are its $m$, not replicates.",
+    "biostat": "Not checked by the calculation — it is a property of the design; overdispersion often indicates linked trials (Welham, p. 492)."
+   }
+  ],
+  "map_intro": [
+   "The map leads to the branch “Proportion: k successes of m” with the signals `R2.3` (a column ≥ the response is the number of trials) and `R2.9` (small $m$: a GLM, not the logit). The leaf at the branch is chosen by the user: one or two proportions — simple tests; factors, blocks and covariates — a binomial GLM (Welham, p. 481, 501).",
+   "The same method is the leaf “Dose–response (LD50)” of the same branch and “Poisson GLM” at the branch “Count of events”. The hint `G.4` with the “block” variant leads to a GLM when the grouping has few levels; with many levels — to a GLMM."
+  ],
+  "neighbours": [
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "the grouping (field, farm, animal) is a random factor with many levels",
+    "advantage": "The structure of the experiment by random effects, as in a mixed model",
+    "cost": "Approximate fitting; an experimental method"
+   },
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "branch “Proportion: k successes of m”: just two groups without blocks or covariates",
+    "advantage": "A simple comparison of two proportions with a CI",
+    "cost": "No blocks, no factors, no overdispersion"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "there are more than two outcomes, and they are ordered (healthy — mildly — severely affected)",
+    "advantage": "The order of the categories without numeric scores",
+    "cost": "Requires proportional odds"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.3",
+     "R2.9"
+    ],
+    "text": "The column “offered” (6 in every dish) is assigned as the number of trials and is not smaller than the response — the “Proportion” branch; with $m$ = 6 the logit transformation will not do, a GLM is needed."
+   },
+   {
+    "signals": [
+     "G.1"
+    ],
+    "text": "The residual deviance ⟦d1_deviance:.1f⟧ is larger than χ² on ⟦d1_df⟧ df (⟦chi_crit:.1f⟧) — overdispersion: $\\hat\\varphi$ is estimated from the data, comparisons use F."
+   },
+   {
+    "signals": [
+     "R2.2",
+     "R2.6",
+     "R2.11"
+    ],
+    "text": "The response is integers 0–5 with 35 % zeros, and the map asks about counts, excess zeros and class codes. These are successes out of 6 — the hints can be dismissed."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "The structure signals see rows as blocks and crossed sex × prey. In a GLM this structure is the model terms: row + sex × prey."
+   }
+  ],
+  "next": "In the report — the distribution and link, the analysis of deviance and the overdispersion check ($\\hat\\varphi$), the sequential tables, the selection steps, the final model with parameters and SEs, level means on the logit scale and as probabilities with CIs, odds ratios (Welham, p. 492–500). For a dose — the dose–response curve and LD50.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 481–504 (Examples 18.1–18.2, Tables 18.5–18.9).",
+   "pros_cons": "Welham et al. (2015), p. 481–513; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 481–484, 492–497."
+  },
+  "symbols": [
+   "y_bin",
+   "eta_logit",
+   "deviance_glm",
+   "phi_glm",
+   "odds_ratio",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Modelo linear generalizado (GLM): proporções «k em m» (binomial, logit) e contagens (Poisson, logaritmo) com fatores, blocos e covariáveis; análise de desviância, sobredispersão, seleção de termos, razões de chances — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "A resposta é quantas de m sementes germinaram, quantas de 6 presas foram comidas, quantos insetos há numa armadilha? Estes dados não são normais nem têm dispersão constante. O GLM descreve-os pela sua própria distribuição e compara os tratamentos na escala logit ou logarítmica — sem transformar a resposta.",
+  "idea": [
+   "Numa proporção de $m$ ensaios a dispersão depende da própria probabilidade, $mp(1 - p)$, e os valores estão limitados por zero e $m$. O GLM define três coisas: a distribuição da resposta (binomial ou de Poisson), a função de ligação (logit para proporções, logaritmo para contagens) e a parte linear — os mesmos fatores, blocos e covariáveis da ANOVA e da regressão. Em vez de somas de quadrados há a desviância, em vez da tabela ANOVA a análise de desviância (Welham, p. 481–488, 502–504).",
+   "O exemplo do livro é a predação da joaninha-arlequim Harmonia axyridis: em cada uma de ⟦n_units⟧ caixas de Petri há uma fêmea ou um macho e 6 presas — afídeos ou larvas de crisopa; ⟦n_blocks⟧ filas de 4 caixas são os blocos de um RCBD (Welham, p. 490–491, Table 18.5). O modelo [1] + fila + sexo × presa deixa uma desviância de ⟦d1_deviance:.2f⟧ com ⟦d1_df⟧ gl — mais do que a distribuição binomial permite, P (valor de prova) = ⟦p_over:.3f⟧: sobredispersão. É tida em conta pelo parâmetro $\\hat\\varphi$ = ⟦phi_full:.3f⟧, e os termos são testados por F (Welham, p. 492, Table 18.6).",
+   "O sexo importa em qualquer ordem (F = ⟦q1_F:.2f⟧ e ⟦r2_F:.2f⟧), a presa não (P = ⟦q2_p:.3f⟧ e ⟦r1_p:.3f⟧), a interação ainda menos (P = ⟦q3_p:.3f⟧). A seleção para trás, respeitando a marginalidade, deixa [1] + fila + sexo (Welham, p. 493–494, Table 18.7). Para uma fila média, a fêmea come cada presa com probabilidade ⟦fp0_natural:.2f⟧ (IC 95 % ⟦fp0_natural_lower:.2f⟧…⟦fp0_natural_upper:.2f⟧), o macho com ⟦fp1_natural:.2f⟧ (⟦fp1_natural_lower:.2f⟧…⟦fp1_natural_upper:.2f⟧): a razão de chances macho : fêmea é ⟦c0_ratio:.2f⟧, cerca de cinco vezes menor (Welham, p. 500, Example 18.2E)."
+  ],
+  "formulas": [
+   {
+    "text_before": "Caixa da fila *i*, sexo *r*, presa *s* (Welham, p. 491–492):",
+    "tex": "y_{irs} \\sim \\mathrm{Bin}(6,\\ p_{irs}),\\qquad \\eta_{irs} = \\mathrm{logit}\\,p_{irs} = \\eta_{111} + \\mathrm{Row}_i + \\mathrm{Sex}_r + \\mathrm{Prey}_s + (\\mathrm{Sex.Prey})_{rs}",
+    "text_after": "Os efeitos somam-se na escala logit, pelo que a probabilidade fica entre 0 e 1 quaisquer que sejam os seus valores. Para contagens — a distribuição de Poisson e $\\ln\\mu$ (Welham, p. 483–484, 502–504)."
+   },
+   {
+    "title": "Desviância e sobredispersão",
+    "tex": "D_{\\mathrm{res}} = ⟦d1_deviance:.2f⟧ > \\chi^2_{⟦d1_df⟧}[0.05] = ⟦chi_crit:.2f⟧,\\qquad \\hat\\varphi = \\frac{D_{\\mathrm{res}}}{\\mathrm{df}} = \\frac{⟦d1_deviance:.2f⟧}{⟦d1_df⟧} = ⟦phi_full:.3f⟧",
+    "text_after": "Sem sobredispersão a desviância residual é próxima dos seus gl, e os termos testam-se por χ². Aqui é maior — a dispersão entre joaninhas é mais larga do que a binomial, pelo que os erros padrão são multiplicados por $\\sqrt{\\hat\\varphi}$ e os termos testam-se por F (Welham, p. 488–493). A estimativa pela estatística de Pearson é ⟦phi_pearson:.3f⟧."
+   },
+   {
+    "title": "Análise de desviância sequencial",
+    "tex": "\\begin{array}{lrrrrr} \\text{termo} & df & \\Delta D & \\Delta D/df & F & P \\\\ \\hline +\\,\\text{fila} & ⟦q0_df⟧ & ⟦q0_deviance:.2f⟧ & ⟦q0_mean_deviance:.2f⟧ & ⟦q0_F:.2f⟧ & ⟦q0_p:.3f⟧ \\\\ +\\,\\text{sexo} & ⟦q1_df⟧ & ⟦q1_deviance:.2f⟧ & ⟦q1_mean_deviance:.2f⟧ & ⟦q1_F:.2f⟧ & ⟦q1_p:rel⟧ \\\\ +\\,\\text{presa} & ⟦q2_df⟧ & ⟦q2_deviance:.2f⟧ & ⟦q2_mean_deviance:.2f⟧ & ⟦q2_F:.2f⟧ & ⟦q2_p:.3f⟧ \\\\ +\\,\\text{sexo.presa} & ⟦q3_df⟧ & ⟦q3_deviance:.2f⟧ & ⟦q3_mean_deviance:.2f⟧ & ⟦q3_F:.2f⟧ & ⟦q3_p:.3f⟧ \\end{array}",
+    "text_after": "$F = (\\Delta D/df)/\\hat\\varphi$. Mesmo num delineamento equilibrado os termos de um GLM não são ortogonais: a presa depois do sexo dá ⟦q2_F:.2f⟧, antes dele ⟦r1_F:.2f⟧ (Welham, p. 493–494, Table 18.7)."
+   },
+   {
+    "title": "Modelo final e razão de chances",
+    "tex": "\\hat\\eta_M - \\hat\\eta_F = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR}_{M/F} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.3f⟧\\ (⟦c0_ratio_lower:.3f⟧…⟦c0_ratio_upper:.3f⟧)",
+    "text_after": "Modelo [1] + fila + sexo: $\\hat\\varphi$ = ⟦phi:.3f⟧ com ⟦df_resid⟧ gl, F do sexo = ⟦st3_0_F:.2f⟧ (Welham, p. 494). As médias para uma fila média calculam-se na escala logit e convertem-se em probabilidades: logits ⟦fp0_eta:.3f⟧ e ⟦fp1_eta:.3f⟧ (Welham, p. 500)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Table 18.5: ⟦n_units⟧ caixas, ⟦n_blocks⟧ filas × (2 sexos × 2 presas), número comido de ⟦m_trials:.0f⟧ presas. Análise de desviância do modelo completo (Table 18.6): modelo ⟦d0_deviance:.3f⟧ com ⟦d0_df⟧ gl, resíduo ⟦d1_deviance:.3f⟧ com ⟦d1_df⟧, total ⟦d2_deviance:.3f⟧ com ⟦d2_df⟧; F do modelo ⟦d0_F:.2f⟧, P = ⟦d0_p:.3f⟧. Seleção para trás: a interação (F = ⟦st1_0_F:.2f⟧) e depois a presa (F = ⟦st2_1_F:.2f⟧, P = ⟦st2_1_p:.3f⟧) são retiradas; a fila é a estrutura do ensaio e não se testa. Proporções médias comidas, sem modelo: fêmeas ⟦fp0_mean_after:.3f⟧, machos ⟦fp1_mean_after:.3f⟧."
+  },
+  "pros": [
+   "**A distribuição própria em vez de uma transformação:** uma dispersão que depende da média e os limites 0 e $m$ estão incorporados no modelo; médias dos níveis por transformação inversa, com IC (Welham, p. 481–484, 497–500).",
+   "**Os mesmos fatores, blocos e covariáveis da ANOVA e da regressão,** análise de desviância com tabelas sequenciais e seleção para trás respeitando a marginalidade (Welham, p. 493–494) [BioStat].",
+   "**A sobredispersão é tida em conta:** verificação da desviância residual, o parâmetro $\\hat\\varphi$ e testes F (Welham, p. 488–493).",
+   "**Razões de chances e razões de médias** com IC para comparar níveis (Welham, p. 497–500, 507–509); para uma dose — a dose com uma dada probabilidade de resposta (LD50) com limites de Fieller [BioStat].",
+   "**Uma só forma para proporções e contagens:** modelo binomial com logit, de Poisson com logaritmo (Welham, p. 502–504); probit e o desvio log(exposição) são parâmetros do método [BioStat]."
+  ],
+  "cons": [
+   "**A estrutura do ensaio — só como bloco fixo:** não há estratos como na ANOVA com vários estratos; os blocos são retirados por uma análise intrablocos, os efeitos aleatórios pertencem ao GLMM (Welham, p. 491, 513).",
+   "**Os termos não são ortogonais:** as somas de desviância dependem da ordem mesmo num ensaio equilibrado — são precisas as duas sequências (Welham, p. 493–494).",
+   "**Os testes são aproximados:** χ² e F da desviância são fiáveis com $m$ e gl suficientes; com valores pequenos — com cautela (Welham, p. 493).",
+   "**Resposta binária ($m$ = 1):** o parâmetro de dispersão não se estima e a sobredispersão não se vê — sempre que possível, soma-se por unidade experimental (Welham, p. 501).",
+   "**A separação completa** (numa célula só sucessos ou só insucessos) leva as estimativas para o infinito — esses níveis juntam-se [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Distribuição da resposta",
+    "meaning": "Uma proporção é $y$ em $m$ ensaios independentes com uma só probabilidade por unidade; uma contagem é de Poisson.",
+    "biostat": "Verifica-se: $0 \\le y \\le m$, valores inteiros; caso contrário, um erro ou um aviso. A sobredispersão — pela desviância residual."
+   },
+   {
+    "name": "Função de ligação e parte linear",
+    "meaning": "Os efeitos somam-se na escala logit (logarítmica); a dependência de uma covariável é linear nessa escala.",
+    "biostat": "Gráficos de resíduos e a curva na escala do preditor linear; a falta de ajuste é um parâmetro do método (Welham, p. 494–497)."
+   },
+   {
+    "name": "Unidades independentes",
+    "meaning": "As caixas (parcelas, plantas) são independentes; os ensaios dentro de uma unidade são o seu $m$, não repetições.",
+    "biostat": "Não se verifica pelo cálculo — é uma propriedade do delineamento; a sobredispersão indica muitas vezes ensaios ligados (Welham, p. 492)."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz à bifurcação «Proporção: k sucessos em m» pelos sinais `R2.3` (uma coluna ≥ à resposta é o número de ensaios) e `R2.9` ($m$ pequeno: um GLM, não o logit). A folha na bifurcação é escolhida pelo utilizador: uma ou duas proporções — testes simples; fatores, blocos e covariáveis — um GLM binomial (Welham, p. 481, 501).",
+   "O mesmo método é a folha «Dose–resposta (LD50)» da mesma bifurcação e «GLM de Poisson» na bifurcação «Contagem de eventos». A sugestão `G.4` com a variante «bloco» conduz ao GLM quando o agrupamento tem poucos níveis; com muitos níveis — ao GLMM."
+  ],
+  "neighbours": [
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "o agrupamento (campo, exploração, animal) é um fator aleatório com muitos níveis",
+    "advantage": "A estrutura do ensaio por efeitos aleatórios, como num modelo misto",
+    "cost": "Ajustamento aproximado; método experimental"
+   },
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "bifurcação «Proporção: k sucessos em m»: só dois grupos, sem blocos nem covariáveis",
+    "advantage": "Uma comparação simples de duas proporções com IC",
+    "cost": "Sem blocos, sem fatores, sem sobredispersão"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "há mais de dois resultados, e são ordenados (sã — pouco — muito afetada)",
+    "advantage": "A ordem das categorias sem pontuações numéricas",
+    "cost": "Exige chances proporcionais"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.3",
+     "R2.9"
+    ],
+    "text": "A coluna «oferecidas» (6 em cada caixa) está atribuída como número de ensaios e não é menor do que a resposta — o ramo «Proporção»; com $m$ = 6 a transformação logit não serve, é preciso um GLM."
+   },
+   {
+    "signals": [
+     "G.1"
+    ],
+    "text": "A desviância residual ⟦d1_deviance:.1f⟧ é maior do que χ² com ⟦d1_df⟧ gl (⟦chi_crit:.1f⟧) — sobredispersão: $\\hat\\varphi$ estima-se a partir dos dados, as comparações usam F."
+   },
+   {
+    "signals": [
+     "R2.2",
+     "R2.6",
+     "R2.11"
+    ],
+    "text": "A resposta são inteiros 0–5 com 35 % de zeros, e o mapa pergunta por contagens, excesso de zeros e códigos de classe. São sucessos em 6 — a sugestão pode ser recusada."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "Os sinais de estrutura veem filas como blocos e sexo × presa cruzados. Num GLM esta estrutura são os termos do modelo: fila + sexo × presa."
+   }
+  ],
+  "next": "No relatório — a distribuição e a ligação, a análise de desviância e a verificação da sobredispersão ($\\hat\\varphi$), as tabelas sequenciais, os passos da seleção, o modelo final com parâmetros e erros padrão, as médias dos níveis na escala logit e como probabilidades com IC, as razões de chances (Welham, p. 492–500). Para uma dose — a curva dose–resposta e a LD50.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 481–504 (Examples 18.1–18.2, Tables 18.5–18.9).",
+   "pros_cons": "Welham et al. (2015), p. 481–513; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 481–484, 492–497."
+  },
+  "symbols": [
+   "y_bin",
+   "eta_logit",
+   "deviance_glm",
+   "phi_glm",
+   "odds_ratio",
+   "P"
+  ]
  }
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ordinal regression (proportional odds) — BioStat</title>
-    <meta name="description" content="Ordered outcomes (healthy &lt; slight &lt; severe): thresholds, odds ratios, LR tests." />
+    <meta name="description" content="Ordinal regression (proportional odds model): the response is ordered categories (healthy, mildly and severely affected); thresholds, odds ratios of a higher category, category probabilities, a proportionality check — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/methods/ordinal_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/ordinal_regression/" />
@@ -22,37 +22,104 @@
 <article>
   <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Ordinal regression (proportional odds)</nav>
   <h1>Ordinal regression (proportional odds)</h1>
-  <p class="lead">A full explanation (idea, formulas, strengths and weaknesses) is in preparation. For now this page shows what the method does, what it needs and where it is on the map.</p>
-  <section id="what">
-    <h2>What the method does</h2>
-    <p>Ordered outcomes (healthy &lt; slight &lt; severe): thresholds, odds ratios, LR tests.</p>
-    <h3>What the data need</h3>
-    <ul>
-      <li>Ordered response (categories)</li>
-      <li>Factor A (optional)</li>
-      <li>Factor B (optional)</li>
-      <li>Covariate (optional)</li>
-      <li>Block column (optional)</li>
+  <p class="lead">A plant is scored not by a number but by a category: healthy, mildly affected, severely affected? The categories are ordered, but the distances between them are unknown. Ordinal regression uses only the order and tells which treatment more often has the more severe categories.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>If there are more than two outcomes and they are ordered, a binomial GLM loses information, and scores 1, 2, 3 in ANOVA invent equal distances between the categories. The proportional odds model looks at cumulative probabilities: “not more severe than category <i>k</i>”. Each threshold has its own cut-point <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\theta_k</annotation></semantics></math></span>, and the effect of a treatment is one for all thresholds (Welham, p. 513) [proposed: McCullagh 1980; Agresti 2010].</p>
+    <p>The example is a BioStat illustrative data set: 10 plants of each of three varieties, disease healthy, mild or severe; the book describes ordinal regression without data (Welham, p. 513). Variety has an effect: LR = 8.21 on 2 df, P = 0.016. For variety C the odds of a more severe category are 13.1 times those of A (95 % CI 2.0…85.6, P = 0.007); for variety B 3.6 times (P = 0.14).</p>
+    <p>The model predicts the probability of each category: for variety A healthy 0.60, mild 0.29, severe 0.10, for variety C the reverse, 0.10, 0.29 and 0.60. They almost coincide with the observed proportions. Proportional odds is checked by separate logits for each threshold: the slopes of variety C are 2.60 and 2.60, of variety B 1.25 and 1.35 — close, the assumption is not violated [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>K</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">Y \in \{1,\dots,K\}</annotation></semantics></math></span></td><td>ordinal response: the category <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi></mrow><annotation encoding="application/x-tex">Y</annotation></semantics></math></span> out of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> ordered ones (here healthy &lt; mild &lt; severe)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\theta_k</annotation></semantics></math></span></td><td>the threshold (cut point) between categories <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k + 1</annotation></semantics></math></span> on the logit scale; the thresholds increase</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><msub><mi>β</mi><mi>B</mi></msub><msub><mi>x</mi><mi>B</mi></msub><mo>+</mo><msub><mi>β</mi><mi>C</mi></msub><msub><mi>x</mi><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">\eta = \beta_B x_B + \beta_C x_C</annotation></semantics></math></span></td><td>linear predictor of the ordinal model: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>B</mi></msub></mrow><annotation encoding="application/x-tex">x_B</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">x_C</annotation></semantics></math></span> are indicators of varieties B and C (variety A is the reference); a larger <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi></mrow><annotation encoding="application/x-tex">\eta</annotation></semantics></math></span> means more severe categories</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><msup><mi>e</mi><mi>β</mi></msup></mrow><annotation encoding="application/x-tex">\mathrm{OR} = e^{\beta}</annotation></semantics></math></span></td><td>odds ratio: how many times the odds <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p/(1 - p)</annotation></semantics></math></span> (for an ordinal response, the odds of a higher category) are larger at one level than at another</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{LR} = 2(\ell_1 - \ell_0)</annotation></semantics></math></span></td><td>likelihood-ratio statistic: the model with a term against the model without it; compared with χ² on the number of added parameters</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Cumulative logits for the categories <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>K</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1, \dots, K - 1</annotation></semantics></math></span> [proposed: McCullagh 1980]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mtext> </mtext><mi>P</mi><mo stretchy="false">(</mo><mi>Y</mi><mo>≤</mo><mi>k</mi><mo>∣</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>θ</mi><mi>k</mi></msub><mo>−</mo><mi>η</mi><mo separator="true">,</mo><mspace width="2em"/><mi>η</mi><mo>=</mo><msub><mi>β</mi><mi>B</mi></msub><msub><mi>x</mi><mi>B</mi></msub><mo>+</mo><msub><mi>β</mi><mi>C</mi></msub><msub><mi>x</mi><mi>C</mi></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>θ</mi><mn>1</mn></msub><mo>&lt;</mo><msub><mi>θ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\mathrm{logit}\,P(Y \le k \mid x) = \theta_k - \eta,\qquad \eta = \beta_B x_B + \beta_C x_C,\qquad \theta_1 &lt; \theta_2</annotation></semantics></math></span></div>
+    <p>The larger <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi></mrow><annotation encoding="application/x-tex">\eta</annotation></semantics></math></span>, the smaller the probability of the low categories: a positive <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> shifts the plants towards more severe disease. The slope is one for both thresholds — that is exactly proportional odds.</p>
+    <h3>Thresholds and coefficients</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>θ</mi><mo>^</mo></mover><mn>1</mn></msub><mo>=</mo><mn>0.412</mn><mo separator="true">,</mo><mtext>  </mtext><msub><mover accent="true"><mi>θ</mi><mo>^</mo></mover><mn>2</mn></msub><mo>=</mo><mn>2.159</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>B</mi></msub><mo>=</mo><mn>1.285</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.878</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext>  </mtext><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>C</mi></msub><mo>=</mo><mn>2.571</mn><mtext> </mtext><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mtext> </mtext><mn>0.958</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat\theta_1 = 0.412,\ \ \hat\theta_2 = 2.159;\qquad \hat\beta_B = 1.285\ (\mathrm{SE}\ 0.878),\ \ \hat\beta_C = 2.571\ (\mathrm{SE}\ 0.958)</annotation></semantics></math></span></div>
+    <p>For variety A (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi></mrow><annotation encoding="application/x-tex">\eta</annotation></semantics></math></span> = 0): <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false">(</mo><mtext>healthy</mtext><mo stretchy="false">)</mo><mo>=</mo><msup><mi>e</mi><msub><mi>θ</mi><mn>1</mn></msub></msup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mi>e</mi><msub><mi>θ</mi><mn>1</mn></msub></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P(\text{healthy}) = e^{\theta_1}/(1 + e^{\theta_1})</annotation></semantics></math></span> = 0.602 [proposed: Agresti 2010].</p>
+    <h3>Odds ratio</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mrow><mi>C</mi><mo>:</mo><mi>A</mi></mrow></msub><mo>=</mo><msup><mi>e</mi><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>C</mi></msub></msup><mo>=</mo><msup><mi>e</mi><mn>2.571</mn></msup><mo>=</mo><mn>13.08</mn><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">R</mi></mrow><mrow><mi>B</mi><mo>:</mo><mi>A</mi></mrow></msub><mo>=</mo><msup><mi>e</mi><mn>1.285</mn></msup><mo>=</mo><mn>3.62</mn></mrow><annotation encoding="application/x-tex">\mathrm{OR}_{C:A} = e^{\hat\beta_C} = e^{2.571} = 13.08,\qquad \mathrm{OR}_{B:A} = e^{1.285} = 3.62</annotation></semantics></math></span></div>
+    <p>One ratio for any threshold: the odds of “more severe than healthy” and of “more severe than mild” are higher for variety C by the same factor. The CIs are wide — 10 plants per variety.</p>
+    <h3>Testing variety</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mn>0</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mn>8.212</mn><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>χ</mi><mn>2</mn><mn>2</mn></msubsup><mo separator="true">,</mo><mtext>  </mtext><mi>P</mi><mo>=</mo><mn>0.0165</mn><mo separator="true">;</mo><mspace width="2em"/><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>65.70</mn></mrow><annotation encoding="application/x-tex">\mathrm{LR} = 2(\ell_1 - \ell_0) = 8.212,\qquad \chi^2_{2},\ \ P = 0.0165;\qquad \mathrm{AIC} = 65.70</annotation></semantics></math></span></div>
+    <p>The model with variety against the model with thresholds only [proposed: Agresti 2010].</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat illustrative data set (map scenario S38): 3 varieties (variety A, B, C) with 10 plants each, disease — 3 ordered categories. Observed proportions healthy / mild / severe: A — 0.6 / 0.3 / 0.1, B — 0.3 / 0.4 / 0.3, C — 0.1 / 0.3 / 0.6. Predicted by the model for B: 0.29 / 0.41 / 0.29.</p>
+    <p class="src">Welham et al. (2015), p. 513; [proposed: McCullagh 1980; Agresti 2010].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Uses the order without inventing distances</b> between the categories — unlike scores in ANOVA (Welham, p. 513).</li>
+      <li><b>One effect per factor:</b> the odds ratio of a higher category instead of separate models for each threshold [proposed: Agresti 2010].</li>
+      <li><b>The probability of each category</b> by factor level — a clear result for a report [BioStat].</li>
+      <li><b>Factors, a block and a covariate,</b> logit or probit; the proportionality check by slopes per threshold [BioStat].</li>
     </ul>
-    <h3>Settings in the method form</h3>
-    <ul>
-      <li>Order of categories (comma-separated; empty — natural)</li>
-      <li>Link function</li>
-      <li>Covariate transformation</li>
-      <li>Offset c for the covariate</li>
-      <li>Interactions</li>
-      <li>Significance level α</li>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The proportional odds assumption:</b> if a factor affects the thresholds differently, a single odds ratio distorts the picture [proposed: Agresti 2010].</li>
+      <li><b>Rare categories and complete separation</b> (not a single severe in some variety) make the parameters inestimable — BioStat refuses and advises merging neighboring categories [BioStat].</li>
+      <li><b>At least 3 categories are needed:</b> for two — a binomial GLM [BioStat].</li>
+      <li><b>Odds ratios are harder to interpret</b> than differences of means; for a report the category probabilities are more useful [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 513; [proposed: Agresti 2010]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Ordered categories</td><td>There are at least three categories, and their order is meaningful.</td><td>The order is set by the parameter “Order of categories”; fewer than three categories is an error.</td></tr>
+<tr><td>Proportional odds</td><td>The effect of a factor is the same at all thresholds.</td><td>The slopes of separate logits for each threshold are in the output; compare them by eye.</td></tr>
+<tr><td>Independent units</td><td>Each plant is scored once and independently of the others.</td><td>Not checked by the calculation — it is a property of the design.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Agresti 2010]; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Where the method is on the map</h2>
+    <h2>How the map chooses this method</h2>
     <h3>Path to the leaf</h3>
     <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span class="here">Ordinal score</span></div>
-    <h3>Neighbors at the same branch point</h3>
+    <p>The map leads here with the signal <span class="sig">R2.5</span>: the response is labels, not numbers, and the file has columns that can explain it (Welham, p. 513). If there is a single label column — a hint towards χ² goodness of fit and a frequency table; if there are only label columns without a response — a contingency table.</p>
+    <p>Two response labels mean a binary response and a binomial GLM. Numeric scores with few values the map treats as scores and suggests rank methods.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/contingency_test/" title="Open the method description">Contingency table: χ² and Fisher&#x27;s exact test</a></td><td><span class="sig">R2.5</span> only the association of two classifications is needed, without a model or order</td><td>χ² of independence and adjusted residuals of the cells</td><td>The order of the categories is not used</td></tr>
+<tr><td><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions (binomial) and counts (Poisson)</a></td><td>there are two categories (healthy — diseased) or they are merged into two</td><td>Binomial GLM, overdispersion, analysis of deviance</td><td>The difference between mild and severe disease is lost</td></tr>
+<tr><td><a class="mlink" href="/methods/frequency_table/" title="Open the method description">Frequency table of one column</a></td><td><span class="sig">R2.5</span> only the distribution over the categories is needed</td><td>Frequencies and proportions without a model</td><td>No comparison of treatments</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
     <ul>
-      <li><a class="mlink" href="/methods/contingency_test/" title="Open the method description">Contingency table: χ² and Fisher&#x27;s exact test</a></li>
-      <li><a class="mlink" href="/methods/chi2_goodness_of_fit/" title="Open the method description">χ² goodness of fit of one classification</a></li>
+      <li><span class="sig">R2.5</span> The response “disease” is the labels healthy, mild, severe, and the factor “variety” is assigned — the signal leads to ordinal regression.</li>
+      <li><span class="sig">B3.1</span> Three levels of variety — the map sees the factor as well; with a label response ANOVA does not fit, the varieties are compared within the ordinal model.</li>
     </ul>
+    <h3>What next</h3>
+    <p>In the report — the order of the categories, the LR test of the factors, coefficients and odds ratios with CIs, thresholds, category probabilities by level, the proportionality check.</p>
   </section>
   <details class="check" id="sources">
     <summary>Sources</summary>
@@ -63,10 +130,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=ordinal_regression&amp;lang=en">Try the method in the calculator →</a></p>
-  <p><a class="back" href="/methods/#ordinal_regression">↑ Back to the method list</a></p>
+  <div class="pager"><a href="/methods/count_regression/"><small>← Previous</small>Counts: negative binomial and zero-inflated</a><a class="next" href="/methods/mixed_model/"><small>Next →</small>Mixed model (REML)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=ordinal_regression&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#ordinal_regression">↑ Back to the method list</a>
+</aside>
 <a class="to-list" href="/methods/#ordinal_regression" aria-label="Back to the method list">↑</a>
+</div>
       <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
     </main>
   </body>

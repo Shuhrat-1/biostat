@@ -128,5 +128,249 @@
    "lr_test",
    "P"
   ]
+ },
+ "en": {
+  "description": "Ordinal regression (proportional odds model): the response is ordered categories (healthy, mildly and severely affected); thresholds, odds ratios of a higher category, category probabilities, a proportionality check — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "A plant is scored not by a number but by a category: healthy, mildly affected, severely affected? The categories are ordered, but the distances between them are unknown. Ordinal regression uses only the order and tells which treatment more often has the more severe categories.",
+  "idea": [
+   "If there are more than two outcomes and they are ordered, a binomial GLM loses information, and scores 1, 2, 3 in ANOVA invent equal distances between the categories. The proportional odds model looks at cumulative probabilities: “not more severe than category *k*”. Each threshold has its own cut-point $\\theta_k$, and the effect of a treatment is one for all thresholds (Welham, p. 513) [proposed: McCullagh 1980; Agresti 2010].",
+   "The example is a BioStat illustrative data set: ⟦n0⟧ plants of each of three varieties, disease healthy, mild or severe; the book describes ordinal regression without data (Welham, p. 513). Variety has an effect: LR = ⟦lr_model:.2f⟧ on ⟦df_model⟧ df, P = ⟦ord_p:.3f⟧. For variety C the odds of a more severe category are ⟦co1_odds_ratio:.1f⟧ times those of A (95 % CI ⟦co1_or_lower:.1f⟧…⟦co1_or_upper:.1f⟧, P = ⟦co1_p:.3f⟧); for variety B ⟦co0_odds_ratio:.1f⟧ times (P = ⟦co0_p:.2f⟧).",
+   "The model predicts the probability of each category: for variety A healthy ⟦pr0_0:.2f⟧, mild ⟦pr0_1:.2f⟧, severe ⟦pr0_2:.2f⟧, for variety C the reverse, ⟦pr2_0:.2f⟧, ⟦pr2_1:.2f⟧ and ⟦pr2_2:.2f⟧. They almost coincide with the observed proportions. Proportional odds is checked by separate logits for each threshold: the slopes of variety C are ⟦sl0_1:.2f⟧ and ⟦sl1_1:.2f⟧, of variety B ⟦sl0_0:.2f⟧ and ⟦sl1_0:.2f⟧ — close, the assumption is not violated [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Cumulative logits for the categories $k = 1, \\dots, K - 1$ [proposed: McCullagh 1980]:",
+    "tex": "\\mathrm{logit}\\,P(Y \\le k \\mid x) = \\theta_k - \\eta,\\qquad \\eta = \\beta_B x_B + \\beta_C x_C,\\qquad \\theta_1 < \\theta_2",
+    "text_after": "The larger $\\eta$, the smaller the probability of the low categories: a positive $\\beta$ shifts the plants towards more severe disease. The slope is one for both thresholds — that is exactly proportional odds."
+   },
+   {
+    "title": "Thresholds and coefficients",
+    "tex": "\\hat\\theta_1 = ⟦th0_estimate:.3f⟧,\\ \\ \\hat\\theta_2 = ⟦th1_estimate:.3f⟧;\\qquad \\hat\\beta_B = ⟦co0_estimate:.3f⟧\\ (\\mathrm{SE}\\ ⟦co0_se:.3f⟧),\\ \\ \\hat\\beta_C = ⟦co1_estimate:.3f⟧\\ (\\mathrm{SE}\\ ⟦co1_se:.3f⟧)",
+    "text_after": "For variety A ($\\eta$ = 0): $P(\\text{healthy}) = e^{\\theta_1}/(1 + e^{\\theta_1})$ = ⟦pr0_0:.3f⟧ [proposed: Agresti 2010]."
+   },
+   {
+    "title": "Odds ratio",
+    "tex": "\\mathrm{OR}_{C:A} = e^{\\hat\\beta_C} = e^{⟦co1_estimate:.3f⟧} = ⟦co1_odds_ratio:.2f⟧,\\qquad \\mathrm{OR}_{B:A} = e^{⟦co0_estimate:.3f⟧} = ⟦co0_odds_ratio:.2f⟧",
+    "text_after": "One ratio for any threshold: the odds of “more severe than healthy” and of “more severe than mild” are higher for variety C by the same factor. The CIs are wide — 10 plants per variety."
+   },
+   {
+    "title": "Testing variety",
+    "tex": "\\mathrm{LR} = 2(\\ell_1 - \\ell_0) = ⟦lr_model:.3f⟧,\\qquad \\chi^2_{⟦df_model⟧},\\ \\ P = ⟦ord_p:.4f⟧;\\qquad \\mathrm{AIC} = ⟦aic:.2f⟧",
+    "text_after": "The model with variety against the model with thresholds only [proposed: Agresti 2010]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat illustrative data set (map scenario S38): ⟦n_levels⟧ varieties (variety A, B, C) with ⟦n0⟧ plants each, disease — ⟦n_categories⟧ ordered categories. Observed proportions healthy / mild / severe: A — ⟦obs0_0:.1f⟧ / ⟦obs0_1:.1f⟧ / ⟦obs0_2:.1f⟧, B — ⟦obs1_0:.1f⟧ / ⟦obs1_1:.1f⟧ / ⟦obs1_2:.1f⟧, C — ⟦obs2_0:.1f⟧ / ⟦obs2_1:.1f⟧ / ⟦obs2_2:.1f⟧. Predicted by the model for B: ⟦pr1_0:.2f⟧ / ⟦pr1_1:.2f⟧ / ⟦pr1_2:.2f⟧."
+  },
+  "pros": [
+   "**Uses the order without inventing distances** between the categories — unlike scores in ANOVA (Welham, p. 513).",
+   "**One effect per factor:** the odds ratio of a higher category instead of separate models for each threshold [proposed: Agresti 2010].",
+   "**The probability of each category** by factor level — a clear result for a report [BioStat].",
+   "**Factors, a block and a covariate,** logit or probit; the proportionality check by slopes per threshold [BioStat]."
+  ],
+  "cons": [
+   "**The proportional odds assumption:** if a factor affects the thresholds differently, a single odds ratio distorts the picture [proposed: Agresti 2010].",
+   "**Rare categories and complete separation** (not a single severe in some variety) make the parameters inestimable — BioStat refuses and advises merging neighboring categories [BioStat].",
+   "**At least 3 categories are needed:** for two — a binomial GLM [BioStat].",
+   "**Odds ratios are harder to interpret** than differences of means; for a report the category probabilities are more useful [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Ordered categories",
+    "meaning": "There are at least three categories, and their order is meaningful.",
+    "biostat": "The order is set by the parameter “Order of categories”; fewer than three categories is an error."
+   },
+   {
+    "name": "Proportional odds",
+    "meaning": "The effect of a factor is the same at all thresholds.",
+    "biostat": "The slopes of separate logits for each threshold are in the output; compare them by eye."
+   },
+   {
+    "name": "Independent units",
+    "meaning": "Each plant is scored once and independently of the others.",
+    "biostat": "Not checked by the calculation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `R2.5`: the response is labels, not numbers, and the file has columns that can explain it (Welham, p. 513). If there is a single label column — a hint towards χ² goodness of fit and a frequency table; if there are only label columns without a response — a contingency table.",
+   "Two response labels mean a binary response and a binomial GLM. Numeric scores with few values the map treats as scores and suggests rank methods."
+  ],
+  "neighbours": [
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "only the association of two classifications is needed, without a model or order",
+    "advantage": "χ² of independence and adjusted residuals of the cells",
+    "cost": "The order of the categories is not used"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "there are two categories (healthy — diseased) or they are merged into two",
+    "advantage": "Binomial GLM, overdispersion, analysis of deviance",
+    "cost": "The difference between mild and severe disease is lost"
+   },
+   {
+    "method": "frequency_table",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "only the distribution over the categories is needed",
+    "advantage": "Frequencies and proportions without a model",
+    "cost": "No comparison of treatments"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.5"
+    ],
+    "text": "The response “disease” is the labels healthy, mild, severe, and the factor “variety” is assigned — the signal leads to ordinal regression."
+   },
+   {
+    "signals": [
+     "B3.1"
+    ],
+    "text": "Three levels of variety — the map sees the factor as well; with a label response ANOVA does not fit, the varieties are compared within the ordinal model."
+   }
+  ],
+  "next": "In the report — the order of the categories, the LR test of the factors, coefficients and odds ratios with CIs, thresholds, category probabilities by level, the proportionality check.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 513; [proposed: McCullagh 1980; Agresti 2010].",
+   "pros_cons": "Welham et al. (2015), p. 513; [proposed: Agresti 2010]; [BioStat].",
+   "assumptions": "[proposed: Agresti 2010]; [BioStat]."
+  },
+  "symbols": [
+   "y_ordinal",
+   "theta_k",
+   "eta_ord",
+   "odds_ratio",
+   "lr_test",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão ordinal (modelo de chances proporcionais): a resposta são categorias ordenadas (sã, pouco e muito afetada); limiares, razões de chances de uma categoria mais alta, probabilidades das categorias, verificação da proporcionalidade — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Uma planta é avaliada não por um número mas por uma categoria: sã, pouco afetada, muito afetada? As categorias são ordenadas, mas as distâncias entre elas são desconhecidas. A regressão ordinal usa apenas a ordem e diz qual tratamento tem mais vezes as categorias mais graves.",
+  "idea": [
+   "Se há mais de dois resultados e são ordenados, um GLM binomial perde informação, e as pontuações 1, 2, 3 numa ANOVA inventam distâncias iguais entre as categorias. O modelo de chances proporcionais olha para probabilidades acumuladas: «não mais grave do que a categoria *k*». Cada limiar tem o seu ponto de corte $\\theta_k$, e o efeito de um tratamento é um só para todos os limiares (Welham, p. 513) [proposta: McCullagh 1980; Agresti 2010].",
+   "O exemplo é um conjunto ilustrativo do BioStat: ⟦n0⟧ plantas de cada uma de três variedades, doença healthy, mild ou severe; o livro descreve a regressão ordinal sem dados (Welham, p. 513). A variedade tem efeito: LR = ⟦lr_model:.2f⟧ com ⟦df_model⟧ gl, P (valor de prova) = ⟦ord_p:.3f⟧. Na variedade C as chances de uma categoria mais grave são ⟦co1_odds_ratio:.1f⟧ vezes as de A (IC 95 % ⟦co1_or_lower:.1f⟧…⟦co1_or_upper:.1f⟧, P = ⟦co1_p:.3f⟧); na variedade B ⟦co0_odds_ratio:.1f⟧ vezes (P = ⟦co0_p:.2f⟧).",
+   "O modelo prevê a probabilidade de cada categoria: na variedade A healthy ⟦pr0_0:.2f⟧, mild ⟦pr0_1:.2f⟧, severe ⟦pr0_2:.2f⟧, na variedade C o inverso, ⟦pr2_0:.2f⟧, ⟦pr2_1:.2f⟧ e ⟦pr2_2:.2f⟧. Quase coincidem com as proporções observadas. As chances proporcionais verificam-se com logits separados para cada limiar: os declives da variedade C são ⟦sl0_1:.2f⟧ e ⟦sl1_1:.2f⟧, os da variedade B ⟦sl0_0:.2f⟧ e ⟦sl1_0:.2f⟧ — próximos, o pressuposto não é violado [BioStat]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Logits acumulados para as categorias $k = 1, \\dots, K - 1$ [proposta: McCullagh 1980]:",
+    "tex": "\\mathrm{logit}\\,P(Y \\le k \\mid x) = \\theta_k - \\eta,\\qquad \\eta = \\beta_B x_B + \\beta_C x_C,\\qquad \\theta_1 < \\theta_2",
+    "text_after": "Quanto maior $\\eta$, menor a probabilidade das categorias baixas: um $\\beta$ positivo desloca as plantas para uma doença mais grave. O declive é um só para os dois limiares — é exatamente isso a proporcionalidade das chances."
+   },
+   {
+    "title": "Limiares e coeficientes",
+    "tex": "\\hat\\theta_1 = ⟦th0_estimate:.3f⟧,\\ \\ \\hat\\theta_2 = ⟦th1_estimate:.3f⟧;\\qquad \\hat\\beta_B = ⟦co0_estimate:.3f⟧\\ (\\mathrm{SE}\\ ⟦co0_se:.3f⟧),\\ \\ \\hat\\beta_C = ⟦co1_estimate:.3f⟧\\ (\\mathrm{SE}\\ ⟦co1_se:.3f⟧)",
+    "text_after": "Na variedade A ($\\eta$ = 0): $P(\\text{healthy}) = e^{\\theta_1}/(1 + e^{\\theta_1})$ = ⟦pr0_0:.3f⟧ [proposta: Agresti 2010]."
+   },
+   {
+    "title": "Razão de chances",
+    "tex": "\\mathrm{OR}_{C:A} = e^{\\hat\\beta_C} = e^{⟦co1_estimate:.3f⟧} = ⟦co1_odds_ratio:.2f⟧,\\qquad \\mathrm{OR}_{B:A} = e^{⟦co0_estimate:.3f⟧} = ⟦co0_odds_ratio:.2f⟧",
+    "text_after": "Uma só razão para qualquer limiar: as chances de «mais grave do que healthy» e de «mais grave do que mild» são maiores na variedade C pelo mesmo fator. Os IC são largos — 10 plantas por variedade."
+   },
+   {
+    "title": "Teste da variedade",
+    "tex": "\\mathrm{LR} = 2(\\ell_1 - \\ell_0) = ⟦lr_model:.3f⟧,\\qquad \\chi^2_{⟦df_model⟧},\\ \\ P = ⟦ord_p:.4f⟧;\\qquad \\mathrm{AIC} = ⟦aic:.2f⟧",
+    "text_after": "O modelo com a variedade contra o modelo só com limiares [proposta: Agresti 2010]."
+   }
+  ],
+  "example_table": {
+   "note": "Conjunto ilustrativo do BioStat (cenário do mapa S38): ⟦n_levels⟧ variedades (variety A, B, C) com ⟦n0⟧ plantas cada, doença (disease) — ⟦n_categories⟧ categorias ordenadas. Proporções observadas healthy / mild / severe: A — ⟦obs0_0:.1f⟧ / ⟦obs0_1:.1f⟧ / ⟦obs0_2:.1f⟧, B — ⟦obs1_0:.1f⟧ / ⟦obs1_1:.1f⟧ / ⟦obs1_2:.1f⟧, C — ⟦obs2_0:.1f⟧ / ⟦obs2_1:.1f⟧ / ⟦obs2_2:.1f⟧. Previstas pelo modelo para B: ⟦pr1_0:.2f⟧ / ⟦pr1_1:.2f⟧ / ⟦pr1_2:.2f⟧."
+  },
+  "pros": [
+   "**Usa a ordem sem inventar distâncias** entre as categorias — ao contrário das pontuações numa ANOVA (Welham, p. 513).",
+   "**Um só efeito por fator:** a razão de chances de uma categoria mais alta em vez de modelos separados para cada limiar [proposta: Agresti 2010].",
+   "**A probabilidade de cada categoria** por nível dos fatores — um resultado claro para o relatório [BioStat].",
+   "**Fatores, um bloco e uma covariável,** logit ou probit; verificação da proporcionalidade pelos declives por limiar [BioStat]."
+  ],
+  "cons": [
+   "**O pressuposto das chances proporcionais:** se um fator atua nos limiares de forma diferente, uma única razão de chances distorce o quadro [proposta: Agresti 2010].",
+   "**Categorias raras e separação completa** (nem um severe numa variedade) tornam os parâmetros não estimáveis — o BioStat recusa e aconselha juntar categorias vizinhas [BioStat].",
+   "**São precisas pelo menos 3 categorias:** para duas — um GLM binomial [BioStat].",
+   "**As razões de chances são mais difíceis de interpretar** do que diferenças de médias; para o relatório são mais úteis as probabilidades das categorias [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Categorias ordenadas",
+    "meaning": "Há pelo menos três categorias, e a sua ordem faz sentido.",
+    "biostat": "A ordem define-se pelo parâmetro «Ordem das categorias»; menos de três categorias é um erro."
+   },
+   {
+    "name": "Chances proporcionais",
+    "meaning": "O efeito de um fator é o mesmo em todos os limiares.",
+    "biostat": "Os declives dos logits separados por limiar estão no resultado; compará-los à vista."
+   },
+   {
+    "name": "Unidades independentes",
+    "meaning": "Cada planta é avaliada uma vez e independentemente das outras.",
+    "biostat": "Não se verifica pelo cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pelo sinal `R2.5`: a resposta são rótulos, não números, e o ficheiro tem colunas que a podem explicar (Welham, p. 513). Se há uma só coluna de rótulos — uma sugestão para o χ² de ajustamento e uma tabela de frequências; se há só colunas de rótulos sem resposta — uma tabela de contingência.",
+   "Dois rótulos de resposta significam uma resposta binária e um GLM binomial. Pontuações numéricas com poucos valores o mapa trata como pontuações e propõe métodos de postos."
+  ],
+  "neighbours": [
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "só é precisa a associação de duas classificações, sem modelo nem ordem",
+    "advantage": "χ² de independência e resíduos ajustados das células",
+    "cost": "A ordem das categorias não é usada"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "há duas categorias (sã — doente) ou juntam-se em duas",
+    "advantage": "GLM binomial, sobredispersão, análise de desviância",
+    "cost": "Perde-se a diferença entre doença ligeira e grave"
+   },
+   {
+    "method": "frequency_table",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "só é precisa a distribuição pelas categorias",
+    "advantage": "Frequências e proporções sem modelo",
+    "cost": "Não há comparação de tratamentos"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.5"
+    ],
+    "text": "A resposta «disease» são os rótulos healthy, mild, severe, e o fator «variety» está atribuído — o sinal conduz à regressão ordinal."
+   },
+   {
+    "signals": [
+     "B3.1"
+    ],
+    "text": "Três níveis de variedade — o mapa vê também o fator; com uma resposta de rótulos a ANOVA não serve, as variedades comparam-se dentro do modelo ordinal."
+   }
+  ],
+  "next": "No relatório — a ordem das categorias, o teste LR dos fatores, coeficientes e razões de chances com IC, limiares, probabilidades das categorias por nível, a verificação da proporcionalidade.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 513; [proposta: McCullagh 1980; Agresti 2010].",
+   "pros_cons": "Welham et al. (2015), p. 513; [proposta: Agresti 2010]; [BioStat].",
+   "assumptions": "[proposta: Agresti 2010]; [BioStat]."
+  },
+  "symbols": [
+   "y_ordinal",
+   "theta_k",
+   "eta_ord",
+   "odds_ratio",
+   "lr_test",
+   "P"
+  ]
  }
 }

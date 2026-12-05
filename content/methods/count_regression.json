@@ -37,7 +37,7 @@
    },
    {
     "title": "Сравнение моделей",
-    "tex": "\\mathrm{AIC} = 2p - 2\\ell:\\quad ⟦p_aic:.1f⟧,\\ ⟦nb_aic:.1f⟧,\\ ⟦zip_aic:.1f⟧;\\qquad \\mathrm{LR}_{\\mathrm{NB2:\\,Пуассон}} = 2(\\ell_{\\mathrm{NB2}} - \\ell_{\\mathrm{P}}) = ⟦nb_lr_vs_poisson:.1f⟧",
+    "tex": "\\mathrm{AIC} = 2p - 2\\ell:\\quad ⟦p_aic:.1f⟧,\\ ⟦nb_aic:.1f⟧,\\ ⟦zip_aic:.1f⟧;\\qquad \\mathrm{LR}_{\\text{NB2 : Пуассон}} = 2(\\ell_{\\mathrm{NB2}} - \\ell_{\\mathrm{P}}) = ⟦nb_lr_vs_poisson:.1f⟧",
     "text_after": "$\\alpha = 0$ и $\\pi = 0$ лежат на границе, поэтому P теста против Пуассона делится пополам [BioStat]. NB2 и ZIP не вложены друг в друга — их сравнивает только AIC; разница ⟦aic_gap:.1f⟧ мала."
    }
   ],
@@ -122,6 +122,248 @@
    "model": "Welham et al. (2015), стр. 126, 502–504, 512; [предл.: Lambert 1992; Cameron & Trivedi 2013]; [BioStat].",
    "pros_cons": "Welham et al. (2015), стр. 512–513; [BioStat].",
    "assumptions": "Welham et al. (2015), стр. 502, 512; [BioStat]."
+  },
+  "symbols": [
+   "y_count",
+   "nb_alpha",
+   "zip_pi",
+   "loglik_aic",
+   "lr_test",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Count regression beyond Poisson: the negative binomial model (clusters), zero-inflated models ZIP and ZINB (excess zeros), comparison with Poisson by likelihood, AIC and expected zeros — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "lead": "Insects in traps — either none at all or many at once? In a Poisson model the variance equals the mean, and it does not trust such counts. The negative binomial model allows clusters, zero-inflated models allow extra zeros.",
+  "idea": [
+   "A Poisson GLM assumes that the variance of a count equals its mean. For real counts it is often larger: individuals keep together in groups (clustering), and some units always give zero — the species is simply absent there. The negative binomial model adds a parameter $\\alpha$ to the variance, zero-inflated models add a proportion $\\pi$ of “structural” zeros (Welham, p. 126, 512) [proposed: Lambert 1992].",
+   "The example is a BioStat illustrative data set: beetles in ⟦n⟧ traps, 12 each at the edge, in the middle and in the core of a site; ⟦zeros⟧ zeros. The Poisson model expects only ⟦p_expected_zeros:.1f⟧ zeros and finds a difference between traps (LR = ⟦p_t0_lr:.1f⟧, P ⟦p_t0_p:rel⟧). The negative binomial ($\\hat\\alpha$ = ⟦nb_alpha:.1f⟧) expects ⟦nb_expected_zeros:.1f⟧ zeros and sees no difference: P = ⟦nb_t0_p:.2f⟧. ZIP ($\\hat\\pi$ = ⟦zip_pi:.2f⟧) expects ⟦zip_expected_zeros:.1f⟧ and again finds a difference (P ⟦zip_t0_p:rel⟧) — but now in the counts of the non-zero part.",
+   "Both models are much better than Poisson (AIC ⟦nb_aic:.1f⟧ and ⟦zip_aic:.1f⟧ against ⟦p_aic:.1f⟧) and close to each other, although their conclusions differ. The choice is a question of biology: zeros from aggregations of beetles — negative binomial, zeros from traps outside the habitat — ZIP [BioStat]. ZINB, which combines both ideas, cannot be fitted on ⟦n⟧ traps with 11 non-zero counts — BioStat reports this instead of showing degenerate estimates. On Welham's aphids (Table 18.10) there are almost no zeros — there the map leads to the branch “Count of events”."
+  ],
+  "formulas": [
+   {
+    "text_before": "Count of trap *i* at level *j* (Welham, p. 502–504, 512):",
+    "tex": "\\ln\\mu_j = \\beta_0 + \\beta_j:\\qquad \\text{Poisson}:\\ \\mathrm{Var}(y_{ij}) = \\mu_j;\\qquad \\text{NB2}:\\ \\mathrm{Var}(y_{ij}) = \\mu_j + \\alpha\\mu_j^2",
+    "text_after": "With a factor the level means in both models are the mean counts: ⟦g0_mean:.2f⟧, ⟦g1_mean:.2f⟧ and ⟦g2_mean:.2f⟧ (edge, middle, core). Their SEs on the log scale differ: for NB2 from ⟦nb_fp2_se:.2f⟧ to ⟦nb_fp0_se:.2f⟧, for Poisson from ⟦p_fp2_se:.2f⟧ to ⟦p_fp0_se:.2f⟧; $\\hat\\alpha$ = ⟦nb_alpha:.1f⟧ (SE ⟦nb_alpha_se:.1f⟧) [proposed: Cameron & Trivedi 2013]."
+   },
+   {
+    "title": "Zero inflation (ZIP)",
+    "tex": "P(y = 0) = \\pi + (1 - \\pi)\\,e^{-\\mu_j},\\qquad P(y = k) = (1 - \\pi)\\,\\frac{e^{-\\mu_j}\\mu_j^k}{k!},\\quad k \\ge 1",
+    "text_after": "$\\hat\\pi$ = ⟦zip_pi:.2f⟧ (95 % CI ⟦zip_pi_lower:.2f⟧…⟦zip_pi_upper:.2f⟧) — one for all traps. The means of the Poisson part are ⟦zip_fp0_natural:.1f⟧, ⟦zip_fp1_natural:.1f⟧ and ⟦zip_fp2_natural:.1f⟧; the mean count is $(1 - \\pi)\\mu_j$ [proposed: Lambert 1992]."
+   },
+   {
+    "title": "Expected zeros",
+    "tex": "\\sum_i \\hat P(y_i = 0):\\qquad \\text{Poisson}\\ ⟦p_expected_zeros:.1f⟧,\\quad \\text{NB2}\\ ⟦nb_expected_zeros:.1f⟧,\\quad \\text{ZIP}\\ ⟦zip_expected_zeros:.1f⟧\\quad (\\text{observed}\\ ⟦zeros⟧)",
+    "text_after": "The most telling check of a count model: the Poisson model underestimates the zeros fourfold [BioStat]."
+   },
+   {
+    "title": "Comparing the models",
+    "tex": "\\mathrm{AIC} = 2p - 2\\ell:\\quad ⟦p_aic:.1f⟧,\\ ⟦nb_aic:.1f⟧,\\ ⟦zip_aic:.1f⟧;\\qquad \\mathrm{LR}_{\\text{NB2 : Poisson}} = 2(\\ell_{\\mathrm{NB2}} - \\ell_{\\mathrm{P}}) = ⟦nb_lr_vs_poisson:.1f⟧",
+    "text_after": "$\\alpha = 0$ and $\\pi = 0$ lie on the boundary, so the P of the test against Poisson is halved [BioStat]. NB2 and ZIP are not nested in each other — only AIC compares them; the difference of ⟦aic_gap:.1f⟧ is small."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat illustrative data set (map scenario S37): ⟦n⟧ traps — edge, mid, core, 12 each, counts of beetles (beetles); zeros ⟦g0_zeros⟧, ⟦g1_zeros⟧ and ⟦g2_zeros⟧. The variance of the counts is ⟦ratio_var_mean:.1f⟧ times the mean. Tests of the factor — LR: Poisson ⟦p_t0_lr:.2f⟧, NB2 ⟦nb_t0_lr:.2f⟧, ZIP ⟦zip_t0_lr:.2f⟧ on ⟦nb_t0_df⟧ df; log L ⟦p_loglik:.1f⟧, ⟦nb_loglik:.1f⟧ and ⟦zip_loglik:.1f⟧."
+  },
+  "pros": [
+   "**Counts as counts:** the level mean is the arithmetic mean, not the geometric mean after a log; zeros are no obstacle (Welham, p. 512).",
+   "**Clusters and extra zeros** are described by a model parameter rather than hidden in “overdispersion” (Welham, p. 512).",
+   "**The comparison with Poisson is built in:** LR, AIC and the expected number of zeros for each model [BioStat].",
+   "**Factors, blocks, a covariate and an offset log(exposure)** — as in a GLM; ratios of level means with CIs [BioStat]."
+  ],
+  "cons": [
+   "**Different models — different conclusions:** NB2 and ZIP are close by AIC, yet only one finds the difference between traps; the choice must rest on biology, not on P [BioStat].",
+   "**Non-zero counts are needed:** on small data ZINB degenerates (α ≤ 0, π = 1) — the method refuses [BioStat].",
+   "**The structure of the experiment — fixed blocks:** random effects belong to a GLMM (Welham, p. 513).",
+   "**The tests are asymptotic:** LR and z are reliable with enough units; with 12 traps per level — with caution [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Counts",
+    "meaning": "The response is non-negative integer numbers of events or individuals per unit.",
+    "biostat": "Checked: negative values are an error, fractional ones a warning."
+   },
+   {
+    "name": "Shape of the distribution",
+    "meaning": "NB2: the variance grows as $\\mu + \\alpha\\mu^2$; ZIP: the proportion of structural zeros is the same for all units.",
+    "biostat": "Comparison with Poisson and the expected zeros; π → 0 gives the warning “no zero inflation”."
+   },
+   {
+    "name": "Independent units",
+    "meaning": "Traps (plots, samples) are independent.",
+    "biostat": "Not checked by the calculation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `R2.6`: the proportion of zeros in the counts is at least 50 % — confidently, from 30 % — as a hint (Welham, p. 126, 512; thresholds by BioStat). In the GLM or counts form the hint `G.2` suggests the negative binomial model when the variance of the counts is more than twice the mean.",
+   "Without excess zeros the map leads to the branch “Count of events” (`R2.2`): usually a Poisson GLM first, which accounts for overdispersion by the parameter $\\hat\\varphi$ (Welham, p. 502–507)."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "R2.2"
+    ],
+    "when": "few zeros, overdispersion is enough to account for by the parameter $\\varphi$",
+    "advantage": "Analysis of deviance, F tests, as in the book",
+    "cost": "Describes neither clusters nor extra zeros"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "counts are grouped by fields or animals with many levels",
+    "advantage": "Random effects of the grouping",
+    "cost": "An experimental method; approximate fitting"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.6"
+    ],
+    "text": "69 % zeros — the signal fires as strong: a model for excess zeros, not ANOVA and not a transformation."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Non-negative integers are counts; without excess zeros the “Count of events” branch would start with a Poisson GLM."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Under ANOVA the large counts (12, 15, 21) look like outliers. For clustered counts these are ordinary values — a count model, not removal of rows."
+   }
+  ],
+  "next": "In the report — which model and why, $\\hat\\alpha$ or $\\hat\\pi$ with SE, LR and AIC against Poisson, observed and expected zeros, parameters and level means with CIs, ratios of means.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 126, 502–504, 512; [proposed: Lambert 1992; Cameron & Trivedi 2013]; [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 512–513; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 502, 512; [BioStat]."
+  },
+  "symbols": [
+   "y_count",
+   "nb_alpha",
+   "zip_pi",
+   "loglik_aic",
+   "lr_test",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão de contagens além de Poisson: o modelo binomial negativo (agregados), os modelos com inflação de zeros ZIP e ZINB (excesso de zeros), comparação com Poisson por verosimilhança, AIC e zeros esperados — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "lead": "Insetos nas armadilhas — ora nenhum, ora muitos de uma vez? No modelo de Poisson a variância é igual à média, e ele não acredita nestas contagens. O modelo binomial negativo admite agregados, os modelos com inflação de zeros admitem zeros a mais.",
+  "idea": [
+   "Um GLM de Poisson supõe que a variância de uma contagem é igual à sua média. Nas contagens reais é muitas vezes maior: os indivíduos mantêm-se em grupos (agregação), e parte das unidades dá sempre zero — a espécie simplesmente não está lá. O modelo binomial negativo acrescenta à variância um parâmetro $\\alpha$, os modelos com inflação de zeros uma proporção $\\pi$ de zeros «estruturais» (Welham, p. 126, 512) [proposta: Lambert 1992].",
+   "O exemplo é um conjunto ilustrativo do BioStat: escaravelhos em ⟦n⟧ armadilhas, 12 na orla, no meio e no interior de um local; ⟦zeros⟧ zeros. O modelo de Poisson espera apenas ⟦p_expected_zeros:.1f⟧ zeros e encontra diferença entre armadilhas: LR = ⟦p_t0_lr:.1f⟧, P (valor de prova) ⟦p_t0_p:rel⟧. O binomial negativo ($\\hat\\alpha$ = ⟦nb_alpha:.1f⟧) espera ⟦nb_expected_zeros:.1f⟧ zeros e não vê diferença: P = ⟦nb_t0_p:.2f⟧. O ZIP ($\\hat\\pi$ = ⟦zip_pi:.2f⟧) espera ⟦zip_expected_zeros:.1f⟧ e volta a encontrar diferença (P ⟦zip_t0_p:rel⟧) — mas já nas contagens da parte não nula.",
+   "Ambos os modelos são muito melhores do que o de Poisson (AIC ⟦nb_aic:.1f⟧ e ⟦zip_aic:.1f⟧ contra ⟦p_aic:.1f⟧) e próximos entre si, embora as conclusões sejam diferentes. A escolha é uma questão de biologia: zeros por agregação dos escaravelhos — binomial negativo, zeros de armadilhas fora do habitat — ZIP [BioStat]. O ZINB, que junta as duas ideias, não se ajusta com ⟦n⟧ armadilhas e 11 contagens não nulas — o BioStat comunica isso em vez de mostrar estimativas degeneradas. Nos afídeos de Welham (Table 18.10) quase não há zeros — aí o mapa conduz à bifurcação «Contagem de eventos»."
+  ],
+  "formulas": [
+   {
+    "text_before": "Contagem da armadilha *i* no nível *j* (Welham, p. 502–504, 512):",
+    "tex": "\\ln\\mu_j = \\beta_0 + \\beta_j:\\qquad \\text{Poisson}:\\ \\mathrm{Var}(y_{ij}) = \\mu_j;\\qquad \\text{NB2}:\\ \\mathrm{Var}(y_{ij}) = \\mu_j + \\alpha\\mu_j^2",
+    "text_after": "Com um fator, as médias dos níveis nos dois modelos são as médias das contagens: ⟦g0_mean:.2f⟧, ⟦g1_mean:.2f⟧ e ⟦g2_mean:.2f⟧ (orla, meio, interior). Diferem os seus erros padrão na escala logarítmica: no NB2 de ⟦nb_fp2_se:.2f⟧ a ⟦nb_fp0_se:.2f⟧, no de Poisson de ⟦p_fp2_se:.2f⟧ a ⟦p_fp0_se:.2f⟧; $\\hat\\alpha$ = ⟦nb_alpha:.1f⟧ (erro padrão ⟦nb_alpha_se:.1f⟧) [proposta: Cameron & Trivedi 2013]."
+   },
+   {
+    "title": "Inflação de zeros (ZIP)",
+    "tex": "P(y = 0) = \\pi + (1 - \\pi)\\,e^{-\\mu_j},\\qquad P(y = k) = (1 - \\pi)\\,\\frac{e^{-\\mu_j}\\mu_j^k}{k!},\\quad k \\ge 1",
+    "text_after": "$\\hat\\pi$ = ⟦zip_pi:.2f⟧ (IC 95 % ⟦zip_pi_lower:.2f⟧…⟦zip_pi_upper:.2f⟧) — uma só para todas as armadilhas. As médias da parte de Poisson são ⟦zip_fp0_natural:.1f⟧, ⟦zip_fp1_natural:.1f⟧ e ⟦zip_fp2_natural:.1f⟧; a contagem média é $(1 - \\pi)\\mu_j$ [proposta: Lambert 1992]."
+   },
+   {
+    "title": "Zeros esperados",
+    "tex": "\\sum_i \\hat P(y_i = 0):\\qquad \\text{Poisson}\\ ⟦p_expected_zeros:.1f⟧,\\quad \\text{NB2}\\ ⟦nb_expected_zeros:.1f⟧,\\quad \\text{ZIP}\\ ⟦zip_expected_zeros:.1f⟧\\quad (\\text{observados}\\ ⟦zeros⟧)",
+    "text_after": "A verificação mais clara de um modelo de contagens: o modelo de Poisson subestima os zeros quatro vezes [BioStat]."
+   },
+   {
+    "title": "Comparação dos modelos",
+    "tex": "\\mathrm{AIC} = 2p - 2\\ell:\\quad ⟦p_aic:.1f⟧,\\ ⟦nb_aic:.1f⟧,\\ ⟦zip_aic:.1f⟧;\\qquad \\mathrm{LR}_{\\text{NB2 : Poisson}} = 2(\\ell_{\\mathrm{NB2}} - \\ell_{\\mathrm{P}}) = ⟦nb_lr_vs_poisson:.1f⟧",
+    "text_after": "$\\alpha = 0$ e $\\pi = 0$ estão na fronteira, por isso o P do teste contra Poisson é dividido por dois [BioStat]. O NB2 e o ZIP não estão encaixados um no outro — só o AIC os compara; a diferença de ⟦aic_gap:.1f⟧ é pequena."
+   }
+  ],
+  "example_table": {
+   "note": "Conjunto ilustrativo do BioStat (cenário do mapa S37): ⟦n⟧ armadilhas — edge, mid, core, 12 de cada, contagens de escaravelhos (beetles); zeros ⟦g0_zeros⟧, ⟦g1_zeros⟧ e ⟦g2_zeros⟧. A variância das contagens é ⟦ratio_var_mean:.1f⟧ vezes a média. Testes do fator — LR: Poisson ⟦p_t0_lr:.2f⟧, NB2 ⟦nb_t0_lr:.2f⟧, ZIP ⟦zip_t0_lr:.2f⟧ com ⟦nb_t0_df⟧ gl; log L ⟦p_loglik:.1f⟧, ⟦nb_loglik:.1f⟧ e ⟦zip_loglik:.1f⟧."
+  },
+  "pros": [
+   "**Contagens como contagens:** a média do nível é a média aritmética, não a geométrica depois do logaritmo; os zeros não atrapalham (Welham, p. 512).",
+   "**Agregados e zeros a mais** são descritos por um parâmetro do modelo, em vez de se esconderem na «sobredispersão» (Welham, p. 512).",
+   "**A comparação com Poisson está incorporada:** LR, AIC e o número esperado de zeros de cada modelo [BioStat].",
+   "**Fatores, blocos, uma covariável e o desvio log(exposição)** — como no GLM; razões de médias dos níveis com IC [BioStat]."
+  ],
+  "cons": [
+   "**Modelos diferentes — conclusões diferentes:** o NB2 e o ZIP estão próximos pelo AIC, mas só um encontra a diferença entre armadilhas; a escolha deve apoiar-se na biologia, não no P [BioStat].",
+   "**São precisas contagens não nulas:** com poucos dados o ZINB degenera (α ≤ 0, π = 1) — o método recusa [BioStat].",
+   "**A estrutura do ensaio — blocos fixos:** os efeitos aleatórios pertencem ao GLMM (Welham, p. 513).",
+   "**Os testes são assintóticos:** LR e z são fiáveis com unidades suficientes; com 12 armadilhas por nível — com cautela [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Contagens",
+    "meaning": "A resposta são números inteiros não negativos de eventos ou indivíduos por unidade.",
+    "biostat": "Verifica-se: valores negativos são um erro, fracionários um aviso."
+   },
+   {
+    "name": "Forma da distribuição",
+    "meaning": "NB2: a variância cresce como $\\mu + \\alpha\\mu^2$; ZIP: a proporção de zeros estruturais é a mesma para todas as unidades.",
+    "biostat": "Comparação com Poisson e os zeros esperados; π → 0 dá o aviso «não há inflação de zeros»."
+   },
+   {
+    "name": "Unidades independentes",
+    "meaning": "As armadilhas (parcelas, amostras) são independentes.",
+    "biostat": "Não se verifica pelo cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha pelo sinal `R2.6`: a proporção de zeros nas contagens é de pelo menos 50 % — com segurança, a partir de 30 % — como sugestão (Welham, p. 126, 512; limiares do BioStat). Na forma do GLM ou das contagens, a sugestão `G.2` propõe o modelo binomial negativo quando a variância das contagens é mais do dobro da média.",
+   "Sem excesso de zeros, o mapa conduz à bifurcação «Contagem de eventos» (`R2.2`): normalmente primeiro um GLM de Poisson, que tem em conta a sobredispersão pelo parâmetro $\\hat\\varphi$ (Welham, p. 502–507)."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "R2.2"
+    ],
+    "when": "poucos zeros, basta ter em conta a sobredispersão pelo parâmetro $\\varphi$",
+    "advantage": "Análise de desviância, testes F, como no livro",
+    "cost": "Não descreve nem agregados nem zeros a mais"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4"
+    ],
+    "when": "as contagens estão agrupadas por campos ou animais com muitos níveis",
+    "advantage": "Efeitos aleatórios do agrupamento",
+    "cost": "Método experimental; ajustamento aproximado"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.6"
+    ],
+    "text": "69 % de zeros — o sinal dispara como forte: um modelo para o excesso de zeros, não ANOVA nem transformação."
+   },
+   {
+    "signals": [
+     "R2.2"
+    ],
+    "text": "Inteiros não negativos são contagens; sem excesso de zeros, o ramo «Contagem de eventos» começaria por um GLM de Poisson."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Numa ANOVA, as contagens grandes (12, 15, 21) parecem valores atípicos. Para contagens agregadas são valores normais — um modelo de contagens, não a remoção de linhas."
+   }
+  ],
+  "next": "No relatório — que modelo e porquê, $\\hat\\alpha$ ou $\\hat\\pi$ com erro padrão, LR e AIC contra Poisson, zeros observados e esperados, parâmetros e médias dos níveis com IC, razões de médias.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 126, 502–504, 512; [proposta: Lambert 1992; Cameron & Trivedi 2013]; [BioStat].",
+   "pros_cons": "Welham et al. (2015), p. 512–513; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 502, 512; [BioStat]."
   },
   "symbols": [
    "y_count",

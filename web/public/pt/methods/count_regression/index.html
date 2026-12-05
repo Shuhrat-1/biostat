@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Contagens: binomial negativa e com inflação de zeros — BioStat</title>
-    <meta name="description" content="Contagens agregadas e excesso de zeros: α, proporção de zeros π, comparação com Poisson." />
+    <meta name="description" content="Regressão de contagens além de Poisson: o modelo binomial negativo (agregados), os modelos com inflação de zeros ZIP e ZINB (excesso de zeros), comparação com Poisson por verosimilhança, AIC e zeros esperados — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://biostat.app/pt/methods/count_regression/" />
     <link rel="alternate" hreflang="en" href="https://biostat.app/methods/count_regression/" />
@@ -22,37 +22,104 @@
 <article>
   <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Contagens: binomial negativa e com inflação de zeros</nav>
   <h1>Contagens: binomial negativa e com inflação de zeros</h1>
-  <p class="lead">Uma explicação completa (ideia, fórmulas, pontos fortes e fracos) está em preparação. Por agora, esta página mostra o que o método faz, de que precisa e onde está no mapa.</p>
-  <section id="what">
-    <h2>O que o método faz</h2>
-    <p>Contagens agregadas e excesso de zeros: α, proporção de zeros π, comparação com Poisson.</p>
-    <h3>De que dados precisa</h3>
-    <ul>
-      <li>Contagem</li>
-      <li>Fator A (opcional)</li>
-      <li>Fator B (opcional)</li>
-      <li>Covariável (opcional)</li>
-      <li>Coluna de blocos (opcional)</li>
-      <li>Exposição: tempo, área, volume (opcional)</li>
+  <p class="lead">Insetos nas armadilhas — ora nenhum, ora muitos de uma vez? No modelo de Poisson a variância é igual à média, e ele não acredita nestas contagens. O modelo binomial negativo admite agregados, os modelos com inflação de zeros admitem zeros a mais.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um GLM de Poisson supõe que a variância de uma contagem é igual à sua média. Nas contagens reais é muitas vezes maior: os indivíduos mantêm-se em grupos (agregação), e parte das unidades dá sempre zero — a espécie simplesmente não está lá. O modelo binomial negativo acrescenta à variância um parâmetro <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span>, os modelos com inflação de zeros uma proporção <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span> de zeros «estruturais» (Welham, p. 126, 512) [proposta: Lambert 1992].</p>
+    <p>O exemplo é um conjunto ilustrativo do BioStat: escaravelhos em 36 armadilhas, 12 na orla, no meio e no interior de um local; 25 zeros. O modelo de Poisson espera apenas 6.2 zeros e encontra diferença entre armadilhas: LR = 23.1, P (valor de prova) &lt; 0.001. O binomial negativo (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> = 6.9) espera 24.4 zeros e não vê diferença: P = 0.48. O ZIP (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>π</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\pi</annotation></semantics></math></span> = 0.69) espera 25.0 e volta a encontrar diferença (P &lt; 0.001) — mas já nas contagens da parte não nula.</p>
+    <p>Ambos os modelos são muito melhores do que o de Poisson (AIC 120.2 e 123.1 contra 270.1) e próximos entre si, embora as conclusões sejam diferentes. A escolha é uma questão de biologia: zeros por agregação dos escaravelhos — binomial negativo, zeros de armadilhas fora do habitat — ZIP [BioStat]. O ZINB, que junta as duas ideias, não se ajusta com 36 armadilhas e 11 contagens não nulas — o BioStat comunica isso em vez de mostrar estimativas degeneradas. Nos afídeos de Welham (Table 18.10) quase não há zeros — aí o mapa conduz à bifurcação «Contagem de eventos».</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>μ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">y_{ij},\ \mu_j</annotation></semantics></math></span></td><td>a contagem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span> da unidade <i>i</i> no nível <i>j</i> do fator e o seu valor esperado; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\ln\mu_j</annotation></semantics></math></span> é o preditor linear</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span></td><td>parâmetro do modelo binomial negativo NB2: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><mi>μ</mi><mo>+</mo><mi>α</mi><msup><mi>μ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mathrm{Var}(y) = \mu + \alpha\mu^2</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha = 0</annotation></semantics></math></span> é Poisson, um <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi></mrow><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></span> grande indica forte agregação</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span></td><td>a proporção de zeros estruturais num modelo com inflação de zeros: com probabilidade <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\pi</annotation></semantics></math></span> a contagem é sempre 0, caso contrário vem de uma distribuição de Poisson</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi><mo separator="true">,</mo><mtext> </mtext><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>2</mn><mi>p</mi><mo>−</mo><mn>2</mn><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell,\ \mathrm{AIC} = 2p - 2\ell</annotation></semantics></math></span></td><td>o logaritmo da verosimilhança do modelo e o critério de informação de Akaike (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> é o número de parâmetros); um AIC menor é melhor</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{LR} = 2(\ell_1 - \ell_0)</annotation></semantics></math></span></td><td>estatística da razão de verosimilhanças: o modelo com um termo contra o modelo sem ele; compara-se com χ² com o número de parâmetros acrescentados</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Contagem da armadilha <i>i</i> no nível <i>j</i> (Welham, p. 502–504, 512):</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>:</mo><mspace width="2em"/><mtext>Poisson</mtext><mo>:</mo><mtext> </mtext><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>μ</mi><mi>j</mi></msub><mo separator="true">;</mo><mspace width="2em"/><mtext>NB2</mtext><mo>:</mo><mtext> </mtext><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>μ</mi><mi>j</mi></msub><mo>+</mo><mi>α</mi><msubsup><mi>μ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\ln\mu_j = \beta_0 + \beta_j:\qquad \text{Poisson}:\ \mathrm{Var}(y_{ij}) = \mu_j;\qquad \text{NB2}:\ \mathrm{Var}(y_{ij}) = \mu_j + \alpha\mu_j^2</annotation></semantics></math></span></div>
+    <p>Com um fator, as médias dos níveis nos dois modelos são as médias das contagens: 0.92, 2.33 e 3.83 (orla, meio, interior). Diferem os seus erros padrão na escala logarítmica: no NB2 de 0.77 a 0.82, no de Poisson de 0.15 a 0.30; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> = 6.9 (erro padrão 2.7) [proposta: Cameron &amp; Trivedi 2013].</p>
+    <h3>Inflação de zeros (ZIP)</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><mi>π</mi><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false">)</mo><mtext> </mtext><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo stretchy="false">(</mo><mi>y</mi><mo>=</mo><mi>k</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false">)</mo><mtext> </mtext><mfrac><mrow><msup><mi>e</mi><mrow><mo>−</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow></msup><msubsup><mi>μ</mi><mi>j</mi><mi>k</mi></msubsup></mrow><mrow><mi>k</mi><mo stretchy="false">!</mo></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi>k</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">P(y = 0) = \pi + (1 - \pi)\,e^{-\mu_j},\qquad P(y = k) = (1 - \pi)\,\frac{e^{-\mu_j}\mu_j^k}{k!},\quad k \ge 1</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>π</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\pi</annotation></semantics></math></span> = 0.69 (IC 95 % 0.52…0.82) — uma só para todas as armadilhas. As médias da parte de Poisson são 3.5, 7.0 e 11.5; a contagem média é <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>π</mi><mo stretchy="false">)</mo><msub><mi>μ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">(1 - \pi)\mu_j</annotation></semantics></math></span> [proposta: Lambert 1992].</p>
+    <h3>Zeros esperados</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo><mo>:</mo><mspace width="2em"/><mtext>Poisson </mtext><mn>6.2</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>NB2 </mtext><mn>24.4</mn><mo separator="true">,</mo><mspace width="1em"/><mtext>ZIP </mtext><mn>25.0</mn><mspace width="1em"/><mo stretchy="false">(</mo><mtext>observados </mtext><mn>25</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sum_i \hat P(y_i = 0):\qquad \text{Poisson}\ 6.2,\quad \text{NB2}\ 24.4,\quad \text{ZIP}\ 25.0\quad (\text{observados}\ 25)</annotation></semantics></math></span></div>
+    <p>A verificação mais clara de um modelo de contagens: o modelo de Poisson subestima os zeros quatro vezes [BioStat].</p>
+    <h3>Comparação dos modelos</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">C</mi></mrow><mo>=</mo><mn>2</mn><mi>p</mi><mo>−</mo><mn>2</mn><mi mathvariant="normal">ℓ</mi><mo>:</mo><mspace width="1em"/><mn>270.1</mn><mo separator="true">,</mo><mtext> </mtext><mn>120.2</mn><mo separator="true">,</mo><mtext> </mtext><mn>123.1</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow><mtext>NB2 : Poisson</mtext></msub><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mrow><mi mathvariant="normal">N</mi><mi mathvariant="normal">B</mi><mn>2</mn></mrow></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mi mathvariant="normal">P</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mn>151.9</mn></mrow><annotation encoding="application/x-tex">\mathrm{AIC} = 2p - 2\ell:\quad 270.1,\ 120.2,\ 123.1;\qquad \mathrm{LR}_{\text{NB2 : Poisson}} = 2(\ell_{\mathrm{NB2}} - \ell_{\mathrm{P}}) = 151.9</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha = 0</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\pi = 0</annotation></semantics></math></span> estão na fronteira, por isso o P do teste contra Poisson é dividido por dois [BioStat]. O NB2 e o ZIP não estão encaixados um no outro — só o AIC os compara; a diferença de 2.9 é pequena.</p>
+    <h3>No exemplo</h3>
+    <p class="note">Conjunto ilustrativo do BioStat (cenário do mapa S37): 36 armadilhas — edge, mid, core, 12 de cada, contagens de escaravelhos (beetles); zeros 9, 8 e 8. A variância das contagens é 10.0 vezes a média. Testes do fator — LR: Poisson 23.11, NB2 1.46, ZIP 14.86 com 2 gl; log L −132.0, −56.1 e −57.5.</p>
+    <p class="src">Welham et al. (2015), p. 126, 502–504, 512; [proposta: Lambert 1992; Cameron &amp; Trivedi 2013]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Contagens como contagens:</b> a média do nível é a média aritmética, não a geométrica depois do logaritmo; os zeros não atrapalham (Welham, p. 512).</li>
+      <li><b>Agregados e zeros a mais</b> são descritos por um parâmetro do modelo, em vez de se esconderem na «sobredispersão» (Welham, p. 512).</li>
+      <li><b>A comparação com Poisson está incorporada:</b> LR, AIC e o número esperado de zeros de cada modelo [BioStat].</li>
+      <li><b>Fatores, blocos, uma covariável e o desvio log(exposição)</b> — como no GLM; razões de médias dos níveis com IC [BioStat].</li>
     </ul>
-    <h3>Opções no formulário do método</h3>
-    <ul>
-      <li>Modelo de contagens</li>
-      <li>Transformação da covariável</li>
-      <li>Desvio c para a covariável</li>
-      <li>Interações</li>
-      <li>Nível de significância α</li>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Modelos diferentes — conclusões diferentes:</b> o NB2 e o ZIP estão próximos pelo AIC, mas só um encontra a diferença entre armadilhas; a escolha deve apoiar-se na biologia, não no P [BioStat].</li>
+      <li><b>São precisas contagens não nulas:</b> com poucos dados o ZINB degenera (α ≤ 0, π = 1) — o método recusa [BioStat].</li>
+      <li><b>A estrutura do ensaio — blocos fixos:</b> os efeitos aleatórios pertencem ao GLMM (Welham, p. 513).</li>
+      <li><b>Os testes são assintóticos:</b> LR e z são fiáveis com unidades suficientes; com 12 armadilhas por nível — com cautela [BioStat].</li>
     </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), p. 512–513; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Contagens</td><td>A resposta são números inteiros não negativos de eventos ou indivíduos por unidade.</td><td>Verifica-se: valores negativos são um erro, fracionários um aviso.</td></tr>
+<tr><td>Forma da distribuição</td><td>NB2: a variância cresce como <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>+</mo><mi>α</mi><msup><mi>μ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\mu + \alpha\mu^2</annotation></semantics></math></span>; ZIP: a proporção de zeros estruturais é a mesma para todas as unidades.</td><td>Comparação com Poisson e os zeros esperados; π → 0 dá o aviso «não há inflação de zeros».</td></tr>
+<tr><td>Unidades independentes</td><td>As armadilhas (parcelas, amostras) são independentes.</td><td>Não se verifica pelo cálculo — é uma propriedade do delineamento.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), p. 502, 512; [BioStat].</p>
   </section>
   <section id="map">
-    <h2>Onde está o método no mapa</h2>
+    <h2>Como o mapa escolhe este método</h2>
     <h3>Caminho até à folha</h3>
     <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contagem de eventos</span>›<span class="here">Agregados, muitos zeros</span></div>
-    <h3>Vizinhos no mesmo ponto de ramificação</h3>
+    <p>O mapa conduz a esta folha pelo sinal <span class="sig">R2.6</span>: a proporção de zeros nas contagens é de pelo menos 50 % — com segurança, a partir de 30 % — como sugestão (Welham, p. 126, 512; limiares do BioStat). Na forma do GLM ou das contagens, a sugestão <span class="sig">G.2</span> propõe o modelo binomial negativo quando a variância das contagens é mais do dobro da média.</p>
+    <p>Sem excesso de zeros, o mapa conduz à bifurcação «Contagem de eventos» (<span class="sig">R2.2</span>): normalmente primeiro um GLM de Poisson, que tem em conta a sobredispersão pelo parâmetro <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>φ</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\varphi</annotation></semantics></math></span> (Welham, p. 502–507).</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM: proporções (binomial) e contagens (Poisson)</a></td><td><span class="sig">R2.2</span> (sugestão) poucos zeros, basta ter em conta a sobredispersão pelo parâmetro <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi></mrow><annotation encoding="application/x-tex">\varphi</annotation></semantics></math></span></td><td>Análise de desviância, testes F, como no livro</td><td>Não descreve nem agregados nem zeros a mais</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM: proporções e contagens com efeitos aleatórios (experimental)</a></td><td><span class="sig">G.4</span> (sugestão) as contagens estão agrupadas por campos ou animais com muitos níveis</td><td>Efeitos aleatórios do agrupamento</td><td>Método experimental; ajustamento aproximado</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
     <ul>
-      <li><a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM: proporções (binomial) e contagens (Poisson)</a></li>
-      <li><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM: proporções e contagens com efeitos aleatórios (experimental)</a></li>
+      <li><span class="sig">R2.6</span> (sugestão) 69 % de zeros — o sinal dispara como forte: um modelo para o excesso de zeros, não ANOVA nem transformação.</li>
+      <li><span class="sig">R2.2</span> (sugestão) Inteiros não negativos são contagens; sem excesso de zeros, o ramo «Contagem de eventos» começaria por um GLM de Poisson.</li>
+      <li><span class="sig">DIAG.1</span> Numa ANOVA, as contagens grandes (12, 15, 21) parecem valores atípicos. Para contagens agregadas são valores normais — um modelo de contagens, não a remoção de linhas.</li>
     </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório — que modelo e porquê, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>α</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\alpha</annotation></semantics></math></span> ou <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>π</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat\pi</annotation></semantics></math></span> com erro padrão, LR e AIC contra Poisson, zeros observados e esperados, parâmetros e médias dos níveis com IC, razões de médias.</p>
   </section>
   <details class="check" id="sources">
     <summary>Fontes</summary>
@@ -63,10 +130,22 @@
     </ul>
   </details>
   <p><a class="cta" href="/?method=count_regression&amp;lang=pt">Experimentar o método na calculadora →</a></p>
-  <p><a class="back" href="/pt/methods/#count_regression">↑ Voltar à lista de métodos</a></p>
+  <div class="pager"><a href="/pt/methods/glm_analysis/"><small>← Anterior</small>GLM: proporções (binomial) e contagens (Poisson)</a><a class="next" href="/pt/methods/ordinal_regression/"><small>Seguinte →</small>Regressão ordinal (chances proporcionais)</a></div>
 </article>
-</div>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=count_regression&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#count_regression">↑ Voltar à lista de métodos</a>
+</aside>
 <a class="to-list" href="/pt/methods/#count_regression" aria-label="Voltar à lista de métodos">↑</a>
+</div>
       <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
     </main>
   </body>
