@@ -726,6 +726,20 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
 }
 
 /** Данные графиков для последнего расчёта. Форма зависит от метода. */
+/** Корреляция пары: [строка i, столбец j, r или null, n пар]. */
+export type CorrCell = [number, number, number | null, number];
+
+export interface Overview {
+  histograms: { name: string; bin_centers: number[]; counts: number[]; mean: number; median: number }[];
+  z_boxes: { labels: string[]; boxes: number[][]; outliers: number[][];
+    scale: Record<string, [number, number]> } | null;
+  correlations: { names: string[]; pearson: CorrCell[]; spearman: CorrCell[] } | null;
+  scatter_matrix: { names: string[]; panels: { i: number; j: number; points: number[][] }[] } | null;
+  missing: { columns: string[]; rows: number[]; step: number; cells: number[][];
+    totals: Record<string, number> } | null;
+  categories: { name: string; items: { label: string; count: number; levels?: number }[] }[];
+}
+
 export interface PlotBundle {
   /** Колонки x и отклика, выбранные в форме, — подписи осей. */
   axis_names?: { x?: string | null; y?: string | null };
@@ -759,6 +773,8 @@ export interface PlotBundle {
   stacked?: { categories: string[]; rows: { label: string; values: number[] }[] };
   /** Таблица сопряжённости: [колонка, строка, скорр. остаток, наблюд., ожид.]. */
   heatmap?: { rows: string[]; columns: string[]; cells: number[][] };
+  /** Обзор файла для сводной описательной статистики (core/stats/overview.py). */
+  overview?: Overview;
   /** Парные измерения: до/после по объектам (null — объектов > 60) и разности. */
   paired?: {
     labels: [string, string];
@@ -859,6 +875,11 @@ def _band(_cv):
         return None
     return {"lower": [[a, b] for a, b in zip(_cv["x"], _lo)],
             "upper": [[a, b] for a, b in zip(_cv["x"], _hi)]}
+
+if _method == "describe_all" and _t is not None:
+    # Обзор файла графиками: распределения, корреляции, пропуски, категории.
+    from core.stats.overview import overview as _overview
+    _bundle["overview"] = _overview(_t)
 
 if _method in ("normality_test", "mean_ci", "one_sample_t", "one_sample_wilcoxon"):
     _vals = _t.numeric_column(_cols["value"])

@@ -30,6 +30,7 @@ import { useT } from "./i18n";
 import type { PlotBundle } from "./pyodide/bridge";
 import { c, chart, groupColor, seriesStyle } from "./styles";
 import { downloadBlob } from "./download";
+import { OverviewPlots } from "./overviewCharts";
 
 echarts.use([
   BarChart,
@@ -79,7 +80,7 @@ function svgToPng(svg: string, width: number, height: number, filename: string):
   img.src = url;
 }
 
-function Chart({
+export function Chart({
   option,
   height = 300,
   label,
@@ -844,6 +845,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
 export function Plots({ bundle }: { bundle: PlotBundle }) {
   const t = useT();
   const items = [...summaryItems(bundle, t), ...diagnosticItems(bundle, t)];
+  if (bundle.overview) return <OverviewPlots ov={bundle.overview} />;
   if (items.length === 0) return null;
 
   return (
