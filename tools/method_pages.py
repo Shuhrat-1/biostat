@@ -346,12 +346,13 @@ def calculator_href(mid: str, lang: str) -> str:
 
 
 def sources_block(mid: str, entry: dict, ctx: Ctx) -> str:
-    """«Источники» (свёрнуто) — те же факты, что в карточке списка (methods.json), и под ними
-    кнопка-ссылка в калькулятор с этим методом."""
+    """«Источники» (свёрнуто): источник листа карты и факты проверки (methods.json), под ними
+    кнопка-ссылка в калькулятор с этим методом. В списке методов этих фактов больше нет."""
     import methods_page
 
     ch = CHROME[ctx.lang]
-    items = "".join(f"      <li>{f}</li>\n" for f in methods_page.check_facts(entry, ctx.lang))
+    facts = [html.escape(methods_page.source_line(entry, ctx.lang))] + methods_page.check_facts(entry, ctx.lang)
+    items = "".join(f"      <li>{f}</li>\n" for f in facts)
     return (f'  <details class="check" id="sources">\n    <summary>{html.escape(ch["sources"])}</summary>\n'
             f"    <ul>\n{items}    </ul>\n  </details>\n"
             f'  <p><a class="cta" href="{calculator_href(mid, ctx.lang)}">{html.escape(ch["cta"])}</a></p>\n')

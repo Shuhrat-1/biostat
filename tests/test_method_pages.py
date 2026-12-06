@@ -215,12 +215,12 @@ def test_list_page_links_every_method_and_groups() -> None:
     lists = {x: PAGES[static_pages.PUBLIC / static_pages.page_path("methods", x).strip("/") / "index.html"]
              for x in mp.LANGS}
     for lang, page in lists.items():  # у каждого метода страница: полная или короткая
-        heads = dict(re.findall(r'<h3 id="([a-z0-9_]+)">(.*?)</h3>', page))
-        assert list(heads) == [m.method for m in CATALOG], lang  # порядок и якоря
+        heads = dict(re.findall(r'<li id="([a-z0-9_]+)">(.*?)</li>', page))
+        assert sorted(heads) == sorted(m.method for m in CATALOG), lang  # все методы, якоря
         for mid, head in heads.items():
             assert head.startswith(f'<a href="{static_pages.page_path("methods/" + mid, lang)}">'), (lang, mid)
             assert mp.page_file(f"methods/{mid}", lang) in PAGES, (lang, mid)
-        overview = page.split("<h3 ", 1)[0]  # сводные списки до первой карточки
+        overview = page.split('<ul class="mlist">', 1)[0]  # сводные списки до списка методов
         assert not re.findall(r'<a href="#[a-z0-9_]+">', overview), lang  # не к карточкам
         assert set(re.findall(r'<a href="(?:/[a-z]{2})?/methods/([a-z0-9_]+)/">', overview)) <= METHOD_IDS
         assert not re.search(r"Подробно →|In detail →|Em detalhe →", page), lang

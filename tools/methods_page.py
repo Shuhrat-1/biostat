@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from core.validation.catalog import CATALOG  # noqa: E402
-from core.validation.catalog_i18n import GROUPS, LABELS, tr  # noqa: E402
+from core.validation.catalog_i18n import DESCRIPTIONS, GROUPS, LABELS, tr  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools"))
 import static_pages as sp  # noqa: E402
@@ -509,7 +509,7 @@ def source_words() -> dict[str, list[tuple[str, str]]]:
     block = re.search(r"const SOURCE_WORDS[^=]*= \{(.*?)\n\};", text, re.S).group(1)
     words = {}
     for lang in ("en", "pt"):
-        body = re.search(rf"{lang}: \[(.*?)\]\],", block, re.S).group(1)
+        body = re.search(rf"{lang}: \[(.*?\])\],", block, re.S).group(1)  # с последней парой
         words[lang] = re.findall(r'\["([^"]+)", "([^"]+)"\]', body)
     return words
 
@@ -567,7 +567,7 @@ def _overview(data: dict, t: dict, lang: str, detailed: set[str]) -> str:
 def check_facts(m: dict, lang: str) -> list[str]:
     """Факты о проверке метода (HTML-строки): тесты, ссылки на книги, эталоны, аудит 2.
 
-    Тот же список — в карточке списка и в блоке «Источники» страницы метода.
+    Показываются в блоке «Источники» страницы метода (method_pages.sources_block).
     """
     esc, t = html.escape, TEXTS[lang]
     facts = [f'{esc(t["tests"])}: {m["tests"]}']
@@ -584,17 +584,31 @@ def check_facts(m: dict, lang: str) -> list[str]:
     return facts
 
 
-def _method(m: dict, t: dict, lang: str, words: dict, detailed: set[str]) -> str:
-    """Карточка метода: заголовок с якорем (название — ссылка на страницу-объяснение, если она есть)
-    и список фактов."""
+def _method(m: dict, t: dict, lang: str, detailed: set[str], summary: str) -> str:
+    """Строка списка: название — ссылка на страницу метода, «зачем метод» одной строкой.
+
+    Источник и проверка — в блоке «Источники» на странице метода (method_pages.sources_block).
+    """
     esc = html.escape
     tag = f' <span class="tag">{esc(t["tag"])}</span>' if m["proposed"] else ""
-    source = f'{esc(t["source"])}: {esc("; ".join(format_source(s, lang, words) for s in m["sources"]))}'
-    name = esc(m["name"][lang])
-    if m["id"] in detailed:
-        name = f'<a href="{method_href(m["id"], lang, detailed)}">{name}</a>'
-    return (f'      <h3 id="{m["id"]}">{name}{tag}</h3>\n'
-            f'      <p class="muted"><code>{m["id"]}</code></p>\n{_li([source] + check_facts(m, lang))}')
+    name = f'<a href="{method_href(m["id"], lang, detailed)}">{esc(m["name"][lang])}</a>'
+    return f'        <li id="{m["id"]}">{name}{tag} — {esc(summary)}</li>\n'
+
+
+def summary(mid: str, lang: str, contents: dict) -> str:
+    """«Зачем метод» со страницы метода (content/methods, поле summary); без страницы на этом
+    языке — описание из каталога со строчной буквы."""
+    page = contents.get(mid, {}).get(lang)
+    if page and page.get("summary"):
+        return page["summary"]
+    text = tr(DESCRIPTIONS, next(c for c in CATALOG if c.method == mid).description, lang)
+    return text[0].lower() + text[1:] if text[:2] != text[:2].upper() else text
+
+
+def source_line(m: dict, lang: str) -> str:
+    """«Источник: Welham et al. (2015), стр. 320» — источник листа карты, книга названа явно."""
+    named = [s.replace("кн. ", "Welham et al. (2015), ") for s in m["sources"]]
+    return f'{TEXTS[lang]["source"]}: {"; ".join(format_source(s, lang, source_words()) for s in named)}'
 
 
 def group_id(group_ru: str) -> str:
@@ -603,17 +617,18 @@ def group_id(group_ru: str) -> str:
 
 
 def body(data: dict, lang: str) -> str:
-    """Тело страницы на языке lang."""
+    """Тело страницы на языке lang: сводки проверки, затем методы по группам."""
     import method_pages  # здесь: method_pages сам импортирует этот модуль
 
     # страница есть у каждого метода: полная (method_pages) или короткая (method_short)
-    t, words, detailed = TEXTS[lang], source_words(), {m["id"] for m in data["methods"]}
-    out, group = _overview(data, t, lang, detailed), None
-    for m in data["methods"]:
-        if m["group"][lang] != group:
-            group = m["group"][lang]
-            out += f'      <h2 id="{group_id(m["group"]["ru"])}">{html.escape(group)}</h2>\n'
-        out += _method(m, t, lang, words, detailed)
+    t, detailed = TEXTS[lang], {m["id"] for m in data["methods"]}
+    contents, out = method_pages.contents(), _overview(data, t, lang, detailed)
+    for group in dict.fromkeys(m["group"]["ru"] for m in data["methods"]):
+        members = [m for m in data["methods"] if m["group"]["ru"] == group]
+        out += (f'      <h2 id="{group_id(group)}">{html.escape(members[0]["group"][lang])}</h2>\n'
+                '      <ul class="mlist">\n'
+                + "".join(_method(m, t, lang, detailed, summary(m["id"], lang, contents)) for m in members)
+                + "      </ul>\n")
     return out
 
 
