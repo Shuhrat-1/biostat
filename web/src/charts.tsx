@@ -590,18 +590,32 @@ function pairedOption(pd: NonNullable<PlotBundle["paired"]>): Option {
 }
 
 /** Горизонтальные столбцы (MSEP моделей): лучшая модель — цветом акцента. */
+/** Подпись оси значений столбиков: MSEP моделей, критерий шагов отбора, мощность схем. */
+const BARS_AXIS = { msep: "axis.msep", steps_aic: "axis.aic", steps_f: "axis.f_step", power: "axis.power" };
+
 function barsOption(b: NonNullable<PlotBundle["bars"]>, t: T): Option {
+  const power = b.kind === "power";
+  const steps = b.kind === "steps_aic" || b.kind === "steps_f";
   return {
     grid: { left: 12, right: 40, top: 16, bottom: 36, containLabel: true },
     tooltip: { trigger: "item", formatter: (p: any) => `${esc(b.items[p.dataIndex].label)}: ${fmt(p.value)}` },
-    xAxis: { type: "value", name: t("axis.msep"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE },
+    xAxis: { type: "value", name: t(BARS_AXIS[b.kind]), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
+      ...(power ? { min: 0, max: 1 } : {}),
+      // AIC пути отбора: ось не с нуля — видна разница между шагами (это не частоты)
+      ...(b.kind === "steps_aic" ? { scale: true } : {}) },
     yAxis: { type: "category", data: b.items.map((it) => it.label), inverse: true, ...AXIS_STYLE },
     series: [{
-      type: "bar", barWidth: "55%",
+      // Путь отбора — точки с линией: ось AIC не с нуля, столбики там исказили бы
+      // разницу длиной [Witte, стр. 40]; MSEP и мощность — столбики от нуля.
+      ...(steps ? { type: "line", symbolSize: 8, lineStyle: { color: chart.ref },
+        itemStyle: { color: c.accent } } : { type: "bar", barWidth: "55%" }),
       data: b.items.map((it) => ({ value: it.value,
-        itemStyle: { color: it.label === b.best ? c.accent : chart.ref } })),
+        itemStyle: { color: it.label === b.best || steps ? c.accent : chart.ref } })),
       label: { show: true, position: "right", color: c.muted,
         formatter: (p: any) => (b.items[p.dataIndex].label === b.best ? t("axis.best") : "") },
+      // Целевая мощность 0.8 [Witte, стр. 214]
+      ...(power ? { markLine: { silent: true, symbol: "none", data: [{ xAxis: 0.8 }],
+        lineStyle: { color: chart.ref, type: "dashed" }, label: { show: false } } } : {}),
     }],
   };
 }
@@ -753,7 +767,8 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.differences) {
     const d = bundle.differences;
     const key = d.margin !== undefined ? "plots.equivalence"
-      : d.kind === "ratio" ? "plots.ratios" : "plots.differences";
+      : d.title === "two" ? "plots.difference_two" : d.title === "contrasts" ? "plots.contrasts"
+        : d.kind === "ratio" ? "plots.ratios" : "plots.differences";
     items.push({ key: "differences", title: t(key), option: differencesOption(d, t),
       height: Math.max(180, 26 * d.items.length + 70) });
   }

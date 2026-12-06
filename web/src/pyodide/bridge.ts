@@ -805,7 +805,8 @@ export interface PlotBundle {
     labels?: string[];
   }[];
   /** Горизонтальные столбцы (MSEP моделей); best — подпись лучшей. */
-  bars?: { kind: "msep"; items: { label: string; value: number }[]; best: string };
+  bars?: { kind: "msep" | "steps_aic" | "steps_f" | "power"; items: { label: string; value: number }[];
+    best: string };
   /** Поверхность отклика: сетка x1 × x2, ячейки [i, j, подгонка]. */
   surface?: { x1: number[]; x2: number[]; cells: number[][]; names: string[] };
   /** Профили субъектов по условиям (rm_anova); lines пуст при > 60 субъектах. */
@@ -819,6 +820,8 @@ export interface PlotBundle {
     items: { label: string; diff: number; lower: number; upper: number }[];
     reference: number;
     kind: "diff" | "ratio";
+    /** Заголовок не «разности пар»: одна разность двух групп или контрасты. */
+    title?: "two" | "contrasts";
     margin?: number;
   };
 }
@@ -882,6 +885,9 @@ elif _method in (
 elif _method in ("two_sample_t", "mann_whitney"):
     _groups = _t.groups_by(_cols["value"], _cols["group"])
     _bundle["boxplot"] = plotdata.boxplot_data(_groups)
+    # Разность групп с ДИ: t — средних, Манна–Уитни — сдвиг Ходжеса–Лемана.
+    from core.stats.plotsummary import two_group_difference as _two_diff
+    _bundle["differences"] = _two_diff(_res.to_dict(), list(_groups))
 
 elif _method == "simple_linear_regression":
     _x, _y = _t.aligned_numeric([_cols["x"], _cols["y"]])
@@ -912,6 +918,11 @@ elif _method in (
     _p = _res.parameters["plots"]
     _bundle["residual_vs_fitted"] = _p["residual_vs_fitted"]
     _bundle["qq"] = _p["qq"]
+    if _method == "blocked_regression" and "points" in _res.parameters:
+        # Точки и прямая, усреднённая по блокам (Table 15.14), в шкале анализа.
+        _pts, _line = _res.parameters["points"], _res.parameters["line"]
+        _bundle["scatter"] = plotdata.scatter_regression_data(
+            _pts["x"], _pts["y"], _line["slope"], _line["intercept"])
 
 elif _method in (
     "regression_details", "inverse_prediction", "regression_diagnostics",

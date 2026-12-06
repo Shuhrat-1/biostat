@@ -310,6 +310,8 @@ def blocked_regression(
     if not replicated:
         note_no_lack_of_fit(result, levels, len(frame))
     _blocked_fit(model, labels, seq, result)
+    # Точки для графика с усреднённой прямой — в шкале анализа, как сама прямая.
+    result.parameters["points"] = {"x": frame["x"].tolist(), "y": frame["y"].tolist()}
     return result
 
 

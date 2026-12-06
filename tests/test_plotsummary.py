@@ -58,10 +58,17 @@ def test_scheffe_differences_wider_than_tukey():
     json.dumps(d_s, allow_nan=False)
 
 
-def test_welch_has_no_summary_plot():
-    """welch_anova: графики — коробки и средние групп из моста, итоговых нет."""
+def test_welch_draws_its_games_howell_pairs():
+    """welch_anova: пары Геймса–Хауэлла уже в результате — ДИ разностей, как у Тьюки
+    (пакет 6; раньше считались, но не рисовались)."""
     res = welch_anova(*CALCIUM.values(), labels=list(CALCIUM)).to_dict()
-    assert "differences" not in summary_plots("welch_anova", res)
+    diff = summary_plots("welch_anova", res)["differences"]
+    pairs = res["parameters"]["comparisons"]
+    assert len(diff["items"]) == len(pairs) == 6
+    first = pairs[0]
+    assert diff["items"][0] == {"label": f"{first['group2']} − {first['group1']}",
+                                "diff": first["mean_diff"], "lower": first["ci_lower"],
+                                "upper": first["ci_upper"]}
 
 
 def test_rm_anova_differences_from_tukey_block():
@@ -448,3 +455,77 @@ def test_spearman_scatter_uses_ranks_in_pearson_branch():
     assert sorted(x) == [1, 2, 3, 4, 5] and sorted(y) == [1, 2, 3, 4, 5]
     json.dumps(plotdata.scatter_regression_data(x, y, 0.9, 0.3), allow_nan=False)
     assert summary_plots("spearman_correlation", res) == {}
+
+
+# --- Пакет 6: две группы, контрасты, путь отбора, мощность схем, регрессия в блоках -----
+
+def test_two_groups_difference_is_second_minus_first():
+    """t: ядро даёт a − b; на графике, как у пар, вторая − первая.
+
+    CALCIUM: B − A = 75.8 − 64.2 = 11.6.
+    """
+    from core.stats.hypothesis import mann_whitney, two_sample_t
+    from core.stats.plotsummary import two_group_difference
+
+    res = two_sample_t(CALCIUM["A"], CALCIUM["B"]).to_dict()
+    item = two_group_difference(res, ["A", "B"])["items"][0]
+    st = res["statistics"]
+    assert item["label"] == "B − A" and item["diff"] == pytest.approx(11.6)
+    assert (item["lower"], item["upper"]) == (-st["ci_upper"], -st["ci_lower"])
+    mw = mann_whitney(CALCIUM["A"], CALCIUM["B"]).to_dict()
+    hl = two_group_difference(mw, ["A", "B"])
+    assert hl["title"] == "two" and hl["items"][0]["diff"] == -mw["statistics"]["hl_shift"]
+    assert two_group_difference(res, ["A"]) is None
+
+
+def test_contrasts_are_drawn_with_their_ci():
+    from core.stats.contrasts import treatment_contrasts
+
+    values = [v for vs in CALCIUM.values() for v in vs]
+    groups = [g for g, vs in CALCIUM.items() for _ in vs]
+    res = treatment_contrasts(values, groups, contrasts="D vs A, B, C; A vs B").to_dict()
+    diff = summary_plots("treatment_contrasts", res)["differences"]
+    rows = res["parameters"]["contrasts"]
+    assert diff["title"] == "contrasts" and len(diff["items"]) == len(rows) == 2
+    assert [it["diff"] for it in diff["items"]] == [r["estimate"] for r in rows]
+    json.dumps(diff, allow_nan=False)
+
+
+def test_stepwise_path_follows_the_milho_step_in_r():
+    """milho: step() в R — −x7, −x8, −x4, −x3, −x5 (tests/test_milho_r.py); AIC падает."""
+    from tests.test_milho_r import XS, _run
+
+    res = _run("stepwise_selection", {"variables": XS, "strategy": "backward_stepwise",
+                                      "criterion": "AIC"})
+    path = summary_plots("stepwise_selection", res)["bars"]
+    assert path["kind"] == "steps_aic"
+    assert [it["label"] for it in path["items"]] == ["− x7", "− x8", "− x4", "− x3", "− x5"]
+    values = [it["value"] for it in path["items"]]
+    assert values == sorted(values, reverse=True)
+    res = _run("stepwise_selection", {"variables": XS, "strategy": "backward_stepwise"})
+    assert summary_plots("stepwise_selection", res)["bars"]["kind"] == "steps_f"
+
+
+def test_sampling_schemes_power_bars():
+    """Case Study 19.3 (компоненты дисперсии): подпись — блоки × образцы (всего измерений)."""
+    from core.stats.sampling import sampling_scheme_power
+
+    res = sampling_scheme_power("Rep=0.0050; Unit=0.0046; Branch=0.0031; Pod=0.0017",
+                                "4 2 2 2; 4 3 2 1", delta=0.16).to_dict()
+    bars = summary_plots("sampling_scheme_power", res)["bars"]
+    schemes = res["parameters"]["schemes"]
+    assert bars["kind"] == "power" and [it["value"] for it in bars["items"]] == \
+        [sc["power"] for sc in schemes]
+    first = schemes[0]
+    sub = "×".join(map(str, first["subsamples"]))
+    assert bars["items"][0]["label"] == f"{first['n_blocks']} × {sub} ({first['measurements']})"
+
+
+def test_blocked_regression_keeps_points_for_the_averaged_line():
+    """Table 15.11 (FORAGE): точки в шкале анализа для графика с прямой Table 15.14."""
+    from tests.test_ancova import _forage
+
+    res = _forage().to_dict()
+    pts, line = res["parameters"]["points"], res["parameters"]["line"]
+    assert len(pts["x"]) == len(pts["y"]) == res["n"]
+    assert {"slope", "intercept"} <= set(line)

@@ -95,6 +95,31 @@ def differences_from(comparisons: list[dict]) -> dict | None:
     return {"items": items, "reference": 0.0, "kind": "diff"}
 
 
+def two_group_difference(result: dict, labels: list[str]) -> dict | None:
+    """Разность двух групп с ДИ: t — средних, Манна–Уитни — сдвиг Ходжеса–Лемана.
+
+    Ядро считает первая − вторая (a − b); подпись и знак — как у пар: вторая − первая.
+    """
+    st = result.get("statistics", {})
+    keys = (("hl_shift", "hl_ci_lower", "hl_ci_upper") if result.get("method") == "mann_whitney"
+            else ("mean_diff", "ci_lower", "ci_upper"))
+    diff, lo, hi = (st.get(k) for k in keys)
+    if len(labels) != 2 or not _ok(diff, lo, hi):
+        return None
+    return {"items": [{"label": f"{labels[1]} − {labels[0]}", "diff": -diff, "lower": -hi,
+                       "upper": -lo}], "reference": 0.0, "kind": "diff", "title": "two"}
+
+
+def _contrasts(params: dict) -> dict | None:
+    """Оценки контрастов с ДИ (гл. 4.5); опорная линия 0."""
+    items = [{"label": str(c["term"]), "diff": c["estimate"], "lower": c["ci_lower"],
+              "upper": c["ci_upper"]} for c in params.get("contrasts") or []
+             if _ok(c.get("estimate"), c.get("ci_lower"), c.get("ci_upper"))]
+    if not items or len(items) > MAX_PAIRS:
+        return None
+    return {"items": items, "reference": 0.0, "kind": "diff", "title": "contrasts"}
+
+
 def _ratios(ratios: list[dict]) -> dict | None:
     """Отношения средних на исходной шкале после log (гл. 6); опорная 1."""
     items = [{"label": f"{r['group2']} / {r['group1']}", "diff": r["ratio"],
@@ -162,7 +187,7 @@ def _model_tables(params: dict) -> dict[str, Any]:
     return out
 
 
-_COMPARISONS = {"tukey_hsd", "scheffe_test", "treatment_means", "rcbd_anova",
+_COMPARISONS = {"tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "rcbd_anova",
                 "rcbd_subsampling_anova", "bibd_anova", "mean_comparisons", "rm_anova",
                 "simple_effects", "two_proportions", "mcnemar_test"}
 _BLOCKED = {"rcbd_anova", "rcbd_subsampling_anova"}
@@ -354,6 +379,32 @@ def _cv_models(params: dict) -> dict | None:
     return {"kind": "msep", "items": items, "best": best}
 
 
+def _step_path(params: dict) -> dict | None:
+    """Путь пошагового отбора (гл. 14.3): AIC после шага (критерий AIC) или F шага."""
+    steps = params.get("steps") or []
+    aic = params.get("criterion") == "AIC"
+    key = "aic" if aic else "F"
+    items = [{"label": ("+ " if s.get("action") == "add" else "− ") + str(s.get("variable")),
+              "value": s[key]} for s in steps if _ok(s.get(key))]
+    if not items or len(items) > MAX_PAIRS:
+        return None
+    return {"kind": "steps_aic" if aic else "steps_f", "items": items, "best": ""}
+
+
+def _scheme_power(params: dict) -> dict | None:
+    """Мощность схем вложенной выборки (гл. 9): «блоки × образцы (всего измерений)»."""
+    items = []
+    for sc in params.get("schemes") or []:
+        sub = "×".join(str(v) for v in sc.get("subsamples") or [])
+        label = f"{sc.get('n_blocks')} × {sub} ({sc.get('measurements')})" if sub else \
+            f"{sc.get('n_blocks')} ({sc.get('measurements')})"
+        if _ok(sc.get("power")):
+            items.append({"label": label, "value": sc["power"]})
+    if not items or len(items) > MAX_PAIRS:
+        return None
+    return {"kind": "power", "items": items, "best": ""}
+
+
 def _surface(params: dict) -> dict | None:
     """Поверхность отклика на сетке x1 × x2 (гл. 16.3); прочие x — на средних."""
     sf = params.get("surface") or {}
@@ -405,6 +456,8 @@ def _comparison_plots(method: str, result: dict) -> dict[str, Any]:
     if method == "friedman" and (diff := differences_from(
             [{**c, "mean_diff": c.get("hl_shift")} for c in params.get("comparisons", [])])):
         out["differences"] = diff  # сдвиг Ходжеса–Лемана с ДИ, не разность средних
+    if method == "treatment_contrasts" and (contrasts := _contrasts(params)):
+        out["differences"] = contrasts
     if method == "two_proportions" and (shares := means_from_rows(
             params.get("proportions", []), back=False)):
         out["means_ci"] = shares
@@ -448,6 +501,10 @@ def _model_plots(method: str, result: dict) -> dict[str, Any]:
         out["heatmap"] = heat
     if method == "model_cross_validation" and (bars := _cv_models(params)):
         out["bars"] = bars
+    if method == "stepwise_selection" and (path := _step_path(params)):
+        out["bars"] = path
+    if method == "sampling_scheme_power" and (power := _scheme_power(params)):
+        out["bars"] = power
     if method == "response_surface" and (surface := _surface(params)):
         out["surface"] = surface
     return out
