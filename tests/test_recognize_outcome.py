@@ -204,7 +204,48 @@ def test_after_the_glm_run_the_map_keeps_the_outcome_not_the_pre_run_warning() -
     assert "O.6" in merged and "G.1" not in merged
 
 
-@pytest.mark.parametrize("rid", ["O.1", "O.2", "O.3", "O.4", "O.5", "O.6"])
+# --- Партия 3: две группы, пары, устойчивые тесты ---------------------------------------
+
+TWO = ["A"] * 6 + ["B"] * 6
+CLOSE = [4.1, 4.3, 3.9, 4.6, 4.2, 4.4, 4.2, 4.5, 4.0, 4.3, 4.4, 4.1]
+TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("method", ["two_sample_t", "mann_whitney"])
+def test_non_significant_two_groups_lead_to_the_two_group_equivalence(method: str) -> None:
+    """Кн. стр. 253: незначимое различие не доказывает равенства. Цель — лист своей ветки."""
+    res, fired = _run(_csv(TWO, CLOSE), method, ANOVA_ROLES)
+    assert res["p_value"] > 0.05 and fired["O.7"]["strength"] == "hint"
+    parent = {n["id"]: n.get("parent") for n in TREE["nodes"]}
+    assert TREE["targets"]["after_two_ns"] == ["B4a.tost", "P.replication"]
+    assert parent["B4a.tost"] == "B4a"  # не через «Три и больше групп»
+    _, fired = _run(_csv(TWO, CLOSE[:6] + [v + 3 for v in CLOSE[6:]]), method, ANOVA_ROLES)
+    assert "O.7" not in fired
+
+
+PAIRS = "до;после\n" + "".join(f"{a};{b}\n" for a, b in zip(
+    [5, 6, 7, 5, 6, 7, 6, 5], [5.2, 5.8, 7.1, 5.1, 6.2, 6.8, 6.1, 5.0]))
+
+
+@pytest.mark.parametrize("method", ["paired_t", "wilcoxon"])
+def test_non_significant_pairs_point_to_the_ci_of_the_difference(method: str) -> None:
+    res, fired = _run(PAIRS.encode(), method, {"before": "до", "after": "после"})
+    assert res["p_value"] > 0.05
+    assert fired["O.8"]["message"]["params"] == {"p": f"= {res['p_value']:.3f}"}
+    assert TREE["targets"]["after_paired_ns"] == []  # метода эквивалентности для пар нет
+
+
+def test_welch_and_kruskal_wallis_do_not_lead_to_the_anova_comparisons() -> None:
+    res, fired = _run(_csv(GROUPS, DIFFERENT), "welch_anova", ANOVA_ROLES)
+    assert fired["O.9"]["message"]["params"]["variant"] == "welch" and "O.1" not in fired
+    res, fired = _run(_csv(GROUPS, DIFFERENT), "kruskal_wallis", ANOVA_ROLES)
+    assert fired["O.9"]["message"]["params"] == {"p": f"= {res['p_value']:.3f}", "variant": "ranks"}
+    assert TREE["targets"]["after_robust#ranks"] == ["B4b.transform.means"]
+    _, fired = _run(_csv(GROUPS, SAME), "kruskal_wallis", ANOVA_ROLES)
+    assert "O.9" not in fired
+
+
+@pytest.mark.parametrize("rid", ["O.1", "O.2", "O.3", "O.4", "O.5", "O.6", "O.7", "O.8", "O.9"])
 def test_outcome_rules_are_registered_as_their_own_class(rid: str) -> None:
     rec = next(r for r in REGISTRY if r.id == rid)
     assert rec.cls == OUTCOME and rec.fn is not None

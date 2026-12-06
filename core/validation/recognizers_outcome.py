@@ -6,7 +6,8 @@
 они читают словарь результата (`Context.result`: method, p_value, statistics,
 parameters), который карта передаёт третьим вызовом распознавания.
 
-Партия 1 — ANOVA и регрессия (O.1–O.4), партия 2 — факторный ANOVA и GLM (O.5–O.6).
+Партия 1 — ANOVA и регрессия (O.1–O.4), партия 2 — факторный ANOVA и GLM (O.5–O.6),
+партия 3 — две группы, пары и устойчивые тесты нескольких групп (O.7–O.9).
 Этап 4 только продолжает анализ; смена основного теста после результата
 отмечается в журнале анализа (web/src/journal.ts), а не здесь.
 """
@@ -210,3 +211,55 @@ def glm_overdispersed(ctx: Context) -> Signal | None:
     return Signal("Сверхдисперсия: φ = {phi} (P {p}) — тесты уже по F, SE умножены на √φ. "
                   "Если разброс от неучтённой структуры (делянки, повторные учёты) — GLMM со "
                   "случайным эффектом.", {**values, "variant": "binomial"})
+
+
+# --- Партия 3: две группы, пары, устойчивые тесты -------------------------------------
+
+
+def _not_significant(ctx: Context, methods: tuple[str, ...]) -> str | None:
+    """P итога ≥ α — текст P для сообщения, иначе None."""
+    res = _result(ctx, methods)
+    p = res.get("p_value") if res else None
+    return _p_text(p) if isinstance(p, (int, float)) and p >= _alpha(res) else None
+
+
+@rule("O.7", "B4", "after_two_ns", HINT, "кн. стр. 253–254", cls=OUTCOME)
+def two_groups_not_significant(ctx: Context) -> Signal | None:
+    """Две группы, различие не значимо — это не доказательство равенства (как O.2)."""
+    p = _not_significant(ctx, ("two_sample_t", "mann_whitney"))
+    if p is None:
+        return None
+    return Signal("Различие не значимо (P {p}): это не доказывает, что группы одинаковы, —"
+                  " проверьте эквивалентность с границей, заданной заранее, или хватало ли"
+                  " повторностей.", {"p": p})
+
+
+@rule("O.8", "B0", "after_paired_ns", HINT, "кн. стр. 253–254", cls=OUTCOME)
+def pairs_not_significant(ctx: Context) -> Signal | None:
+    """Пары, различие не значимо: метода эквивалентности для пар нет — по ДИ разности."""
+    p = _not_significant(ctx, ("paired_t", "wilcoxon"))
+    if p is None:
+        return None
+    return Signal("Различие не значимо (P {p}): это не доказывает равенства. Задайте заранее"
+                  " границу c: если весь ДИ разности в результате лежит в (−c; c), различие"
+                  " практически не важно (95-% ДИ строже, чем 90-% у теста эквивалентности).",
+                  {"p": p})
+
+
+@rule("O.9", "B4", "after_robust", HINT, "кн. стр. 113–126; предл.: Games & Howell 1976",
+      cls=OUTCOME)
+def robust_significant(ctx: Context) -> Signal | None:
+    """Уэлч или Краскел–Уоллис значимы: сравнения B5 (общая MS_W, t) сюда не подходят."""
+    res = _result(ctx, ("welch_anova", "kruskal_wallis"))
+    p = res.get("p_value") if res else None
+    if not isinstance(p, (int, float)) or p >= _alpha(res):
+        return None
+    if res["method"] == "welch_anova":
+        return Signal("ANOVA Уэлча значим (P {p}): какие группы различаются — пары "
+                      "Геймса–Хауэлла уже в результате; сравнения после ANOVA (Тьюки, Даннет)"
+                      " опираются на общую дисперсию и после Уэлча не подходят.",
+                      {"p": _p_text(p), "variant": "welch"})
+    return Signal("Краскел–Уоллис значим (P {p}): ранговых попарных сравнений (Данн) здесь "
+                  "нет, а сравнения после ANOVA считают по t на общей дисперсии. Если ранги "
+                  "выбраны из-за асимметрии — сравнение на шкале log или √ и обычные "
+                  "сравнения.", {"p": _p_text(p), "variant": "ranks"})
