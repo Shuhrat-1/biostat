@@ -50,6 +50,13 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
                "porcentaje"),
         "ru": ("процент", "проценты", "процентов", "проц", "доля", "доли"),
     },
+    "index": {  # номер строки, делянки, образца — колонка-идентификатор, а не переменная
+        "en": ("id", "no", "nr", "num", "number", "row", "index", "plot", "obs", "observation",
+               "sample", "unit"),
+        "pt": ("id", "numero", "linha", "parcela", "talhao", "amostra", "observacao", "unidade"),
+        "ru": ("id", "номер", "ном", "строка", "делянка", "делянки", "образец", "проба",
+               "наблюдение"),
+    },
     "control": {
         "en": ("control", "ctrl", "ck", "check", "untreated", "standard"),
         "pt": ("controle", "controlo", "testemunha", "padrao", "testigo"),
@@ -95,6 +102,11 @@ def words(name: str) -> list[str]:
 
 def _has(name: str, kind: str) -> bool:
     return any(w in _SETS[kind] for w in words(name))
+
+
+def is_index(name: str) -> bool:
+    """Имя номера строки, делянки или образца: «№», «id», «plot», «делянка»."""
+    return "№" in name or _has(name, "index")
 
 
 def is_block(name: str) -> bool:

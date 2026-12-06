@@ -974,6 +974,7 @@ CATALOG: list[MethodSpec] = [
         slot_labels={"y": "Y (отклик)"},
         params=[
             Param("variables", "Объясняющие переменные (через запятую; пусто — все)", "text", ""),
+            Param("submodel", "Сравнить с подмоделью: её переменные через запятую", "text", ""),
             Param("x_predict", "Точки предсказания (x1=…, x2=…; …)", "text", ""),
             Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
             _TRANSFORM_NONE,
@@ -1006,6 +1007,7 @@ CATALOG: list[MethodSpec] = [
             Param("variables", "Объясняющие переменные (через запятую; пусто — все)", "text", ""),
             Param("strategy", "Стратегия", "select", "forward_stepwise",
                   options=["forward", "backward", "forward_stepwise", "backward_stepwise"]),
+            Param("criterion", "Критерий", "select", "F", options=["F", "AIC"]),
             Param("f_in", "Порог Fin (добавление)", "float", 2.0, min=0.01, max=100.0),
             Param("f_out", "Порог Fout (исключение)", "float", 4.0, min=0.01, max=100.0),
             Param("always_include", "Обязательные переменные (через запятую)", "text", ""),
@@ -1013,7 +1015,7 @@ CATALOG: list[MethodSpec] = [
             _TRANSFORM_NONE,
             Param("offset", "Сдвиг c", "float", 0.0, min=0.0, max=1000.0),
         ],
-        description="Прямой отбор, обратное исключение и пошаговые варианты по F-тестам.",
+        description="Прямой отбор, обратное исключение и пошаговые варианты по F-тестам или по AIC.",
     ),
     MethodSpec(
         method="model_cross_validation",

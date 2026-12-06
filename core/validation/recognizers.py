@@ -167,17 +167,22 @@ def _trials_column(ctx: Context) -> str | None:
     return col if col and _successes_and_trials(ctx, col) is not None else None
 
 
-def _variable_columns(ctx: Context, keep_response: bool = False) -> list[str]:
-    """Числовые колонки, годные как переменные: не константа и не номера подряд.
+def _variable_columns(ctx: Context, keep_response: bool = False,
+                      skip_index: bool = True) -> list[str]:
+    """Числовые колонки, годные как переменные: не константа (год сбора, один на весь файл).
 
-    Год сбора, один на весь файл, и номер делянки — не переменные анализа.
+    ``skip_index`` — ещё и не номера подряд: для догадок о колонке без роли
+    (ковариата B2.5), где номер делянки дал бы ложную подсказку. Подсчёт переменных
+    (A1.1, A1.5) доверяет типу колонки: год или день по одному на строку — тоже
+    номера подряд, но это переменная (тренд). Номер строки пользователь помечает
+    типом «идентификатор»; заметка A1.6 напоминает об этом.
     """
     out = []
     for col in ctx.columns_of("numeric"):
         v = _valid(ctx.numbers(col))
         if col == ctx.response and not keep_response:
             continue
-        if v.size >= 2 and np.ptp(v) > 0 and not _index_like(v):
+        if v.size >= 2 and np.ptp(v) > 0 and not (skip_index and _index_like(v)):
             out.append(col)
     return out
 
@@ -1063,7 +1068,7 @@ def comparisons_with_blocks(ctx: Context) -> Signal | None:
 
 @rule("A1.1", "A1", "multiple_regression", HINT, "кн. гл. 14")
 def several_numeric(ctx: Context) -> Signal | None:
-    n = len(_variable_columns(ctx, keep_response=True))
+    n = len(_variable_columns(ctx, keep_response=True, skip_index=False))
     if n >= 3:
         return Signal("Числовых колонок {n}: возможна множественная регрессия.", {"n": n})
     return None
@@ -1097,7 +1102,7 @@ def x_with_blocks(ctx: Context) -> Signal | None:
 
 @rule("A1.5", "A1", "selection", STRONG, "кн. стр. 366")
 def selection_size(ctx: Context) -> Signal | None:
-    k = len(_variable_columns(ctx, keep_response=True)) - 1
+    k = len(_variable_columns(ctx, keep_response=True, skip_index=False)) - 1
     if k < 3:
         return None
     if k <= 12:
@@ -1105,6 +1110,21 @@ def selection_size(ctx: Context) -> Signal | None:
                       {"k": k, "method": "regression_subsets", "variant": "subsets"})
     return Signal("Кандидатов x: {k} — пошаговый отбор.",
                   {"k": k, "method": "stepwise_selection", "variant": "stepwise"})
+
+
+@rule("A1.6", "A1", "index_column", HINT, "предл.")
+def index_column(ctx: Context) -> Signal | None:
+    """Числовая колонка — номера подряд и названа как номер: напомнить про тип.
+
+    Колонку из подсчёта не убираем (тип задаёт пользователь), только подсказываем.
+    """
+    for col in ctx.columns_of("numeric"):
+        v = _valid(ctx.numbers(col))
+        if col not in ctx.roles.values() and names.is_index(col) and _index_like(v):
+            return Signal("Колонка «{c}» — номера {lo}…{hi} подряд и названа как номер: если это"
+                          " номер строки или делянки, смените её тип на «идентификатор».",
+                          {"c": col, "lo": f"{v.min():g}", "hi": f"{v.max():g}"})
+    return None
 
 
 @rule("A2.1", "A2", "lack_of_fit", STRONG, "кн. стр. 308")

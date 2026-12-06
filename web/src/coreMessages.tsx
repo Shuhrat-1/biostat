@@ -786,10 +786,15 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `VIF > 10: {variables}. Investigate the collinearity and decide whether all these variables are needed; the threshold is not a deletion rule.`,
     pt: `VIF > 10: {variables}. Investigue a colinearidade e decida se todas estas variáveis são necessárias; o limiar não é uma regra de remoção.`,
   },
+  aic_scale: {
+    ru: `AIC здесь — N·ln RSS + 2p (Welham, Table 14.11); step() и extractAIC в R дают n·ln(RSS/n) + 2p — на {shift} меньше. Разности AIC и выбор модели те же.`,
+    en: `AIC here is N·ln RSS + 2p (Welham, Table 14.11); step() and extractAIC in R give n·ln(RSS/n) + 2p, which is {shift} smaller. AIC differences and the chosen model are the same.`,
+    pt: `Aqui o AIC é N·ln RSS + 2p (Welham, Table 14.11); step() e extractAIC no R dão n·ln(RSS/n) + 2p, menos {shift}. As diferenças de AIC e o modelo escolhido são os mesmos.`,
+  },
   perfect_collinearity: {
-    ru: `Переменные линейно зависимы: удали одну из совпадающих (или суммирующихся) переменных.`,
-    en: `The variables are linearly dependent: remove one of the duplicated (or summing) variables.`,
-    pt: `As variáveis são linearmente dependentes: remova uma das variáveis duplicadas (ou que se somam).`,
+    ru: `Переменные линейно зависимы: {groups}. Удали по одной переменной из каждой группы.`,
+    en: `The variables are linearly dependent: {groups}. Remove one variable from each group.`,
+    pt: `As variáveis são linearmente dependentes: {groups}. Remova uma variável de cada grupo.`,
   },
   extrapolation_multi: {
     ru: `Точки предсказания вне диапазона данных по: {variables} — это экстраполяция. Учти и совместный разброс переменных.`,

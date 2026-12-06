@@ -35,6 +35,7 @@ from core.stats.regression_checks import (
 )
 
 _STRATEGIES = ("forward", "backward", "forward_stepwise", "backward_stepwise")
+_CRITERIA = ("F", "AIC")
 _VIF_LIMIT = 10.0
 _MAX_SUBSET_VARIABLES = 12
 _MAX_STEPS = 100
@@ -121,12 +122,36 @@ def goodness(rss: float, tot_ss: float, n: int, p: int, ms_full: float | None = 
     return {k: float(v) for k, v in out.items()}
 
 
+def dependent_groups(design: np.ndarray, names: list[str], tol: float = 1e-9) -> list[list[str]]:
+    """Группы линейно зависимых переменных: колонка, которая выражается через предыдущие,
+    и колонки с ненулевым вкладом в это выражение (свободный член не называется).
+
+    Колонки берутся по порядку; столбцы нормируются, чтобы единицы (см и мм) не мешали
+    порогу. Постоянная переменная — группа из одного имени (она выражается через [1]).
+    """
+    norms = np.linalg.norm(design, axis=0)
+    scaled = design / np.where(norms > 0, norms, 1)
+    basis, groups = [0], []
+    for j in range(1, scaled.shape[1]):
+        coef, *_ = np.linalg.lstsq(scaled[:, basis], scaled[:, j], rcond=None)
+        if np.linalg.norm(scaled[:, basis] @ coef - scaled[:, j]) > np.sqrt(tol):
+            basis.append(j)
+            continue
+        used = [names[b - 1] for b, c in zip(basis, coef) if b > 0 and abs(c) > np.sqrt(tol)]
+        groups.append(used + [names[j - 1]])
+    return groups
+
+
 def _check_rank(fit: dict, result: StatResult) -> bool:
-    """Совершенная (мульти)коллинеарность — параметры не единственны (стр. 361)."""
+    """Совершенная (мульти)коллинеарность — параметры не единственны (стр. 361).
+
+    Сообщение называет группы зависимых колонок: «col1, x1» — одна группа.
+    """
     if fit["rank"] < fit["p"]:
-        result.add_warning("perfect_collinearity", "Переменные линейно зависимы: удали "
-                           "одну из совпадающих (или суммирующихся) переменных.",
-                           Severity.ERROR)
+        groups = "; ".join(", ".join(g) for g in dependent_groups(fit["design"], fit["names"]))
+        result.add_warning("perfect_collinearity", f"Переменные линейно зависимы: {groups}. Удали "
+                           "по одной переменной из каждой группы.", Severity.ERROR,
+                           params={"groups": groups})
         return False
     return True
 
@@ -305,6 +330,27 @@ def _mlr_diagnostics(frame: pd.DataFrame, fit: dict, result: StatResult) -> None
     _diagnostic_warnings(flags, frame, result)
 
 
+def _model_name(names: list[str]) -> str:
+    return " + ".join(["[1]", *names])
+
+
+def submodel_test(frame: pd.DataFrame, names: list[str], submodel: str, fit: dict) -> list[dict]:
+    """Частный F подмодели против полной: (ΔRSS/Δdf) / s² полной (стр. 357, 415; anova в R).
+
+    Проверяет, что все исключённые переменные вместе ничего не добавляют.
+    """
+    sub = parse_names(submodel)
+    if not set(sub) < set(names):
+        raise ValueError("Подмодель — часть переменных полной модели, хотя бы одной меньше: "
+                         f"{', '.join(names)}")
+    small = fit_ols(frame, sub)
+    df, ss = small["df"] - fit["df"], small["rss"] - fit["rss"]
+    f = (ss / df) / fit["s2"]
+    return [{"model": _model_name(sub), "df_resid": small["df"], "rss": small["rss"]},
+            {"model": _model_name(names), "df_resid": fit["df"], "rss": fit["rss"], "df": df,
+             "ss": float(ss), "F": float(f), "p": float(stats.f.sf(f, df, fit["df"]))}]
+
+
 def multiple_regression(
     y: list[float],
     columns: dict[str, list[float]],
@@ -314,8 +360,12 @@ def multiple_regression(
     alpha: float = 0.05,
     transform_kind: str = "none",
     offset: float = 0.0,
+    submodel: str = "",
 ) -> StatResult:
-    """Модель [1] + x1 + … + xq по главе 14; порядок variables задаёт тип I."""
+    """Модель [1] + x1 + … + xq по главе 14; порядок variables задаёт тип I.
+
+    ``submodel`` — переменные подмодели: частный F против полной модели.
+    """
     options = {"alpha": alpha, "transform_kind": transform_kind, "offset": offset}
     frame, names, result, ok = _prepare("multiple_regression", y, columns, response_name,
                                         variables, options)
@@ -325,6 +375,8 @@ def multiple_regression(
     if not _check_rank(fit, result):
         return result
     _mlr_tables(frame, names, fit, result)
+    if parse_names(submodel):
+        result.parameters["submodel_test"] = submodel_test(frame, names, submodel, fit)
     _mlr_diagnostics(frame, fit, result)
     result.parameters["predictions"] = predictions(fit, frame, x_predict, alpha)
     outside = sorted({n for row in result.parameters["predictions"] for n in row["outside_range"]})
@@ -452,12 +504,13 @@ def _next_step(frame: pd.DataFrame, current: list[str], pool: list[str], keep: l
 
 
 def _run_selection(frame: pd.DataFrame, pool: list[str], keep: list[str], strategy: str,
-                   limits: tuple[float, float]) -> tuple[list[dict], list[str], list[str]]:
-    """Шаги до остановки или повторения состава модели (зацикливание)."""
+                   limits: tuple[float, float] | None) -> tuple[list[dict], list[str], list[str]]:
+    """Шаги до остановки или повторения состава модели (зацикливание); limits=None — AIC."""
     current = list(pool) if strategy.startswith("backward") else list(keep)
     seen, steps = {frozenset(current)}, []
     for _ in range(_MAX_STEPS):
-        step = _next_step(frame, current, pool, keep, strategy, limits)
+        step = (_aic_step(frame, current, pool, keep, strategy) if limits is None
+                else _next_step(frame, current, pool, keep, strategy, limits))
         if step is None:
             return steps, current, []
         new = _apply(current, step)
@@ -471,10 +524,45 @@ def _run_selection(frame: pd.DataFrame, pool: list[str], keep: list[str], strate
     return steps, current, []
 
 
-def _check_strategy(strategy: str, f_in: float, f_out: float) -> None:
-    """Допустимая стратегия и положительные пороги."""
+def _aic(frame: pd.DataFrame, names: list[str]) -> float:
+    """AIC = N ln RSS + 2p (Table 14.11); у R (extractAIC) меньше на N ln N."""
+    fit = fit_ols(frame, names)
+    return float(len(frame) * np.log(fit["rss"]) + 2 * fit["p"])
+
+
+def _aic_moves(frame: pd.DataFrame, current: list[str], pool: list[str], keep: list[str],
+               strategy: str) -> list[dict]:
+    """Возможные шаги и AIC модели после каждого: добавить и/или исключить по стратегии."""
+    adds = [] if strategy == "backward" else [n for n in pool if n not in current]
+    drops = [] if strategy == "forward" else [n for n in current if n not in keep]
+    moves = [{"action": "add", "variable": n, "aic": _aic(frame, [*current, n])} for n in adds
+             if len(frame) - len(current) - 2 >= 1]
+    return moves + [{"action": "drop", "variable": n,
+                     "aic": _aic(frame, [m for m in current if m != n])} for n in drops]
+
+
+def _aic_step(frame: pd.DataFrame, current: list[str], pool: list[str], keep: list[str],
+              strategy: str) -> dict | None:
+    """Шаг с наименьшим AIC, если он меньше AIC текущей модели (как step() в R).
+
+    Пошаговые стратегии смотрят добавления и исключения вместе; F и P шага — справка.
+    """
+    moves = _aic_moves(frame, current, pool, keep, strategy)
+    best = min(moves, key=lambda m: m["aic"], default=None)
+    if best is None or best["aic"] >= _aic(frame, current):
+        return None
+    new = _apply(current, best)
+    small, large = (current, new) if best["action"] == "add" else (new, current)
+    f, p = _incremental_f(frame, small, large)
+    return {**best, "F": f, "p": p}
+
+
+def _check_strategy(strategy: str, f_in: float, f_out: float, criterion: str) -> None:
+    """Допустимые стратегия и критерий, положительные пороги."""
     if strategy not in _STRATEGIES:
         raise ValueError(f"strategy ∈ {_STRATEGIES}")
+    if criterion not in _CRITERIA:
+        raise ValueError(f"criterion ∈ {_CRITERIA}")
     if f_in <= 0 or f_out <= 0:
         raise ValueError("Пороги Fin и Fout должны быть > 0")
 
@@ -491,9 +579,10 @@ def stepwise_selection(
     alpha: float = 0.05,
     transform_kind: str = "none",
     offset: float = 0.0,
+    criterion: str = "F",
 ) -> StatResult:
-    """Автоматический отбор переменных по F-тестам с порогами Fin и Fout (14.9.1)."""
-    _check_strategy(strategy, f_in, f_out)
+    """Автоматический отбор: F-тесты с порогами Fin и Fout (14.9.1) или AIC, как step() в R."""
+    _check_strategy(strategy, f_in, f_out, criterion)
     options = {"alpha": alpha, "transform_kind": transform_kind, "offset": offset}
     frame, names, result, ok = _prepare("stepwise_selection", y, columns, response_name,
                                         variables, options)
@@ -502,10 +591,14 @@ def stepwise_selection(
         raise ValueError("Обязательные члены должны входить в список переменных")
     if not ok or not _check_rank(fit_ols(frame, names), result):
         return result
-    steps, final, cycling = _run_selection(frame, names, keep, strategy, (f_in, f_out))
-    result.parameters.update({"strategy": strategy, "f_in": f_in, "f_out": f_out,
-                              "steps": steps, "selected": final, "cycling": cycling})
+    limits = (f_in, f_out) if criterion == "F" else None
+    steps, final, cycling = _run_selection(frame, names, keep, strategy, limits)
+    result.parameters.update({"strategy": strategy, "criterion": criterion, "f_in": f_in,
+                              "f_out": f_out, "steps": steps, "selected": final,
+                              "cycling": cycling})
     _selection_summary(frame, final, result)
+    if criterion == "AIC":
+        _aic_scale_note(len(frame), result)
     if cycling:
         result.add_warning("selection_cycle", f"Отбор зациклился на {', '.join(cycling)}: "
                            "переменная исключена — проверь её маргинальный F-тест.",
@@ -513,6 +606,15 @@ def stepwise_selection(
     result.add_warning("selection_caution", "Автоматический отбор — первый шаг: сравни "
                        "кандидатов, проверь остатки и биологический смысл.", Severity.INFO)
     return result
+
+
+def _aic_scale_note(n: int, result: StatResult) -> None:
+    """AIC по книге (N ln RSS + 2p) больше, чем у R (n ln(RSS/n) + 2p), на N ln N."""
+    shift = float(n * np.log(n))
+    result.add_warning("aic_scale", f"AIC здесь — N·ln RSS + 2p (Welham, Table 14.11); step() и "
+                       f"extractAIC в R дают n·ln(RSS/n) + 2p — на {shift:.2f} меньше. Разности "
+                       "AIC и выбор модели те же.", Severity.INFO,
+                       params={"shift": round(shift, 2)})
 
 
 def _selection_summary(frame: pd.DataFrame, final: list[str], result: StatResult) -> None:

@@ -34,8 +34,9 @@ WITTE_IDS = ["B0.4", "R2.11"]
 # Добавлены при исправлениях (ноябрь 2026): догадка о числе испытаний m (R2.12),
 # числовые коды вариантов (B2.6, аудит 01-02), колонки без роли (B1.8, B2.7,
 # B2.8, аудит 01-05), связанные измерения и случайная группировка (B0.5, B0.6,
-# B1.9, аудит 01-12); сравнения после ANOVA в опыте с блоками (B5.4).
-EXTRA_IDS = ["R2.12", "B2.6", "B1.8", "B2.7", "B2.8", "B0.5", "B0.6", "B1.9", "B5.4"]
+# B1.9, аудит 01-12); сравнения после ANOVA в опыте с блоками (B5.4); колонка-номер,
+# названная как номер, — напоминание про тип «идентификатор» (A1.6, M4 milho).
+EXTRA_IDS = ["R2.12", "B2.6", "B1.8", "B2.7", "B2.8", "B0.5", "B0.6", "B1.9", "B5.4", "A1.6"]
 
 
 def _table(columns: dict[str, list]):
@@ -587,3 +588,37 @@ def test_consecutive_integer_codes_hint_at_classes():
     assert "R2.11" not in _fired(gaps, value="y", group="g")
     few = {"g": ["a", "b"] * 3, "y": [1, 2, 3] * 2}  # < 5 строк на код
     assert "R2.11" not in _fired(few, value="y", group="g")
+
+
+# --- A1: переменные по типу колонки, номер — заметкой (M4, milho) ---------------------------
+
+_Y = [3.1, 2.4, 5.0, 4.2, 3.3, 6.1, 5.5, 4.0, 6.8, 5.9, 7.2, 6.0]
+_X = [1.2, 0.8, 2.1, 1.7, 1.1, 2.6, 2.0, 1.5, 2.9, 2.4, 3.1, 2.2]
+
+
+def test_a1_counts_numbered_time_as_a_variable():
+    """Год или день по одному на строку — номера подряд, но переменная (тренд): тип задаёт
+    пользователь, отсев «номеров подряд» в подсчёте убран (milho: x1 = 1…33)."""
+    fired = _fired({"день": list(range(1, 13)), "x": _X, "z": _X[::-1], "y": _Y})
+    assert fired["A1.1"]["message"]["params"] == {"n": 4}
+    assert fired["A1.5"]["message"]["params"]["k"] == 3
+    assert "A1.6" not in fired  # имя — время, не номер
+
+
+@pytest.mark.parametrize("name", ["делянка", "plot", "№", "ID", "numero"])
+def test_a1_6_reminds_to_mark_a_named_number_as_identifier(name):
+    fired = _fired({name: list(range(1, 13)), "x": _X, "y": _Y})
+    assert fired["A1.6"]["message"]["params"] == {"c": name, "lo": "1", "hi": "12"}
+    assert fired["A1.6"]["strength"] == "hint" and fired["A1.1"]["message"]["params"]["n"] == 3
+
+
+def test_a1_6_silent_for_numbers_that_are_not_consecutive_or_have_a_role():
+    assert "A1.6" not in _fired({"plot": [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23], "y": _Y})
+    assert "A1.6" not in _fired({"plot": list(range(1, 13)), "y": _Y}, x="plot")
+
+
+def test_covariate_guess_still_skips_numbered_columns():
+    """B2.5 догадывается о колонке без роли: номер делянки ковариатой не предлагается."""
+    cols = {"g": ["a", "b", "c"] * 4, "делянка": list(range(1, 13)), "y": _Y}
+    assert "B2.5" not in _fired(cols, value="y", group="g")
+    assert _fired(cols | {"x": _X}, value="y", group="g")["B2.5"]["message"]["params"]["c"] == "x"
