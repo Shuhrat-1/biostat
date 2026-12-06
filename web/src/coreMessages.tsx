@@ -1006,6 +1006,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The delimiter is inconsistent across rows — check the preview.`,
     pt: `O separador é inconsistente entre linhas — verifique a pré-visualização.`,
   },
+  duplicate_rows: {
+    ru: `Полностью совпадающие строки ({n} повторов): {rows}. Проверьте, не введены ли они дважды; удалять — только по первичным записям.`,
+    en: `Fully identical rows ({n} repeats): {rows}. Check whether they were entered twice; delete only on the evidence of the original records.`,
+    pt: `Linhas totalmente idênticas ({n} repetições): {rows}. Verifique se foram introduzidas duas vezes; elimine apenas com base nos registos originais.`,
+  },
   too_many_rows: {
     ru: `Строк {n_rows} — для браузера это много. Профилирование сделано по первым {limit}.`,
     en: `{n_rows} rows — that's a lot for the browser. Profiling used the first {limit}.`,

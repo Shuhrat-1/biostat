@@ -369,6 +369,7 @@ def parse_file(
         header, body, decimal=dialect.decimal, type_overrides=overrides_enum,
         row_numbers=row_numbers[:len(body)],
     )
+    warnings.extend(_duplicate_rows(body, row_numbers[:len(body)], profiles))
     return ParsedTable(
         dialect=dialect,
         header=header,
@@ -378,6 +379,42 @@ def parse_file(
         warnings=warnings,
         _rows=body,
     )
+
+
+DUPLICATE_GROUPS_SHOWN = 5   # групп повторов в тексте заметки
+MEASUREMENT_DISTINCT = 0.5   # доля разных значений, при которой колонка — измерение [BioStat]
+
+
+def _duplicate_rows(body: list[list[str]], numbers: list[int],
+                    profiles: list) -> list[dict[str, Any]]:
+    """Заметка о полностью совпадающих строках — возможно, введены дважды.
+
+    Только если в файле есть колонка-измерение (разных значений не меньше половины):
+    в файле из одних меток и счётов совпадающие строки — норма (сырые наблюдения).
+    Номера — строки файла, как в Excel. Строки не удаляются.
+    """
+    measured = any(
+        p.detected_type.value == "numeric"
+        and p.n_unique >= MEASUREMENT_DISTINCT * max(1, p.n_total - p.n_missing)
+        for p in profiles)
+    if not measured:
+        return []
+    seen: dict[tuple, list[int]] = {}
+    for row, number in zip(body, numbers):
+        key = tuple(cell.strip() for cell in row)
+        while key and not key[-1]:
+            key = key[:-1]
+        seen.setdefault(key, []).append(number)
+    groups = [rows for rows in seen.values() if len(rows) > 1]
+    if not groups:
+        return []
+    shown = "; ".join(" = ".join(map(str, g)) for g in groups[:DUPLICATE_GROUPS_SHOWN])
+    if len(groups) > DUPLICATE_GROUPS_SHOWN:
+        shown += "; …"
+    n = sum(len(g) - 1 for g in groups)
+    return [msg("duplicate_rows", f"Полностью совпадающие строки ({n} повторов): {shown}. "
+                "Проверьте, не введены ли они дважды; удалять — только по первичным записям.",
+                n=n, rows=shown)]
 
 
 def _parse_type_overrides(

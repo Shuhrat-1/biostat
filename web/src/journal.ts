@@ -51,6 +51,7 @@ export interface JournalEntry {
   /** Основной тест сменён после результата другого теста того же вопроса. */
   afterResult: boolean;
   reason: string;
+  data: RunData | null;
 }
 
 export interface EntryInput {
@@ -62,6 +63,15 @@ export interface EntryInput {
   params: Record<string, unknown>;
   stat?: string | null;
   result: StatResult;
+  /** Данные прогона: файл, его отпечаток и число строк; null — планирование без файла. */
+  data?: RunData | null;
+}
+
+export interface RunData {
+  file: string;
+  /** SHA-256 файла: тот же отпечаток — тот же файл, даже если имя совпало случайно. */
+  sha256: string;
+  rows: number;
 }
 
 /** Ключ вопроса: разные колонки, без пустых, по алфавиту. */
@@ -108,6 +118,7 @@ export function makeEntry(previous: JournalEntry[], input: EntryInput): JournalE
     selected: selectedOf(result),
     afterResult: switchedAfterResult(previous, input.method, question),
     reason: "",
+    data: input.data ?? null,
   };
 }
 
@@ -175,11 +186,17 @@ export function paramsText(params: Record<string, unknown>): string {
 export type Cell = string | number;
 
 /** Таблица журнала для CSV и Excel: строка на расчёт. ``t`` — переводчик интерфейса. */
+/** «урожай.csv · 120 строк · SHA 1a2b3c4d» — короткий отпечаток для сверки файлов. */
+export function dataText(data: RunData | null, t: (key: string) => string): string {
+  if (!data) return "";
+  return `${data.file} · ${data.rows} ${t("journal.rows")} · SHA ${data.sha256.slice(0, 8)}`;
+}
+
 export function journalRows(entries: JournalEntry[], t: (key: string) => string): Cell[][] {
-  const head = ["seq", "time", "method", "columns", "params", "n", "stat", "p", "alpha", "conclusion",
+  const head = ["seq", "time", "data", "method", "columns", "params", "n", "stat", "p", "alpha", "conclusion",
     "warnings", "after", "reason"].map((k) => t(`journal.col.${k}`));
   return [head, ...entries.map((e) => [
-    e.seq, e.at, e.label, e.question, paramsText(e.params), e.n ?? "", e.stat ?? "",
+    e.seq, e.at, dataText(e.data, t), e.label, e.question, paramsText(e.params), e.n ?? "", e.stat ?? "",
     e.p ?? "", e.alpha,
     e.significant === null ? "" : t(e.significant ? "journal.sig" : "journal.nonsig"),
     e.warnings.join(", "), e.afterResult ? t("journal.after") : "", e.reason,

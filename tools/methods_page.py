@@ -252,6 +252,14 @@ BIOSTAT_RULES = [
           "Many zeros in the response (R2.6): a hint from a 30 % share of zeros, a firm pointer from 50 %.",
           "Muitos zeros na resposta (R2.6): sugestão a partir de 30 % de zeros, indicação firme a partir "
           "de 50 %."),
+    _rule(["MEASUREMENT_DISTINCT = 0.5"],
+          "Совпадающие строки файла: заметка, только если есть числовая колонка-измерение — разных "
+          "значений не меньше половины; в файле из меток и мелких счётов повторы — норма.",
+          "Identical rows in a file: a note only if there is a numeric measurement column — at least half "
+          "of its values distinct; in a file of labels and small counts repeats are normal.",
+          "Linhas idênticas no ficheiro: uma nota só se houver uma coluna numérica de medição — pelo menos "
+          "metade dos valores distintos; num ficheiro de rótulos e contagens pequenas as repetições são "
+          "normais."),
     _rule(['@rule("G.2"'],
           "Разброс счётов (G.2): дисперсия больше среднего более чем вдвое (от 10 наблюдений) — возможна "
           "отрицательная биномиальная модель.",

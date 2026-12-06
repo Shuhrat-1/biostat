@@ -103,3 +103,18 @@ def test_clock_and_params_text() -> None:
     out = _js("return [j.clock('2026-12-06T01:52:07+00:00'),"
               " j.paramsText({alpha: 0.05, variables: '', models: ['a', 'b'], x: null})];")
     assert out == ["01:52", "alpha = 0.05; models = a, b"]
+
+
+def test_journal_records_the_data_of_each_run() -> None:
+    """Шаг C: файл, число строк и отпечаток — чтобы отчёт и сверка знали, на чём считали."""
+    out = _js(HELPERS + """
+      const e = j.makeEntry([], { seq: 1, at: "2026-12-06T16:00:00+00:00", method: "one_way_anova",
+        label: "ANOVA", columns: {value: "y", group: "g"}, params: {}, result: res("one_way_anova", 0.01),
+        data: {file: "урожай.csv", sha256: "1a2b3c4d5e6f", rows: 120} });
+      const plan = j.makeEntry([], { seq: 2, at: "x", method: "replication_power", label: "P",
+        columns: {}, params: {}, result: res("replication_power", null) });
+      const t = (k) => ({"journal.rows": "строк", "journal.col.data": "Данные"})[k] ?? k;
+      return [e.data, plan.data, j.dataText(e.data, t), j.journalRows([e], t)[0][2]];""")
+    assert out[0] == {"file": "урожай.csv", "sha256": "1a2b3c4d5e6f", "rows": 120}
+    assert out[1] is None
+    assert out[2] == "урожай.csv · 120 строк · SHA 1a2b3c4d" and out[3] == "Данные"

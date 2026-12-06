@@ -302,6 +302,8 @@ function AppInner({
       setJournal((list) => [...list, makeEntry(list, {
         seq, at: computedAt, method, label: methodLabel(method) ?? method,
         columns: { ...columns }, params: effectiveParams(method, kwargs), stat: statText(res), result: res,
+        data: planning || !inputFile || !table ? null
+          : { file: inputFile.name, sha256: inputFile.sha256, rows: table.n_rows },
       })]);
       if (!previewTouched.current) setPreviewFolded(true);
       // Графики строим после результата и не роняем расчёт, если они не вышли.
