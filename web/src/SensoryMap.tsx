@@ -44,7 +44,7 @@ interface Props {
   /** Клик по листу с доступным методом: выбрать метод (и пресет) в форме. */
   onPickLeaf: (leaf: TreeNode) => void;
   /** Этап анализа (полоса над картой); 4 — есть итог открытого метода. */
-  stage?: Stage;
+  stage?: Stage[];
 }
 
 /**
@@ -109,9 +109,9 @@ export function SensoryMap(props: Props) {
     ? leafForMethod(selection.method, selection.params, marks, preferred)
     : undefined;
   const fill = new Set(methodLeaf ? pathTo(methodLeaf.id).map((n) => n.id) : []);
-  const stage = props.stage ?? 1;
+  const stage = props.stage ?? [2];
   const next = useMemo(() => withAncestors(nextSteps(fired), fill), [fired, methodLeaf?.id]);
-  const done = stage === 4 ? methodLeaf?.id : undefined;
+  const done = stage.includes(4) ? methodLeaf?.id : undefined;
   const outcome = fired.filter(isOutcome);
 
 
@@ -145,6 +145,7 @@ export function SensoryMap(props: Props) {
         <>
           <Stages stage={stage} />
           {outcome.length > 0 && <OutcomeLine signals={outcome} />}
+          {fired.some((sig) => sig.id.startsWith("B4.")) && <CheckNote />}
           <Breadcrumbs focus={focus} fill={fill} onPick={(id) => setFocus(id)} />
           <Columns
             focus={focus} fill={fill} marks={marks} available={available} blockless={blockless}
@@ -315,26 +316,34 @@ function NextBadge({ strength }: { strength: "strong" | "hint" }) {
   );
 }
 
-const STAGES = ["map.stage.data", "map.stage.checks", "map.stage.method", "map.stage.next"];
+const STAGES = ["map.stage.plan", "map.stage.data", "map.stage.model", "map.stage.check",
+  "map.stage.conclusions", "map.stage.report"];
+/** «План» и «Отчёт» — необязательные: в BioStat пока расчёт повторности и журнал прогонов. */
+const OPTIONAL = new Set([1, 6]);
 
 /**
  * Полоса этапов анализа: пройденные — тёмные (фон акцента, белый текст 5.47:1),
- * текущий — светлый фон с рамкой, будущие — белые с серым текстом.
+ * текущие — светлый фон с рамкой, будущие — белые с серым текстом, необязательные —
+ * пунктирная рамка.
  */
-function Stages({ stage }: { stage: Stage }) {
+function Stages({ stage }: { stage: Stage[] }) {
   const t = useT();
+  const first = Math.min(...stage);
   return (
     <ol aria-label={t("map.stage.label")} style={{ display: "flex", flexWrap: "wrap", gap: 4, listStyle: "none",
       padding: 0, margin: "0 0 0.6rem" }}>
       {STAGES.map((key, i) => {
         const n = i + 1;
-        const done = n < stage;
-        const current = n === stage;
+        const optional = OPTIONAL.has(n);
+        const current = stage.includes(n as Stage);
+        const done = !optional && !current && n < first;
         return (
-          <li key={key} aria-current={current ? "step" : undefined} style={{
-            flex: "1 1 7rem", textAlign: "center", borderRadius: 6, padding: "0.25rem 0.3rem",
+          <li key={key} aria-current={current ? "step" : undefined}
+            title={optional ? t(`${key}.hint`) : undefined} style={{
+            flex: "1 1 6rem", textAlign: "center", borderRadius: 6, padding: "0.25rem 0.3rem",
             fontSize: "0.74rem", overflowWrap: "anywhere",
-            border: current ? `2px solid ${c.accent}` : `1px solid ${done ? c.accent : c.border}`,
+            border: current ? `2px solid ${c.accent}`
+              : `1px ${optional ? "dashed" : "solid"} ${done ? c.accent : c.border}`,
             background: done ? c.accent : current ? c.selectedBg : c.panel,
             color: done ? c.panel : current ? c.accent : c.muted, fontWeight: current ? 700 : 400,
           }}>
@@ -343,6 +352,17 @@ function Stages({ stage }: { stage: Stage }) {
         );
       })}
     </ol>
+  );
+}
+
+/** Сигналы проверки допущений (B4.*) — исправление модели, а не выбор теста по P. */
+function CheckNote() {
+  const t = useT();
+  return (
+    <div style={{ fontSize: "0.8rem", color: c.muted, borderLeft: `3px solid ${c.border}`,
+      padding: "0.3rem 0.55rem", margin: "0 0 0.6rem" }}>
+      {t("map.checkNote")}
+    </div>
   );
 }
 

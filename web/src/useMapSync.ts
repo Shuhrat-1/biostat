@@ -92,17 +92,20 @@ async function runRecognition(
   }
 }
 
-/** Этап анализа: 1 данные, 2 допущения, 3 метод, 4 что дальше (полоса над картой). */
-export type Stage = 1 | 2 | 3 | 4;
+/**
+ * Этап анализа (полоса над картой): 1 план, 2 данные, 3 модель, 4 проверка остатков,
+ * 5 выводы, 6 отчёт (Welham, гл. 19; цикл PPDAC). Допущения проверяют по остаткам
+ * подогнанной модели (Welham, стр. 93, 96), поэтому «Проверка» — после «Модели».
+ */
+export type Stage = 1 | 2 | 3 | 4 | 5 | 6;
 
 /**
- * Этап по состоянию: нет ролей — данные; идёт проверка допущений (расчётные правила) —
- * допущения; есть итог открытого метода — что дальше; иначе — метод.
+ * Текущие этапы по состоянию: нет ролей — данные; роли есть — модель; есть итог
+ * открытого метода — проверка остатков и выводы сразу (оба читаются по результату).
  */
-export function stageOf(hasRoles: boolean, computing: boolean, executed: boolean): Stage {
-  if (executed) return 4;
-  if (!hasRoles) return 1;
-  return computing ? 2 : 3;
+export function stageOf(hasRoles: boolean, executed: boolean): Stage[] {
+  if (executed) return [4, 5];
+  return hasRoles ? [3] : [2];
 }
 
 /**
@@ -202,7 +205,7 @@ export function useMapSync(table: ParsedTable | null, result: StatResult | null 
   return {
     context, setContext, selection, recognition: withOutcome, computing, request, onSelection,
     onPickLeaf, requestMethod,
-    stage: stageOf(hasRoles, computing, executed),
+    stage: stageOf(hasRoles, executed),
     hasRoles,
     hasBlock: Boolean(roles.block),
     blockHint: blockCandidate(recognition?.fired ?? []),
