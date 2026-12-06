@@ -79,7 +79,8 @@ def test_outcome_rules_need_the_result_of_the_open_method() -> None:
     bench_methods.exec_method("one_way_anova", ANOVA_ROLES, {})
     result = json.loads(json.dumps(builtins.__biostat_last.to_dict()))
     table = builtins.__biostat_table
-    assert recognize(table, ANOVA_ROLES, cls=OUTCOME, method="kruskal_wallis", result=result)["fired"] == []
+    other = recognize(table, ANOVA_ROLES, cls=OUTCOME, method="kruskal_wallis", result=result)
+    assert other["fired"] == []
     plain = recognize(table, ANOVA_ROLES, method="one_way_anova", result=result)
     assert not [f for f in plain["fired"] if f["cls"] == OUTCOME]  # без cls — только данные
 
@@ -104,7 +105,80 @@ def test_selection_keeping_every_x_is_silent() -> None:
     assert "O.4" not in fired
 
 
-@pytest.mark.parametrize("rid", ["O.1", "O.2", "O.3", "O.4"])
+# --- Партия 2: факторный ANOVA и GLM ------------------------------------------------
+
+SORTS, DOSES = ["a", "b", "c"], ["N0", "N1"]
+CROSSING = {("a", "N0"): 3.0, ("a", "N1"): 5.0, ("b", "N0"): 5.0, ("b", "N1"): 3.0,
+            ("c", "N0"): 4.0, ("c", "N1"): 4.0}  # средние по сортам и дозам равны: чистое A×B
+NOISE = [0.2, -0.1, 0.0, -0.1]
+FACTORIAL_ROLES = {"value": "урожай", "factor_a": "сорт", "factor_b": "доза"}
+
+
+def _factorial(additive: bool = False, blocks: bool = False, third: bool = False) -> bytes:
+    head = ["сорт", "доза", "урожай"] + (["блок"] if blocks else []) + (["полив"] if third else [])
+    rows, cell = [], 0
+    for a in SORTS:
+        for b in DOSES:
+            cell += 1  # шум сдвинут по ячейкам: иначе блок поглотит его целиком
+            for i in range(len(NOISE)):
+                e = NOISE[(i + cell) % len(NOISE)]
+                mean = 4.0 + (a == "b") + (b == "N1") if additive else CROSSING[(a, b)]
+                for c in (("w0", "w1") if third else ("",)):
+                    row = [a, b, f"{mean + e + (0.3 if c == 'w1' else 0):.2f}"]
+                    rows.append(row + ([f"I{i + 1}"] if blocks else []) + ([c] if third else []))
+    return ("\n".join(";".join(r) for r in [head, *rows]) + "\n").encode()
+
+
+def test_significant_interaction_leads_to_simple_effects() -> None:
+    res, fired = _run(_factorial(), "factorial_anova", FACTORIAL_ROLES)
+    table = {r["term"]: r.get("p") for r in res["parameters"]["anova_table"]}
+    assert table["сорт.доза"] < 0.001 and table["сорт"] > 0.05
+    assert fired["O.5"]["strength"] == "strong"
+    assert fired["O.5"]["message"]["params"] == {"term": "сорт × доза", "p": "< 0.001",
+                                                 "variant": "pair"}
+
+
+def test_interaction_with_blocks_or_a_third_factor_points_to_the_table_of_means() -> None:
+    blocked = {**FACTORIAL_ROLES, "block": "блок"}
+    _, fired = _run(_factorial(blocks=True), "factorial_anova", blocked)
+    assert fired["O.5"]["strength"] == "hint"
+    assert fired["O.5"]["message"]["params"]["variant"] == "pair_blocks"
+    _, fired = _run(_factorial(third=True), "factorial_anova",
+                    {**FACTORIAL_ROLES, "factor_c": "полив"})
+    assert fired["O.5"]["message"]["params"]["variant"] == "table"
+    assert fired["O.5"]["message"]["params"]["term"] == "сорт × доза"
+
+
+def test_additive_factors_are_silent() -> None:
+    res, fired = _run(_factorial(additive=True), "factorial_anova", FACTORIAL_ROLES)
+    assert {r["term"]: r.get("p") for r in res["parameters"]["anova_table"]}["сорт.доза"] > 0.05
+    assert "O.5" not in fired
+
+
+SPREAD = [0, 3, 12, 1, 25, 2, 0, 9, 30, 4, 1, 18, 40, 2, 7, 55, 0, 12]
+CALM = [5, 6, 4, 5, 7, 6, 9, 10, 8, 11, 9, 10, 14, 13, 15, 12, 16, 14]
+
+
+def _counts(values: list[int]) -> bytes:
+    rows = [f"{'abc'[i // 6]};{v}" for i, v in enumerate(values)]
+    return ("\n".join(["вариант;число", *rows]) + "\n").encode()
+
+
+def test_overdispersed_poisson_glm_suggests_negative_binomial_or_glmm() -> None:
+    roles, kwargs = {"value": "число", "factor_a": "вариант"}, {"distribution": "poisson"}
+    res, fired = _run(_counts(SPREAD), "glm_analysis", roles, kwargs)
+    disp = res["parameters"]["dispersion"]
+    assert disp["estimated"] and disp["phi"] > 3
+    assert fired["O.6"]["message"]["params"] == {"phi": f"{disp['phi']:.2f}", "p": "< 0.001",
+                                                 "variant": "poisson"}
+    _, fired = _run(_counts(CALM), "glm_analysis", roles, kwargs)
+    assert "O.6" not in fired
+    fixed = {**kwargs, "dispersion_method": "fixed"}
+    _, fired = _run(_counts(SPREAD), "glm_analysis", roles, fixed)
+    assert "O.6" not in fired  # φ = 1 по выбору: об этом предупреждает сам метод
+
+
+@pytest.mark.parametrize("rid", ["O.1", "O.2", "O.3", "O.4", "O.5", "O.6"])
 def test_outcome_rules_are_registered_as_their_own_class(rid: str) -> None:
     rec = next(r for r in REGISTRY if r.id == rid)
     assert rec.cls == OUTCOME and rec.fn is not None

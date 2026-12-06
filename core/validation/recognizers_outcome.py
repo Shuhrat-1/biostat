@@ -6,12 +6,14 @@
 они читают словарь результата (`Context.result`: method, p_value, statistics,
 parameters), который карта передаёт третьим вызовом распознавания.
 
+Партия 1 — ANOVA и регрессия (O.1–O.4), партия 2 — факторный ANOVA и GLM (O.5–O.6).
 Этап 4 только продолжает анализ; смена основного теста после результата
 отмечается в журнале анализа (web/src/journal.ts), а не здесь.
 """
 
 from __future__ import annotations
 
+from itertools import combinations
 from typing import Any
 
 from core.validation import column_names as names
@@ -125,3 +127,85 @@ def _chosen(res: dict[str, Any]) -> list[str]:
     rows = [r for r in params.get("subsets") or [] if isinstance(r.get("aic"), (int, float))]
     best = min(rows, key=lambda r: r["aic"], default=None)
     return [str(x) for x in best["terms"]] if best else []
+
+
+# --- Партия 2: факторный ANOVA и GLM --------------------------------------------------
+
+
+def _interactions(res: dict[str, Any]) -> list[tuple[tuple[str, ...], float]]:
+    """Взаимодействия факторов с их P; имя члена — факторы через точку (как в anova_table).
+
+    Члены ищутся по комбинациям факторов, а не разбором имени: в имени колонки бывает точка.
+    """
+    params = res.get("parameters") or {}
+    factors = [str(f) for f in params.get("factors") or []]
+    rows = {r.get("term"): r.get("p") for r in params.get("anova_table") or []
+            if r.get("stratum") != "block"}
+    out = []
+    for size in range(2, len(factors) + 1):
+        for combo in combinations(factors, size):
+            p = rows.get(".".join(combo))
+            if isinstance(p, (int, float)):
+                out.append((combo, float(p)))
+    return out
+
+
+def _has_block(res: dict[str, Any]) -> bool:
+    return any(r.get("stratum") == "block" for r in (res.get("parameters") or {}).get(
+        "anova_table") or [])
+
+
+@rule("O.5", "B2", "after_factorial", STRONG, "кн. стр. 166–167; предл.: Witte гл. 18.9",
+      cls=OUTCOME)
+def factorial_interaction(ctx: Context) -> Signal | None:
+    """Взаимодействие значимо — главные эффекты по отдельности отклик не описывают.
+
+    Старший значимый член (при равном порядке — с меньшим P). Метод простых эффектов —
+    для двух факторов без блока; с блоком или третьим фактором — таблица средних члена.
+    """
+    res = _result(ctx, ("factorial_anova",))
+    if not res:
+        return None
+    alpha = _alpha(res)
+    sig = [(combo, p) for combo, p in _interactions(res) if p < alpha]
+    if not sig:
+        return None
+    combo, p = max(sig, key=lambda item: (len(item[0]), -item[1]))
+    params = {"term": " × ".join(combo), "p": _p_text(p)}
+    if len((res.get("parameters") or {}).get("factors") or []) > 2:
+        return Signal("Взаимодействие {term} значимо (P {p}): эффект фактора зависит от уровня "
+                      "другого — описывайте таблицей средних {term} (в результате, с SED и LSD); "
+                      "метод простых эффектов берёт только два фактора.",
+                      {**params, "variant": "table"}, strength=HINT)
+    if _has_block(res):
+        return Signal("Взаимодействие {term} значимо (P {p}): эффект одного фактора зависит от "
+                      "уровня другого — таблица средних {term} в результате учитывает блоки; "
+                      "метод простых эффектов блок не учитывает (ошибка будет больше).",
+                      {**params, "variant": "pair_blocks"}, strength=HINT)
+    return Signal("Взаимодействие {term} значимо (P {p}): эффект одного фактора зависит от "
+                  "уровня другого, главные эффекты по отдельности его не описывают — следующий "
+                  "шаг: простые эффекты (каждый фактор при каждом уровне другого).",
+                  {**params, "variant": "pair"})
+
+
+@rule("O.6", "G", "after_glm", HINT, "кн. стр. 488–493, 512", cls=OUTCOME)
+def glm_overdispersed(ctx: Context) -> Signal | None:
+    """φ оценён по данным (сверхдисперсия) — тесты уже по F; если разброс от неучтённой
+    структуры — модель, которая её описывает (GLMM; для счётов — отрицательная биномиальная)."""
+    res = _result(ctx, ("glm_analysis",))
+    if not res:
+        return None
+    params = res.get("parameters") or {}
+    disp = params.get("final_dispersion") or params.get("dispersion") or {}
+    p, phi = disp.get("p_overdispersion"), disp.get("phi")
+    if not disp.get("estimated") or not isinstance(p, (int, float)) or p >= _alpha(res):
+        return None
+    values = {"phi": f"{phi:.2f}", "p": _p_text(p)}
+    if params.get("distribution") == "poisson":
+        return Signal("Сверхдисперсия: φ = {phi} (P {p}) — тесты уже по F, SE умножены на √φ. "
+                      "Если разброс от неучтённой структуры (делянки, повторные учёты) или φ "
+                      "велико — отрицательная биномиальная модель или GLMM.",
+                      {**values, "variant": "poisson"})
+    return Signal("Сверхдисперсия: φ = {phi} (P {p}) — тесты уже по F, SE умножены на √φ. "
+                  "Если разброс от неучтённой структуры (делянки, повторные учёты) — GLMM со "
+                  "случайным эффектом.", {**values, "variant": "binomial"})
