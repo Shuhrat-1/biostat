@@ -1200,3 +1200,4 @@ declare("A2.6", "A2", "extrapolation_note", STRONG, "кн. стр. 304, 459", cl
 # Расчётные правила (этап 2 карты) — отдельным модулем; импорт в конце, потому
 # что они пользуются помощниками этого модуля.
 from core.validation import recognizers_computed  # noqa: E402, F401
+from core.validation import recognizers_outcome  # noqa: E402, F401

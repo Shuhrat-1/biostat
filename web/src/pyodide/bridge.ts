@@ -635,7 +635,7 @@ export interface RecognizerMeta {
   node: string;
   suggests: string;
   strength: "strong" | "hint";
-  cls: "structural" | "computed";
+  cls: "structural" | "computed" | "outcome";
   source: string;
   since: string;
 }
@@ -668,8 +668,10 @@ export interface Recognition {
  */
 export async function recognizeStructure(
   roles: ColumnSelection,
-  cls: "structural" | "computed" = "structural",
+  cls: "structural" | "computed" | "outcome" = "structural",
   method: string | null = null,
+  /** Итог метода — для правил «Что дальше» (cls = "outcome"). */
+  result: StatResult | null = null,
 ): Promise<Recognition> {
   return runJson<Recognition>(
     `
@@ -682,10 +684,14 @@ _roles = {k: v for k, v in json.loads(__roles_json).items() if v}
 if _t is None:
     _out = {"registry": [r.meta() for r in REGISTRY], "fired": [], "errors": []}
 else:
-    _out = recognize(_t, _roles, cls=__rec_cls, method=__rec_method or None)
+    _out = recognize(_t, _roles, cls=__rec_cls, method=__rec_method or None,
+                     result=json.loads(__rec_result) if __rec_result else None)
 json.dumps(_out, ensure_ascii=False)
 `,
-    { __roles_json: JSON.stringify(roles), __rec_cls: cls, __rec_method: method ?? "" },
+    {
+      __roles_json: JSON.stringify(roles), __rec_cls: cls, __rec_method: method ?? "",
+      __rec_result: result ? JSON.stringify(result) : "",
+    },
     PRIORITY.hint,
   );
 }

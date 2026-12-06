@@ -3,7 +3,7 @@
  * получили роли (для распознавателей), запросы карты к форме.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ACTIVE_ONLY, blockCandidate, equivalents, knownRoles } from "./columnFill";
 import type { MethodRequest } from "./components";
 import type { TreeNode } from "./decisionTree";
@@ -11,6 +11,7 @@ import type { Context } from "./mapState";
 import type { MapSelection } from "./SensoryMap";
 import {
   recognizeStructure, type ColumnSelection, type FiredSignal, type ParsedTable, type Recognition,
+  type StatResult,
 } from "./pyodide/bridge";
 import { CancelledError } from "./pyodide/runtime";
 
@@ -90,7 +91,48 @@ async function runRecognition(
   }
 }
 
-export function useMapSync(table: ParsedTable | null) {
+/** Этап анализа: 1 данные, 2 допущения, 3 метод, 4 что дальше (полоса над картой). */
+export type Stage = 1 | 2 | 3 | 4;
+
+/**
+ * Этап по состоянию: нет ролей — данные; идёт проверка допущений (расчётные правила) —
+ * допущения; есть итог открытого метода — что дальше; иначе — метод.
+ */
+export function stageOf(hasRoles: boolean, computing: boolean, executed: boolean): Stage {
+  if (executed) return 4;
+  if (!hasRoles) return 1;
+  return computing ? 2 : 3;
+}
+
+/**
+ * Правила итога (этап «Что дальше»): третий вызов распознавания с результатом метода.
+ * Только для итога метода, открытого в форме; сброс — вместе с результатом.
+ */
+function useOutcome(result: StatResult | null, method: string | null,
+  roles: ColumnSelection): FiredSignal[] {
+  const [outcome, setOutcome] = useState<FiredSignal[]>([]);
+  useEffect(() => {
+    if (!result || result.method !== method) {
+      setOutcome([]);
+      return;
+    }
+    let stale = false;
+    recognizeStructure(roles, "outcome", method, result)
+      .then((r) => {
+        warnRuleErrors("outcome", r);
+        if (!stale) setOutcome(r.fired);
+      })
+      .catch((err) => warnCallFailure("outcome", err));
+    return () => {
+      stale = true;
+    };
+    // roles — по содержимому: новый объект с теми же ролями не перезапускает вызов
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, method, JSON.stringify(roles)]);
+  return outcome;
+}
+
+export function useMapSync(table: ParsedTable | null, result: StatResult | null = null) {
   const [context, setContext] = useState<Context>("unknown");
   const [selection, setSelection] = useState<MapSelection | null>(null);
   const [roles, setRoles] = useState<ColumnSelection>({});
@@ -147,10 +189,20 @@ export function useMapSync(table: ParsedTable | null) {
     if (leaf.method) requestMethod(leaf.method, leaf.preset);
   };
 
+  const outcome = useOutcome(result, method, roles);
+  const withOutcome = useMemo(
+    () => (recognition && outcome.length ? { ...recognition, fired: [...recognition.fired, ...outcome] }
+      : recognition),
+    [recognition, outcome],
+  );
+  const executed = Boolean(result && selection && result.method === selection.method);
+  const hasRoles = Object.keys(roles).length > 0;
+
   return {
-    context, setContext, selection, recognition, computing, request, onSelection, onPickLeaf,
-    requestMethod,
-    hasRoles: Object.keys(roles).length > 0,
+    context, setContext, selection, recognition: withOutcome, computing, request, onSelection,
+    onPickLeaf, requestMethod,
+    stage: stageOf(hasRoles, computing, executed),
+    hasRoles,
     hasBlock: Boolean(roles.block),
     blockHint: blockCandidate(recognition?.fired ?? []),
   };

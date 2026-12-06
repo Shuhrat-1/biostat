@@ -26,7 +26,7 @@ from core.validation.types import is_missing, parse_number
 
 STRONG, HINT = "strong", "hint"
 _ERROR_LIMIT = 200  # символов текста исключения в ответе recognize()
-STRUCTURAL, COMPUTED = "structural", "computed"
+STRUCTURAL, COMPUTED, OUTCOME = "structural", "computed", "outcome"
 
 # Слоты формы, которые означают отклик / основной фактор. Состав обязан
 # совпадать с web/src/roleFamilies.json (проверяет tests/test_recognize.py):
@@ -92,11 +92,13 @@ class Context:
     """Таблица и роли колонок с кэшированными выборками значений."""
 
     def __init__(self, table: Any, roles: dict[str, str] | None = None,
-                 method: str | None = None) -> None:
+                 method: str | None = None, result: dict[str, Any] | None = None) -> None:
         self.table = table
         names = set(table.header)
         self.roles = {k: v for k, v in (roles or {}).items() if v in names}
         self.method = method  # метод, открытый в форме (если карта его знает)
+        # Итог метода (словарь StatResult) — для правил итога (этап «Что дальше»).
+        self.result = result
         # Общие для нескольких правил расчёты (подгонка модели): ключ → результат.
         self.cache: dict[str, Any] = {}
 
@@ -219,7 +221,8 @@ def expand_counts(table: Any, roles: dict[str, str] | None) -> tuple[Any, dict[s
 
 
 def recognize(table: Any, roles: dict[str, str] | None = None,
-              cls: str | None = None, method: str | None = None) -> dict[str, Any]:
+              cls: str | None = None, method: str | None = None,
+              result: dict[str, Any] | None = None) -> dict[str, Any]:
     """Прогнать реализованные распознаватели (``cls`` — только этого класса).
 
     ``method`` — метод, открытый в форме: правила одной ветки (сверхдисперсия
@@ -230,15 +233,18 @@ def recognize(table: Any, roles: dict[str, str] | None = None,
     ``errors`` — правила, упавшие с исключением: ``{id, error}``.
     Ошибка одного правила не роняет остальные: оно не попадает в ``fired``,
     но и не выглядит как «проверено, всё в порядке» — запись остаётся в ``errors``.
-    Карта зовёт структурные сразу, расчётные — вторым вызовом (раздел 8).
+    Карта зовёт структурные сразу, расчётные — вторым вызовом (раздел 8), правила
+    итога (``cls="outcome"``) — третьим, после расчёта метода, с его ``result``.
+    Без ``cls`` правила итога не считаются: им нужен результат.
     """
     from core.validation import recognizers  # noqa: F401  регистрирует правила
 
     table, roles = expand_counts(table, roles)
-    ctx = Context(table, roles, method)
+    ctx = Context(table, roles, method, result)
     fired, errors = [], []
     for rec in REGISTRY:
-        if rec.fn is None or (cls is not None and rec.cls != cls):
+        if rec.fn is None or (cls is not None and rec.cls != cls) \
+                or (cls is None and rec.cls == OUTCOME):
             continue
         try:
             signal = rec.fn(ctx)

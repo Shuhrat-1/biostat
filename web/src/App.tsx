@@ -149,7 +149,7 @@ function AppInner({
     setPreviewFolded(false);
     previewTouched.current = false;
   };
-  const map = useMapSync(table);
+  const map = useMapSync(table, result);
   // Метод из ссылки со страницы-объяснения (?method=): применяется к первой таблице.
   const fileKey = inputFile ? `${inputFile.name}:${inputFile.sha256}` : null;
   const linked = useLinkedMethod(table?.suggestions ?? null, fileKey, map.requestMethod);
@@ -520,6 +520,7 @@ function AppInner({
                   context={map.context}
                   onContext={map.setContext}
                   onPickLeaf={map.onPickLeaf}
+                  stage={map.stage}
                 />
                 <MethodPanel
                   suggestions={table.suggestions}

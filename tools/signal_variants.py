@@ -1,6 +1,6 @@
 """Вызовы Signal(...) в правилах карты: текст, вариант и явная сила.
 
-Общий разбор исходника recognizers.py и recognizers_computed.py (AST) для теста карты
+Общий разбор исходника recognizers.py, recognizers_computed.py и recognizers_outcome.py (AST) для теста карты
 (тексты treeLabels.json) и генератора страниц методов (пометка «(подсказка)» у варианта
 сигнала). Ключ — id правила или id#variant, как в treeLabels.json.
 """
@@ -64,9 +64,9 @@ def module_calls(src: str) -> list[SignalCall]:
 
 def all_calls() -> list[SignalCall]:
     """Все вызовы Signal(...) правил карты, по порядку исходника."""
-    from core.validation import recognizers, recognizers_computed
+    from core.validation import recognizers, recognizers_computed, recognizers_outcome
 
-    return [call for module in (recognizers, recognizers_computed)
+    return [call for module in (recognizers, recognizers_computed, recognizers_outcome)
             for call in module_calls(Path(module.__file__).read_text(encoding="utf-8"))]
 
 

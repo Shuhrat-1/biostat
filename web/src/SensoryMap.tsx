@@ -13,8 +13,9 @@ import { deadEndNote, recMessage } from "./decisionTree";
 import { useLang, useT, type Lang } from "./i18n";
 import {
   awaitsComputation, buildMarks, childStates, contextNote, leafForMethod,
-  owners, type Context, type Marks, type NodeState,
+  owners, resolveTargets, type Context, type Marks, type NodeState,
 } from "./mapState";
+import type { Stage } from "./useMapSync";
 import type { FiredSignal, MethodSuggestion, Recognition } from "./pyodide/bridge";
 import { c, mapEdge, s } from "./styles";
 
@@ -42,6 +43,35 @@ interface Props {
   onContext: (ctx: Context) => void;
   /** Клик по листу с доступным методом: выбрать метод (и пресет) в форме. */
   onPickLeaf: (leaf: TreeNode) => void;
+  /** Этап анализа (полоса над картой); 4 — есть итог открытого метода. */
+  stage?: Stage;
+}
+
+/**
+ * Метка «дальше» и на развилках по пути к цели (кроме пути выбранного метода):
+ * узел «После ANOVA: какие сравнения?» виден раньше, чем его лист «Тьюки».
+ */
+function withAncestors(next: Map<string, "strong" | "hint">, fill: Set<string>): Map<string, "strong" | "hint"> {
+  const out = new Map(next);
+  for (const [id, strength] of next) {
+    for (const node of pathTo(id).slice(0, -1)) {
+      if (!fill.has(node.id) && out.get(node.id) !== "strong") out.set(node.id, strength);
+    }
+  }
+  return out;
+}
+
+/** Правила итога (этап «Что дальше»): класс outcome. */
+const isOutcome = (sig: FiredSignal) => sig.cls === "outcome";
+
+/** Цели правил итога: узел → сила («дальше» / «дальше?»); сильная цель важнее подсказки. */
+function nextSteps(fired: FiredSignal[]): Map<string, "strong" | "hint"> {
+  const out = new Map<string, "strong" | "hint">();
+  for (const sig of fired.filter(isOutcome)) {
+    const strength = sig.strength === "strong" ? "strong" : "hint";
+    for (const id of resolveTargets(sig)) if (out.get(id) !== "strong") out.set(id, strength);
+  }
+  return out;
 }
 
 const SOURCE_WORDS: Record<"en" | "pt", [string, string][]> = {
@@ -79,6 +109,11 @@ export function SensoryMap(props: Props) {
     ? leafForMethod(selection.method, selection.params, marks, preferred)
     : undefined;
   const fill = new Set(methodLeaf ? pathTo(methodLeaf.id).map((n) => n.id) : []);
+  const stage = props.stage ?? 1;
+  const next = useMemo(() => withAncestors(nextSteps(fired), fill), [fired, methodLeaf?.id]);
+  const done = stage === 4 ? methodLeaf?.id : undefined;
+  const outcome = fired.filter(isOutcome);
+
 
   // Метод выбран в форме — карта переходит к его листу.
   const presetKey = JSON.stringify(methodLeaf?.preset ?? {});
@@ -86,6 +121,15 @@ export function SensoryMap(props: Props) {
     if (methodLeaf) setFocus(methodLeaf.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection?.method, presetKey]);
+
+  // Итог метода — карта переходит к следующему шагу (форма сама не открывается).
+  // После эффекта выше: при одновременном срабатывании следующий шаг важнее листа.
+  const nextKey = [...next.keys()].join(",");
+  useEffect(() => {
+    const first = [...next].find(([, st]) => st === "strong")?.[0] ?? [...next.keys()][0];
+    if (first) setFocus(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextKey]);
 
   const pick = (node: TreeNode) => {
     setFocus(node.id);
@@ -99,9 +143,12 @@ export function SensoryMap(props: Props) {
       <MapHeader open={open} onToggle={() => setOpen(!open)} context={props.context} onContext={props.onContext} />
       {open && (
         <>
+          <Stages stage={stage} />
+          {outcome.length > 0 && <OutcomeLine signals={outcome} />}
           <Breadcrumbs focus={focus} fill={fill} onPick={(id) => setFocus(id)} />
           <Columns
             focus={focus} fill={fill} marks={marks} available={available} blockless={blockless}
+            nextSteps={next} done={done}
             registry={recognition?.registry ?? []} computing={props.computing}
             context={props.context} onPick={pick}
           />
@@ -186,6 +233,10 @@ function Breadcrumbs(props: { focus: string; fill: Set<string>; onPick: (id: str
 interface ColumnsProps {
   focus: string;
   fill: Set<string>;
+  /** Следующий шаг после итога метода: узел → сила. */
+  nextSteps: Map<string, "strong" | "hint">;
+  /** Лист метода, для которого есть итог («✓ выполнен»). */
+  done?: string;
   marks: Marks;
   available: Set<string>;
   blockless: Set<string>;
@@ -231,6 +282,7 @@ function Column(props: ColumnsProps & { parent: TreeNode; next?: string }) {
           available={!node.method || props.available.has(node.method)}
           blockless={Boolean(node.method && props.blockless.has(node.method))}
           flagged={(marks.notes.get(node.id)?.length ?? 0) > 0 || Boolean(contextNote(node.id, props.context, lang))}
+          next={props.nextSteps.get(node.id)} done={node.id === props.done}
           onPick={props.onPick}
         />
       ))}
@@ -250,6 +302,63 @@ function Badge({ text, tone }: { text: string; tone: "warn" | "muted" }) {
   );
 }
 
+/** «дальше» (сильная цель итога) — белым на акценте; «дальше?» (подсказка) — на янтарном. */
+function NextBadge({ strength }: { strength: "strong" | "hint" }) {
+  const t = useT();
+  return (
+    <span style={{
+      marginLeft: "0.35rem", fontSize: "0.72rem", fontWeight: 700, padding: "0 0.3rem", borderRadius: 4,
+      display: "inline-block", color: c.panel, background: strength === "strong" ? mapEdge.strong : mapEdge.hint,
+    }}>
+      {t(strength === "strong" ? "map.next" : "map.nextHint")}
+    </span>
+  );
+}
+
+const STAGES = ["map.stage.data", "map.stage.checks", "map.stage.method", "map.stage.next"];
+
+/**
+ * Полоса этапов анализа: пройденные — тёмные (фон акцента, белый текст 5.47:1),
+ * текущий — светлый фон с рамкой, будущие — белые с серым текстом.
+ */
+function Stages({ stage }: { stage: Stage }) {
+  const t = useT();
+  return (
+    <ol aria-label={t("map.stage.label")} style={{ display: "flex", flexWrap: "wrap", gap: 4, listStyle: "none",
+      padding: 0, margin: "0 0 0.6rem" }}>
+      {STAGES.map((key, i) => {
+        const n = i + 1;
+        const done = n < stage;
+        const current = n === stage;
+        return (
+          <li key={key} aria-current={current ? "step" : undefined} style={{
+            flex: "1 1 7rem", textAlign: "center", borderRadius: 6, padding: "0.25rem 0.3rem",
+            fontSize: "0.74rem", overflowWrap: "anywhere",
+            border: current ? `2px solid ${c.accent}` : `1px solid ${done ? c.accent : c.border}`,
+            background: done ? c.accent : current ? c.selectedBg : c.panel,
+            color: done ? c.panel : current ? c.accent : c.muted, fontWeight: current ? 700 : 400,
+          }}>
+            {n} {t(key)}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** «Рекомендация сменилась: …» — текст сильнейшего правила итога. */
+function OutcomeLine({ signals }: { signals: FiredSignal[] }) {
+  const t = useT();
+  const lang = useLang();
+  const top = signals.find((sig) => sig.strength === "strong") ?? signals[0];
+  return (
+    <div role="status" style={{ fontSize: "0.82rem", borderLeft: `3px solid ${c.accent}`,
+      background: c.selectedBg, padding: "0.4rem 0.55rem", borderRadius: "0 6px 6px 0", margin: "0 0 0.6rem" }}>
+      <b style={{ color: c.accent }}>{t("map.changed")}</b> {recMessage(top, lang)}
+    </div>
+  );
+}
+
 function kindMark(node: TreeNode): string {
   if (node.status === "missing") return "✗ ";
   if (node.status === "experimental") return "⚗ ";
@@ -261,6 +370,7 @@ function kindMark(node: TreeNode): string {
 function NodeButton(props: {
   node: TreeNode; state: NodeState; onFill: boolean; expanded: boolean;
   available: boolean; blockless: boolean; flagged: boolean; onPick: (node: TreeNode) => void;
+  next?: "strong" | "hint"; done?: boolean;
 }) {
   const t = useT();
   const lang = useLang();
@@ -289,6 +399,8 @@ function NodeButton(props: {
         {kindMark(node)}{nodeLabel(node.id, lang)}
         {props.flagged && <Badge text="!" tone="warn" />}
         {props.blockless && <Badge text={t("map.noBlocksShort")} tone="muted" />}
+        {props.done && <Badge text={t("map.done")} tone="muted" />}
+        {props.next && <NextBadge strength={props.next} />}
       </span>
       {!leaf && <span style={{ color: c.muted, fontSize: "0.75rem" }}>{leafCount(node.id)} ›</span>}
     </button>

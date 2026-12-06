@@ -123,7 +123,8 @@ def exec_plots(method: str, cols: dict) -> None:
 
 def exec_recognize(cls: str) -> None:
     exec(template("recognizeStructure"),
-         {"__roles_json": json.dumps(RCBD_ROLES), "__rec_cls": cls})
+         {"__roles_json": json.dumps(RCBD_ROLES), "__rec_cls": cls, "__rec_method": "",
+          "__rec_result": ""})
 
 
 def measure(method: str, n: int) -> dict:

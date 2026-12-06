@@ -37,6 +37,8 @@ WITTE_IDS = ["B0.4", "R2.11"]
 # B1.9, аудит 01-12); сравнения после ANOVA в опыте с блоками (B5.4); колонка-номер,
 # названная как номер, — напоминание про тип «идентификатор» (A1.6, M4 milho).
 EXTRA_IDS = ["R2.12", "B2.6", "B1.8", "B2.7", "B2.8", "B0.5", "B0.6", "B1.9", "B5.4", "A1.6"]
+# Правила итога (этап «Что дальше», декабрь 2026): читают результат метода.
+OUTCOME_IDS = ["O.1", "O.2", "O.3", "O.4"]
 
 
 def _table(columns: dict[str, list]):
@@ -95,9 +97,10 @@ def test_registry_matches_spec():
 
     ids = [r.id for r in rz.REGISTRY]
     added = WITTE_IDS + EXTRA_IDS
-    assert sorted(ids) == sorted(SPEC_IDS + added)
-    assert len(ids) == len(set(ids)) == 56 + len(added)
-    done = [r for r in rz.REGISTRY if r.fn is not None]
+    assert sorted(ids) == sorted(SPEC_IDS + added + OUTCOME_IDS)
+    assert len(ids) == len(set(ids)) == 56 + len(added) + len(OUTCOME_IDS)
+    assert sorted(r.id for r in rz.REGISTRY if r.cls == rz.OUTCOME) == OUTCOME_IDS
+    done = [r for r in rz.REGISTRY if r.fn is not None and r.cls != rz.OUTCOME]
     assert sum(r.cls == rz.STRUCTURAL for r in done) == 40 + len(added) - 1
     assert sorted(r.id for r in done if r.cls == rz.COMPUTED and r.id in added) == ["B0.6"]
     assert sum(r.cls == rz.COMPUTED for r in done) == 15 + 1
@@ -136,7 +139,7 @@ def test_output_is_json_and_message_codes():
     out = recognize(_table(_potato()), {"value": "yield", "group": "treatment",
                                         "block": "block"})
     json.dumps(out, allow_nan=False)
-    assert len(out["registry"]) == 56 + len(WITTE_IDS + EXTRA_IDS)
+    assert len(out["registry"]) == 56 + len(WITTE_IDS + EXTRA_IDS + OUTCOME_IDS)
     assert all(f["message"]["code"] == "rec_" + f["id"].replace(".", "_")
                for f in out["fired"])
 
