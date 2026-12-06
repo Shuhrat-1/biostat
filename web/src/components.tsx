@@ -19,6 +19,7 @@ import { csvCell } from "./escape";
 import { downloadBlob } from "./download";
 import { provenanceLine, provenanceRows, type Provenance } from "./provenance";
 import { resultSections, sectionsToCsv, sheetNames } from "./resultExport";
+import { clock, formHints, journalRows, type FormHint, type JournalEntry } from "./journal";
 import { columnLabel, estimateLabel, extraTitle, statLabel, termLabel } from "./extraLabels";
 import { MAX_SHOWN_COLUMNS } from "./limits";
 import { useCoreMessage } from "./coreMessages";
@@ -710,6 +711,7 @@ export function MethodPanel({
   tableKey,
   request,
   onSelection,
+  journal = [],
 }: {
   /** Методы, применимые к данным (или методы без данных — планирование). */
   suggestions: MethodSuggestion[];
@@ -738,6 +740,8 @@ export function MethodPanel({
     columns: ColumnSelection,
     params: Record<string, unknown>,
   ) => void;
+  /** Журнал анализа: подсказки полей «из журнала» (значение подставляет пользователь). */
+  journal?: JournalEntry[];
 }) {
   const t = useT();
   const uid = useId();
@@ -795,6 +799,7 @@ export function MethodPanel({
   }, [suggestions]);
 
   const suggestion = suggestions.find((x) => x.method === method);
+  const hints = formHints(journal, method, columns as Record<string, string | undefined>);
   const slots = suggestion ? Object.keys(suggestion.needs) : [];
   const optional = new Set(suggestion?.optional_slots ?? []);
   const ready = slots.every(
@@ -1013,6 +1018,7 @@ export function MethodPanel({
             onChange={(v) => setParams({ ...params, [p.name]: v })}
             summaryValues={summaryValues}
             selectedColumn={columns.value}
+            hint={hints[p.name]}
           />
         ))}
 
@@ -1060,6 +1066,23 @@ export function MethodPanel({
 }
 
 /** Поле ввода параметра метода: число, дробь или выбор из вариантов. */
+/** «Из журнала: x1, x2, x6, x9 — Пошаговый отбор, 01:52. Подставить». */
+function JournalHint({ hint, onUse }: { hint: FormHint; onUse: (v: string) => void }) {
+  const t = useT();
+  const text = t("journal.hint").replace("{value}", hint.value).replace("{method}", hint.from.label)
+    .replace("{time}", clock(hint.from.at));
+  return (
+    <div style={{ fontSize: "0.82rem", color: c.muted, marginTop: "0.2rem", overflowWrap: "anywhere" }}>
+      {text}{" "}
+      <button type="button" onClick={() => onUse(hint.value)}
+        style={{ border: "none", background: "transparent", color: c.accent, padding: "0.1rem 0",
+          minHeight: 24, fontSize: "0.82rem", cursor: "pointer", fontWeight: 600 }}>
+        {t("journal.apply")}
+      </button>
+    </div>
+  );
+}
+
 /** Подпись варианта списка: перевод по ключу opt.<параметр>.<значение>, иначе само значение. */
 function optionLabel(t: (key: string) => string, param: string, value: string): string {
   const key = `opt.${param}.${value}`;
@@ -1073,12 +1096,15 @@ function ParamField({
   onChange,
   summaryValues,
   selectedColumn,
+  hint,
 }: {
   param: MethodParam;
   value: unknown;
   onChange: (v: unknown) => void;
   summaryValues: Record<string, Record<string, number>>;
   selectedColumn?: string;
+  /** Значение из журнала анализа: видно под полем, подставляется по клику. */
+  hint?: FormHint;
 }) {
   const t = useT();
   // Подпись связана с полем через id: экранный диктор читает её (аудит 04-04).
@@ -1099,6 +1125,7 @@ function ParamField({
           value={String(value ?? param.default ?? "")}
           onChange={(e) => onChange(e.target.value)}
         />
+        {hint && String(value ?? "") !== hint.value && <JournalHint hint={hint} onUse={onChange} />}
         {param.example && (
           <button
             type="button"
@@ -1847,9 +1874,11 @@ function ExtraTables({ params, method }: { params: Raw; method: string }) {
 
 const P_METHODS = new Set(["exact", "normal"]);
 
-export function ResultPanel({ result, context, methodLabel, provenance = null }: {
+export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [] }: {
   result: StatResult;
   context: Context;
+  /** Журнал анализа: уходит в выгрузку (JSON, CSV, Excel) вместе с результатом. */
+  journal?: JournalEntry[];
   /** Название метода на языке интерфейса; нет — показывается id метода. */
   methodLabel?: string;
   /** Сведения о расчёте (P4): строка под результатом, JSON и лист «Сведения». */
@@ -2015,7 +2044,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null }:
       )}
 
       <ExportButtons result={result} context={context} caveat={caveat} methodLabel={methodLabel}
-        provenance={provenance} />
+        provenance={provenance} journal={journal} />
       {provenance && (
         <div style={{ fontSize: "0.75rem", color: c.muted, marginTop: "0.4rem", overflowWrap: "anywhere" }}>
           {provenanceLine(provenance, t)}
@@ -2454,12 +2483,14 @@ function ExportButtons({
   caveat,
   methodLabel,
   provenance,
+  journal,
 }: {
   result: StatResult;
   context: Context;
   caveat: string | null;
   methodLabel?: string;
   provenance: Provenance | null;
+  journal: JournalEntry[];
 }) {
   const t = useT();
   const lang = useLang();
@@ -2467,11 +2498,13 @@ function ExportButtons({
   const download = () => {
     // Тип исследования и оговорка о причинности уходят в файл вместе с результатом.
     const report = { ...result, study_context: context, ...(caveat ? { causality_note: caveat } : {}),
-      ...(provenance ? { provenance } : {}) };
+      ...(provenance ? { provenance } : {}), ...(journal.length ? { journal } : {}) };
     downloadBlob(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }), `${name}.json`);
   };
   // Таблицы для статьи (аудит 05-07, 04-12): один набор на результат.
-  const sections = () => resultSections(result, t, lang, methodLabel, caveat);
+  // Журнал анализа — последним разделом: как пришли к этому результату.
+  const sections = () => [...resultSections(result, t, lang, methodLabel, caveat),
+    ...(journal.length ? [{ title: t("journal.title"), rows: journalRows(journal, t) }] : [])];
   const exportCsv = () =>
     downloadBlob(new Blob([sectionsToCsv(sections())], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
   const exportExcel = async () => {

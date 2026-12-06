@@ -46,6 +46,9 @@ import { I18nContext, LANGUAGES, useLang, useT, type Lang } from "./i18n";
 import { c, s } from "./styles";
 import { SensoryMap } from "./SensoryMap";
 import { useMapSync } from "./useMapSync";
+import { JournalPanel } from "./JournalPanel";
+import { makeEntry, type JournalEntry } from "./journal";
+import { statText } from "./conclusion";
 import { launchParams, LinkedMethodNote, useLinkedMethod } from "./linkedMethod";
 import { explainError } from "./userErrors";
 import { MAX_FILE_BYTES, megabytes } from "./limits";
@@ -114,6 +117,15 @@ function AppInner({
     {},
   );
   const [result, setResult] = useState<StatResult | null>(null);
+  // Журнал анализа: расчёты по файлу в памяти вкладки; новый файл — новый журнал.
+  const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const journalSeq = useRef(0);
+  const newJournal = () => {
+    journalSeq.current = 0;
+    setJournal([]);
+  };
+  const setReason = (seq: number, reason: string) =>
+    setJournal((list) => list.map((e) => (e.seq === seq ? { ...e, reason } : e)));
   const [plots, setPlots] = useState<PlotBundle | null>(null);
   // Режим планирования без данных: список методов, которым файл не нужен.
   const [planning, setPlanning] = useState<MethodSuggestion[] | null>(null);
@@ -212,6 +224,7 @@ function AppInner({
 
   const handleFile = async (file: File) => {
     nextTable();
+    newJournal();
     unfoldPreview();
     setPlanning(null);
     setResult(null);
@@ -235,6 +248,7 @@ function AppInner({
   // Пример данных идёт тем же путём, что и загруженный файл.
   const handleExample = async () => {
     nextTable();
+    newJournal();
     unfoldPreview();
     setPlanning(null);
     setResult(null);
@@ -284,6 +298,11 @@ function AppInner({
         study_context: map.context,
       }));
       setResult(res);
+      const seq = ++journalSeq.current;
+      setJournal((list) => [...list, makeEntry(list, {
+        seq, at: computedAt, method, label: methodLabel(method) ?? method,
+        columns: { ...columns }, params: effectiveParams(method, kwargs), stat: statText(res), result: res,
+      })]);
       if (!previewTouched.current) setPreviewFolded(true);
       // Графики строим после результата и не роняем расчёт, если они не вышли.
       try {
@@ -314,6 +333,7 @@ function AppInner({
 
   // Планирование опыта (гл. 19): методы без колонок, файл не нужен.
   const openPlanning = async () => {
+    newJournal();
     setBusy(true);
     setError(null);
     setResult(null);
@@ -329,6 +349,7 @@ function AppInner({
 
   const reset = () => {
     nextTable();
+    newJournal();
     unfoldPreview();
     setPlanning(null);
     setFileBytes(null);
@@ -352,6 +373,7 @@ function AppInner({
             context={map.context}
             methodLabel={methodLabel(result.method)}
             provenance={provenance}
+            journal={journal}
           />
         )}
       </div>
@@ -367,6 +389,8 @@ function AppInner({
           </Suspense>
         </div>
       )}
+
+      <JournalPanel entries={journal} onReason={setReason} />
 
       {/* С файлом кнопка — в «Качестве данных», рядом с именем файла; здесь — для планирования. */}
       {!table && (
@@ -461,6 +485,7 @@ function AppInner({
                   busy={busy || restarting}
                   running={running}
                   onCancel={handleCancel}
+                  journal={journal}
                 />
                 {resultsBlock}
               </>
@@ -507,6 +532,7 @@ function AppInner({
                   tableKey={tableKey}
                   request={map.request}
                   onSelection={map.onSelection}
+                  journal={journal}
                 />
                 {resultsBlock}
               </>
