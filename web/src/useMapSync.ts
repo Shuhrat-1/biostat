@@ -8,6 +8,7 @@ import { ACTIVE_ONLY, blockCandidate, equivalents, knownRoles } from "./columnFi
 import type { MethodRequest } from "./components";
 import type { TreeNode } from "./decisionTree";
 import type { Context } from "./mapState";
+import { mergeOutcome } from "./outcome";
 import type { MapSelection } from "./SensoryMap";
 import {
   recognizeStructure, type ColumnSelection, type FiredSignal, type ParsedTable, type Recognition,
@@ -191,8 +192,8 @@ export function useMapSync(table: ParsedTable | null, result: StatResult | null 
 
   const outcome = useOutcome(result, method, roles);
   const withOutcome = useMemo(
-    () => (recognition && outcome.length ? { ...recognition, fired: [...recognition.fired, ...outcome] }
-      : recognition),
+    () => (recognition && outcome.length
+      ? { ...recognition, fired: mergeOutcome(recognition.fired, outcome) } : recognition),
     [recognition, outcome],
   );
   const executed = Boolean(result && selection && result.method === selection.method);

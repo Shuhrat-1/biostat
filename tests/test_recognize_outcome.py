@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import builtins
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,7 +22,7 @@ import bench_methods  # noqa: E402
 
 from core.validation import recognizers  # noqa: E402, F401
 from core.validation.parser import parse_file  # noqa: E402
-from core.validation.recognize import OUTCOME, REGISTRY, recognize  # noqa: E402
+from core.validation.recognize import COMPUTED, OUTCOME, REGISTRY, recognize  # noqa: E402
 
 MILHO = (ROOT / "tests" / "data" / "milho.tsv").read_bytes()
 XS = ",".join(f"x{i}" for i in range(1, 10))
@@ -176,6 +178,30 @@ def test_overdispersed_poisson_glm_suggests_negative_binomial_or_glmm() -> None:
     fixed = {**kwargs, "dispersion_method": "fixed"}
     _, fired = _run(_counts(SPREAD), "glm_analysis", roles, fixed)
     assert "O.6" not in fired  # φ = 1 по выбору: об этом предупреждает сам метод
+
+
+def _merge_on_the_map(fired: list[dict], outcome: list[dict]) -> list[str]:
+    """`mergeOutcome` из web/src/outcome.ts настоящим Node (22.6+), как карта."""
+    exe = shutil.which("node")
+    if exe is None:
+        pytest.skip("нужен Node 22.6+ для запуска web/src/outcome.ts")
+    src = (ROOT / "web" / "src" / "outcome.ts").as_uri()
+    script = (f"import({json.dumps(src)}).then((m) => process.stdout.write(JSON.stringify("
+              f"m.mergeOutcome({json.dumps(fired)}, {json.dumps(outcome)}).map((f) => f.id))))")
+    run = subprocess.run([exe, "--experimental-strip-types", "--no-warnings", "-e", script],
+                         capture_output=True, text=True, encoding="utf-8", check=True)
+    return json.loads(run.stdout)
+
+
+def test_after_the_glm_run_the_map_keeps_the_outcome_not_the_pre_run_warning() -> None:
+    """G.1 «оцените φ» (до запуска) и O.6 «φ уже оценён» о том же: после расчёта — одно."""
+    roles, kwargs = {"value": "число", "factor_a": "вариант"}, {"distribution": "poisson"}
+    _, outcome = _run(_counts(SPREAD), "glm_analysis", roles, kwargs)
+    computed = recognize(builtins.__biostat_table, roles, cls=COMPUTED, method="glm_analysis")
+    assert "G.1" in {f["id"] for f in computed["fired"]}
+    assert outcome["O.6"]["supersedes"] == ["G.1"]
+    merged = _merge_on_the_map(computed["fired"], list(outcome.values()))
+    assert "O.6" in merged and "G.1" not in merged
 
 
 @pytest.mark.parametrize("rid", ["O.1", "O.2", "O.3", "O.4", "O.5", "O.6"])

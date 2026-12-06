@@ -638,6 +638,8 @@ export interface RecognizerMeta {
   cls: "structural" | "computed" | "outcome";
   source: string;
   since: string;
+  /** Правило итога заменяет эти правила «до запуска» о том же (после расчёта — одно). */
+  supersedes?: string[];
 }
 
 /** Сработавший распознаватель с сообщением для перевода. */

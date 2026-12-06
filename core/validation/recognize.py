@@ -61,22 +61,26 @@ class Recognizer:
     source: str
     since: str = "1"
     fn: Rule | None = None
+    # Правило итога заменяет правила-предупреждения «до запуска» о том же (O.6 → G.1):
+    # после расчёта карта показывает одно, а не оба.
+    supersedes: tuple[str, ...] = ()
 
     def meta(self) -> dict[str, Any]:
         """Метаданные для фронта (без функции)."""
-        return {k: getattr(self, k) for k in
-                ("id", "node", "suggests", "strength", "cls", "source", "since")}
+        keys = ("id", "node", "suggests", "strength", "cls", "source", "since")
+        return {k: getattr(self, k) for k in keys} | {"supersedes": list(self.supersedes)}
 
 
 REGISTRY: list[Recognizer] = []
 
 
 def rule(id: str, node: str, suggests: str, strength: str, source: str,
-         cls: str = STRUCTURAL) -> Callable[[Rule], Rule]:
+         cls: str = STRUCTURAL, supersedes: tuple[str, ...] = ()) -> Callable[[Rule], Rule]:
     """Декоратор: зарегистрировать функцию как распознаватель."""
 
     def wrap(fn: Rule) -> Rule:
-        REGISTRY.append(Recognizer(id, node, suggests, strength, cls, source, fn=fn))
+        REGISTRY.append(Recognizer(id, node, suggests, strength, cls, source, fn=fn,
+                                   supersedes=supersedes))
         return fn
 
     return wrap

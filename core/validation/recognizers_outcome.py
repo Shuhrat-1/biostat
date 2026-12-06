@@ -188,7 +188,8 @@ def factorial_interaction(ctx: Context) -> Signal | None:
                   {**params, "variant": "pair"})
 
 
-@rule("O.6", "G", "after_glm", HINT, "кн. стр. 488–493, 512", cls=OUTCOME)
+@rule("O.6", "G", "after_glm", HINT, "кн. стр. 488–493, 512", cls=OUTCOME,
+      supersedes=("G.1",))
 def glm_overdispersed(ctx: Context) -> Signal | None:
     """φ оценён по данным (сверхдисперсия) — тесты уже по F; если разброс от неучтённой
     структуры — модель, которая её описывает (GLMM; для счётов — отрицательная биномиальная)."""
