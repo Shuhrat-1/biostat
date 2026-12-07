@@ -8,7 +8,7 @@ import { pText } from "./conclusion";
 import { downloadBlob } from "./download";
 import { csvCell } from "./escape";
 import { useT } from "./i18n";
-import { clock, journalRows, sameQuestion, verdict, type JournalEntry } from "./journal";
+import { clock, journalRows, planText, sameQuestion, verdict, type JournalEntry } from "./journal";
 import { c, s } from "./styles";
 
 export function JournalPanel({ entries, onReason }: {
@@ -93,6 +93,11 @@ function Entry({ entry: e, onReason }: { entry: JournalEntry; onReason: (seq: nu
       {e.warnings.length > 0 && (
         <div style={{ color: c.warn, marginTop: "0.1rem" }}>
           {t("journal.warnings").replace("{n}", String(e.warnings.length))}
+        </div>
+      )}
+      {e.plan !== null && (
+        <div style={{ marginTop: "0.1rem", color: e.plan.length ? c.warn : c.ok }}>
+          {e.plan.length ? planText(e.plan, t) : `✓ ${t("plan.ok")}`}
         </div>
       )}
       {e.afterResult && <Reason entry={e} onReason={onReason} />}

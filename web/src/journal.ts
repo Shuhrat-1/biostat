@@ -14,6 +14,7 @@
  * Только чистые функции над данными: без React и без моста (тесты — на Node).
  */
 
+import type { Deviation } from "./plan";
 import type { StatResult } from "./pyodide/bridge";
 
 /** Основные тесты различий: смена одного на другой после результата отмечается. */
@@ -52,6 +53,8 @@ export interface JournalEntry {
   afterResult: boolean;
   reason: string;
   data: RunData | null;
+  /** Отклонения от плана: [] — по плану, null — плана не было. */
+  plan: Deviation[] | null;
 }
 
 export interface EntryInput {
@@ -65,6 +68,9 @@ export interface EntryInput {
   result: StatResult;
   /** Данные прогона: файл, его отпечаток и число строк; null — планирование без файла. */
   data?: RunData | null;
+  /** Отклонения от плана (plan.deviations); null — плана нет. Считает вызывающий:
+   *  модули журнала и плана независимы (оба запускаются Node без сборки). */
+  plan?: Deviation[] | null;
 }
 
 export interface RunData {
@@ -119,6 +125,7 @@ export function makeEntry(previous: JournalEntry[], input: EntryInput): JournalE
     afterResult: switchedAfterResult(previous, input.method, question),
     reason: "",
     data: input.data ?? null,
+    plan: input.plan ?? null,
   };
 }
 
@@ -149,8 +156,10 @@ export function verdict(group: JournalEntry[]): Verdict {
 }
 
 export interface FormHint {
+  /** Подсказка из плана анализа (а не из прогона журнала). */
+  plan?: boolean;
   value: string;
-  from: JournalEntry;
+  from?: JournalEntry;
 }
 
 /**
@@ -185,20 +194,27 @@ export function paramsText(params: Record<string, unknown>): string {
 
 export type Cell = string | number;
 
-/** Таблица журнала для CSV и Excel: строка на расчёт. ``t`` — переводчик интерфейса. */
 /** «урожай.csv · 120 строк · SHA 1a2b3c4d» — короткий отпечаток для сверки файлов. */
 export function dataText(data: RunData | null, t: (key: string) => string): string {
   if (!data) return "";
   return `${data.file} · ${data.rows} ${t("journal.rows")} · SHA ${data.sha256.slice(0, 8)}`;
 }
 
+/** «по плану» / «отклонение: …» / пусто, если плана не было. */
+export function planText(plan: Deviation[] | null, t: (key: string) => string): string {
+  if (plan === null) return "";
+  if (!plan.length) return t("plan.ok");
+  return `${t("plan.off")}: ${plan.map((d) => t(`plan.dev.${d}`)).join(", ")}`;
+}
+
+/** Таблица журнала для CSV и Excel: строка на расчёт. ``t`` — переводчик интерфейса. */
 export function journalRows(entries: JournalEntry[], t: (key: string) => string): Cell[][] {
   const head = ["seq", "time", "data", "method", "columns", "params", "n", "stat", "p", "alpha", "conclusion",
-    "warnings", "after", "reason"].map((k) => t(`journal.col.${k}`));
+    "warnings", "after", "reason", "plan"].map((k) => t(`journal.col.${k}`));
   return [head, ...entries.map((e) => [
     e.seq, e.at, dataText(e.data, t), e.label, e.question, paramsText(e.params), e.n ?? "", e.stat ?? "",
     e.p ?? "", e.alpha,
     e.significant === null ? "" : t(e.significant ? "journal.sig" : "journal.nonsig"),
-    e.warnings.join(", "), e.afterResult ? t("journal.after") : "", e.reason,
+    e.warnings.join(", "), e.afterResult ? t("journal.after") : "", e.reason, planText(e.plan, t),
   ])];
 }

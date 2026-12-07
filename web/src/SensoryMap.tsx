@@ -45,6 +45,9 @@ interface Props {
   onPickLeaf: (leaf: TreeNode) => void;
   /** Этап анализа (полоса над картой); 4 — есть итог открытого метода. */
   stage?: Stage[];
+  /** Открыть «План анализа» (этап 1); план сохранён — этап 1 отмечен пройденным. */
+  onPlan?: () => void;
+  planned?: boolean;
 }
 
 /**
@@ -143,7 +146,7 @@ export function SensoryMap(props: Props) {
       <MapHeader open={open} onToggle={() => setOpen(!open)} context={props.context} onContext={props.onContext} />
       {open && (
         <>
-          <Stages stage={stage} />
+          <Stages stage={stage} onPlan={props.onPlan} planned={props.planned} />
           {outcome.length > 0 && <OutcomeLine signals={outcome} />}
           {fired.some((sig) => sig.id.startsWith("B4.")) && <CheckNote />}
           <Breadcrumbs focus={focus} fill={fill} onPick={(id) => setFocus(id)} />
@@ -326,7 +329,7 @@ const OPTIONAL = new Set([1, 6]);
  * текущие — светлый фон с рамкой, будущие — белые с серым текстом, необязательные —
  * пунктирная рамка.
  */
-function Stages({ stage }: { stage: Stage[] }) {
+function Stages({ stage, onPlan, planned = false }: { stage: Stage[]; onPlan?: () => void; planned?: boolean }) {
   const t = useT();
   const first = Math.min(...stage);
   return (
@@ -334,9 +337,10 @@ function Stages({ stage }: { stage: Stage[] }) {
       padding: 0, margin: "0 0 0.6rem" }}>
       {STAGES.map((key, i) => {
         const n = i + 1;
-        const optional = OPTIONAL.has(n);
+        const optional = OPTIONAL.has(n) && !(n === 1 && planned);
         const current = stage.includes(n as Stage);
-        const done = !optional && !current && n < first;
+        const done = (n === 1 && planned) || (!optional && !current && n < first);
+        const label = `${n} ${t(key)}`;
         return (
           <li key={key} aria-current={current ? "step" : undefined}
             title={optional ? t(`${key}.hint`) : undefined} style={{
@@ -347,7 +351,11 @@ function Stages({ stage }: { stage: Stage[] }) {
             background: done ? c.accent : current ? c.selectedBg : c.panel,
             color: done ? c.panel : current ? c.accent : c.muted, fontWeight: current ? 700 : 400,
           }}>
-            {n} {t(key)}
+            {n === 1 && onPlan ? (
+              <button type="button" onClick={onPlan} title={t("plan.open")} style={{ border: "none",
+                background: "transparent", color: "inherit", font: "inherit", cursor: "pointer", padding: 0,
+                width: "100%", textDecoration: "underline" }}>{label}</button>
+            ) : label}
           </li>
         );
       })}

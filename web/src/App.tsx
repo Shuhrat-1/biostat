@@ -48,6 +48,8 @@ import { SensoryMap } from "./SensoryMap";
 import { useMapSync } from "./useMapSync";
 import { JournalPanel } from "./JournalPanel";
 import { makeEntry, type JournalEntry } from "./journal";
+import { deviations, type Plan } from "./plan";
+import { PlanPanel } from "./PlanPanel";
 import { statText } from "./conclusion";
 import { launchParams, LinkedMethodNote, useLinkedMethod } from "./linkedMethod";
 import { explainError } from "./userErrors";
@@ -119,6 +121,9 @@ function AppInner({
   const [result, setResult] = useState<StatResult | null>(null);
   // Журнал анализа: расчёты по файлу в памяти вкладки; новый файл — новый журнал.
   const [journal, setJournal] = useState<JournalEntry[]>([]);
+  // План анализа (этап 1): как журнал — только в памяти вкладки и в выгрузке.
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
   const journalSeq = useRef(0);
   const newJournal = () => {
     journalSeq.current = 0;
@@ -304,6 +309,7 @@ function AppInner({
         columns: { ...columns }, params: effectiveParams(method, kwargs), stat: statText(res), result: res,
         data: planning || !inputFile || !table ? null
           : { file: inputFile.name, sha256: inputFile.sha256, rows: table.n_rows },
+        plan: plan ? deviations(plan, method, effectiveParams(method, kwargs)) : null,
       })]);
       if (!previewTouched.current) setPreviewFolded(true);
       // Графики строим после результата и не роняем расчёт, если они не вышли.
@@ -365,6 +371,14 @@ function AppInner({
   // После первой загрузки интерфейс не прячем: перезапуск после отмены — плашка.
   const ready = booted;
 
+  // «План анализа»: открывается с этапа 1 полосы карты (или ссылкой в планировании).
+  const planPanel = planOpen ? (
+    <PlanPanel plan={plan} columns={table?.header ?? []}
+      onSave={(next) => { setPlan(next); setPlanOpen(false); }}
+      onClear={() => { setPlan(null); setPlanOpen(false); }}
+      onOpenMethod={(method) => map.requestMethod(method)} />
+  ) : null;
+
   // Результат, графики и сброс — одинаковы для данных и для планирования.
   const resultsBlock = (
     <>
@@ -376,6 +390,7 @@ function AppInner({
             methodLabel={methodLabel(result.method)}
             provenance={provenance}
             journal={journal}
+            plan={plan}
           />
         )}
       </div>
@@ -478,8 +493,12 @@ function AppInner({
             {!table && planning && (
               <>
                 <div style={{ ...s.panel, color: c.muted, fontSize: "0.9rem" }}>
-                  {t("planning.lead")}
+                  {t("planning.lead")}{" "}
+                  <button type="button" onClick={() => setPlanOpen(!planOpen)} style={{ border: "none",
+                    background: "transparent", color: c.accent, textDecoration: "underline", cursor: "pointer",
+                    padding: 0, font: "inherit" }}>{t("plan.open")}</button>
                 </div>
+                {planPanel}
                 <MethodPanel
                   suggestions={planning}
                   summaryValues={{}}
@@ -488,6 +507,8 @@ function AppInner({
                   running={running}
                   onCancel={handleCancel}
                   journal={journal}
+                  plan={plan}
+                  request={map.request}
                 />
                 {resultsBlock}
               </>
@@ -523,7 +544,10 @@ function AppInner({
                   onContext={map.setContext}
                   onPickLeaf={map.onPickLeaf}
                   stage={map.stage}
+                  onPlan={() => setPlanOpen(!planOpen)}
+                  planned={plan !== null}
                 />
+                {planPanel}
                 <MethodPanel
                   suggestions={table.suggestions}
                   summaryValues={table.summary_values}
@@ -536,6 +560,7 @@ function AppInner({
                   request={map.request}
                   onSelection={map.onSelection}
                   journal={journal}
+                  plan={plan}
                 />
                 {resultsBlock}
               </>

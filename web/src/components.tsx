@@ -20,6 +20,7 @@ import { downloadBlob } from "./download";
 import { provenanceLine, provenanceRows, type Provenance } from "./provenance";
 import { resultSections, sectionsToCsv, sheetNames } from "./resultExport";
 import { clock, formHints, journalRows, type FormHint, type JournalEntry } from "./journal";
+import { differences, planValues, practical, type Plan, type Practical } from "./plan";
 import { columnLabel, estimateLabel, extraTitle, statLabel, termLabel } from "./extraLabels";
 import { MAX_SHOWN_COLUMNS } from "./limits";
 import { useCoreMessage } from "./coreMessages";
@@ -712,6 +713,7 @@ export function MethodPanel({
   request,
   onSelection,
   journal = [],
+  plan = null,
 }: {
   /** Методы, применимые к данным (или методы без данных — планирование). */
   suggestions: MethodSuggestion[];
@@ -742,6 +744,8 @@ export function MethodPanel({
   ) => void;
   /** Журнал анализа: подсказки полей «из журнала» (значение подставляет пользователь). */
   journal?: JournalEntry[];
+  /** План анализа: подсказки полей «из плана» (α, сторона H₁, сравнения, d). */
+  plan?: Plan | null;
 }) {
   const t = useT();
   const uid = useId();
@@ -799,7 +803,10 @@ export function MethodPanel({
   }, [suggestions]);
 
   const suggestion = suggestions.find((x) => x.method === method);
-  const hints = formHints(journal, method, columns as Record<string, string | undefined>);
+  const fromPlan = plan ? Object.fromEntries(Object.entries(
+    planValues(plan, method, suggestion?.params.map((p) => p.name) ?? []))
+    .map(([k, v]): [string, FormHint] => [k, { value: v, plan: true }])) : {};
+  const hints = { ...fromPlan, ...formHints(journal, method, columns as Record<string, string | undefined>) };
   const slots = suggestion ? Object.keys(suggestion.needs) : [];
   const optional = new Set(suggestion?.optional_slots ?? []);
   const ready = slots.every(
@@ -1069,8 +1076,10 @@ export function MethodPanel({
 /** «Из журнала: x1, x2, x6, x9 — Пошаговый отбор, 01:52. Подставить». */
 function JournalHint({ hint, onUse }: { hint: FormHint; onUse: (v: string) => void }) {
   const t = useT();
-  const text = t("journal.hint").replace("{value}", hint.value).replace("{method}", hint.from.label)
-    .replace("{time}", clock(hint.from.at));
+  const text = hint.from
+    ? t("journal.hint").replace("{value}", hint.value).replace("{method}", hint.from.label)
+      .replace("{time}", clock(hint.from.at))
+    : t("plan.formHint").replace("{value}", hint.value);
   return (
     <div style={{ fontSize: "0.82rem", color: c.muted, marginTop: "0.2rem", overflowWrap: "anywhere" }}>
       {text}{" "}
@@ -1874,9 +1883,11 @@ function ExtraTables({ params, method }: { params: Raw; method: string }) {
 
 const P_METHODS = new Set(["exact", "normal"]);
 
-export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [] }: {
+export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [], plan = null }: {
   result: StatResult;
   context: Context;
+  /** План анализа: разности сравниваются с наименьшей важной d; план — в выгрузке. */
+  plan?: Plan | null;
   /** Журнал анализа: уходит в выгрузку (JSON, CSV, Excel) вместе с результатом. */
   journal?: JournalEntry[];
   /** Название метода на языке интерфейса; нет — показывается id метода. */
@@ -1965,6 +1976,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
           )}
         </div>
       )}
+      {plan?.d ? <PracticalNote result={result} d={plan.d} /> : null}
 
       {/* Своя прокрутка: на 375 px таблица оценок раздвигала страницу до 650 px. */}
       {result.estimates.length > 0 && (
@@ -2044,7 +2056,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       )}
 
       <ExportButtons result={result} context={context} caveat={caveat} methodLabel={methodLabel}
-        provenance={provenance} journal={journal} />
+        provenance={provenance} journal={journal} plan={plan} />
       {provenance && (
         <div style={{ fontSize: "0.75rem", color: c.muted, marginTop: "0.4rem", overflowWrap: "anywhere" }}>
           {provenanceLine(provenance, t)}
@@ -2484,6 +2496,7 @@ function ExportButtons({
   methodLabel,
   provenance,
   journal,
+  plan,
 }: {
   result: StatResult;
   context: Context;
@@ -2491,6 +2504,7 @@ function ExportButtons({
   methodLabel?: string;
   provenance: Provenance | null;
   journal: JournalEntry[];
+  plan: Plan | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -2498,12 +2512,13 @@ function ExportButtons({
   const download = () => {
     // Тип исследования и оговорка о причинности уходят в файл вместе с результатом.
     const report = { ...result, study_context: context, ...(caveat ? { causality_note: caveat } : {}),
-      ...(provenance ? { provenance } : {}), ...(journal.length ? { journal } : {}) };
+      ...(provenance ? { provenance } : {}), ...(journal.length ? { journal } : {}), ...(plan ? { plan } : {}) };
     downloadBlob(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }), `${name}.json`);
   };
   // Таблицы для статьи (аудит 05-07, 04-12): один набор на результат.
   // Журнал анализа — последним разделом: как пришли к этому результату.
   const sections = () => [...resultSections(result, t, lang, methodLabel, caveat),
+    ...(plan ? [{ title: t("plan.title"), rows: planRows(plan, t) }] : []),
     ...(journal.length ? [{ title: t("journal.title"), rows: journalRows(journal, t) }] : [])];
   const exportCsv = () =>
     downloadBlob(new Blob([sectionsToCsv(sections())], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
@@ -2537,4 +2552,53 @@ function formatNumber(v: number): string {
   if (Number.isInteger(v)) return v.toString();
   if (Math.abs(v) < 0.0001) return v.toExponential(3);
   return v.toPrecision(6).replace(/\.?0+$/, "");
+}
+
+
+/** План для выгрузки: поле — значение (CSV, Excel). */
+function planRows(plan: Plan, t: (key: string) => string): (string | number)[][] {
+  return [
+    [t("plan.question"), plan.question], [t("plan.response"), plan.response], [t("plan.factor"), plan.factor],
+    [t("plan.alpha"), plan.alpha], [t("plan.direction"), t(`plan.dir.${plan.direction}`)],
+    [t("plan.comparisons"), t(`plan.cmp.${plan.comparisons}`)], [t("plan.control"), plan.control],
+    [t("plan.d"), plan.d ?? ""], [t("plan.goal"), t(`plan.goal.${plan.goal}`)],
+  ];
+}
+
+const PRACTICAL_ORDER: Practical[] = ["important", "unclear", "small", "not_excluded", "within"];
+
+/**
+ * Разности с ДИ против наименьшей важной разности d из плана (Welham, стр. 84, 253):
+ * по строке на категорию, с перечнем пар.
+ */
+function PracticalNote({ result, d }: { result: StatResult; d: number }) {
+  const t = useT();
+  const rows = differences(result as never);
+  if (!rows.length) return null;
+  const groups = new Map<Practical, string[]>();
+  for (const r of rows) {
+    const kind = practical(d, r.lower, r.upper);
+    const text = `${r.label ? `${r.label} = ` : ""}${fmtNum(r.diff)} [${fmtNum(r.lower)}; ${fmtNum(r.upper)}]`;
+    groups.set(kind, [...(groups.get(kind) ?? []), text]);
+  }
+  const warn = (k: Practical) => k === "not_excluded" || k === "unclear";
+  return (
+    <div style={{ marginBottom: "0.9rem" }}>
+      <div style={{ fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.3rem" }}>
+        {t("plan.practical").replace("{d}", fmtNum(d))
+          .replace("{level}", String(Number(((1 - alphaOf(result)) * 100).toPrecision(3))))}
+      </div>
+      {PRACTICAL_ORDER.filter((k) => groups.has(k)).map((k) => (
+        <div key={k} style={{ borderLeft: `3px solid ${warn(k) ? c.warn : c.accent}`,
+          background: warn(k) ? c.warnBg : c.selectedBg, padding: "0.4rem 0.6rem", fontSize: "0.85rem",
+          marginBottom: 4, overflowWrap: "anywhere" }}>
+          <b>{t(`plan.pr.${k}`)}</b>{" "}<span style={{ color: c.muted }}>{groups.get(k)!.join(" · ")}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function fmtNum(v: number): string {
+  return Math.abs(v) >= 1000 || v === 0 ? String(Math.round(v)) : String(Number(v.toPrecision(3)));
 }
