@@ -8,7 +8,7 @@
  * пользователя.
  */
 
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   MethodPanel,
   PreviewPanel,
@@ -371,6 +371,12 @@ function AppInner({
   // После первой загрузки интерфейс не прячем: перезапуск после отмены — плашка.
   const ready = booted;
 
+  // Подписи слотов и параметров форм — чтобы черновик отчёта говорил словами формы.
+  const reportLabels = useMemo(() => Object.fromEntries(
+    [...(table?.suggestions ?? []), ...(planning ?? [])].map((m) => [m.method, {
+      slots: m.slot_labels, params: Object.fromEntries(m.params.map((p) => [p.name, p.label])) }])),
+  [table, planning]);
+
   // «План анализа»: открывается с этапа 1 полосы карты (или ссылкой в планировании).
   const planPanel = planOpen ? (
     <PlanPanel plan={plan} columns={table?.header ?? []}
@@ -407,7 +413,8 @@ function AppInner({
         </div>
       )}
 
-      <JournalPanel entries={journal} onReason={setReason} />
+      <JournalPanel entries={journal} onReason={setReason} plan={plan} context={map.context}
+        labels={reportLabels} />
 
       {/* С файлом кнопка — в «Качестве данных», рядом с именем файла; здесь — для планирования. */}
       {!table && (

@@ -3,17 +3,24 @@
  * причина смены теста после результата и выгрузка журнала в CSV.
  */
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { pText } from "./conclusion";
 import { downloadBlob } from "./download";
 import { csvCell } from "./escape";
-import { useT } from "./i18n";
+import { useLang, useT } from "./i18n";
+import type { Plan } from "./plan";
+import { APP_VERSION } from "./provenance";
+import { buildReport, type MethodLabels } from "./report";
 import { clock, journalRows, planText, sameQuestion, verdict, type JournalEntry } from "./journal";
 import { c, s } from "./styles";
 
-export function JournalPanel({ entries, onReason }: {
+export function JournalPanel({ entries, onReason, plan = null, context = "", labels = {} }: {
   entries: JournalEntry[];
   onReason: (seq: number, reason: string) => void;
+  /** План, тип исследования и подписи форм — для черновика отчёта (этап 6). */
+  plan?: Plan | null;
+  context?: string;
+  labels?: Record<string, MethodLabels>;
 }) {
   const t = useT();
   if (!entries.length) return null;
@@ -30,6 +37,7 @@ export function JournalPanel({ entries, onReason }: {
         </button>
       </div>
       <p style={{ color: c.muted, fontSize: "0.85rem", margin: "0.3rem 0 0.7rem" }}>{t("journal.lead")}</p>
+      <Report entries={entries} plan={plan} context={context} labels={labels} />
       {latest.question && group.length > 1 && <Comparison group={group} />}
       <ol reversed style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {[...entries].reverse().map((e) => <Entry key={e.seq} entry={e} onReason={onReason} />)}
@@ -142,4 +150,48 @@ const LINK: CSSProperties = {
 function exportCsv(entries: JournalEntry[], t: (key: string) => string): void {
   const text = "\ufeff" + journalRows(entries, t).map((r) => r.map((x) => csvCell(x)).join(";")).join("\n") + "\n";
   downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), "biostat_journal.csv");
+}
+
+
+/** Черновик «Методы и результаты» (report.ts): текст для копирования и файл .md. */
+function Report({ entries, plan, context, labels }: {
+  entries: JournalEntry[]; plan: Plan | null; context: string; labels: Record<string, MethodLabels>;
+}) {
+  const t = useT();
+  const lang = useLang();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const text = open ? buildReport({ entries, plan, context, labels, appVersion: APP_VERSION,
+    date: new Date().toISOString() }, t) : "";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);  // нет доступа к буферу — текст выделяется в поле вручную
+    }
+  };
+  const download = () => downloadBlob(new Blob([text], { type: "text/markdown;charset=utf-8" }),
+    `biostat_report_${lang}.md`);
+  return (
+    <div style={{ marginBottom: "0.8rem" }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} style={LINK}>
+        {open ? "▾" : "▸"} {t("report.button")}
+      </button>
+      {open && (
+        <div style={{ marginTop: "0.4rem" }}>
+          <p style={{ color: c.muted, fontSize: "0.82rem", margin: "0 0 0.4rem" }}>{t("report.lead")}</p>
+          <textarea readOnly value={text} aria-label={t("report.button")} rows={16}
+            onFocus={(e) => e.currentTarget.select()}
+            style={{ ...s.mono, width: "100%", boxSizing: "border-box", fontSize: "0.8rem",
+              border: `1px solid ${c.border}`, borderRadius: 6, padding: "0.5rem", resize: "vertical" }} />
+          <div style={{ display: "flex", gap: "1rem", marginTop: "0.3rem" }}>
+            <button type="button" onClick={copy} style={LINK}>{t(copied ? "report.copied" : "report.copy")}</button>
+            <button type="button" onClick={download} style={LINK}>{t("report.download")}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

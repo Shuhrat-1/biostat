@@ -49,6 +49,8 @@ export interface JournalEntry {
   warnings: string[];
   /** Итог отбора переменных (пошаговый, все подмножества). */
   selected: string[] | null;
+  /** Значимые пары сравнений («N2 − N0»); null — у метода нет попарной таблицы. */
+  pairs: string[] | null;
   /** Основной тест сменён после результата другого теста того же вопроса. */
   afterResult: boolean;
   reason: string;
@@ -92,6 +94,13 @@ function alphaOf(result: StatResult): number {
 }
 
 /** Набор x, выбранный отбором: пошаговый — итог; подмножества — лучшая модель по AIC. */
+/** Значимые пары попарной таблицы: «вторая − первая», как в результате. */
+export function significantPairs(result: StatResult): string[] | null {
+  const rows = (result.parameters ?? {}).comparisons;
+  if (!Array.isArray(rows)) return null;
+  return rows.filter((r) => r && r.significant === true).map((r) => `${r.group2} − ${r.group1}`);
+}
+
 export function selectedOf(result: StatResult): string[] | null {
   const params = result.parameters ?? {};
   if (result.method === "stepwise_selection" && Array.isArray(params.selected)) {
@@ -122,6 +131,7 @@ export function makeEntry(previous: JournalEntry[], input: EntryInput): JournalE
     aic: typeof aic === "number" && Number.isFinite(aic) ? aic : null,
     warnings: result.warnings.filter((w) => w.severity !== "info").map((w) => w.code),
     selected: selectedOf(result),
+    pairs: significantPairs(result),
     afterResult: switchedAfterResult(previous, input.method, question),
     reason: "",
     data: input.data ?? null,
