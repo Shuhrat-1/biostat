@@ -735,6 +735,25 @@ function vifOption(v: NonNullable<PlotBundle["vif"]>): Option {
   };
 }
 
+/** Проверка симуляцией: тонкие — плотности откликов из модели, толстая — данные. */
+function predictiveOption(pc: NonNullable<PlotBundle["predictive"]>, t: T): Option {
+  const line = (ys: number[]) => pc.grid.map((x, i) => [x, ys[i]]);
+  return {
+    grid: { ...BASE_GRID, top: 48 },
+    tooltip: { show: false },
+    legend: { top: 8, data: [t("plots.ppcData"), t("plots.ppcModel")], textStyle: { color: c.muted } },
+    xAxis: { type: "value", scale: true, name: t("axis.response"), nameLocation: "middle", nameGap: 26, ...AXIS_STYLE },
+    yAxis: { type: "value", min: 0, ...AXIS_STYLE, ...Y_EDGE },
+    series: [
+      ...pc.simulated.map((ys, i) => ({ type: "line", name: i === 0 ? t("plots.ppcModel") : undefined,
+        data: line(ys), symbol: "none", silent: true, smooth: true,
+        lineStyle: { color: chart.ref, width: 1, opacity: 0.35 }, itemStyle: { color: chart.ref } })),
+      { type: "line", name: t("plots.ppcData"), data: line(pc.observed), symbol: "none", silent: true, smooth: true,
+        z: 3, lineStyle: { color: c.accent, width: 3 }, itemStyle: { color: c.accent } },
+    ],
+  };
+}
+
 function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): Option {
   // Третье значение точки — строка Excel (если модель её передала).
   const points = r.fitted.map((f, i) => (r.rows ? [f, r.residuals[i], r.rows[i]] : [f, r.residuals[i]]));
@@ -1089,6 +1108,71 @@ function heatmapOption(h: NonNullable<PlotBundle["heatmap"]>, t: T): Option {
   };
 }
 
+/**
+ * Мозаика (Hartigan & Kleiner; Friendly 1994): ширина столбца — доля столбца
+ * в итоге, высота плитки — доля строки внутри столбца, площадь — частота;
+ * цвет — скорректированный остаток, как на теплокарте. Плитки, у которых
+ * границы «ступенькой» не совпадают между столбцами, — признак связи.
+ */
+function mosaicOption(h: NonNullable<PlotBundle["heatmap"]>, t: T): Option {
+  const nr = h.rows.length;
+  const nc = h.columns.length;
+  const obs = Array.from({ length: nc }, () => Array(nr).fill(0) as number[]);
+  const res = Array.from({ length: nc }, () => Array(nr).fill(0) as number[]);
+  const exp = Array.from({ length: nc }, () => Array(nr).fill(0) as number[]);
+  for (const [ci, ri, r, o, e] of h.cells) {
+    obs[ci][ri] = o;
+    res[ci][ri] = r;
+    exp[ci][ri] = e;
+  }
+  const colTotals = obs.map((col) => col.reduce((a, b) => a + b, 0));
+  const total = colTotals.reduce((a, b) => a + b, 0) || 1;
+  const gap = 0.012;
+  const tiles: number[][] = [];
+  let x = 0;
+  obs.forEach((col, ci) => {
+    const w = colTotals[ci] / total;
+    let y = 0;
+    col.forEach((o, ri) => {
+      const hgt = colTotals[ci] ? o / colTotals[ci] : 0;
+      tiles.push([x, y, w, hgt, res[ci][ri], ci, ri, o, exp[ci][ri]]);
+      y += hgt;
+    });
+    x += w;
+  });
+  const limit = Math.max(3, ...h.cells.map((cell) => Math.abs(cell[2])));
+  return {
+    grid: { left: 90, right: 24, top: 16, bottom: 86 },
+    tooltip: { trigger: "item", formatter: (p: any) => {
+      const v = p.value as number[];
+      return `${esc(h.rows[v[6]])} × ${esc(h.columns[v[5]])}: ${v[7]} (${t("axis.expected")} ${fmt(v[8])}),`
+        + ` ${t("axis.adj_residual")} ${fmt(v[4])}`;
+    } },
+    xAxis: { type: "value", min: 0, max: 1 + gap * (nc - 1), show: false },
+    yAxis: { type: "value", min: 0, max: 1 + gap * (nr - 1), show: false, inverse: true },
+    visualMap: { min: -limit, max: limit, calculable: false, orient: "horizontal", left: "center",
+      bottom: 0, dimension: 4, text: [`+${fmt(limit)}`, `−${fmt(limit)}`],
+      inRange: { color: [...chart.diverging] }, textStyle: { color: chart.axis } },
+    series: [{ type: "custom", data: tiles, renderItem: (_p: unknown, api: any) => {
+      const [x0, y0, w, hgt, , ci, ri] = [0, 1, 2, 3, 4, 5, 6].map((k) => api.value(k));
+      const a = api.coord([x0 + gap * ci, y0 + gap * ri]);
+      const b = api.coord([x0 + w + gap * ci, y0 + hgt + gap * ri]);
+      const children: Record<string, unknown>[] = [{ type: "rect",
+        shape: { x: a[0], y: a[1], width: b[0] - a[0], height: b[1] - a[1] },
+        style: { fill: api.visual("color"), stroke: c.panel, lineWidth: 1 } }];
+      if (ri === nr - 1) {
+        children.push({ type: "text", style: { text: h.columns[ci], x: (a[0] + b[0]) / 2, y: b[1] + 8,
+          align: "center", verticalAlign: "top", fill: chart.axis, fontSize: 11 } });
+      }
+      if (ci === 0) {
+        children.push({ type: "text", style: { text: h.rows[ri], x: a[0] - 6, y: (a[1] + b[1]) / 2,
+          align: "right", verticalAlign: "middle", fill: chart.axis, fontSize: 11 } });
+      }
+      return { type: "group", children };
+    } }],
+  };
+}
+
 /** До/после: линия на объект; рост — бирюзовым, падение — ржавым (красный — только выброс). */
 function pairedOption(pd: NonNullable<PlotBundle["paired"]>): Option {
   const pairs = pd.pairs ?? [];
@@ -1296,6 +1380,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.heatmap) {
     items.push({ key: "heatmap", title: t("plots.heatmap"), option: heatmapOption(bundle.heatmap, t),
       height: Math.max(200, 48 * bundle.heatmap.rows.length + 110) });
+    items.push({ key: "mosaic", title: t("plots.mosaic"), option: mosaicOption(bundle.heatmap, t), height: 360 });
   }
   if (bundle.means_ci) {
     const m = bundle.means_ci;
@@ -1345,6 +1430,7 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.quantile_qq) add("quantile_qq", qqOption(bundle.quantile_qq, t));
   if (bundle.rootogram) add("rootogram", rootogramOption(bundle.rootogram, t));
   if (bundle.binned) add("binned", binnedOption(bundle.binned, t));
+  if (bundle.predictive) add("predictive", predictiveOption(bundle.predictive, t));
   (bundle.partial_residuals ?? []).forEach((pr, i) => items.push({ key: `partial_${i}`,
     title: `${t("plots.partial")}: ${pr.name}`, option: partialOption(pr, t) }));
   if (bundle.vif) {
@@ -1441,6 +1527,8 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "superplot") notes.push(t("plots.note.superplot"));
   if (key === "profiles") notes.push(t("plots.note.profilesBand"));
   if (key === "coefficients") notes.push(t("plots.note.coefficients"));
+  if (key === "mosaic") notes.push(t("plots.note.mosaic"));
+  if (key === "predictive") notes.push(t("plots.note.predictive"));
   if (key === "partial_0") notes.push(t("plots.note.partial"));
   if (key === "vif") notes.push(t("plots.note.vif"));
   if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));

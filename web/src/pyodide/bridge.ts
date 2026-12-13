@@ -788,6 +788,8 @@ export interface PlotBundle {
     /** Опорная линия среднее + SD·z и 95 % одновременная полоса (Aldor-Noiman et al. 2013). */
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
+  /** Проверка симуляцией: плотность отклика и плотности откликов из модели. */
+  predictive?: { grid: number[]; observed: number[]; simulated: number[][] };
   /** Стандартизованные коэффициенты множественной регрессии с ДИ (forest). */
   coefficients?: { items: { label: string; diff: number; lower: number; upper: number }[];
     reference: number; kind: "diff" };
@@ -1179,6 +1181,23 @@ if _t is not None and _frow and _fcol and _rvf and _cell_rows \
     _fm = plotdata.field_map(_t, _frow, _fcol, _cell_rows, _rvf["residuals"], _lab)
     if _fm:
         _bundle["field_map"] = _fm
+
+# Проверка модели симуляцией: отклик по строкам остатков против откликов из
+# модели (только нормальные линейные модели на исходной шкале).
+_rv2 = _bundle.get("residual_vs_fitted") or {}
+_resp = _cols.get("value") or _cols.get("y")
+_tr = _res.parameters.get("transform") or _res.parameters.get("transform_kind")
+if _t is not None and _resp and _rv2.get("rows") and _method not in plotdata.PPC_SKIP \
+        and (not _tr or _tr in ("none", "identity")):
+    _num = _t._row_numbers or list(range(2, _t.n_rows + 2))
+    _pos = {n: i for i, n in enumerate(_num)}
+    _yv = _t.column_values(_resp)
+    from core.validation.types import parse_number as _pn
+    _obs = [_pn(_yv[_pos[r]], _t.dialect.decimal) if r in _pos else None for r in _rv2["rows"]]
+    if all(v is not None for v in _obs):
+        _ppc = plotdata.predictive_check(_obs, _rv2["fitted"])
+        if _ppc:
+            _bundle["predictive"] = _ppc
 
 # Q-Q: опорная линия по выборке и 95 % полоса; остатки: loess-кривая.
 if "qq" in _bundle:

@@ -235,6 +235,7 @@ def profile_column(
                     f"группы.",
                     n_unique=n_unique,
                     n_present=len(present),
+                    levels=", ".join(_code_levels(present, decimal)),
                 )
             )
     elif date_ratio >= _TYPE_THRESHOLD:
@@ -453,6 +454,12 @@ def _fill_categorical(
     else:
         profile.mismatch_cells = []
     _add_case_issue(profile, present)
+
+
+def _code_levels(present: list[str], decimal: str) -> list[str]:
+    """Различные значения колонки-кандидата в коды по возрастанию (для подсказки)."""
+    numbers = {parse_number(v, decimal) for v in present}
+    return [f"{x:g}" for x in sorted(x for x in numbers if x is not None)]
 
 
 def _add_missing_issue(profile: ColumnProfile) -> None:

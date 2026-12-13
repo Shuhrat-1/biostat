@@ -443,3 +443,34 @@ def _superplot_layout(units: dict, labels: list[str], reps: list[str]) -> dict[s
     means = [[gi[g], float(np.mean(m)), float(np.std(m, ddof=1) / np.sqrt(len(m))) if len(m) > 1 else 0.0,
               len(m)] for g, m in by_group.items()]
     return {"labels": labels, "reps": reps, "points": points, "units": unit_rows, "means": means}
+
+
+PPC_SIMS = 30
+# Не нормальные линейные модели: отклик — счёты/доли/ранги, своя диагностика.
+PPC_SKIP = frozenset({"glm_analysis", "glmm_analysis", "count_regression", "ordinal_regression"})
+PPC_GRID = 80
+PPC_SEED = 20261214
+
+
+def predictive_check(observed: list[float], fitted: list[float]) -> dict[str, Any] | None:
+    """Проверка модели симуляцией (как check_predictions в performance / pp_check):
+    ядерная плотность наблюдённого отклика против плотностей PPC_SIMS откликов,
+    смоделированных из подогнанной модели y* = ŷ + N(0, s²). Наблюдённая кривая
+    вне пучка — у данных другая форма (асимметрия, две вершины, тяжёлые хвосты),
+    чем у нормальной модели с этими средними."""
+    y = np.asarray(observed, dtype=float)
+    f = np.asarray(fitted, dtype=float)
+    keep = np.isfinite(y) & np.isfinite(f)
+    y, f = y[keep], f[keep]
+    if y.size < 10 or np.ptp(y) == 0:
+        return None
+    s = float(np.sqrt(np.sum((y - f) ** 2) / max(y.size - 1, 1)))
+    if s == 0:
+        return None
+    sims = f + np.random.default_rng(PPC_SEED).normal(0, s, (PPC_SIMS, y.size))
+    lo = min(y.min(), sims.min())
+    hi = max(y.max(), sims.max())
+    grid = np.linspace(lo, hi, PPC_GRID)
+    dens = lambda v: stats.gaussian_kde(v)(grid)  # noqa: E731
+    return {"grid": grid.round(6).tolist(), "observed": dens(y).tolist(),
+            "simulated": [dens(row).round(8).tolist() for row in sims]}

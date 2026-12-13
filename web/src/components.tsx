@@ -442,6 +442,7 @@ export function PreviewPanel({
       </div>
       {!folded && (
         <div id="preview-body">
+          <CodeColumnsHint table={table} overrides={overrides} onTypeChange={onTypeChange} busy={busy} />
           {table.header.length > MAX_SHOWN_COLUMNS && (
             <div style={{ color: c.muted, fontSize: "0.85rem", marginBottom: "0.5rem" }}>
               {t("preview.columnsCapped")
@@ -558,6 +559,45 @@ export function PreviewPanel({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Числовые колонки, похожие на коды групп (Casta = 1, 2, 3): спросить на
+ * этапе «Данные», а не молча считать числом. Коды классифицируют — среднее,
+ * корреляция и регрессия по ним не имеют смысла (Witte, стр. 8).
+ */
+function CodeColumnsHint({ table, overrides, onTypeChange, busy }: {
+  table: ParsedTable;
+  overrides: Record<string, ColumnType>;
+  onTypeChange: (column: string, type: ColumnType) => void;
+  busy: boolean;
+}) {
+  const t = useT();
+  const [kept, setKept] = useState<string[]>([]);
+  const codes = table.profiles.filter((p) => p.likely_categorical && p.detected_type === "numeric"
+    && overrides[p.name] === undefined && !kept.includes(p.name));
+  if (!codes.length) return null;
+  return (
+    <div role="note" style={{ border: `1px solid ${c.warnLine}`, background: c.warnBg, borderRadius: 6,
+      padding: "0.5rem 0.75rem", marginBottom: "0.6rem", fontSize: "0.88rem" }}>
+      <div style={{ marginBottom: "0.35rem" }}>{t("codes.lead")}</div>
+      {codes.map((p) => {
+        const levels = String(p.issues.find((i) => i.code === "likely_categorical")?.params?.levels ?? "");
+        return (
+          <div key={p.name} style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap",
+            padding: "0.2rem 0" }}>
+            <span><strong>{p.name}</strong>: {t("codes.values").replace("{levels}", levels)
+              .replace("{n}", String(p.n_total - p.n_missing))}</span>
+            <button type="button" disabled={busy} style={{ ...s.button, padding: "0.2rem 0.6rem", minHeight: 26 }}
+              onClick={() => onTypeChange(p.name, "categorical")}>{t("codes.toCategory")}</button>
+            <button type="button" disabled={busy} style={{ ...s.button, background: "transparent", color: c.accent,
+              padding: "0.2rem 0.4rem", minHeight: 26 }}
+              onClick={() => setKept([...kept, p.name])}>{t("codes.keep")}</button>
+          </div>
+        );
+      })}
     </div>
   );
 }
