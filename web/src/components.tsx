@@ -701,6 +701,9 @@ function carryColumns(
   return kept;
 }
 
+/** Слоты расположения делянок: в свёрнутом блоке, на расчёт не влияют. */
+const FIELD_SLOTS = ["field_row", "field_col"];
+
 export function MethodPanel({
   suggestions,
   summaryValues,
@@ -991,7 +994,7 @@ export function MethodPanel({
 
       {/* Колонки и параметры выбранного метода; сюда ведёт ссылка «К расчёту» */}
       <div id="calc" tabIndex={-1} style={{ ...s.row, outline: "none", scrollMarginTop: "0.75rem" }}>
-        {slots.map((slot) => (
+        {slots.filter((slot) => !FIELD_SLOTS.includes(slot)).map((slot) => (
           <div key={slot}>
             <label style={s.label} htmlFor={`${uid}-slot-${slot}`}>
               {suggestion?.slot_labels[slot] ?? slot}
@@ -1016,6 +1019,30 @@ export function MethodPanel({
             </select>
           </div>
         ))}
+        {slots.some((slot) => FIELD_SLOTS.includes(slot)) && (
+          <details open={FIELD_SLOTS.some((k) => columns[k as keyof ColumnSelection])}
+            style={{ flexBasis: "100%" }}>
+            <summary style={{ fontSize: "0.85rem", color: c.accent, cursor: "pointer" }}>
+              {t("method.fieldSlots")}
+            </summary>
+            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginTop: "0.4rem" }}>
+              {FIELD_SLOTS.filter((slot) => slots.includes(slot)).map((slot) => (
+                <div key={slot}>
+                  <label style={s.label} htmlFor={`${uid}-slot-${slot}`}>
+                    {suggestion?.slot_labels[slot] ?? slot}
+                  </label>
+                  <select id={`${uid}-slot-${slot}`} style={s.select}
+                    value={columns[slot as keyof ColumnSelection] ?? ""}
+                    onChange={(e) => setColumns({ ...columns, [slot]: e.target.value })}>
+                    <option value="">—</option>
+                    {(suggestion?.needs[slot] ?? []).map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+            <p style={{ fontSize: "0.8rem", color: c.muted, margin: "0.3rem 0 0" }}>{t("method.fieldHint")}</p>
+          </details>
+        )}
 
         {suggestion?.params.map((p) => (
           <ParamField

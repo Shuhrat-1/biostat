@@ -238,8 +238,10 @@ def test_structured_methods_optional_slots():
     data = b"a,b,y\n" + b"".join(f"{i % 2},{i % 3},{i}\n".encode() for i in range(12))
     methods = {m["method"]: m for m in available_methods(_profiles(data))}
     fac = methods["factorial_anova"]
-    assert fac["optional_slots"] == ["factor_c", "block"]
-    assert set(fac["needs"]) == {"value", "factor_a", "factor_b", "factor_c", "block"}
+    # + колонки расположения на поле (только для карты остатков, патч 217).
+    assert fac["optional_slots"] == ["factor_c", "block", "field_row", "field_col"]
+    assert set(fac["needs"]) == {"value", "factor_a", "factor_b", "factor_c", "block",
+                                 "field_row", "field_col"}
     assert methods["nested_anova"]["optional_slots"] == ["block"]
     assert methods["mean_ci"]["optional_slots"] == []
 
@@ -265,7 +267,8 @@ def test_design_methods_need_structure_columns():
     two = {m["method"] for m in available_methods(_profiles(NUM_AND_CAT))}
     assert not {"latin_square_anova", "split_plot_anova", "bibd_anova"} & two
     blocked = {m["method"]: m for m in available_methods(_profiles(BLOCKED))}
-    assert blocked["split_plot_anova"]["optional_slots"] == ["block", "whole_plot"]
+    assert blocked["split_plot_anova"]["optional_slots"] == ["block", "whole_plot",
+                                                             "field_row", "field_col"]
     assert blocked["latin_square_anova"]["optional_slots"] == ["factor_b"]
     assert "bibd_anova" in blocked
 

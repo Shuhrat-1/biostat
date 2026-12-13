@@ -114,6 +114,11 @@ def _analyse(frame: pd.DataFrame, method: str, alpha: float,
     _fill_strata(table, frame, k, result)
     _fill_means(plots, table, alpha, result)
     _fill_residuals(fit, plots, result)
+    # Ключ делянки каждого остатка: остатки идут в порядке группировки, а не
+    # строк файла; по ключу мост находит строки (подсказки, карта поля).
+    key = ["block", "unit"] if "unit" in plots else ["block", "trt"]
+    result.parameters["plots"]["keys"] = plots[key].astype(str).to_numpy().tolist()
+    result.parameters["plots"]["key_roles"] = ["block", "unit" if "unit" in plots else "group"]
     if kind != _NONE:
         _to_original_scale(result, kind, offset)
     return result

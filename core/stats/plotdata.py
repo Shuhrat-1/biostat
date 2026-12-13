@@ -295,3 +295,50 @@ ROWS_UNVERIFIED = frozenset({"rcbd_anova", "rcbd_subsampling_anova"})
 # Графики «по наблюдению» в порядке остатков: к точкам добавляется строка.
 PER_ROW_SCATTERS = frozenset({"residual_vs_x", "abs_residual_vs_fitted", "leverage_vs_x",
                               "cook_vs_fitted", "observed_vs_fitted", "discrepancy_vs_x"})
+
+
+def rows_by_keys(table: Any, columns: list[str], keys: list[list[str]],
+                 used: list[int] | None = None) -> list[list[int]]:
+    """Строки Excel каждой делянки по её ключу (значения колонок ключа)."""
+    numbers = table._row_numbers or list(range(2, table.n_rows + 2))
+    values = [table.column_values(c) for c in columns]
+    allowed = set(used) if used else None
+    index: dict[tuple[str, ...], list[int]] = {}
+    for i, number in enumerate(numbers):
+        if allowed is None or number in allowed:
+            index.setdefault(tuple(v[i].strip() for v in values), []).append(number)
+    return [index.get(tuple(str(x) for x in k), []) for k in keys]
+
+
+MAX_FIELD = 60  # больше рядов или колонок — клетки нечитаемы
+
+
+def field_map(table: Any, row_col: str, col_col: str, rows: list[int],
+              residuals: list[float], label_cols: list[str]) -> dict[str, Any] | None:
+    """Карта остатков на поле: клетка — делянка (ряд × колонка), цвет —
+    остаток, подпись — вариант. Два остатка в одной клетке или нет координат —
+    карты нет (расположение задано неоднозначно)."""
+    from core.stats.levels import natural_key
+    from core.validation.types import is_missing
+
+    numbers = table._row_numbers or list(range(2, table.n_rows + 2))
+    pos = {n: i for i, n in enumerate(numbers)}
+    fr, fc = table.column_values(row_col), table.column_values(col_col)
+    labels = [table.column_values(c) for c in label_cols]
+    cells, seen = [], set()
+    for row, r in zip(rows, residuals):
+        i = pos.get(row)
+        if i is None or is_missing(fr[i]) or is_missing(fc[i]) or not np.isfinite(r):
+            return None
+        where = (fr[i].strip(), fc[i].strip())
+        if where in seen:
+            return None
+        seen.add(where)
+        cells.append([*where, float(r), " · ".join(v[i].strip() for v in labels), row])
+    row_levels = sorted({c[0] for c in cells}, key=natural_key)
+    col_levels = sorted({c[1] for c in cells}, key=natural_key)
+    if not cells or len(row_levels) > MAX_FIELD or len(col_levels) > MAX_FIELD:
+        return None
+    ri, ci = {v: k for k, v in enumerate(row_levels)}, {v: k for k, v in enumerate(col_levels)}
+    return {"rows": row_levels, "cols": col_levels, "row_name": row_col, "col_name": col_col,
+            "cells": [[ci[c[1]], ri[c[0]], round(c[2], 4), c[3], c[4]] for c in cells]}

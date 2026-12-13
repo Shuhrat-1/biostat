@@ -78,11 +78,12 @@ def test_glm_rows(method: str) -> None:
     assert _row_of_largest(method, cols) == j + 2
 
 
-def test_reordering_methods_get_no_rows() -> None:
-    """RCBD считает остатки по делянкам в порядке группировки — номера не даются."""
+def test_rcbd_rows_come_from_plot_keys() -> None:
+    """RCBD считает остатки по делянкам в порядке группировки: общий путь им
+    номеров не даёт, строки находятся по ключу «блок + вариант»."""
     assert {"rcbd_anova", "rcbd_subsampling_anova"} <= ROWS_UNVERIFIED
-    br.run("rcbd_anova", br.table("rcbd_anova", 60))
-    assert "rows" not in br.plots("rcbd_anova")["residual_vs_fitted"]
+    cols, _, want = _shuffled("rcbd_anova", missing=False)
+    assert _row_of_largest("rcbd_anova", cols) == want
 
 
 def test_cook_and_leverage_points_carry_rows() -> None:

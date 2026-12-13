@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from core.validation.types import ColumnProfile, ColumnType
@@ -101,6 +101,24 @@ class MethodSpec:
             "description": tr(DESCRIPTIONS, self.description, lang),
             "optional_slots": list(self.optional_slots),
         }
+
+
+# Необязательные колонки расположения делянок: только для карты остатков на поле.
+FIELD_SLOTS = ("field_row", "field_col")
+_FIELD_LABELS = {"field_row": "Ряд поля", "field_col": "Колонка поля"}
+
+
+FIELD_METHODS = ("rcbd_anova", "rcbd_subsampling_anova", "factorial_anova", "split_plot_anova",
+                 "bibd_anova")
+
+
+def _with_field(spec: "MethodSpec") -> "MethodSpec":
+    """Тот же метод со слотами «Ряд поля / Колонка поля» (в расчёт не идут)."""
+    if spec.method not in FIELD_METHODS:
+        return spec
+    return replace(spec, slots={**spec.slots, **{k: _FACTOR for k in FIELD_SLOTS}},
+                   slot_labels={**spec.slot_labels, **_FIELD_LABELS},
+                   optional_slots=(*spec.optional_slots, *FIELD_SLOTS))
 
 
 # Трансформация отклика для факторных структур: по умолчанию без неё.
@@ -1377,6 +1395,7 @@ CATALOG: list[MethodSpec] = [
         description="Сила и направление линейной связи двух переменных (r) и тест ρ = 0.",
     ),
 ]
+CATALOG = [_with_field(spec) for spec in CATALOG]
 
 
 def _columns_by_type(profiles: list[ColumnProfile]) -> dict[ColumnType, list[str]]:

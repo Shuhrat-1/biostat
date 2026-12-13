@@ -435,6 +435,30 @@ function orderOptions(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): [
   return [index, previous];
 }
 
+/**
+ * Карта остатков на поле (как desplot): клетка — делянка, цвет — остаток
+ * (синий − / красный +), подпись — вариант. Пятно одного цвета — градиент
+ * поля, который блоки не сняли.
+ */
+function fieldMapOption(f: NonNullable<PlotBundle["field_map"]>, t: T): Option {
+  const lim = Math.max(2.5, ...f.cells.map((x) => Math.abs(x[2])));
+  const small = f.cols.length > 10;
+  return {
+    grid: { left: 56, right: 72, top: 16, bottom: 44 },
+    tooltip: { trigger: "item", formatter: (p: any) => `${esc(p.value[3])}<br>${esc(f.row_name)} ${esc(f.rows[p.value[1]])}, `
+      + `${esc(f.col_name)} ${esc(f.cols[p.value[0]])}<br>${t("axis.residuals")} ${fmt(p.value[2])}${rowLine(p.value[4], t)}` },
+    xAxis: { type: "category", data: f.cols, name: f.col_name, nameLocation: "middle", nameGap: 26,
+      ...AXIS_STYLE, splitArea: { show: false } },
+    yAxis: { type: "category", data: f.rows, name: f.row_name, inverse: true, ...AXIS_STYLE },
+    visualMap: { min: -lim, max: lim, dimension: 2, calculable: false, orient: "vertical", right: 0,
+      top: "middle", itemHeight: 120, text: [`+${fmt(lim)}`, `−${fmt(lim)}`],
+      inRange: { color: [...chart.diverging] }, textStyle: { color: chart.axis } },
+    series: [{ type: "heatmap", data: f.cells, itemStyle: { borderColor: c.panel, borderWidth: 2 },
+      label: { show: !small, color: c.text, fontSize: 11,
+        formatter: (p: any) => `${p.value[3]}\n${p.value[2] > 0 ? "+" : ""}${Number(p.value[2]).toFixed(1)}` } }],
+  };
+}
+
 function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): Option {
   // Третье значение точки — строка Excel (если модель её передала).
   const points = r.fitted.map((f, i) => (r.rows ? [f, r.residuals[i], r.rows[i]] : [f, r.residuals[i]]));
@@ -948,6 +972,11 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.qq) add("qq", qqOption(bundle.qq, t));
   if (bundle.residual_vs_fitted) {
     add("residual_vs_fitted", residualOption(bundle.residual_vs_fitted, t));
+    if (bundle.field_map) {
+      const f = bundle.field_map;
+      items.push({ key: "field_map", title: t("plots.field_map"), option: fieldMapOption(f, t),
+        height: Math.min(520, Math.max(220, 40 * f.rows.length + 70)) });
+    }
     const order = orderOptions(bundle.residual_vs_fitted, t);
     if (order) {
       add("residual_vs_order", order[0]);
@@ -1021,6 +1050,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "qq" && bundle.qq?.band) notes.push(t("plots.note.qqBand"));
   if (key === "residual_vs_fitted" && bundle.residual_vs_fitted?.smooth) notes.push(t("plots.note.loess"));
   if (key === "residual_vs_order") notes.push(t("plots.note.order"));
+  if (key === "field_map") notes.push(t("plots.note.field"));
   if (key === "residual_vs_previous") notes.push(t("plots.note.previous"));
   if ((key === "means_ci" && bundle.means_ci?.lsd) || (key.startsWith("bar_means") && bundle.bar_means?.lsd)) {
     notes.push(t("plots.note.lsd"));

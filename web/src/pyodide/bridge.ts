@@ -166,6 +166,9 @@ export interface ColumnSelection {
   exposure?: string;
   count?: string;
   response?: string;
+  /** Расположение делянки на поле — только для карты остатков. */
+  field_row?: string;
+  field_col?: string;
 }
 
 const METHOD_MODULES: Record<string, string> = {
@@ -507,7 +510,8 @@ import builtins, json
 from ${modulePath} import ${method} as _fn
 
 _table = getattr(builtins, "__biostat_table", None)  # None: планирование без файла
-_cols = json.loads(__columns_json)
+# Колонки расположения на поле — только для карты остатков, в расчёт не идут.
+_cols = {k: v for k, v in json.loads(__columns_json).items() if k not in ("field_row", "field_col")}
 _kwargs = json.loads(__kwargs_json)
 _kind = ${JSON.stringify(kind)}
 
@@ -780,6 +784,9 @@ export interface PlotBundle {
     /** Опорная линия среднее + SD·z и 95 % одновременная полоса (Aldor-Noiman et al. 2013). */
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
+  /** Карта остатков на поле: cells — [колонка, ряд, остаток, вариант, строка Excel]. */
+  field_map?: { rows: string[]; cols: string[]; row_name: string; col_name: string;
+    cells: [number, number, number, string, number][] };
   residual_vs_fitted?: { fitted: number[]; residuals: number[]; outlier?: number;
     /** Строки Excel остатков (порядок проверен tests/test_plots_batch2.py). */
     rows?: number[];
@@ -1093,15 +1100,39 @@ if (_bundle.get("bar_means") or {}).get("pooled"):
     if _l:
         _bundle["bar_means"] = {**_bundle["bar_means"], "lsd": _l}
 
+# RCBD: остатки делянок в порядке группировки — строки по ключу делянки.
+_used = getattr(builtins, "__biostat_rows", None)
+_pp = _res.parameters.get("plots") or {}
+_plot_rows = None
+if _t is not None and "keys" in _pp and "residual_vs_fitted" in _bundle:
+    _kr = plotdata.rows_by_keys(_t, [_cols[r] for r in _pp["key_roles"]], _pp["keys"], _used)
+    if all(_kr):
+        _plot_rows = [k[0] for k in _kr]  # делянка с подвыборками — её первая строка
+        if all(len(k) == 1 for k in _kr):
+            _bundle["residual_vs_fitted"] = {**_bundle["residual_vs_fitted"], "rows": _plot_rows}
+
 # Строки Excel у остатков: только при совпадении длины и для методов, у которых
 # порядок остатков проверен тестом (tests/test_plots_batch2.py); иначе без номеров.
-_used = getattr(builtins, "__biostat_rows", None)
 if _used and "residual_vs_fitted" in _bundle and _method not in plotdata.ROWS_UNVERIFIED \
         and len(_used) == len(_bundle["residual_vs_fitted"]["residuals"]):
     _bundle["residual_vs_fitted"] = {**_bundle["residual_vs_fitted"], "rows": _used}
     for _ex in _bundle.get("extra_scatter") or []:
         if _ex.get("kind") in plotdata.PER_ROW_SCATTERS and len(_ex["points"]) == len(_used):
             _ex["points"] = [p + [r] for p, r in zip(_ex["points"], _used)]
+
+# Карта остатков на поле: колонки «Ряд/Колонка поля» или строки и столбцы
+# латинского квадрата; клетка — делянка, строка файла — из проверенных номеров.
+_frow, _fcol = _cols.get("field_row"), _cols.get("field_col")
+if _method == "latin_square_anova":
+    _frow, _fcol = _cols.get("row"), _cols.get("column")
+_rvf = _bundle.get("residual_vs_fitted")
+_cell_rows = (_rvf or {}).get("rows") or _plot_rows
+if _t is not None and _frow and _fcol and _rvf and _cell_rows \
+        and len(_cell_rows) == len(_rvf["residuals"]):
+    _lab = [_cols[k] for k in ("group", "factor_a", "factor_b", "factor_c") if _cols.get(k)]
+    _fm = plotdata.field_map(_t, _frow, _fcol, _cell_rows, _rvf["residuals"], _lab)
+    if _fm:
+        _bundle["field_map"] = _fm
 
 # Q-Q: опорная линия по выборке и 95 % полоса; остатки: loess-кривая.
 if "qq" in _bundle:
