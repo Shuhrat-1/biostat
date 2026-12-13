@@ -59,3 +59,18 @@ def test_guards_and_low_df_warning():
         sampling_scheme_power(_COMPONENTS, "60 3 2", delta=0.16)
     with pytest.raises(ValueError):
         sampling_scheme_power("Rep=0.005", "60 3", delta=0.16)
+
+
+def test_many_df_advice_only_when_power_is_reached():
+    """Welham, стр. 521: > 20 df — повторность можно снизить; совет — только при мощности ≥ 80 %.
+
+    Схема книги 110 × 3 × 2 × 1: 218 df, но мощность 52 % — совета нет; та же схема на 10 блоков
+    при большей δ — мощность ≥ 80 %, совет есть. Без δ мощности нет — совета нет."""
+    book = sampling_scheme_power(_COMPONENTS, "110 3 2 1", delta=0.16)
+    assert "sampling_many_df" not in [w.code for w in book.warnings]
+    big = sampling_scheme_power(_COMPONENTS, "110 3 2 1; 4 2 2 2; 110 10 2 1", delta=0.3)
+    warn = next(w for w in big.warnings if w.code == "sampling_many_df")
+    rows = big.parameters["schemes"]
+    assert warn.params == {"schemes": ", ".join(str(i + 1) for i, r in enumerate(rows)
+                                                 if r["df_unit"] > 20 and r["power"] >= 0.8)}
+    assert "sampling_many_df" not in [w.code for w in sampling_scheme_power(_COMPONENTS, "110 3 2 1").warnings]

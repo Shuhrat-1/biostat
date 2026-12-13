@@ -19,6 +19,8 @@ from core.stats.power import power_t
 
 _YES_NO = ("yes", "no")
 _MAX_LEVELS = 6
+_DF_LOW, _DF_HIGH = 10, 20   # правило 10–20 остаточных df в страте вариантов (стр. 521)
+_TARGET_POWER = 0.8          # обычная цель мощности (стр. 245)
 
 
 def parse_components(text: str) -> list[tuple[str, float]]:
@@ -113,9 +115,19 @@ def sampling_scheme_power(
 
 
 def _df_warnings(rows: list[dict], result: StatResult) -> None:
-    """Правило 10–20 остаточных df в страте сравнений вариантов (стр. 521)."""
-    low = [str(i + 1) for i, r in enumerate(rows) if r["df_unit"] < 10]
+    """Правило 10–20 остаточных df в страте сравнений вариантов (стр. 521).
+
+    Больше 20 df — совет о меньшем числе блоков только при мощности ≥ 80 %: точность s²
+    растёт выше 20 df мало, а мощность здесь уже посчитана (у схемы книги 218 df при 52 %).
+    """
+    low = [str(i + 1) for i, r in enumerate(rows) if r["df_unit"] < _DF_LOW]
     if low:
         result.add_warning("sampling_low_df", f"Схемы {', '.join(low)}: меньше 10 остаточных df в "
                            "страте вариантов — мощность мала, добавь блоки или варианты.",
                            Severity.WARNING, params={"schemes": ", ".join(low)})
+    high = [str(i + 1) for i, r in enumerate(rows)
+            if r["df_unit"] > _DF_HIGH and r["power"] is not None and r["power"] >= _TARGET_POWER]
+    if high:
+        result.add_warning("sampling_many_df", f"Схемы {', '.join(high)}: больше 20 остаточных df и мощность "
+                           "не ниже 80 % — проверь схему с меньшим числом блоков: выше 20 df точность s² "
+                           "растёт мало (стр. 521).", Severity.INFO, params={"schemes": ", ".join(high)})

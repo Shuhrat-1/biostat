@@ -541,6 +541,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Schemes {schemes}: fewer than 10 residual df in the treatment stratum — power is low; add blocks or treatments (10–20 df rule).`,
     pt: `Esquemas {schemes}: menos de 10 gl residuais no estrato dos tratamentos — a potência é baixa; acrescente blocos ou tratamentos (regra 10–20 gl).`,
   },
+  sampling_many_df: {
+    ru: `Схемы {schemes}: больше 20 остаточных df и мощность не ниже 80 % — проверь схему с меньшим числом блоков: выше 20 df точность s² растёт мало (Welham, стр. 521).`,
+    en: `Schemes {schemes}: more than 20 residual df and power of at least 80% — check a scheme with fewer blocks: above 20 df the precision of s² grows little (Welham, p. 521).`,
+    pt: `Esquemas {schemes}: mais de 20 gl residuais e potência de pelo menos 80 % — verifique um esquema com menos blocos: acima de 20 gl a precisão de s² cresce pouco (Welham, p. 521).`,
+  },
   trig_period_bound: {
     ru: `Оценка периода на границе поиска [ω₀/2; 2ω₀]: задай другое начальное значение периода.`,
     en: `The period estimate lies on the search boundary [ω₀/2; 2ω₀]: give a different starting period.`,
