@@ -753,7 +753,9 @@ export interface Overview {
   z_boxes: { labels: string[]; boxes: number[][]; outliers: number[][];
     scale: Record<string, [number, number]> } | null;
   correlations: { names: string[]; pearson: CorrCell[]; spearman: CorrCell[] } | null;
-  scatter_matrix: { names: string[]; panels: { i: number; j: number; points: number[][] }[] } | null;
+  /** line — [a, b] прямой МНК; smooth — loess по показанным точкам. */
+  scatter_matrix: { names: string[]; panels: { i: number; j: number; points: number[][];
+    line?: [number, number]; smooth?: number[][] }[] } | null;
   missing: { columns: string[]; rows: number[]; step: number; cells: number[][];
     totals: Record<string, number> } | null;
   categories: { name: string; items: { label: string; count: number; levels?: number }[] }[];

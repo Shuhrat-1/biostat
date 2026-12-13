@@ -123,3 +123,19 @@ def test_bridge_sends_the_overview_for_describe_all():
     assert view["missing"]["totals"]["y"] == 9
     assert {c["name"] for c in view["categories"]} >= {"trt", "cat1"}
     assert len(view["histograms"]) == len(builtins.__biostat_last.parameters["summary"])
+
+
+def test_scatter_panels_carry_line_and_smoother() -> None:
+    """Прямая МНК и loess в каждой клетке: кривая уходит от прямой при нелинейной связи."""
+    import numpy as np
+
+    from core.stats.overview import scatter_matrix
+
+    x = np.linspace(0, 3, 60)
+    sm = scatter_matrix(["x", "y"], [list(x), list(np.exp(x))])
+    panel = sm["panels"][0]
+    a, b = panel["line"]
+    assert abs(b - np.polyfit(x, np.exp(x), 1)[0]) < 1e-9
+    curve = np.array(panel["smooth"])
+    mid = curve[len(curve) // 2]
+    assert mid[1] < a + b * mid[0]  # выпуклая кривая ниже прямой в середине

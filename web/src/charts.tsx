@@ -712,6 +712,37 @@ const fmt = (v: number) =>
   (Math.abs(v) >= 100 ? v.toFixed(1) : String(Number(v.toPrecision(4))));
 
 /** Средние с ДИ: точка и планка; у доз — числовая ось (гл. 8.4). */
+/**
+ * Средние по числовой оси (дозы, сроки): линия через средние и лента ДИ —
+ * ось непрерывна, поэтому показывается ход отклика, а не набор отдельных усов.
+ */
+function numericMeanSeries(m: NonNullable<PlotBundle["means_ci"]>) {
+  const items = [...m.items].sort((a, b) => a.x! - b.x!);
+  const xs = items.map((it) => it.x!);
+  return [
+    ribbonSeries(xs, items.map((it) => it.lower), items.map((it) => it.upper)),
+    { type: "line", z: 2, data: items.map((it) => [it.x!, it.mean]), symbolSize: 8,
+      lineStyle: { color: c.accent, width: 2 }, itemStyle: { color: c.accent },
+      tooltip: { formatter: (p: any) => {
+        const it = items[p.dataIndex];
+        return `${esc(it.label)}: ${fmt(it.mean)} [${fmt(it.lower)}; ${fmt(it.upper)}]`;
+      } } },
+  ];
+}
+
+/** Лента 95% ДИ вокруг линии (числовая ось: дозы, время) — одним многоугольником. */
+function ribbonSeries(xs: number[], lower: number[], upper: number[], xAxisIndex = 0) {
+  return {
+    type: "custom", z: 0, silent: true, xAxisIndex, data: [[0]],
+    renderItem: (_p: unknown, api: any) => {
+      const top = xs.map((x, i) => api.coord([x, upper[i]]));
+      const bottom = xs.map((x, i) => api.coord([x, lower[i]])).reverse();
+      return { type: "polygon", shape: { points: [...top, ...bottom] },
+        style: { fill: c.accent, opacity: 0.18 } };
+    },
+  };
+}
+
 function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: ColorOf): Option {
   const pos = (i: number) => (m.numeric ? m.items[i].x! : i);
   const tip = (i: number) => {
@@ -736,7 +767,7 @@ function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: Co
     yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE,
       ...bounds([...m.items.flatMap((it) => [it.lower, it.upper]),
         ...(lsd ? [mid - lsd.value / 2, mid + lsd.value / 2] : []), ...headroom]) },
-    series: [
+    series: m.numeric ? numericMeanSeries(m) : [
       ...(lsd ? [lsdSeries(lsd, m.items.length, means, t)] : []),
       { type: "custom", data: m.items.map((it, i) => [pos(i), it.lower, it.upper]),
         renderItem: (_p: unknown, api: any) => whisker(api, true), z: 1 },
@@ -774,8 +805,16 @@ function interactionOption(g: NonNullable<PlotBundle["interaction"]>): Option {
 }
 
 /** Forest разностей (или отношений): опорная линия и границы TOST. */
+/**
+ * Горизонтальный forest: строки в порядке пар (уровни — в естественном
+ * порядке), квадрат — оценка, размер — вес 1/SE² (SE из ширины ДИ), справа —
+ * числа «оценка [ДИ]». Отношения — на логарифмической оси с линией 1:
+ * 0.5 и 2 симметричны. Ромба итоговой оценки нет: это попарные сравнения,
+ * а не метаанализ — общего эффекта у них нет.
+ */
 function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Option {
   const labels = d.items.map((it) => it.label);
+  const ratio = d.kind === "ratio" && d.items.every((it) => it.lower > 0);
   const lines: Record<string, unknown>[] = [
     { xAxis: d.reference, lineStyle: { color: chart.ref, type: "dashed" }, label: { show: false } },
   ];
@@ -787,24 +826,43 @@ function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Opt
         label: { formatter: `${t("axis.margin")}${fmt(d.margin)}`, color: chart.fit, position: "start" } });
     }
   }
+  const scale = (v: number) => (ratio ? Math.log(v) : v);
+  const weights = d.items.map((it) => {
+    const se = (scale(it.upper) - scale(it.lower)) / (2 * 1.96);
+    return se > 0 ? 1 / (se * se) : 0;
+  });
+  const wmax = Math.max(...weights, 1e-12);
+  const numbers = d.items.map((it) => `${fmt(it.diff)} [${fmt(it.lower)}; ${fmt(it.upper)}]`);
   const tip = (p: any) => {
     const it = d.items[p.dataIndex];
-    return `${esc(it.label)}: ${fmt(it.diff)} [${fmt(it.lower)}; ${fmt(it.upper)}]`;
+    return it ? `${esc(it.label)}: ${numbers[p.dataIndex]}` : "";
   };
+  const lo = Math.min(...edges);
+  const hi = Math.max(...edges);
   return {
-    grid: { left: 12, right: 28, top: d.margin !== undefined ? 36 : 20, bottom: 36, containLabel: true },
+    grid: { left: 12, right: 12, top: d.margin !== undefined ? 36 : 20, bottom: 36, containLabel: true },
     animation: false,
     tooltip: { trigger: "item", formatter: tip },
-    xAxis: { type: "value", name: t(d.kind === "ratio" ? "axis.ratio" : "axis.difference"),
-      nameLocation: "middle", nameGap: 24, ...AXIS_STYLE, ...bounds(edges) },
-    yAxis: { type: "category", data: labels, inverse: true, ...AXIS_STYLE },
+    xAxis: ratio
+      ? { type: "log", name: t("axis.ratio"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
+          min: lo / 1.15, max: hi * 1.15, logBase: 10,
+          axisLabel: { color: chart.axis, formatter: (v: number) => String(Number(v.toPrecision(3))) } }
+      : { type: "value", name: t("axis.difference"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
+          ...bounds(edges) },
+    yAxis: [
+      { type: "category", data: labels, inverse: true, ...AXIS_STYLE },
+      // Числа справа — как колонка таблицы рядом с forest.
+      { type: "category", data: numbers, inverse: true, position: "right", ...AXIS_STYLE,
+        axisLine: { show: false }, axisTick: { show: false },
+        axisLabel: { color: c.text, fontFamily: "ui-monospace, monospace", fontSize: 11 } },
+    ],
     series: [
       { type: "custom", data: d.items.map((it, i) => [i, it.lower, it.upper]),
         renderItem: (_p: unknown, api: any) => {
           // в custom-серии на горизонтальном forest позиция — индекс категории оси y
-          const [i, lo, hi] = [api.value(0), api.value(1), api.value(2)];
-          const a = api.coord([lo, i]);
-          const b = api.coord([hi, i]);
+          const [i, lo2, hi2] = [api.value(0), api.value(1), api.value(2)];
+          const a = api.coord([lo2, i]);
+          const b = api.coord([hi2, i]);
           const style = { stroke: c.text, lineWidth: 1.5 };
           return { type: "group", children: [
             { type: "line", shape: { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, style },
@@ -812,8 +870,10 @@ function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Opt
             { type: "line", shape: { x1: b[0], y1: b[1] - 5, x2: b[0], y2: b[1] + 5 }, style },
           ] };
         }, z: 1 },
-      { type: "scatter", data: d.items.map((it, i) => [it.diff, i]), symbolSize: 8,
-        itemStyle: { color: c.accent }, z: 2,
+      { type: "scatter", symbol: "rect", z: 2,
+        data: d.items.map((it, i) => ({ value: [it.diff, i],
+          symbolSize: 6 + 10 * Math.sqrt(weights[i] / wmax) })),
+        itemStyle: { color: c.accent },
         markLine: { silent: true, symbol: "none", lineStyle: { type: "dashed" }, data: lines } },
     ],
   };
@@ -1015,8 +1075,34 @@ function surfaceOption(sf: NonNullable<PlotBundle["surface"]>, t: T): Option {
 }
 
 /** Профили повторных измерений: тонкая линия на субъект, жирная — средние. */
+/** 95% ДИ среднего по субъектам в каждой точке профиля (t по n − 1). */
+function profileBand(pr: NonNullable<PlotBundle["profiles"]>): [number[], number[]] | null {
+  const lower: number[] = [];
+  const upper: number[] = [];
+  for (let k = 0; k < pr.means.length; k++) {
+    const v = pr.lines.map((row) => row[k]).filter((x): x is number => typeof x === "number" && Number.isFinite(x));
+    if (v.length < 2) return null;
+    const mean = v.reduce((a, b) => a + b, 0) / v.length;
+    const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (v.length - 1));
+    const half = tQuantile975(v.length - 1) * sd / Math.sqrt(v.length);
+    lower.push(mean - half);
+    upper.push(mean + half);
+  }
+  return [lower, upper];
+}
+
+/** Квантиль t(0.975, df): таблица для малых df, дальше — нормальная поправка. */
+function tQuantile975(df: number): number {
+  const table = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
+    2.201, 2.179, 2.16, 2.145, 2.131, 2.12, 2.11, 2.101, 2.093, 2.086];
+  if (df <= table.length) return table[df - 1];
+  const z = 1.959964;
+  return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df * df);
+}
+
 function profilesOption(pr: NonNullable<PlotBundle["profiles"]>, t: T): Option {
-  const all = pr.lines.flat().concat(pr.means);
+  const band = profileBand(pr);
+  const all = pr.lines.flat().concat(pr.means, ...(band ?? []));
   return {
     grid: { ...BASE_GRID, left: 56, right: 40 },
     tooltip: { trigger: "item" },
@@ -1025,6 +1111,8 @@ function profilesOption(pr: NonNullable<PlotBundle["profiles"]>, t: T): Option {
     series: [
       ...pr.lines.map((row) => ({ type: "line", data: row, symbolSize: 4, silent: true,
         lineStyle: { width: 1, opacity: 0.45, color: chart.ref }, itemStyle: { color: chart.ref } })),
+      // Лента 95% ДИ среднего — категориальная ось: x = индекс условия.
+      ...(band ? [ribbonSeries(pr.means.map((_, i) => i), band[0], band[1])] : []),
       { type: "line", name: t("axis.mean_line"), data: pr.means, symbolSize: 9,
         lineStyle: { width: 3, color: c.accent }, itemStyle: { color: c.accent } },
     ],
@@ -1256,6 +1344,9 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "quantile_qq") notes.push(t("plots.note.quantile"));
   if (key === "rootogram") notes.push(t("plots.note.rootogram"));
   if (key === "superplot") notes.push(t("plots.note.superplot"));
+  if (key === "profiles") notes.push(t("plots.note.profilesBand"));
+  if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));
+  if (key === "differences" && bundle.differences?.kind === "ratio") notes.push(t("plots.note.ratioLog"));
   if (key === "estimation") notes.push(t(bundle.differences?.center === "median" ? "plots.note.estimationMedian" : "plots.note.estimation"));
   if (key === "boxplot" && bundle.boxplot?.density) notes.push(t("plots.note.cloud"));
   if (key.startsWith("caterpillar")) notes.push(t("plots.note.caterpillar"));

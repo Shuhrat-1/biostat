@@ -97,8 +97,28 @@ def scatter_matrix(names: list[str], aligned: list[list[float]],
         if x.size > MAX_SCATTER_POINTS:
             pick = np.sort(rng.choice(x.size, MAX_SCATTER_POINTS, replace=False))
             x, y = x[pick], y[pick]
-        panels.append({"i": i, "j": j, "points": np.column_stack([x, y]).tolist()})
+        panels.append({"i": i, "j": j, "points": np.column_stack([x, y]).tolist(),
+                       **_pair_fits(*_pair(cols[j], cols[i]), x, y)})
     return {"names": names, "panels": panels}
+
+
+SMOOTH_MIN = 10  # меньше точек — сглаживание неустойчиво
+
+
+def _pair_fits(x_all: np.ndarray, y_all: np.ndarray, x: np.ndarray, y: np.ndarray) -> dict[str, Any]:
+    """Прямая МНК (по всем парам) и loess (по показанным точкам, f = 2/3):
+    расхождение кривой и прямой — признак нелинейной связи, когда r занижает
+    силу монотонной зависимости (тогда ρ Спирмена заметно больше |r|)."""
+    out: dict[str, Any] = {}
+    if x_all.size >= 3 and np.ptp(x_all) > 0:
+        slope, intercept = np.polyfit(x_all, y_all, 1)
+        out["line"] = [float(intercept), float(slope)]
+    if x.size >= SMOOTH_MIN and np.ptp(x) > 0:
+        from statsmodels.nonparametric.smoothers_lowess import lowess
+        curve = lowess(y, x, frac=2 / 3, it=1)
+        step = max(1, len(curve) // 40)  # 40 точек кривой хватает
+        out["smooth"] = [[float(a), float(b)] for a, b in curve[::step]]
+    return out
 
 
 def missing_map(raw: dict[str, list[bool]], n_rows: int) -> dict[str, Any] | None:

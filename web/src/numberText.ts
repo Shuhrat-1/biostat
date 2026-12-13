@@ -1,0 +1,19 @@
+/**
+ * Разбор числа из поля ввода. Принимает запятую как десятичный разделитель
+ * (ru/pt), промежуточные «0.», «.5», «-» не ломает: незаконченный ввод
+ * возвращает null и остаётся в поле как текст, пока не станет числом.
+ */
+const NUMBER = /^[-+]?(\d+[.,]?\d*|[.,]\d+)([eE][-+]?\d+)?$/;
+
+export function parseNumberText(text: string): number | null {
+  const s = text.trim();
+  if (!NUMBER.test(s)) return null;
+  const v = Number(s.replace(",", "."));
+  return Number.isFinite(v) ? v : null;
+}
+
+/** Нужно ли перезаписать текст поля новым внешним значением (не при наборе того же числа). */
+export function needsSync(text: string, value: number | null | undefined): boolean {
+  if (value === null || value === undefined) return text.trim() !== "" && parseNumberText(text) !== null;
+  return parseNumberText(text) !== value;
+}

@@ -127,6 +127,76 @@ function scatterMatrixOption(sm: NonNullable<Overview["scatter_matrix"]>): [Opti
   }, k * size + 30];
 }
 
+const MAX_PAIRS_COLS = 8;  // больше колонок — клетки мельче 40 px, остаётся нижний треугольник
+
+/**
+ * Полная матрица как pairs() / ggpairs: внизу — точки, прямая МНК (пунктир) и
+ * loess; по диагонали — имя; вверху — r Пирсона и ρ Спирмена той же пары.
+ * Кривая расходится с прямой и ρ заметно больше |r| — связь нелинейная.
+ */
+function pairsOption(sm: NonNullable<Overview["scatter_matrix"]>,
+  cr: NonNullable<Overview["correlations"]>): [Option, number] {
+  const k = sm.names.length;
+  const width = typeof window !== "undefined" ? Math.min(window.innerWidth, 1000) - 60 : 900;
+  const size = Math.max(44, Math.min(140, Math.floor((width * 0.96) / k)));
+  const cell = 96 / k;
+  const box = (i: number, j: number) => ({ left: `${j * cell + 3}%`, width: `${cell - 1}%`,
+    top: i * size + 8, height: size - 6, show: true, borderColor: chart.grid });
+  const corr = (cells: CorrCell[], a: number, b: number) =>
+    cells.find(([i, j]) => (i === a && j === b) || (i === b && j === a))?.[2] ?? null;
+  const grids: Record<string, unknown>[] = [];
+  const xAxis: Record<string, unknown>[] = [];
+  const yAxis: Record<string, unknown>[] = [];
+  const series: Record<string, unknown>[] = [];
+  const hidden = { show: false, scale: true };
+  const text = (i: number, j: number, label: string, size2: number, color: string) => {
+    const g = grids.length;
+    grids.push(box(i, j));
+    xAxis.push({ ...hidden, gridIndex: g, min: -1, max: 1 });
+    yAxis.push({ ...hidden, gridIndex: g, min: -1, max: 1 });
+    series.push({ type: "scatter", xAxisIndex: g, yAxisIndex: g, data: [[0, 0]], symbolSize: 0, silent: true,
+      label: { show: true, position: "inside", formatter: label, fontSize: size2, color, lineHeight: size2 + 4 } });
+  };
+  for (let i = 0; i < k; i++) {
+    for (let j = 0; j < k; j++) {
+      if (i === j) {
+        text(i, j, sm.names[i], Math.min(13, size / 6), c.text);
+      } else if (i < j) {
+        const r = corr(cr.pearson, i, j);
+        const rho = corr(cr.spearman, i, j);
+        const strength = Math.max(Math.abs(r ?? 0), Math.abs(rho ?? 0));
+        text(i, j, `r = ${r === null ? "—" : r.toFixed(2)}\nρ = ${rho === null ? "—" : rho.toFixed(2)}`,
+          Math.min(14, 9 + 6 * strength), strength >= 0.5 ? c.text : c.muted);
+      } else {
+        const p = sm.panels.find((q) => q.i === i && q.j === j);
+        if (!p) continue;
+        const g = grids.length;
+        grids.push(box(i, j));
+        const xs = p.points.map((q) => q[0]);
+        xAxis.push({ type: "value", scale: true, gridIndex: g, ...AXIS, axisLabel: { show: false },
+          splitLine: { show: false }, name: i === k - 1 ? sm.names[j] : "", nameLocation: "middle", nameGap: 6 });
+        yAxis.push({ type: "value", scale: true, gridIndex: g, ...AXIS, axisLabel: { show: false },
+          splitLine: { show: false }, name: j === 0 ? sm.names[i] : "", nameLocation: "middle", nameGap: 6, nameRotate: 90 });
+        series.push({ type: "scatter", xAxisIndex: g, yAxisIndex: g, data: p.points, symbolSize: 3,
+          itemStyle: { color: c.accent, opacity: 0.5 },
+          tooltip: { formatter: (q: any) => `${esc(sm.names[j])} = ${fmt(q.value[0])}<br/>${esc(sm.names[i])} = ${fmt(q.value[1])}` } });
+        if (p.line && xs.length) {
+          const [a, b] = p.line;
+          const lo = Math.min(...xs);
+          const hi = Math.max(...xs);
+          series.push({ type: "line", xAxisIndex: g, yAxisIndex: g, silent: true, symbol: "none",
+            data: [[lo, a + b * lo], [hi, a + b * hi]], lineStyle: { color: chart.ref, type: "dashed", width: 1 } });
+        }
+        if (p.smooth) {
+          series.push({ type: "line", xAxisIndex: g, yAxisIndex: g, silent: true, symbol: "none", smooth: true,
+            data: p.smooth, lineStyle: { color: chart.fit, width: 1.6 } });
+        }
+      }
+    }
+  }
+  return [{ grid: grids, tooltip: { trigger: "item" }, xAxis, yAxis, series }, k * size + 20];
+}
+
 function missingOption(m: NonNullable<Overview["missing"]>, t: T): Option {
   const last = (row: number) => `${m.rows[row]}–${m.rows[row] + m.step - 1}`;
   return {
@@ -176,23 +246,36 @@ function Block({ title, note, children }: { title: string; note?: string; childr
   );
 }
 
-function Correlations({ cr }: { cr: NonNullable<Overview["correlations"]> }) {
+type CorrView = "pearson" | "spearman" | "pairs";
+
+function Correlations({ cr, sm }: { cr: NonNullable<Overview["correlations"]>;
+  sm: Overview["scatter_matrix"] }) {
   const t = useT();
-  const [kind, setKind] = useState<"pearson" | "spearman">("pearson");
+  const [kind, setKind] = useState<CorrView>("pearson");
   const height = Math.max(220, 34 * (cr.names.length - 1) + 110);
-  const btn = (k: "pearson" | "spearman") => ({
+  const views: CorrView[] = sm ? ["pearson", "spearman", "pairs"] : ["pearson", "spearman"];
+  const btn = (k: CorrView) => ({
     border: `1px solid ${c.accent}`, borderRadius: 6, padding: "0.2rem 0.6rem", cursor: "pointer",
     background: kind === k ? c.accent : c.panel, color: kind === k ? c.panel : c.accent, fontSize: "0.82rem",
   });
+  let chartEl: React.ReactNode;
+  if (kind === "pairs" && sm) {
+    const [option, h] = sm.names.length <= MAX_PAIRS_COLS ? pairsOption(sm, cr) : scatterMatrixOption(sm);
+    chartEl = <Chart option={option} height={h} title={t("plots.ov_pairs")} fileName="biostat_pairs"
+      label={t("plots.ov_pairs")} />;
+  } else {
+    const k = kind === "pairs" ? "pearson" : kind;
+    chartEl = <Chart option={corrOption(cr.names, cr[k])} height={height} title={t("plots.ov_corr")}
+      fileName={`biostat_correlation_${k}`} label={t("plots.ov_corr")} />;
+  }
   return (
-    <Block title={t("plots.ov_corr")} note={t("ov.corr_note")}>
+    <Block title={t("plots.ov_corr")} note={t(kind === "pairs" ? "ov.pairs_note" : "ov.corr_note")}>
       <div role="group" aria-label={t("plots.ov_corr")} style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-        {(["pearson", "spearman"] as const).map((k) => (
+        {views.map((k) => (
           <button key={k} style={btn(k)} aria-pressed={kind === k} onClick={() => setKind(k)}>{t(`ov.${k}`)}</button>
         ))}
       </div>
-      <Chart option={corrOption(cr.names, cr[kind])} height={height} title={t("plots.ov_corr")}
-        fileName={`biostat_correlation_${kind}`} label={t("plots.ov_corr")} />
+      {chartEl}
     </Block>
   );
 }
@@ -212,8 +295,8 @@ export function OverviewPlots({ ov }: { ov: Overview }) {
       <Chart option={zBoxesOption(ov.z_boxes, t)} height={320} title={t("plots.ov_box")}
         fileName="biostat_boxes_z" label={t("plots.ov_box")} /></Block>);
   }
-  if (ov.correlations) blocks.push(<Correlations key="c" cr={ov.correlations} />);
-  if (ov.scatter_matrix) {
+  if (ov.correlations) blocks.push(<Correlations key="c" cr={ov.correlations} sm={ov.scatter_matrix} />);
+  if (ov.scatter_matrix && !ov.correlations) {
     const [option, height] = scatterMatrixOption(ov.scatter_matrix);
     blocks.push(<Block key="s" title={t("plots.ov_scatter")} note={t("ov.scatter_note")}>
       <Chart option={option} height={height} title={t("plots.ov_scatter")} fileName="biostat_scatter_matrix"

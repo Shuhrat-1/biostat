@@ -2,6 +2,7 @@
  *  выбор метода, вывод результата. */
 
 import { useEffect, useId, useRef, useState } from "react";
+import { NumberField } from "./NumberField";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -1197,7 +1198,6 @@ function ParamField({
     );
   }
 
-  const step = param.kind === "float" ? 0.01 : 1;
   // Колонки, у которых есть нужная метрика для подстановки.
   const metric = param.from_summary;
   const sources = metric
@@ -1239,17 +1239,13 @@ function ParamField({
           ))}
         </select>
       )}
-      <input
+      <NumberField
         id={id}
-        type="number"
-        step={step}
-        min={param.min ?? undefined}
-        max={param.max ?? undefined}
         style={{ ...s.select, minWidth: 120, display: "block" }}
-        value={String(value ?? param.default)}
-        onChange={(e) => {
+        value={typeof value === "number" ? value : Number(value ?? param.default)}
+        onChange={(v) => {
           setSource(""); // ручная правка сбрасывает источник
-          onChange(Number(e.target.value));
+          if (v !== null) onChange(v);
         }}
       />
       {sameColumnWarning && (

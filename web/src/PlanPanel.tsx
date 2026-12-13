@@ -4,6 +4,7 @@
  */
 
 import { useState, type CSSProperties } from "react";
+import { NumberField } from "./NumberField";
 import { useT } from "./i18n";
 import { EMPTY_PLAN, type Comparisons, type Direction, type Plan } from "./plan";
 import { c, s } from "./styles";
@@ -88,8 +89,8 @@ export function PlanPanel({ plan, columns, onSave, onClear, onOpenMethod }: {
           <ColumnInput id="plan-factor" value={draft.factor} columns={columns} onChange={(v) => set("factor", v)} />
         </Field>
         <Field id="plan-alpha" label={t("plan.alpha")}>
-          <input id="plan-alpha" type="number" step="0.01" min="0.001" max="0.2" style={INPUT}
-            value={draft.alpha} onChange={(e) => set("alpha", Number(e.target.value))} />
+          <NumberField id="plan-alpha" style={INPUT} value={draft.alpha}
+            onChange={(v) => v !== null && set("alpha", v)} />
         </Field>
       </div>
       <Choice label={t("plan.direction")} values={DIRECTIONS} value={draft.direction}
@@ -101,8 +102,8 @@ export function PlanPanel({ plan, columns, onSave, onClear, onOpenMethod }: {
           <input id="plan-control" style={INPUT} value={draft.control} onChange={(e) => set("control", e.target.value)} />
         </Field>
         <Field id="plan-d" label={t("plan.d")}>
-          <input id="plan-d" type="number" step="any" min="0" style={INPUT} value={draft.d ?? ""}
-            onChange={(e) => set("d", e.target.value === "" ? null : Number(e.target.value))} />
+          <NumberField id="plan-d" style={INPUT} value={draft.d} allowEmpty
+            onChange={(v) => set("d", v)} />
           <span style={{ fontSize: "0.75rem", color: c.muted }}>{t("plan.dUnits")}</span>
         </Field>
         <Field id="plan-goal" label={t("plan.goal")}>
