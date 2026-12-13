@@ -249,6 +249,80 @@ function stripSeries(points: number[][], labels: string[], colorOf: ColorOf, t: 
   };
 }
 
+/**
+ * Estimation plot Гарднера–Альтмана (Ho et al. 2019): слева — значения двух
+ * групп, справа — их разность с ДИ на собственной оси, ноль которой совпадает
+ * с центром первой группы (средним; у Манна–Уитни — медианой). Разность видна
+ * в единицах данных рядом с разбросом, а не отдельным числом P.
+ */
+function estimationOption(b: PlotBundle, t: T): Option | null {
+  const box = b.boxplot;
+  const d = b.differences;
+  if (!box?.points || !box.means || !d || d.title !== "two" || d.items.length !== 1 || box.labels.length !== 2) {
+    return null;
+  }
+  const it = d.items[0];
+  const centers = d.center === "median" ? box.boxes.map((x) => x[2]) : box.means;
+  const [c1] = centers;
+  const ys = [...box.points.map((p) => p[1]), c1 + it.lower, c1 + it.upper];
+  const { min, max } = bounds(ys);
+  const { colorOf } = groupPalette(b);
+  const tick = (i: number) => ({ type: "line", silent: true, xAxisIndex: 1, yAxisIndex: 0, symbol: "none",
+    data: [[i - 0.3, centers[i]], [i + 0.3, centers[i]]], lineStyle: { color: c.text, width: 2.5 } });
+  return {
+    grid: [{ left: 48, right: "40%", top: 36, bottom: 44 }, { left: "66%", right: 56, top: 36, bottom: 44 }],
+    tooltip: { trigger: "item" },
+    xAxis: [
+      { type: "category", data: box.labels, gridIndex: 0, ...AXIS_STYLE },
+      { ...stripAxis(2), gridIndex: 0 },
+      { type: "category", data: [it.label], gridIndex: 1, ...AXIS_STYLE },
+    ],
+    yAxis: [
+      { type: "value", gridIndex: 0, min, max, name: b.axis_names?.y ?? undefined, ...AXIS_STYLE, ...Y_EDGE },
+      { type: "value", gridIndex: 1, min: min - c1, max: max - c1, position: "right",
+        name: t(d.center === "median" ? "axis.shift" : "axis.difference"), ...AXIS_STYLE,
+        axisLine: { show: true, lineStyle: { color: chart.axisLine } },
+        // Ось сдвинута на центр первой группы: края дробные, подписи только у делений.
+        axisLabel: { color: chart.axis, showMinLabel: false, showMaxLabel: false,
+          formatter: (v: number) => String(Number(v.toPrecision(6))) } },
+    ],
+    series: [
+      { ...stripSeries(box.points, box.labels, colorOf, t, box.boxes), xAxisIndex: 1, yAxisIndex: 0 },
+      tick(0), tick(1),
+      { type: "custom", xAxisIndex: 2, yAxisIndex: 1, z: 2, data: [[0, it.lower, it.upper]],
+        renderItem: (_p: unknown, api: any) => whisker(api, true),
+        tooltip: { formatter: () => `${esc(it.label)}: ${fmt(it.diff)} [${fmt(it.lower)}; ${fmt(it.upper)}]` } },
+      { type: "scatter", xAxisIndex: 2, yAxisIndex: 1, z: 3, symbolSize: 11, data: [[0, it.diff]],
+        itemStyle: { color: c.text }, tooltip: { formatter: () => `${esc(it.label)}: ${fmt(it.diff)}` },
+        markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: chart.ref, type: "dashed" },
+          data: [{ yAxis: 0 }, { yAxis: it.diff }] } },
+    ],
+  };
+}
+
+/**
+ * Raincloud (Allen et al. 2019) для больших групп: справа от коробки —
+ * половина ядерной плотности, ширина по максимуму группы.
+ */
+function cloudSeries(density: number[][][], colorOf: ColorOf, labels: string[]) {
+  return {
+    type: "custom", z: 0, silent: true, data: density.map((_, i) => [i]),
+    renderItem: (_p: unknown, api: any) => {
+      const i = api.value(0);
+      const curve = density[i];
+      if (!curve?.length) return null;
+      const band = api.size([1, 0])[0];
+      const half = Math.min(Math.max(band * 0.8 - 2, 7), 50) / 2;
+      const x0 = api.coord([i, curve[0][0]])[0] + half + 3;
+      const width = Math.max(0, Math.min(band / 2 - half - 6, 48));
+      const pts = curve.map(([y, d]) => [x0 + d * width, api.coord([i, y])[1]]);
+      const color = colorOf(labels[i], i, labels.length);
+      return { type: "polygon", shape: { points: [[x0, pts[0][1]], ...pts, [x0, pts[pts.length - 1][1]]] },
+        style: { fill: fill(color), stroke: color, lineWidth: 1 } };
+    },
+  };
+}
+
 /** Среднее на коробке — пунктир во всю ширину коробки (ширина как в макете ECharts). */
 function meanTicks(means: number[], t: T) {
   return {
@@ -278,6 +352,7 @@ function boxplotOption(b: NonNullable<PlotBundle["boxplot"]>, t: T, colorOf: Col
         return { value: box, itemStyle: { color: fill(color), borderColor: color, borderWidth: 1.5 } };
       }) },
       ...(b.means ? [meanTicks(b.means, t)] : []),
+      ...(b.density ? [cloudSeries(b.density, colorOf, b.labels)] : []),
       // С точками выбросы красные в самой полосе; без точек — отдельной серией.
       ...(b.points ? [stripSeries(b.points, b.labels, colorOf, t, b.boxes)]
         : [{ type: "scatter", z: 5, data: b.outliers, symbolSize: 6, itemStyle: { color: chart.outlier } }]),
@@ -1064,7 +1139,9 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
       option: groupCurvesOption(bundle.group_curves, t, groupPalette(bundle).order, bundle.axis_names),
       height: 340 });
   }
-  if (bundle.differences) {
+  const est = estimationOption(bundle, t);
+  if (est) items.push({ key: "estimation", title: t("plots.estimation"), option: est, height: 320 });
+  if (bundle.differences && !est) {
     const d = bundle.differences;
     const key = d.margin !== undefined ? "plots.equivalence"
       : d.title === "two" ? "plots.difference_two" : d.title === "contrasts" ? "plots.contrasts"
@@ -1179,6 +1256,8 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "quantile_qq") notes.push(t("plots.note.quantile"));
   if (key === "rootogram") notes.push(t("plots.note.rootogram"));
   if (key === "superplot") notes.push(t("plots.note.superplot"));
+  if (key === "estimation") notes.push(t(bundle.differences?.center === "median" ? "plots.note.estimationMedian" : "plots.note.estimation"));
+  if (key === "boxplot" && bundle.boxplot?.density) notes.push(t("plots.note.cloud"));
   if (key.startsWith("caterpillar")) notes.push(t("plots.note.caterpillar"));
   if (key === "blup_qq") notes.push(t("plots.note.blupQq"));
   if (key === "binned") notes.push(t("plots.note.binned"));

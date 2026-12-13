@@ -770,7 +770,9 @@ export interface PlotBundle {
   };
   /** points: [x со сдвигом роя, значение, строка Excel] — если в группах ≤ 50 значений. */
   boxplot?: { labels: string[]; boxes: number[][]; outliers: number[][]; means?: number[];
-    points?: number[][] };
+    points?: number[][];
+    /** Raincloud (Allen et al. 2019) при больших группах: [y, плотность 0…1] на группу. */
+    density?: number[][][] };
   bar_means?: { labels: string[]; means: number[]; errors: number[]; pooled?: boolean;
     points?: number[][]; lsd?: { value: number; alpha: number };
     letters?: Record<string, string>; letters_adjusted?: boolean };
@@ -892,6 +894,8 @@ export interface PlotBundle {
     /** Заголовок не «разности пар»: одна разность двух групп или контрасты. */
     title?: "two" | "contrasts";
     margin?: number;
+    /** Две группы: от чего отсчитана разность — средних (t) или медиан (сдвиг Ходжеса–Лемана). */
+    center?: "mean" | "median";
   };
 }
 

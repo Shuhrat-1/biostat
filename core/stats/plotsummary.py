@@ -108,8 +108,10 @@ def two_group_difference(result: dict, labels: list[str]) -> dict | None:
     diff, lo, hi = (st.get(k) for k in keys)
     if len(labels) != 2 or not _ok(diff, lo, hi):
         return None
+    center = "median" if result.get("method") == "mann_whitney" else "mean"
     return {"items": [{"label": f"{labels[1]} − {labels[0]}", "diff": -diff, "lower": -hi,
-                       "upper": -lo}], "reference": 0.0, "kind": "diff", "title": "two"}
+                       "upper": -lo}], "reference": 0.0, "kind": "diff", "title": "two",
+            "center": center}
 
 
 def _contrasts(params: dict) -> dict | None:

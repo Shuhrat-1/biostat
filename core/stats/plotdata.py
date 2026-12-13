@@ -109,7 +109,30 @@ def boxplot_data(groups: dict[str, list[float]],
     out: dict[str, Any] = {"labels": labels, "boxes": boxes, "outliers": outliers, "means": means}
     if (points := strip_points(groups, rows, labels)) is not None:
         out["points"] = points
+    elif (density := group_densities(groups, labels)) is not None:
+        out["density"] = density
     return out
+
+
+DENSITY_MIN_N = 10
+DENSITY_GRID = 60
+
+
+def group_densities(groups: dict[str, list[float]], labels: list[str]) -> list[list[list[float]]] | None:
+    """Форма распределения групп (ядерная оценка, ширина Скотта) для «облака»
+    raincloud-графика (Allen et al. 2019): [[y, плотность / максимум], …] на
+    группу от минимума до максимума; пусто — мало значений или все равны."""
+    out = []
+    for label in labels:
+        arr = np.asarray(groups[label], dtype=float)
+        arr = arr[np.isfinite(arr)]
+        if arr.size < DENSITY_MIN_N or np.ptp(arr) == 0:
+            out.append([])
+            continue
+        grid = np.linspace(arr.min(), arr.max(), DENSITY_GRID)
+        dens = stats.gaussian_kde(arr)(grid)
+        out.append([[float(y), float(d / dens.max())] for y, d in zip(grid, dens)])
+    return out if any(out) else None
 
 
 MAX_POINTS = 50       # больше значений в группе — точки сливаются, хватает коробки
