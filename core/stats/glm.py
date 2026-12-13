@@ -565,6 +565,16 @@ def _dispersion_warnings(disp: dict, binary: bool, mode: str, result: StatResult
                            Severity.INFO)
 
 
+def _diagnostics(model: Model, fit: dict) -> dict:
+    """Ротограмма (счёты) или остатки по интервалам (доли) и квантильные остатки."""
+    from core.stats.glm_plots import binomial_plots, count_plots
+
+    y = model.frame["y"].to_numpy(float)
+    if "m" in model.frame:
+        return binomial_plots(y, model.frame["m"].to_numpy(float), fit["mu"])
+    return count_plots(y, fit["mu"])
+
+
 def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str],
            result: StatResult) -> None:
     """Параметры, предсказания, сравнения, кривая и остатки итоговой модели."""
@@ -575,7 +585,7 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
         "parameter_tests": params, "cells": cell_predictions(model, fit),
         "comparisons": comparisons(preds, fit, disp, result.parameters["link"], alpha),
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
-        "plots": residual_plots(fit, disp)})
+        "plots": {**residual_plots(fit, disp), "glm_diagnostics": _diagnostics(model, fit)}})
     if any("x" in t for t in fit["terms"]) and not any("lof" in t for t in fit["terms"]):
         points = parse_numbers(spec["x_predict"])
         result.parameters["predictions"] = covariate_predictions(

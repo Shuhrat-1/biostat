@@ -235,7 +235,8 @@ def _beta_band(n: int, gamma: float) -> tuple[np.ndarray, np.ndarray]:
             stats.norm.ppf(stats.beta.ppf(1 - gamma / 2, i, n + 1 - i)))
 
 
-def qq_band(n: int, level: float = 0.95) -> tuple[np.ndarray, np.ndarray] | None:
+def qq_band(n: int, level: float = 0.95,
+            standardized: bool = True) -> tuple[np.ndarray, np.ndarray] | None:
     """Одновременная полоса нормального Q-Q для стандартизованной выборки
     размера n — tail-sensitive полоса Aldor-Noiman et al. (2013): поточечные
     границы порядковых статистик по бета-распределению, общий уровень γ
@@ -244,7 +245,8 @@ def qq_band(n: int, level: float = 0.95) -> tuple[np.ndarray, np.ndarray] | None
     if n < 3 or n > QQ_MAX_N:
         return None
     sims = np.random.default_rng(QQ_SEED).standard_normal((QQ_SIMS, n))
-    sims = (sims - sims.mean(axis=1, keepdims=True)) / sims.std(axis=1, ddof=1, keepdims=True)
+    if standardized:  # среднее и SD оценены по самой выборке
+        sims = (sims - sims.mean(axis=1, keepdims=True)) / sims.std(axis=1, ddof=1, keepdims=True)
     sims.sort(axis=1)
     lo_g, hi_g = 1e-5, 0.5  # при малых n стандартизация сжимает хвосты: γ может быть > 1 − level
     for _ in range(18):  # бисекция по поточечному уровню γ
@@ -273,6 +275,22 @@ def qq_with_band(qq: dict[str, Any]) -> dict[str, Any]:
 
 
 SMOOTH_MIN_N = 10
+
+
+def qq_standard_normal(sample: list[float]) -> dict[str, Any] | None:
+    """Q-Q против N(0, 1) без оценки среднего и SD: линия y = x и полоса для
+    известных параметров. Для квантильных остатков: сверхдисперсия видна как
+    наклон круче 1 — подгонка линии по выборке её бы спрятала."""
+    r = np.sort(np.asarray(sample, dtype=float))
+    n = r.size
+    if n < 3 or not np.all(np.isfinite(r)):
+        return None
+    blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
+    out: dict[str, Any] = {"theoretical_quantiles": blom.tolist(), "sample_quantiles": r.tolist(),
+                           "line": {"intercept": 0.0, "slope": 1.0}}
+    if (band := qq_band(n, standardized=False)) is not None:
+        out["band"] = {"lower": band[0].tolist(), "upper": band[1].tolist()}
+    return out
 
 
 def residual_smooth(fitted: list[float], residuals: list[float]) -> list[list[float]] | None:

@@ -459,6 +459,58 @@ function fieldMapOption(f: NonNullable<PlotBundle["field_map"]>, t: T): Option {
   };
 }
 
+/**
+ * Висячая ротограмма (Kleiber & Zeileis 2016): столбик √наблюдённой частоты
+ * подвешен к кривой √ожидаемой; низ столбика ниже 0 — модель недооценивает
+ * это значение, выше 0 — переоценивает.
+ */
+function rootogramOption(r: NonNullable<PlotBundle["rootogram"]>, t: T): Option {
+  const top = r.expected.map(Math.sqrt);
+  const bars = r.k.map((k, i) => [k, top[i] - Math.sqrt(r.observed[i]), top[i], r.observed[i], r.expected[i]]);
+  return {
+    grid: BASE_GRID,
+    tooltip: { trigger: "item", formatter: (p: any) => (p.seriesIndex === 0
+      ? `${t("axis.count")} ${p.value[0]}: ${t("axis.observed")} ${p.value[3]} · ${t("axis.expected")} ${fmt(p.value[4])}` : "") },
+    xAxis: { type: "value", name: t("axis.count"), nameLocation: "middle", nameGap: 26,
+      min: -0.5, max: r.k[r.k.length - 1] + 0.5, ...AXIS_STYLE,
+      axisLabel: { color: chart.axis, formatter: (v: number) => (Number.isInteger(v) ? String(v) : "") } },
+    yAxis: { type: "value", name: t("axis.sqrtFreq"), ...AXIS_STYLE,
+      ...bounds([0, ...bars.map((b) => b[1]), ...top]) },
+    series: [
+      { type: "custom", data: bars, z: 1, renderItem: (_p: unknown, api: any) => {
+        const a = api.coord([api.value(0) - 0.4, api.value(2)]);
+        const b = api.coord([api.value(0) + 0.4, api.value(1)]);
+        return { type: "rect", shape: { x: a[0], y: a[1], width: b[0] - a[0], height: b[1] - a[1] },
+          style: { fill: c.accent, opacity: 0.55 } };
+      } },
+      { type: "line", data: r.k.map((k, i) => [k, top[i]]), symbol: "circle", symbolSize: 5, z: 2,
+        silent: true, lineStyle: { color: chart.fit, width: 2 }, itemStyle: { color: chart.fit } },
+      { type: "line", data: [[-0.5, 0], [r.k[r.k.length - 1] + 0.5, 0]], symbol: "none", silent: true,
+        lineStyle: { color: chart.ref, type: "dashed" } },
+    ],
+  };
+}
+
+/** Остатки по интервалам предсказанной доли (Gelman & Hill 2007) с границами ±2 SE. */
+function binnedOption(b: NonNullable<PlotBundle["binned"]>, t: T): Option {
+  const edge = (sign: number) => ({ type: "line", data: b.bins.map((x) => [x[0], sign * x[2]]),
+    symbol: "none", silent: true, lineStyle: { color: chart.ref, width: 1.2 } });
+  return {
+    grid: BASE_GRID,
+    tooltip: { trigger: "item", formatter: (p: any) => (p.seriesIndex === 2
+      ? `${t("axis.fittedShare")} ${fmt(p.value[0])} · ${t("axis.residuals")} ${fmt(p.value[1])}`
+        + ` (±${fmt(p.value[2])}) · n = ${p.value[3]}` : "") },
+    xAxis: { type: "value", name: t("axis.fittedShare"), nameLocation: "middle", nameGap: 26,
+      scale: true, ...AXIS_STYLE },
+    yAxis: { type: "value", name: t("axis.residuals"), ...AXIS_STYLE,
+      ...bounds(b.bins.flatMap((x) => [x[1], x[2], -x[2]])) },
+    series: [edge(1), edge(-1),
+      { type: "scatter", data: b.bins, symbolSize: 8, z: 3, itemStyle: { color: c.accent },
+        markLine: { silent: true, symbol: "none", label: { show: false },
+          lineStyle: { color: chart.ref, type: "dashed" }, data: [{ yAxis: 0 }] } }],
+  };
+}
+
 function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): Option {
   // Третье значение точки — строка Excel (если модель её передала).
   const points = r.fitted.map((f, i) => (r.rows ? [f, r.residuals[i], r.rows[i]] : [f, r.residuals[i]]));
@@ -970,6 +1022,9 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   }
   if (bundle.scatter) add("scatter", scatterOption(bundle.scatter, names));
   if (bundle.qq) add("qq", qqOption(bundle.qq, t));
+  if (bundle.quantile_qq) add("quantile_qq", qqOption(bundle.quantile_qq, t));
+  if (bundle.rootogram) add("rootogram", rootogramOption(bundle.rootogram, t));
+  if (bundle.binned) add("binned", binnedOption(bundle.binned, t));
   if (bundle.residual_vs_fitted) {
     add("residual_vs_fitted", residualOption(bundle.residual_vs_fitted, t));
     if (bundle.field_map) {
@@ -1051,6 +1106,9 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "residual_vs_fitted" && bundle.residual_vs_fitted?.smooth) notes.push(t("plots.note.loess"));
   if (key === "residual_vs_order") notes.push(t("plots.note.order"));
   if (key === "field_map") notes.push(t("plots.note.field"));
+  if (key === "quantile_qq") notes.push(t("plots.note.quantile"));
+  if (key === "rootogram") notes.push(t("plots.note.rootogram"));
+  if (key === "binned") notes.push(t("plots.note.binned"));
   if (key === "residual_vs_previous") notes.push(t("plots.note.previous"));
   if ((key === "means_ci" && bundle.means_ci?.lsd) || (key.startsWith("bar_means") && bundle.bar_means?.lsd)) {
     notes.push(t("plots.note.lsd"));

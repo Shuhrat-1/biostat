@@ -784,6 +784,13 @@ export interface PlotBundle {
     /** Опорная линия среднее + SD·z и 95 % одновременная полоса (Aldor-Noiman et al. 2013). */
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
+  /** Висячая ротограмма: частоты значений 0…max (Kleiber & Zeileis 2016). */
+  rootogram?: { k: number[]; observed: number[]; expected: number[] };
+  /** Остатки по интервалам предсказанной доли: [доля, средний остаток, 2 SE, n]. */
+  binned?: { bins: [number, number, number, number][] };
+  /** Q-Q рандомизированных квантильных остатков (Dunn & Smyth 1996), с полосой. */
+  quantile_qq?: { theoretical_quantiles: number[]; sample_quantiles: number[];
+    line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** Карта остатков на поле: cells — [колонка, ряд, остаток, вариант, строка Excel]. */
   field_map?: { rows: string[]; cols: string[]; row_name: string; col_name: string;
     cells: [number, number, number, string, number][] };
@@ -1119,6 +1126,12 @@ if _used and "residual_vs_fitted" in _bundle and _method not in plotdata.ROWS_UN
     for _ex in _bundle.get("extra_scatter") or []:
         if _ex.get("kind") in plotdata.PER_ROW_SCATTERS and len(_ex["points"]) == len(_used):
             _ex["points"] = [p + [r] for p, r in zip(_ex["points"], _used)]
+
+# Ротограмма, остатки по интервалам и квантильные остатки (GLM, GLMM, счёты).
+_gd = (_res.parameters.get("plots") or {}).get("glm_diagnostics") or {}
+for _k in ("rootogram", "binned", "quantile_qq"):
+    if _gd.get(_k):
+        _bundle[_k] = _gd[_k]
 
 # Карта остатков на поле: колонки «Ряд/Колонка поля» или строки и столбцы
 # латинского квадрата; клетка — делянка, строка файла — из проверенных номеров.

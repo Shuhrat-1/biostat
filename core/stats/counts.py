@@ -214,13 +214,24 @@ def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
                                                                             if o != t]))}
                        for t in eligible(terms)],
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
-        "comparisons": comparisons(preds, fit, _FIXED, "log", alpha)})
+        "comparisons": comparisons(preds, fit, _FIXED, "log", alpha),
+        "plots": {"glm_diagnostics": _diagnostics(cm, fit)}})
     if name != "poisson":
         _versus_poisson(cm, terms, fit, name, result)
     for row in params:
         result.estimates.append(Estimate(name=row["term"], value=row["estimate"],
                                          ci_lower=row["ci_lower"], ci_upper=row["ci_upper"],
                                          ci_level=1 - alpha, std_error=row["se"]))
+
+
+def _diagnostics(cm: CountModel, fit: dict) -> dict:
+    """Ротограмма и квантильные остатки по распределению выбранной модели."""
+    from core.stats.glm_plots import count_plots
+
+    eta = fit["x"] @ fit["beta"] + (0.0 if fit["off"] is None else fit["off"])
+    alpha_nb = float(fit["params"][-1]) if cm.model_name in ("negbin", "zinb") else None
+    pi = float(stats.logistic.cdf(fit["params"][0])) if fit["infl"] else 0.0
+    return count_plots(cm.frame["y"].to_numpy(float), np.exp(eta), alpha_nb, pi)
 
 
 def _count_statistics(cm: CountModel, fit: dict, null: dict, result: StatResult) -> None:

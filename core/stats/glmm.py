@@ -205,6 +205,15 @@ def pearson_check(d: GLMMData, fit: dict) -> dict:
             "residuals": r, "fitted": mean}
 
 
+def _diagnostics(d: GLMMData, check: dict) -> dict:
+    """Те же графики, что у GLM, по условным предсказаниям (с учётом случайных эффектов)."""
+    from core.stats.glm_plots import binomial_plots, count_plots
+
+    if d.family == "binomial":
+        return binomial_plots(d.y, d.m, check["fitted"])
+    return count_plots(d.y, check["fitted"])
+
+
 def residual_plots(check: dict) -> dict:
     """Условные остатки Пирсона против условных подогнанных и Q–Q (Блом)."""
     r = check["residuals"]
@@ -370,7 +379,8 @@ def _random_report(d: GLMMData, fit: dict, blocks: list[tuple], labels: list[str
     check = pearson_check(d, fit)
     binary = bool(np.all(d.m == 1)) and d.family == "binomial"
     result.parameters.update({"conditional_modes": conditional_modes(fit, blocks, labels),
-                              "plots": residual_plots(check),
+                              "plots": {**residual_plots(check),
+                                        "glm_diagnostics": _diagnostics(d, check)},
                               "overdispersion": {k: check[k] for k in ("chi2", "df", "ratio", "p")}})
     if not binary and check["p"] < result.parameters["alpha"]:
         result.add_warning("glmm_overdispersion", f"Сверхдисперсия: χ² Пирсона / df = "
