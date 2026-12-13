@@ -95,7 +95,8 @@ def test_red_marks_only_outliers() -> None:
     """Красный — только выброс: линия подгонки, полоса и границы эквивалентности — нет (04-07)."""
     charts = (WEB / "charts.tsx").read_text(encoding="utf-8")
     uses = [line for line in charts.splitlines() if "chart.outlier" in line]
-    assert len(uses) == 3 and all("outlier" in u or "symbolSize: 6" in u for u in uses)
+    # 4: выброс в полосе точек боксплота, серия выбросов, кандидат на графике остатков (точка и подпись).
+    assert len(uses) == 4 and all("outlier" in u or "symbolSize: 6" in u for u in uses)
 
 
 def test_group_keeps_one_colour_across_the_result() -> None:

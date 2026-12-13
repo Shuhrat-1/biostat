@@ -749,17 +749,24 @@ export interface PlotBundle {
     counts: number[];
     normal_curve: { x: number[]; y: number[] } | null;
   };
-  boxplot?: { labels: string[]; boxes: number[][]; outliers: number[][] };
-  bar_means?: { labels: string[]; means: number[]; errors: number[]; pooled?: boolean };
+  /** points: [x со сдвигом роя, значение, строка Excel] — если в группах ≤ 50 значений. */
+  boxplot?: { labels: string[]; boxes: number[][]; outliers: number[][]; means?: number[];
+    points?: number[][] };
+  bar_means?: { labels: string[]; means: number[]; errors: number[]; pooled?: boolean;
+    points?: number[][] };
   scatter?: {
     points: number[][];
     line: number[][];
     /** Границы ДИ кривой (пунктир); нет, если ядро их не дало. */
     band?: { lower: number[][]; upper: number[][] };
   };
-  qq?: { theoretical_quantiles: number[]; sample_quantiles: number[] };
+  qq?: { theoretical_quantiles: number[]; sample_quantiles: number[];
+    /** Опорная линия среднее + SD·z и 95 % одновременная полоса (Aldor-Noiman et al. 2013). */
+    line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
-  residual_vs_fitted?: { fitted: number[]; residuals: number[]; outlier?: number };
+  residual_vs_fitted?: { fitted: number[]; residuals: number[]; outlier?: number;
+    /** Loess остатков (f = 2/3), отсортирован по x. */
+    smooth?: number[][] };
   /** Средние с ДИ (или ± SE); numeric — уровни-дозы на числовой оси. */
   means_ci?: {
     items: { label: string; mean: number; lower: number; upper: number; x?: number }[];
@@ -895,17 +902,18 @@ elif _method in (
     "welch_anova", "scheffe_test", "describe_by_group",
 ):
     _groups = _t.groups_by(_cols["value"], _cols["group"])
-    _bundle["boxplot"] = plotdata.boxplot_data(_groups)
+    _rows = _t.group_rows(_cols["value"], _cols["group"])
+    _bundle["boxplot"] = plotdata.boxplot_data(_groups, _rows)
     # transformed_means: средние и ДИ — из таблицы результата (means_ci, обратно
     # преобразованные); арифметические средние ± SE с ней не совпадают.
     if _method != "transformed_means":
         # SE по остатку — там, где так считает таблица оценок (решение 20.11).
         _bundle["bar_means"] = plotdata.bar_means_data(
-            _groups, pooled=_method in ("one_way_anova", "treatment_means"))
+            _groups, pooled=_method in ("one_way_anova", "treatment_means"), rows=_rows)
 
 elif _method in ("two_sample_t", "mann_whitney"):
     _groups = _t.groups_by(_cols["value"], _cols["group"])
-    _bundle["boxplot"] = plotdata.boxplot_data(_groups)
+    _bundle["boxplot"] = plotdata.boxplot_data(_groups, _t.group_rows(_cols["value"], _cols["group"]))
     # Разность групп с ДИ: t — средних, Манна–Уитни — сдвиг Ходжеса–Лемана.
     from core.stats.plotsummary import two_group_difference as _two_diff
     _bundle["differences"] = _two_diff(_res.to_dict(), list(_groups))
@@ -924,7 +932,8 @@ elif _method == "simple_linear_regression":
 
 elif _method in ("rcbd_anova", "rcbd_subsampling_anova") and "plots" in _res.parameters:
     # Варианты по группам + графики остатков модели делянок (гл. 5, 7).
-    _bundle["boxplot"] = plotdata.boxplot_data(_t.groups_by(_cols["value"], _cols["group"]))
+    _bundle["boxplot"] = plotdata.boxplot_data(_t.groups_by(_cols["value"], _cols["group"]),
+                                               _t.group_rows(_cols["value"], _cols["group"]))
     _p = _res.parameters["plots"]
     _bundle["residual_vs_fitted"] = _p["residual_vs_fitted"]
     _bundle["qq"] = _p["qq"]
@@ -1046,6 +1055,15 @@ except Exception:
 _bundle["axis_names"] = {"x": _cols.get("x") or _cols.get("covariate"),
                          "y": _cols.get("y") or _cols.get("value")}
 _bundle = {k: v for k, v in _bundle.items() if v is not None}
+
+# Q-Q: опорная линия по выборке и 95 % полоса; остатки: loess-кривая.
+if "qq" in _bundle:
+    _bundle["qq"] = plotdata.qq_with_band(_bundle["qq"])
+if "residual_vs_fitted" in _bundle:
+    _rv = _bundle["residual_vs_fitted"]
+    _sm = plotdata.residual_smooth(_rv["fitted"], _rv["residuals"])
+    if _sm:
+        _bundle["residual_vs_fitted"] = {**_rv, "smooth": _sm}
 
 # Кандидат в выбросы отмечается на графике остатков всегда (тест Бонферрони для
 # самого крайнего остатка), даже если карта сигнала о выбросе не показывает.

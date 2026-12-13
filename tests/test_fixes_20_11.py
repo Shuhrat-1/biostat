@@ -78,7 +78,7 @@ def test_3_means_plot_uses_the_same_se_as_the_table() -> None:
     assert plot["pooled"] is True
     assert plot["errors"] == pytest.approx([e.std_error for e in r.estimates])
     bridge = (WEB / "pyodide" / "bridge.ts").read_text(encoding="utf-8")
-    assert '_groups, pooled=_method in ("one_way_anova", "treatment_means"))' in bridge
+    assert '_groups, pooled=_method in ("one_way_anova", "treatment_means"), rows=_rows)' in bridge
     assert 'add(bundle.bar_means.pooled ? "bar_means_pooled" : "bar_means"' in (
         WEB / "charts.tsx").read_text(encoding="utf-8")
     assert 'result.parameters?.se_basis === "pooled"' in COMPONENTS

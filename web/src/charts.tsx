@@ -221,19 +221,66 @@ function histogramOption(h: NonNullable<PlotBundle["histogram"]>, t: T, names: A
   };
 }
 
-function boxplotOption(b: NonNullable<PlotBundle["boxplot"]>, colorOf: ColorOf, names: AxisNames = {}): Option {
+/**
+ * Скрытая числовая ось x поверх категориальной: категория i — значение i
+ * (−0.5…n − 0.5 при boundaryGap). Категориальная ось округляет x точек,
+ * а сдвиги полосы точек дробные.
+ */
+const stripAxis = (n: number) => ({ type: "value", min: -0.5, max: n - 0.5, show: false });
+/** Ось y у левого края, а не в нуле скрытой оси x. */
+const Y_EDGE = { axisLine: { ...AXIS_STYLE.axisLine, show: false, onZero: false } };
+
+/** Сами значения групп полосой точек; подсказка — строка Excel (Weissgerber et al. 2015). */
+function stripSeries(points: number[][], labels: string[], colorOf: ColorOf, t: T,
+  boxes?: number[][]) {
+  const n = labels.length;
+  // Точка за усами коробки — выброс: красная и крупнее, на своём месте в полосе.
+  const out = (p: number[]) => {
+    const box = boxes?.[Math.round(p[0])];
+    return box !== undefined && (p[1] < box[0] || p[1] > box[4]);
+  };
+  return {
+    type: "scatter", z: 3, xAxisIndex: 1,
+    data: points.map((p) => ({ value: p, symbolSize: out(p) ? 7 : 5, itemStyle: out(p)
+      ? { color: chart.outlier, opacity: 1 }
+      : { color: colorOf(labels[Math.round(p[0])], Math.round(p[0]), n), opacity: 0.55 } })),
+    tooltip: { formatter: (p: any) => `${esc(labels[Math.round(p.value[0])])}: ${fmt(p.value[1])}`
+      + (p.value[2] ? `<br>${t("plot.row").replace("{row}", String(p.value[2]))}` : "") },
+  };
+}
+
+/** Среднее на коробке — пунктир во всю ширину коробки (ширина как в макете ECharts). */
+function meanTicks(means: number[], t: T) {
+  return {
+    type: "custom", z: 4, name: t("axis.mean"),
+    data: means.map((m, i) => [i, m]),
+    renderItem: (_p: unknown, api: any) => {
+      const [x, y] = api.coord([api.value(0), api.value(1)]);
+      const half = Math.min(Math.max(api.size([1, 0])[0] * 0.8 - 2, 7), 50) / 2;
+      return { type: "line", shape: { x1: x - half, y1: y, x2: x + half, y2: y },
+        style: { stroke: c.text, lineWidth: 1.5, lineDash: [4, 3] } };
+    },
+    tooltip: { formatter: (p: any) => `${t("axis.mean")}: ${fmt(p.value[1])}` },
+  };
+}
+
+function boxplotOption(b: NonNullable<PlotBundle["boxplot"]>, t: T, colorOf: ColorOf,
+  names: AxisNames = {}): Option {
   const n = b.labels.length;
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item" },
-    xAxis: { type: "category", data: b.labels, ...AXIS_STYLE },
-    yAxis: { type: "value", scale: true, name: names.y ?? undefined, ...AXIS_STYLE },
+    xAxis: [{ type: "category", data: b.labels, ...AXIS_STYLE }, stripAxis(n)],
+    yAxis: { type: "value", scale: true, name: names.y ?? undefined, ...AXIS_STYLE, ...Y_EDGE },
     series: [
       { type: "boxplot", data: b.boxes.map((box, i) => {
         const color = colorOf(b.labels[i], i, n);
         return { value: box, itemStyle: { color: fill(color), borderColor: color, borderWidth: 1.5 } };
       }) },
-      { type: "scatter", data: b.outliers, symbolSize: 6, itemStyle: { color: chart.outlier } },
+      ...(b.means ? [meanTicks(b.means, t)] : []),
+      // С точками выбросы красные в самой полосе; без точек — отдельной серией.
+      ...(b.points ? [stripSeries(b.points, b.labels, colorOf, t, b.boxes)]
+        : [{ type: "scatter", z: 5, data: b.outliers, symbolSize: 6, itemStyle: { color: chart.outlier } }]),
     ],
   };
 }
@@ -250,9 +297,12 @@ function barMeansOption(b: NonNullable<PlotBundle["bar_means"]>, t: T, colorOf: 
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item", formatter: tip },
-    xAxis: { type: "category", data: b.labels, ...AXIS_STYLE },
-    yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE, ...bounds([...lo, ...hi]) },
+    xAxis: [{ type: "category", data: b.labels, ...AXIS_STYLE }, stripAxis(b.labels.length)],
+    yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE, ...Y_EDGE,
+      ...bounds([...lo, ...hi, ...(b.points ?? []).map((p) => p[1])]) },
     series: [
+      // Значения — бледным роем под средними ± SE (как у боксплота).
+      ...(b.points ? [{ ...stripSeries(b.points, b.labels, colorOf, t), z: 0 }] : []),
       { type: "custom", data: b.means.map((_, i) => [i, lo[i], hi[i]]),
         renderItem: (_p: unknown, api: any) => whisker(api, true), z: 1 },
       { type: "scatter", symbolSize: 10, z: 2, data: b.means.map((m, i) => ({
@@ -282,19 +332,28 @@ function scatterOption(sc: NonNullable<PlotBundle["scatter"]>, names: AxisNames 
 }
 
 function qqOption(qq: NonNullable<PlotBundle["qq"]>, t: T): Option {
-  const points = qq.theoretical_quantiles.map((x, i) => [x, qq.sample_quantiles[i]]);
-  // Опорная линия y=x в диапазоне теоретических квантилей.
-  const lo = Math.min(...qq.theoretical_quantiles);
-  const hi = Math.max(...qq.theoretical_quantiles);
+  const xs = qq.theoretical_quantiles;
+  const points = xs.map((x, i) => [x, qq.sample_quantiles[i]]);
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  // Опорная линия по выборке (среднее + SD·z); без неё — прежняя y = x.
+  const { intercept: a, slope: b } = qq.line ?? { intercept: 0, slope: 1 };
+  const band = qq.band;
+  const edge = (ys: number[]) => ({
+    type: "line", data: xs.map((x, i) => [x, ys[i]]), symbol: "none", silent: true,
+    lineStyle: { color: chart.ref, width: 1.2 },
+  });
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item" },
     xAxis: { type: "value", scale: true, name: t("axis.theoretical"), ...AXIS_STYLE },
     yAxis: { type: "value", scale: true, name: t("axis.sample"), ...AXIS_STYLE },
     series: [
-      { type: "scatter", data: points, symbolSize: 6, itemStyle: { color: c.accent, opacity: 0.6 } },
-      { type: "line", data: [[lo, lo], [hi, hi]], symbol: "none",
+      ...(band ? [edge(band.lower), edge(band.upper)] : []),
+      { type: "line", data: [[lo, a + b * lo], [hi, a + b * hi]], symbol: "none", silent: true,
         lineStyle: { color: chart.ref, type: "dashed" } },
+      { type: "scatter", data: points, symbolSize: 6, z: 3,
+        itemStyle: { color: c.accent, opacity: 0.7 } },
     ],
   };
 }
@@ -309,6 +368,11 @@ function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T):
     markLine: { silent: true, symbol: "none", lineStyle: { color: chart.ref, type: "dashed" },
       data: [{ yAxis: 0 }] },
   }];
+  if (r.smooth) {
+    // Loess: изгиб — признак пропущенного члена или неверной шкалы (как в plot.lm).
+    series.push({ type: "line", name: t("plot.loess"), data: r.smooth, symbol: "none", silent: true,
+      smooth: true, lineStyle: { color: chart.fit, width: 2 } });
+  }
   if (r.outlier !== undefined && points[r.outlier]) {
     // Кандидат в выбросы: крупная красная точка с подписью — сначала проверить запись.
     series.push({
@@ -782,7 +846,7 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   const { colorOf } = groupPalette(bundle);
   const names = bundle.axis_names ?? {};
   if (bundle.histogram) add("histogram", histogramOption(bundle.histogram, t, names));
-  if (bundle.boxplot) add("boxplot", boxplotOption(bundle.boxplot, colorOf, names));
+  if (bundle.boxplot) add("boxplot", boxplotOption(bundle.boxplot, t, colorOf, names));
   if (bundle.bar_means) {
     add(bundle.bar_means.pooled ? "bar_means_pooled" : "bar_means", barMeansOption(bundle.bar_means, t, colorOf));
   }
@@ -842,6 +906,17 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
 }
 
 /** Отрисовать все графики из набора, каждый со своим заголовком. */
+/** Видимая подсказка под заголовком: как читать новые элементы графика. */
+function noteOf(key: string, bundle: PlotBundle, t: T): string | null {
+  if (key === "boxplot" && bundle.boxplot?.means) {
+    return t(bundle.boxplot.points ? "plots.note.boxPoints" : "plots.note.box");
+  }
+  if (key.startsWith("bar_means") && bundle.bar_means?.points) return t("plots.note.meanPoints");
+  if (key === "qq" && bundle.qq?.band) return t("plots.note.qqBand");
+  if (key === "residual_vs_fitted" && bundle.residual_vs_fitted?.smooth) return t("plots.note.loess");
+  return null;
+}
+
 export function Plots({ bundle }: { bundle: PlotBundle }) {
   const t = useT();
   const items = [...summaryItems(bundle, t), ...diagnosticItems(bundle, t)];
@@ -854,11 +929,13 @@ export function Plots({ bundle }: { bundle: PlotBundle }) {
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1.5rem", marginTop: "1rem" }}>
       {items.map(({ key, title, option, height }) => {
         const summary = chartSummary(key, bundle, t);
+        const note = noteOf(key, bundle, t);
         return (
           <div key={key}>
             <div style={{ fontSize: "0.9rem", fontWeight: 600, marginBottom: "0.4rem", color: c.text }}>
               {title}
             </div>
+            {note && <p style={{ fontSize: "0.8rem", color: c.muted, margin: "-0.2rem 0 0.4rem" }}>{note}</p>}
             <Chart option={option} height={height} title={title} fileName={`biostat_${key}`}
               label={summary ? `${title}. ${summary}` : title} />
           </div>

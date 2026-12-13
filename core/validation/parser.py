@@ -41,6 +41,8 @@ class ParsedTable:
     n_rows: int
     warnings: list[dict[str, Any]] = field(default_factory=list)
     _rows: list[list[str]] = field(default_factory=list, repr=False)
+    # Номер строки Excel для каждой строки данных (пустые строки считаются).
+    _row_numbers: list[int] = field(default_factory=list, repr=False)
 
     def to_dict(self) -> dict[str, Any]:
         """Сериализовать для передачи в интерфейс (без полных данных)."""
@@ -279,19 +281,26 @@ class ParsedTable:
         Нужно для ANOVA и сравнения групп: данные в «длинном» формате,
         где одна колонка — значение, другая — метка группы.
         """
+        return {k: [v for v, _ in pairs] for k, pairs in self._grouped(value_column, group_column).items()}
+
+    def group_rows(self, value_column: str, group_column: str) -> dict[str, list[int]]:
+        """Номера строк Excel тех же значений, что в ``groups_by`` (для подсказок графиков)."""
+        return {k: [r for _, r in pairs] for k, pairs in self._grouped(value_column, group_column).items()}
+
+    def _grouped(self, value_column: str, group_column: str) -> dict[str, list[tuple[float, int]]]:
         decimal = self.dialect.decimal
         values = self.column_values(value_column)
         labels = self.column_values(group_column)
-        groups: dict[str, list[float]] = {}
-        for label, raw in zip(labels, values):
+        numbers = self._row_numbers or list(range(2, len(values) + 2))
+        groups: dict[str, list[tuple[float, int]]] = {}
+        for label, raw, row in zip(labels, values, numbers):
             if is_missing(label) or is_missing(raw):
                 continue
             number = parse_number(raw, decimal)
             if number is None:
                 continue
-            groups.setdefault(label.strip(), []).append(number)
+            groups.setdefault(label.strip(), []).append((number, row))
         return groups
-
 
 def parse_file(
     raw: bytes,
@@ -378,6 +387,7 @@ def parse_file(
         n_rows=len(body),
         warnings=warnings,
         _rows=body,
+        _row_numbers=row_numbers[:len(body)],
     )
 
 

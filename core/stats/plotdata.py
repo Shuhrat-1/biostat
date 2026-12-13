@@ -67,15 +67,21 @@ def _normal_curve(arr: np.ndarray, bin_width: float) -> dict[str, list] | None:
     return {"x": xs.tolist(), "y": ys.tolist()}
 
 
-def boxplot_data(groups: dict[str, list[float]]) -> dict[str, Any]:
-    """Данные боксплота по группам: квартили, усы, выбросы.
+def boxplot_data(groups: dict[str, list[float]],
+                 rows: dict[str, list[int]] | None = None) -> dict[str, Any]:
+    """Данные боксплота по группам: квартили, усы, выбросы, средние.
 
     Границы усов — по правилу 1.5*IQR (Тьюки), точки за ними помечаются
     как выбросы. Формат совпадает с тем, что ждёт боксплот ECharts.
+    ``means`` — среднее группы (пунктир на коробке): медиана и среднее рядом
+    показывают асимметрию (Witte, стр. 53). ``points`` — все значения, если
+    в каждой группе их не больше MAX_POINTS (Weissgerber et al. 2015);
+    ``rows`` — номера строк файла для подсказки.
     """
     labels = []
     boxes = []
     outliers = []
+    means = []
 
     for i, (label, values) in enumerate(groups.items()):
         arr = np.asarray(values, dtype=float)
@@ -94,10 +100,48 @@ def boxplot_data(groups: dict[str, list[float]]) -> dict[str, Any]:
         labels.append(label)
         # Порядок ECharts: [min, Q1, median, Q3, max].
         boxes.append([whisker_low, float(q1), float(median), float(q3), whisker_high])
+        means.append(float(arr.mean()))
         for value in arr[(arr < low_fence) | (arr > high_fence)]:
             outliers.append([i, float(value)])
 
-    return {"labels": labels, "boxes": boxes, "outliers": outliers}
+    out: dict[str, Any] = {"labels": labels, "boxes": boxes, "outliers": outliers, "means": means}
+    if (points := strip_points(groups, rows, labels)) is not None:
+        out["points"] = points
+    return out
+
+
+MAX_POINTS = 50       # больше значений в группе — точки сливаются, хватает коробки
+STRIP_WIDTH = 0.15    # полуширина полосы точек в долях шага категории
+GOLDEN = (5 ** 0.5 - 1) / 2
+
+
+def swarm_offsets(values: np.ndarray) -> np.ndarray:
+    """Сдвиги по x для полосы точек: соседние по величине значения расходятся
+    по последовательности золотого сечения (квазислучайный джиттер). В отличие
+    от случайного разброса картинка не меняется от запуска к запуску."""
+    order = np.argsort(values, kind="stable")
+    offsets = np.empty(values.size)
+    offsets[order] = ((np.arange(values.size) * GOLDEN) % 1 - 0.5) * 2 * STRIP_WIDTH
+    return offsets
+
+
+def strip_points(groups: dict[str, list[float]], rows: dict[str, list[int]] | None,
+                 labels: list[str]) -> list[list[float]] | None:
+    """Все значения групп точками [x, y, строка]; None, если в какой-то группе
+    больше MAX_POINTS (одинаковый вид для всех групп одного графика)."""
+    clean = {k: np.asarray(v, dtype=float) for k, v in groups.items() if k in labels}
+    if not clean or max(int(np.isfinite(a).sum()) for a in clean.values()) > MAX_POINTS:
+        return None
+    out: list[list[float]] = []
+    for i, label in enumerate(labels):
+        arr = clean[label]
+        keep = np.isfinite(arr)
+        nums = (rows or {}).get(label)
+        row_of = np.asarray(nums if nums and len(nums) == arr.size else [0] * arr.size)[keep]
+        vals = arr[keep]
+        for v, off, row in zip(vals, swarm_offsets(vals), row_of):
+            out.append([round(i + float(off), 4), float(v), int(row)])
+    return out
 
 
 def scatter_regression_data(
@@ -125,7 +169,8 @@ def scatter_regression_data(
 
 
 def bar_means_data(
-    groups: dict[str, list[float]], ci_level: float = 0.95, pooled: bool = False
+    groups: dict[str, list[float]], ci_level: float = 0.95, pooled: bool = False,
+    rows: dict[str, list[int]] | None = None,
 ) -> dict[str, Any]:
     """Средние по группам со стандартной ошибкой — для графика «среднее ± SE».
 
@@ -133,6 +178,7 @@ def bar_means_data(
     Дополняет боксплот: боксплот — про разброс данных, точки — про точность
     оценки среднего. ``pooled`` — SE = √(MS остатка / n_j), как в таблице оценок
     однофакторного ANOVA и treatment_means (Welham, стр. 85); иначе SE группы.
+    ``points`` — сами значения за средними (как у боксплота).
     """
     labels = []
     means = []
@@ -148,6 +194,8 @@ def bar_means_data(
         errors.append(float(stats.sem(arr)) if arr.size >= 2 else 0.0)
 
     out: dict[str, Any] = {"labels": labels, "means": means, "errors": errors}
+    if (points := strip_points(groups, rows, labels)) is not None:
+        out["points"] = points
     clean = [np.asarray(v, dtype=float) for v in groups.values()]
     clean = [a[~np.isnan(a)] for a in clean if np.isfinite(a).any()]
     df = sum(a.size for a in clean) - len(clean)
@@ -173,3 +221,69 @@ def qq_data(values: list[float]) -> dict[str, Any] | None:
     blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
     z = np.sort((arr - arr.mean()) / arr.std(ddof=1))
     return {"theoretical_quantiles": blom.tolist(), "sample_quantiles": z.tolist()}
+
+
+QQ_SIMS = 1000        # симуляций для подбора уровня полосы Q-Q
+QQ_MAX_N = 2000       # больше — полоса уже толщины точки, не считаем
+QQ_SEED = 20260613
+
+
+def _beta_band(n: int, gamma: float) -> tuple[np.ndarray, np.ndarray]:
+    """Поточечные границы i-й порядковой статистики: U(i) ~ Beta(i, n + 1 − i)."""
+    i = np.arange(1, n + 1)
+    return (stats.norm.ppf(stats.beta.ppf(gamma / 2, i, n + 1 - i)),
+            stats.norm.ppf(stats.beta.ppf(1 - gamma / 2, i, n + 1 - i)))
+
+
+def qq_band(n: int, level: float = 0.95) -> tuple[np.ndarray, np.ndarray] | None:
+    """Одновременная полоса нормального Q-Q для стандартизованной выборки
+    размера n — tail-sensitive полоса Aldor-Noiman et al. (2013): поточечные
+    границы порядковых статистик по бета-распределению, общий уровень γ
+    подобран симуляцией так, чтобы целиком внутри лежали ``level`` выборок.
+    В хвостах полоса шире — как и разброс крайних значений."""
+    if n < 3 or n > QQ_MAX_N:
+        return None
+    sims = np.random.default_rng(QQ_SEED).standard_normal((QQ_SIMS, n))
+    sims = (sims - sims.mean(axis=1, keepdims=True)) / sims.std(axis=1, ddof=1, keepdims=True)
+    sims.sort(axis=1)
+    lo_g, hi_g = 1e-5, 0.5  # при малых n стандартизация сжимает хвосты: γ может быть > 1 − level
+    for _ in range(18):  # бисекция по поточечному уровню γ
+        gamma = (lo_g + hi_g) / 2
+        lower, upper = _beta_band(n, gamma)
+        inside = np.mean(np.all((sims >= lower) & (sims <= upper), axis=1))
+        lo_g, hi_g = (lo_g, gamma) if inside < level else (gamma, hi_g)
+    return _beta_band(n, lo_g)
+
+
+def qq_with_band(qq: dict[str, Any]) -> dict[str, Any]:
+    """Q-Q с опорной линией среднее + SD·z и 95 % полосой в шкале выборки.
+
+    Линия по самой выборке, а не y = x: часть методов отдаёт остатки
+    не в стандартизованной шкале, и y = x для них неверна."""
+    sample = np.asarray(qq["sample_quantiles"], dtype=float)
+    if sample.size < 3 or not np.all(np.isfinite(sample)):
+        return qq
+    m, s = float(sample.mean()), float(sample.std(ddof=1))
+    if s == 0:
+        return qq
+    out = {**qq, "line": {"intercept": m, "slope": s}}
+    if (band := qq_band(sample.size)) is not None:
+        out["band"] = {"lower": (m + s * band[0]).tolist(), "upper": (m + s * band[1]).tolist()}
+    return out
+
+
+SMOOTH_MIN_N = 10
+
+
+def residual_smooth(fitted: list[float], residuals: list[float]) -> list[list[float]] | None:
+    """Loess остатков по предсказанным (f = 2/3, 3 робастные итерации, как
+    plot.lm): кривизна — пропущенный член модели, а не случайность."""
+    from statsmodels.nonparametric.smoothers_lowess import lowess
+
+    x, y = np.asarray(fitted, dtype=float), np.asarray(residuals, dtype=float)
+    keep = np.isfinite(x) & np.isfinite(y)
+    x, y = x[keep], y[keep]
+    if x.size < SMOOTH_MIN_N or np.ptp(x) == 0:
+        return None
+    curve = lowess(y, x, frac=2 / 3, it=3)
+    return [[float(a), float(b)] for a, b in curve]
