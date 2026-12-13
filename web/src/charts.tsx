@@ -172,15 +172,23 @@ export function Chart({
     chart.on("click", (p: any) => pick.current?.(p.value ?? p.data?.value));
     const onResize = () => chart.resize();
     window.addEventListener("resize", onResize);
+    // Контейнер меняет размер и без окна: другая высота графика на том же месте (тепловая карта
+    // ↔ матрица рассеяния), раскрытая панель. Без resize ECharts рисует в старом размере.
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
+    observer?.observe(ref.current);
     return () => {
       window.removeEventListener("resize", onResize);
+      observer?.disconnect();
       chart.dispose();
     };
   }, []);
 
   useEffect(() => {
-    instance.current?.setOption(option, true);
-  }, [option]);
+    const chart = instance.current;
+    if (!chart) return;
+    chart.resize();  // новая высота уже в DOM: сначала размер, потом разметка новой опции
+    chart.setOption(option, true);
+  }, [option, height]);
 
   const btn = { border: "none", background: "transparent", color: c.accent, cursor: "pointer",
     padding: "0.2rem 0.6rem 0.2rem 0", minHeight: 24, fontSize: "0.82rem" };
