@@ -798,9 +798,14 @@ def _crossed(ctx: Context) -> tuple[Counter, int] | None:
 @rule("B2.1", "B2", "factorial_anova", STRONG, "кн. стр. 172")
 def full_factorial(ctx: Context) -> Signal | None:
     crossed = _crossed(ctx) if _response_values(ctx) is not None else None
-    if crossed and len(crossed[0]) == crossed[1] and len(set(crossed[0].values())) == 1:
-        return Signal("Все комбинации факторов с равной повторностью: факторный анализ.")
-    return None
+    if not (crossed and len(crossed[0]) == crossed[1] and len(set(crossed[0].values())) == 1):
+        return None
+    if set(crossed[0].values()) == {1}:  # нет повторностей — у факторного ANOVA нет остатка
+        return Signal("Все комбинации факторов, но по одному значению: у факторного анализа"
+                      " нет остатка. Второй фактор — блоки: ANOVA с блоками; сорта в"
+                      " нескольких средах: GGE-биплот.",
+                      {"branch": "B1", "variant": "single"}, strength=HINT)
+    return Signal("Все комбинации факторов с равной повторностью: факторный анализ.")
 
 
 @rule("B2.2", "B2", "unbalanced_anova", STRONG, "кн. стр. 258")

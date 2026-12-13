@@ -345,6 +345,18 @@ def test_missing_cell_is_unbalanced():
     assert "B2.1" not in fired
 
 
+def test_one_value_per_cell_is_a_hint_back_to_the_layout_fork():
+    """Без повторностей у факторного ANOVA нет остатка: B2.1 — подсказка к развилке B1."""
+    import pandas as pd
+
+    df = pd.read_csv("tests/data/yan_winterwheat.csv")
+    data = {"gen": df["gen"].tolist(), "env": df["env"].tolist(), "yield": df["yield"].tolist()}
+    fired = _fired(data, value="yield", factor_a="gen", factor_b="env")
+    assert fired["B2.1"]["strength"] == "hint"
+    assert fired["B2.1"]["message"]["params"] == {"branch": "B1", "variant": "single"}
+    assert "B2.2" not in fired
+
+
 def test_nested_isolates_table_8_10():
     data: dict[str, list] = {"rep": [], "species": [], "isolate": [], "res": []}
     for rep, cells in _BRASSICA.items():
