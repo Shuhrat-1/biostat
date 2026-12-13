@@ -43,6 +43,7 @@ class ExportSpec:
     rows: int = 0
     lang: str = "ru"
     seed: int | None = None
+    labels: dict[str, dict[str, str]] | None = None  # подписи сайта: tables, columns, terms, statistics
 
 
 # --- Из состояния сайта --------------------------------------------------------
@@ -153,9 +154,19 @@ def _blocks(spec: ExportSpec) -> dict[str, str]:
                  f"PARAMS = {dict_literal(params)}"
                  + (f"  # {t['seed_comment']}" if spec.seed is not None else "")),
         "expected": f"# {t['expected_comment']}\nEXPECTED = {dict_literal(spec.expected)}",
+        "labels": f"# {t['labels_comment']}\nLABELS = {dict_literal(_labels(spec.labels))}",
         "funcs": FUNCS.format(**t),
         "load": "table = None" if spec.data is None else 'table = parse_file(DATA.encode("utf-8"), **PARSE)',
     }
+
+
+LABEL_KINDS = ("tables", "columns", "terms", "statistics")
+
+
+def _labels(labels: dict[str, dict[str, str]] | None) -> dict[str, dict[str, str]]:
+    """Подписи по видам; подписи, равные ключу, не нужны."""
+    src = labels or {}
+    return {kind: {k: v for k, v in (src.get(kind) or {}).items() if v and v != k} for kind in LABEL_KINDS}
 
 
 SETUP = '''import sys
@@ -172,15 +183,25 @@ import pandas as pd
 from core.runner import run_method
 from core.validation.parser import parse_file'''
 
-FUNCS = '''def show(result) -> None:
+FUNCS = '''def label(kind: str, key) -> str:
+    """{label_doc}"""
+    return LABELS[kind].get(key, key)
+
+
+def show(result) -> None:
     """{show_doc}"""
     print(f"P = {{result.p_value}}, n = {{result.n}}")
-    print(pd.Series(result.statistics, dtype=object).to_string(), end="\\n\\n")
+    stats = pd.Series(result.statistics, dtype=object)
+    print(stats.rename(index=lambda k: label("statistics", k)).to_string(), end="\\n\\n")
     for w in result.warnings:
         print(f"[{{w.severity.value}}] {{w.message}}")
     for name, rows in result.parameters.items():
         if isinstance(rows, list) and rows and isinstance(rows[0], dict):
-            print(f"\\n{{name}}\\n" + pd.DataFrame(rows).to_string(index=False))
+            table = pd.DataFrame(rows)
+            if "term" in table:
+                table["term"] = table["term"].map(lambda x: label("terms", x))
+            table = table.rename(columns=lambda c: label("columns", c))
+            print(f"\\n{{label('tables', name)}}\\n" + table.to_string(index=False))
 
 
 def check(result, expected: dict, rtol: float = 1e-9) -> bool:
@@ -208,7 +229,7 @@ def script(spec: ExportSpec) -> str:
     setup = SETUP.format(here="Path(__file__).resolve().parent", core=CORE_NAME, core_comment=t["core_comment"],
                          pyarrow_comment=t["pyarrow_comment"])
     doc = f'r"""{_header(spec)}\n\n{t["run_help"]}\n"""'
-    parts = [doc, setup, b["data"], b["call"], b["expected"], "\n" + b["funcs"],
+    parts = [doc, setup, b["data"], b["call"], b["expected"], b["labels"], "\n" + b["funcs"],
              "\n" + MAIN.format(load=b["load"])]
     return "\n\n".join(parts) + "\n"
 
@@ -223,7 +244,7 @@ def notebook(spec: ExportSpec) -> str:
              _code(setup), _md(f"## {t['nb_data']}"), _code(b["data"] + "\n\n" + b["load"]),
              _md(f"## {t['nb_run']}"),
              _code(b["call"] + "\n\nresult = run_method(table, METHOD, COLUMNS, PARAMS, module=MODULE, kind=KIND)"),
-             _code(b["funcs"] + "\n\nshow(result)"), _md(f"## {t['nb_check']}"),
+             _code(b["labels"] + "\n\n\n" + b["funcs"] + "\n\nshow(result)"), _md(f"## {t['nb_check']}"),
              _code(b["expected"] + "\n\ncheck(result, EXPECTED)")]
     nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python",
                                                       "name": "python3"},
@@ -278,5 +299,5 @@ def build(table: Any, raw: bytes | None, result: dict[str, Any], run: dict[str, 
         parse=parse_settings(table) if has_data else {}, expected=expected_numbers(result),
         versions=runtime_versions(), core_sha256=sha256(core), computed_at=run.get("computed_at", ""),
         rows=table.n_rows if has_data else 0, lang=lang if lang in TEXTS else "en",
-        seed=result.get("seed"))
+        seed=result.get("seed"), labels=run.get("labels"))
     return bundle(spec, core)

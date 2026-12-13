@@ -552,7 +552,8 @@ json.dumps(_result.to_dict(), ensure_ascii=False)
  */
 export async function exportScript(
   result: StatResult,
-  meta: { label: string; file: string | null; computed_at: string; lang: string },
+  meta: { label: string; file: string | null; computed_at: string; lang: string;
+    labels: Record<string, Record<string, string>> },
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (!lastCall || lastCall.method !== result.method) throw new Error("Нет расчёта для выгрузки");
   const code = `

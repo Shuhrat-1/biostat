@@ -13,6 +13,8 @@ TEXTS: dict[str, dict[str, str]] = {
                      "    python analysis.py\n"
                      "macOS и Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
         "pyarrow_comment": "pandas 2.2 предупреждает о будущей зависимости pyarrow — на расчёт это не влияет.",
+        "labels_comment": "Подписи как на сайте: ключ ядра → название (таблицы, колонки, члены модели, статистики).",
+        "label_doc": "Название по ключу ядра; без подписи — сам ключ.",
         "core_comment": "ядро BioStat — тот же код, что на сайте",
         "data_comment": "Данные — текст файла, загруженного в BioStat",
         "parse_comment": "Как BioStat прочитал файл: разделитель, десятичный знак, заголовок, типы колонок.",
@@ -40,6 +42,8 @@ TEXTS: dict[str, dict[str, str]] = {
                      "    python analysis.py\n"
                      "macOS and Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
         "pyarrow_comment": "pandas 2.2 warns about the future pyarrow dependency — it does not affect the computation.",
+        "labels_comment": "Labels as on the site: core key → name (tables, columns, model terms, statistics).",
+        "label_doc": "Name for a core key; the key itself when there is no label.",
         "core_comment": "the BioStat core — the same code as on the site",
         "data_comment": "Data — the text of the file uploaded to BioStat",
         "parse_comment": "How BioStat read the file: delimiter, decimal mark, header, column types.",
@@ -67,6 +71,8 @@ TEXTS: dict[str, dict[str, str]] = {
                      "    python analysis.py\n"
                      "macOS e Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
         "pyarrow_comment": "o pandas 2.2 avisa sobre a futura dependência do pyarrow — não afeta o cálculo.",
+        "labels_comment": "Rótulos como no site: chave do núcleo → nome (tabelas, colunas, termos do modelo, estatísticas).",
+        "label_doc": "Nome para a chave do núcleo; sem rótulo — a própria chave.",
         "core_comment": "o núcleo do BioStat — o mesmo código do site",
         "data_comment": "Dados — o texto do ficheiro carregado no BioStat",
         "parse_comment": "Como o BioStat leu o ficheiro: separador, marca decimal, cabeçalho, tipos das colunas.",

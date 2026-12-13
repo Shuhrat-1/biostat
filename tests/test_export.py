@@ -148,3 +148,56 @@ def test_no_pyarrow_deprecation_noise(tmp_path: Path) -> None:
     done = subprocess.run([sys.executable, "-I", "analysis.py"], cwd=tmp_path,
                           capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert done.returncode == 0 and "Pyarrow" not in done.stderr, done.stderr[-1500:]
+
+
+def _site_labels(result: dict, lang: str) -> dict:
+    """Подписи, которые кнопка передаёт в выгрузку: scriptLabels из web/src/resultExport.ts."""
+    import shutil
+    import tempfile
+
+    exe, esbuild = shutil.which("node"), ROOT / "web/node_modules/esbuild"
+    if not exe or not esbuild.exists():
+        pytest.skip("нужны node и web/node_modules")
+    tmp = Path(tempfile.mkdtemp())
+    entry = tmp / "entry.ts"
+    entry.write_text(f'export {{ scriptLabels }} from {json.dumps(str(ROOT / "web/src/resultExport.ts"))};\n'
+                     f'export {{ translator }} from {json.dumps(str(ROOT / "web/src/i18n.tsx"))};\n',
+                     encoding="utf-8")
+    (tmp / "result.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    bundle = tmp / "labels.mjs"
+    script = f"""
+const fs = require("fs");
+require({json.dumps(str(esbuild))}).buildSync({{ entryPoints: [{json.dumps(str(entry))}], bundle: true,
+  format: "esm", platform: "node", outfile: {json.dumps(str(bundle))}, logLevel: "error",
+  nodePaths: [{json.dumps(str(ROOT / "web/node_modules"))}] }});
+import({json.dumps(bundle.as_uri())}).then((m) => {{
+  const r = JSON.parse(fs.readFileSync({json.dumps(str(tmp / "result.json"))}, "utf8"));
+  process.stdout.write(JSON.stringify(m.scriptLabels(r, m.translator({json.dumps(lang)}), {json.dumps(lang)})));
+}});"""
+    out = subprocess.run([exe, "-e", script], capture_output=True, text=True, encoding="utf-8", check=True)
+    return json.loads(out.stdout)
+
+
+@pytest.mark.parametrize("lang, title, terms", [
+    ("ru", "Таблица ANOVA", ["Между группами", "Внутри групп", "Всего"]),
+    ("en", "ANOVA table", ["Between groups", "Within groups", "Total"]),
+])
+def test_tables_and_terms_are_labelled_like_the_site(lang: str, title: str, terms: list[str],
+                                                      tmp_path: Path) -> None:
+    """Владелец: «anova_table» и Between/Within/Total в выводе скрипта — подписи как на сайте."""
+    _, roles, kwargs = CASES["one_way_anova"]
+    raw = br.to_csv(br.table("one_way_anova"))
+    builtins.__biostat_table = parse_file(raw)
+    bench_methods.exec_method("one_way_anova", roles, kwargs)
+    result = builtins.__biostat_last.to_dict()
+    run = {"method": "one_way_anova", "label": "ANOVA", "module": bench_methods.MODULES["one_way_anova"],
+           "kind": "many_groups", "columns": roles, "params": kwargs, "file": "d.csv", "computed_at": "x",
+           "labels": _site_labels(result, lang)}
+    archive = build(builtins.__biostat_table, raw, result, run, CORE, lang)
+    with zipfile.ZipFile(io.BytesIO(archive)) as z:
+        z.extractall(tmp_path)
+    out = subprocess.run([sys.executable, "-I", "analysis.py"], cwd=tmp_path, capture_output=True,
+                         text=True, encoding="utf-8", timeout=120).stdout
+    assert title in out and "anova_table" not in out
+    assert all(term in out for term in terms) and "Between " not in out.replace("Between groups", "")
+    assert TEXTS[lang]["ok"] in out

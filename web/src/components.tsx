@@ -20,7 +20,7 @@ import { effectRows } from "./effectSize";
 import { csvCell } from "./escape";
 import { downloadBlob } from "./download";
 import { provenanceLine, provenanceRows, type Provenance } from "./provenance";
-import { resultSections, sectionsToCsv, sheetNames } from "./resultExport";
+import { resultSections, scriptLabels, sectionsToCsv, sheetNames } from "./resultExport";
 import { clock, formHints, journalRows, type FormHint, type JournalEntry } from "./journal";
 import { differences, planValues, practical, type Plan, type Practical } from "./plan";
 import { columnLabel, estimateLabel, extraTitle, statLabel, termLabel } from "./extraLabels";
@@ -2624,7 +2624,7 @@ function ExportButtons({
       const at = provenance?.computed_at ?? new Date().toISOString();
       const zip = await exportScript(result, {
         label: methodLabel ?? result.method, file: provenance?.input_file?.name ?? null,
-        computed_at: at, lang });
+        computed_at: at, lang, labels: { ...scriptLabels(result, t, lang) } });
       downloadBlob(new Blob([zip], { type: "application/zip" }), `biostat-${result.method}-${at.slice(0, 10)}.zip`);
       setScriptState("idle");
     } catch {

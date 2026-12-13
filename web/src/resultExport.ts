@@ -125,3 +125,24 @@ export function sheetNames(sections: Section[]): string[] {
     return name;
   });
 }
+
+/** Подписи для выгруженного скрипта (core/export.py): ключи ядра → названия, как в CSV и Excel. */
+export interface ScriptLabels {
+  tables: Record<string, string>;
+  columns: Record<string, string>;
+  terms: Record<string, string>;
+  statistics: Record<string, string>;
+}
+
+/** Подписи таблиц верхнего уровня result.parameters, их колонок, членов ANOVA и статистик. */
+export function scriptLabels(result: StatResult, t: T, lang: Lang): ScriptLabels {
+  const out: ScriptLabels = { tables: {}, columns: {}, terms: {}, statistics: {} };
+  for (const [k, v] of Object.entries((result.parameters ?? {}) as Raw)) {
+    if (!isRows(v)) continue;
+    out.tables[k] = k === "anova_table" ? t("export.anova") : extraTitle(k, lang, result.method);
+    v.forEach((r) => Object.keys(r).forEach((c) => { out.columns[c] = columnLabel(c, lang); }));
+    if (k === "anova_table") v.forEach((r) => { out.terms[String(r.term)] = termLabel(String(r.term), lang); });
+  }
+  for (const k of Object.keys(result.statistics ?? {})) out.statistics[k] = statLabel(k, lang);
+  return out;
+}
