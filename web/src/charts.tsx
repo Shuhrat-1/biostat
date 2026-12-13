@@ -134,6 +134,7 @@ export function Chart({
   label,
   title,
   fileName,
+  onPick,
 }: {
   option: echarts.EChartsCoreOption;
   height?: number;
@@ -143,10 +144,14 @@ export function Chart({
   title?: string;
   /** Имя файла без расширения; нет — кнопок PNG/SVG нет. */
   fileName?: string;
+  /** Щелчок по точке: значение точки (для связанной подсветки строки). */
+  onPick?: (value: unknown) => void;
 }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const instance = useRef<echarts.ECharts | null>(null);
+  const pick = useRef(onPick);
+  pick.current = onPick;
   const save = (kind: "png" | "svg") => {
     if (!fileName) return;
     const svg = renderForExport(option, height, title);
@@ -161,6 +166,7 @@ export function Chart({
       renderer: "svg",
     });
     const chart = instance.current;
+    chart.on("click", (p: any) => pick.current?.(p.value ?? p.data?.value));
     const onResize = () => chart.resize();
     window.addEventListener("resize", onResize);
     return () => {
@@ -1545,6 +1551,37 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   return notes.length ? notes.join(" ") : null;
 }
 
+/** Где в значении точки номер строки Excel — у графиков, точки которых его несут. */
+function rowSlot(key: string, bundle: PlotBundle): number | null {
+  if (key === "residual_vs_order") return 0;
+  if (key === "superplot") return 3;
+  if (key === "field_map") return 4;
+  if (key === "residual_vs_fitted" || key === "residual_vs_previous") {
+    return bundle.residual_vs_fitted?.rows ? 2 : null;
+  }
+  if (key.startsWith("extra_") || key === "boxplot" || key.startsWith("bar_means") || key === "estimation") return 2;
+  return null;
+}
+
+/**
+ * Связанная подсветка: кольцо вокруг точек выбранной строки на каждом графике,
+ * где эта строка есть (те же оси, что у исходной серии).
+ */
+function withRowRing(option: Option, slot: number, row: number): Option {
+  const series = ((option as any).series ?? []) as any[];
+  const rings: Record<string, unknown>[] = [];
+  for (const s of series) {
+    const pts = (s.data ?? []).map((d: any) => (Array.isArray(d) ? d : d?.value))
+      .filter((v: unknown) => Array.isArray(v) && (v as number[])[slot] === row);
+    if (pts.length) {
+      rings.push({ type: "scatter", silent: true, z: 20, xAxisIndex: s.xAxisIndex ?? 0, yAxisIndex: s.yAxisIndex ?? 0,
+        data: pts.map((v: number[]) => [v[0], v[1]]), symbolSize: 17,
+        itemStyle: { color: "transparent", borderColor: c.text, borderWidth: 2.5 } });
+    }
+  }
+  return rings.length ? { ...(option as any), series: [...series, ...rings] } : option;
+}
+
 /** Тот же набор без букв CLD (переключатель «Буквы» выключен). */
 function withoutLetters(b: PlotBundle): PlotBundle {
   const strip = <X extends { letters?: unknown }>(x: X | undefined) => (x ? { ...x, letters: undefined } : x);
@@ -1554,6 +1591,7 @@ function withoutLetters(b: PlotBundle): PlotBundle {
 export function Plots({ bundle: full }: { bundle: PlotBundle }) {
   const t = useT();
   const [letters, setLetters] = useState(true);
+  const [picked, setPicked] = useState<number | null>(null);
   const hasLetters = !!(full.means_ci?.letters || full.bar_means?.letters);
   const bundle = letters ? full : withoutLetters(full);
   const items = [...summaryItems(bundle, t), ...diagnosticItems(bundle, t)];
@@ -1564,7 +1602,21 @@ export function Plots({ bundle: full }: { bundle: PlotBundle }) {
     // minmax(0, 1fr): колонка не шире контейнера, иначе после сужения окна (поворота
     // телефона) она держит ширину уже нарисованного графика и chart.resize() её не уменьшит.
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1.5rem", marginTop: "1rem" }}>
-      {items.map(({ key, title, option, height }) => {
+      {picked !== null && (
+        <div role="status" style={{ position: "sticky", top: 0, zIndex: 2, background: c.panel, fontSize: "0.85rem",
+          border: `1px solid ${c.border}`, borderRadius: 6, padding: "0.3rem 0.6rem" }}>
+          {t("plots.picked").replace("{row}", String(picked))}{" "}
+          <button type="button" onClick={() => setPicked(null)} style={{ border: "none", background: "transparent",
+            color: c.accent, cursor: "pointer", padding: 0 }}>{t("plots.unpick")}</button>
+        </div>
+      )}
+      {items.map(({ key, title, option: base, height }) => {
+        const slot = rowSlot(key, bundle);
+        const option = slot !== null && picked !== null ? withRowRing(base, slot, picked) : base;
+        const onPick = slot === null ? undefined : (v: unknown) => {
+          const row = Array.isArray(v) ? v[slot] : undefined;
+          if (typeof row === "number" && row > 0) setPicked(row === picked ? null : row);
+        };
         const summary = chartSummary(key, bundle, t);
         const note = noteOf(key, full, t, letters);
         const lettersHere = hasLetters && ((key === "means_ci" && full.means_ci?.letters)
@@ -1582,7 +1634,7 @@ export function Plots({ bundle: full }: { bundle: PlotBundle }) {
             )}
             {note && <p style={{ fontSize: "0.8rem", color: c.muted, margin: "-0.2rem 0 0.4rem" }}>{note}</p>}
             <Chart option={option} height={height} title={title} fileName={`biostat_${key}`}
-              label={summary ? `${title}. ${summary}` : title} />
+              label={summary ? `${title}. ${summary}` : title} onPick={onPick} />
           </div>
         );
       })}
