@@ -23,10 +23,12 @@ import {
   TooltipComponent,
   VisualMapComponent,
 } from "echarts/components";
+import { LabelLayout } from "echarts/features";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
+import { ggeItems, ggeSummary } from "./ggeCharts";
 import type { PlotBundle } from "./pyodide/bridge";
 import { c, chart, groupColor, seriesStyle } from "./styles";
 import { downloadBlob } from "./download";
@@ -45,6 +47,7 @@ echarts.use([
   LegendComponent,
   TitleComponent,
   MarkLineComponent,
+  LabelLayout,
   SVGRenderer,
 ]);
 
@@ -1348,7 +1351,7 @@ function extraItems(bundle: PlotBundle, t: T, summary: boolean): Item[] {
 
 /** Графики-итоги идут первыми: это вывод анализа; диагностика — следом. */
 function summaryItems(bundle: PlotBundle, t: T): Item[] {
-  const items: Item[] = [];
+  const items: Item[] = bundle.gge ? ggeItems(bundle.gge, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
     items.push({ key: "interaction", title: `${t("plots.interaction")} (${g.factor_a} × ${g.factor_b})`,
@@ -1478,6 +1481,7 @@ function listed(labels: string[], values: number[]): string {
  * (аудит 04-04, WCAG 1.1.1). Нет сводки — подпись из одного заголовка.
  */
 export function chartSummary(key: string, bundle: PlotBundle, t: T): string | null {
+  if (key.startsWith("gge_") && bundle.gge) return ggeSummary(key, bundle.gge, t);
   const n = (k: string, v: number) => t(k).replace("{n}", String(v));
   switch (key) {
     case "boxplot": {
@@ -1537,6 +1541,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "predictive") notes.push(t("plots.note.predictive"));
   if (key === "partial_0") notes.push(t("plots.note.partial"));
   if (key === "vif") notes.push(t("plots.note.vif"));
+  if (key.startsWith("gge_")) notes.push(t(`plots.note.${key}`));
   if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));
   if (key === "differences" && bundle.differences?.kind === "ratio") notes.push(t("plots.note.ratioLog"));
   if (key === "estimation") notes.push(t(bundle.differences?.center === "median" ? "plots.note.estimationMedian" : "plots.note.estimation"));

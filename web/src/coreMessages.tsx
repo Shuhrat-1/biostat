@@ -21,6 +21,21 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Only {n_unique} unique values across {n_present} rows — this may be an encoded category. Change the type if you need groups.`,
     pt: `Apenas {n_unique} valores únicos em {n_present} linhas — pode ser uma categoria codificada. Altere o tipo se precisar de grupos.`,
   },
+  gge_unequal_reps: {
+    ru: `Число повторностей в ячейках сорт × среда разное — ANOVA не строится, биплот построен по средним ячеек.`,
+    en: `Replicate numbers differ between genotype × environment cells — no ANOVA; the biplot uses cell means.`,
+    pt: `O número de repetições difere entre células genótipo × ambiente — sem ANOVA; o biplot usa as médias das células.`,
+  },
+  gge_low_fit: {
+    ru: `PC1 + PC2 объясняют {pct}% G + GE — биплот передаёт таблицу приблизительно, сверяйте выводы с таблицей средних.`,
+    en: `PC1 + PC2 explain {pct}% of G + GE — the biplot approximates the table; check conclusions against the table of means.`,
+    pt: `PC1 + PC2 explicam {pct}% de G + GE — o biplot aproxima a tabela; confirme as conclusões na tabela de médias.`,
+  },
+  gge_winners_differ: {
+    ru: `Победитель по биплоту и по таблице средних различается в средах: {environments} — биплот (две компоненты) их не различает; решающее слово за таблицей.`,
+    en: `The biplot winner and the table winner differ in: {environments} — two components do not separate them; the table has the final word.`,
+    pt: `O vencedor no biplot e na tabela difere em: {environments} — duas componentes não os distinguem; a tabela tem a palavra final.`,
+  },
   likely_id: {
     ru: `Почти все значения уникальны ({n_unique} из {n_present}) — возможно, это идентификатор. Смени тип на ID, чтобы исключить из расчётов.`,
     en: `Almost all values are unique ({n_unique} of {n_present}) — this may be an identifier. Change the type to ID to exclude it from analyses.`,

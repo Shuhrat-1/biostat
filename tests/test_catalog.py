@@ -205,6 +205,7 @@ def test_catalog_params_match_function_signatures():
         "ancova": "core.stats.ancova",
         "mixed_model": "core.stats.mixed",
         "pearson_correlation": "core.stats.correlation",
+        "gge_biplot": "core.stats.gge",
     }
     for spec in CATALOG:
         if not spec.params:

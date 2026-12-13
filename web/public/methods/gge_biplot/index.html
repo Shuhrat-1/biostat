@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GGE biplot: varieties across environments — BioStat</title>
+    <meta name="description" content="GGE biplot of multi-environment trials: which won where, mean vs. stability, the ideal genotype and comparing environments by SVD of the genotype × environment table — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map selects this method." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/gge_biplot/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/gge_biplot/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/gge_biplot/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/gge_biplot/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › GGE biplot: varieties across environments</nav>
+  <h1>GGE biplot: varieties across environments</h1>
+  <p class="lead">Varieties were tested at several sites and years, and the best one differs between environments? The GGE biplot compresses the genotype × environment table of means to two axes and shows which won where, which are stable and which environments are worth keeping.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The mean of each environment is subtracted from the table of means: what remains is the genotype effect G and the genotype × environment interaction GE — what matters for choosing a variety; the environment effect E does not affect the choice. The remainder is decomposed by singular value decomposition (SVD), and the first two components are drawn as genotype and environment points on one plane [proposed: Yan et al. 2000; Yan &amp; Kang 2003].</p>
+    <p>In the biplot, the inner product of a genotype point and an environment point approximates the centered mean of that genotype in that environment. Hence four views: the which-won-where polygon, the average-environment axis for mean and stability, the distance to the ideal genotype and the environment vectors [proposed: Yan &amp; Tinker 2006].</p>
+    <p>The example is Ontario winter wheat, 1993: 18 genotypes in 9 environments. PC1 and PC2 carry 58.9% and 19.1% of G + GE, together 78.0%. By the biplot Fun won in 7 environments, Zav in 2 (KE93 and OA93); the table of means agrees in 6 environments out of 9 [proposed: Yan &amp; Tinker 2006].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij}</annotation></semantics></math></span></td><td>mean of genotype <i>i</i> in environment <i>j</i> (cell mean)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{\cdot j}</annotation></semantics></math></span></td><td>mean of environment <i>j</i> over all genotypes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">s_j</annotation></semantics></math></span></td><td>scaling factor of environment <i>j</i>: 1 or the environment SD</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{ij}</annotation></semantics></math></span></td><td>the G + GE table: means centered by environments</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>η</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\lambda_k,\ \xi_{ik},\ \eta_{jk}</annotation></semantics></math></span></td><td>singular value and genotype and environment singular vectors of component <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span></td><td>singular value partition (SVP): 0, 0.5 or 1</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">g_{ik},\ e_{jk}</annotation></semantics></math></span></td><td>coordinates of genotype <i>i</i> and environment <i>j</i> on component <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar{\mathbf e}</annotation></semantics></math></span></td><td>average environment: mean of environment coordinates, defines the average-environment axis (AEC)</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <p>Table of means of genotype <i>i</i> in environment <i>j</i>, centered by environments [proposed: Yan et al. 2000]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub></mrow><msub><mi>s</mi><mi>j</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn><mtext> or </mtext><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">P_{ij} = \frac{\bar y_{ij} - \bar y_{\cdot j}}{s_j},\qquad s_j = 1\ \text{or}\ s_j = \mathrm{SD}_j</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">s_j = 1</annotation></semantics></math></span> — no scaling, when the response is in the same units in all environments; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">s_j</annotation></semantics></math></span> = environment SD — when environments differ strongly in spread [proposed: Yan &amp; Tinker 2006].</p>
+    <h3>Singular value decomposition and share of components</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>λ</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>η</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mfrac><msubsup><mi>λ</mi><mn>1</mn><mn>2</mn></msubsup><mrow><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>λ</mi><mi>k</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>58.9</mn><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mspace width="1em"/><mfrac><msubsup><mi>λ</mi><mn>2</mn><mn>2</mn></msubsup><mrow><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>λ</mi><mi>k</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>19.1</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">P_{ij} = \sum_{k} \lambda_k\, \xi_{ik}\, \eta_{jk},\qquad \frac{\lambda_1^2}{\sum_k \lambda_k^2} = 58.9\%,\quad \frac{\lambda_2^2}{\sum_k \lambda_k^2} = 19.1\%</annotation></semantics></math></span></div>
+    <p>The biplot draws only <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> = 1, 2: the remaining 22.0% of G + GE is not visible in it [proposed: Yan &amp; Kang 2003].</p>
+    <h3>Genotype and environment coordinates</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>g</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><msubsup><mi>λ</mi><mi>k</mi><mi>f</mi></msubsup><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msubsup><mi>λ</mi><mi>k</mi><mrow><mn>1</mn><mo>−</mo><mi>f</mi></mrow></msubsup><mtext> </mtext><msub><mi>η</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>P</mi><mo>^</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>g</mi><mrow><mi>i</mi><mn>1</mn></mrow></msub><msub><mi>e</mi><mrow><mi>j</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>g</mi><mrow><mi>i</mi><mn>2</mn></mrow></msub><msub><mi>e</mi><mrow><mi>j</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">g_{ik} = \lambda_k^{f}\, \xi_{ik},\qquad e_{jk} = \lambda_k^{1-f}\, \eta_{jk},\qquad \hat P_{ij} = g_{i1} e_{j1} + g_{i2} e_{j2}</annotation></semantics></math></span></div>
+    <p>The singular value partition <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> changes only the scale of the two clouds: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> = 0.5 — which won where, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> = 1 — comparing genotypes (mean, stability, ideal genotype), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> = 0 — comparing environments [proposed: Yan 2002].</p>
+    <h3>Average-environment axis</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munder><mo>∑</mo><mi>j</mi></munder><msub><mi mathvariant="bold">e</mi><mi>j</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mtext>mean</mtext><mo>∝</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>⋅</mo><mfrac><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mrow><mo stretchy="false">∥</mo><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo stretchy="false">∥</mo></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mtext>instability</mtext><mo>=</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">∥</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>−</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>⋅</mo><mfrac><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mrow><mo stretchy="false">∥</mo><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo stretchy="false">∥</mo></mrow></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mfrac><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mrow><mo stretchy="false">∥</mo><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo stretchy="false">∥</mo></mrow></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">∥</mo></mrow><annotation encoding="application/x-tex">\bar{\mathbf e} = \frac{1}{n}\sum_j \mathbf e_j,\qquad \text{mean} \propto \mathbf g_i \cdot \frac{\bar{\mathbf e}}{\lVert \bar{\mathbf e} \rVert},\qquad \text{instability} = \Bigl\lVert \mathbf g_i - \Bigl(\mathbf g_i \cdot \frac{\bar{\mathbf e}}{\lVert \bar{\mathbf e} \rVert}\Bigr) \frac{\bar{\mathbf e}}{\lVert \bar{\mathbf e} \rVert} \Bigr\rVert</annotation></semantics></math></span></div>
+    <p>The ideal genotype lies on this axis with the largest projection among the genotypes; genotypes are ranked by their distance to it [proposed: Yan &amp; Tinker 2006].</p>
+    <h3>On the example</h3>
+    <p class="note">Yan &amp; Tinker (2006), Table 1 (agridat::yan.winterwheat): yield, t/ha, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> = 162, one value per cell — a genotype × environment ANOVA without replicates is not built. PC1 + PC2 = 78.0% of G + GE, as in gge::gge in R (59% and 19%). The biplot winner and the table winner differ in 3 environments: two components do not carry the whole table, and BioStat warns about it [proposed: Yan &amp; Tinker 2006].</p>
+    <p class="src">[proposed: Yan et al. 2000; Yan 2002; Yan &amp; Kang 2003; Yan &amp; Tinker 2006]</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>The genotype × environment table in one picture:</b> winners by environment, mega-environments and genotype ranks are visible at once [proposed: Yan et al. 2000].</li>
+      <li><b>Analyzes what matters for selection:</b> G + GE without the environment effect, which does not change genotype ranks [proposed: Yan et al. 2000].</li>
+      <li><b>Evaluates both genotypes and the trial network:</b> environment vectors show the discriminating ability and representativeness of each environment [proposed: Yan &amp; Tinker 2006].</li>
+      <li><b>Needs no replicates:</b> a complete table of means is enough [proposed: Yan &amp; Kang 2003].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Two components are an approximation:</b> if PC1 + PC2 explain little, conclusions from the picture disagree with the table; BioStat warns below 60% [BioStat].</li>
+      <li><b>Which won where is read from the biplot, not the data:</b> a sector winner may differ from the table winner [proposed: Yan &amp; Tinker 2006].</li>
+      <li><b>G and GE are mixed in one component:</b> AMMI separates them; the choice between the approaches is debated [proposed: Gauch 2006; Yan et al. 2007].</li>
+      <li><b>No hypothesis test in the picture:</b> significance of G × E comes only from ANOVA with replicates [BioStat].</li>
+      <li><b>A complete table is required:</b> a genotype not tested in some environment breaks the calculation [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Yan et al. 2000; Yan &amp; Kang 2003; Yan &amp; Tinker 2006; Gauch 2006; Yan et al. 2007; BioStat]</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Complete genotype × environment table</td><td>Every genotype is in every environment; at least 3 genotypes and 3 environments.</td><td>Checked: an empty cell or fewer than 3 levels is an error listing the missing combinations.</td></tr>
+<tr><td>Two components carry the table</td><td>PC1 + PC2 explain most of G + GE.</td><td>Checked: below 60% — a warning; component shares are in the result.</td></tr>
+<tr><td>Cell means are reliable</td><td>Each cell mean is estimated with comparable precision.</td><td>With equal replication — ANOVA with F for genotype × environment; with unequal — a note, the biplot uses cell means.</td></tr>
+<tr><td>Comparable scale of environments</td><td>Without scaling, environments with a larger spread weigh more on the axes.</td><td>Not checked: the “Environment scaling” option scales by environment SD.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Yan &amp; Tinker 2006; BioStat]</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Varieties across several environments</span></div>
+    <p>The leaf has no signal of its own: the GGE biplot is chosen by the answer at the experiment-layout fork, when varieties were tested in several environments and a variety must be chosen by environment.</p>
+    <p>On a genotype × environment table the map sees two factors and highlights <span class="sig">B2.1</span> (factorial analysis), but with one value per cell a <a class="mlink" href="/methods/factorial_anova/" title="Open the method description">factorial ANOVA</a> has no residual; the biplot does not need one.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td>the table is incomplete: not every genotype in every environment, or genotype BLUPs are needed</td><td>Handles gaps; environments and G × E are random effects</td><td>No which-won-where picture; a more complex model</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B2.1</span> On the example, 18 × 9 without replicates, the map leads to factorial analysis; to choose a variety by environment this leaf is the one needed.</li>
+      <li><span class="sig">B4.1</span> The biplot does not use normality of residuals: the picture is descriptive and has no P.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>The report gives the PC1 and PC2 shares, the winners by biplot and by the table of means, genotype ranks relative to the ideal, environment vector lengths and their angles to the average-environment axis; with equal replication, ANOVA with F for genotype × environment. Significance of genotype differences within one environment — <a class="mlink" href="/methods/rcbd_anova/" title="Open the method description">ANOVA with blocks</a> on that environment&#x27;s data.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Yan &amp; Kang 2003; Yan &amp; Tinker 2006</li>
+      <li>Tests that call the method: 9</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (audit 2): none — edge cases only</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=gge_biplot&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/mixed_model/"><small>← Previous</small>Mixed model (REML)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=gge_biplot&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#gge_biplot">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#gge_biplot" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

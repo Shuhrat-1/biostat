@@ -1341,6 +1341,24 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("factor_b", "factor_c", "stratum_2", "stratum_3", "covariate"),
     ),
     MethodSpec(
+        method="gge_biplot",
+        label="GGE-биплот: сорта в разных средах",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "factor_a": _FACTOR, "factor_b": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка (урожай, признак)",
+            "factor_a": "Сорт (генотип)",
+            "factor_b": "Среда (место, год)",
+            "block": "Повторность внутри среды (необязательно)",
+        },
+        params=[
+            Param("scaling", "Шкалирование сред", "select", "none", options=["none", "sd"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Многосредовые испытания: кто где выиграл, среднее и стабильность, сравнение сред (GGE, SVD).",
+        optional_slots=("block",),
+    ),
+    MethodSpec(
         method="contingency_test",
         label="Таблица сопряжённости: χ² и точный тест Фишера",
         group="Связь переменных",

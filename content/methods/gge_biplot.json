@@ -1,0 +1,349 @@
+{
+ "id": "gge_biplot",
+ "leaf": "B1.gge",
+ "example": {
+  "data": "yan_winterwheat",
+  "response": "yield",
+  "factor_a": "gen",
+  "factor_b": "env"
+ },
+ "ru": {
+  "description": "GGE-биплот многосредовых испытаний: кто где выиграл, среднее против стабильности, идеальный сорт и сравнение сред по SVD таблицы сорт × среда — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод.",
+  "summary": "показывает на одной плоскости, какой сорт лучше в каких средах и какие среды различают сорта",
+  "lead": "Сорта испытаны в нескольких местах и годах, и лучший сорт в разных средах разный? GGE-биплот сжимает таблицу средних сорт × среда до двух осей и показывает, кто где выиграл, кто стабилен и какие среды стоит оставить.",
+  "idea": [
+   "Из таблицы средних вычитают среднюю каждой среды: остаётся эффект сорта G и взаимодействие сорт × среда GE — то, что важно для выбора сорта; эффект среды E на выбор не влияет. Остаток раскладывают сингулярным разложением (SVD), и первые две компоненты рисуют точками сортов и сред на одной плоскости [предл.: Yan et al. 2000; Yan & Kang 2003].",
+   "В биплоте скалярное произведение точки сорта и точки среды приближает центрированную среднюю сорта в этой среде. Отсюда четыре вида: многоугольник «кто где выиграл», ось средней среды для среднего и стабильности, расстояние до идеального сорта и векторы сред [предл.: Yan & Tinker 2006].",
+   "Пример — озимая пшеница Онтарио 1993: ⟦n_genotypes⟧ сортов в ⟦n_environments⟧ средах. PC1 и PC2 передают ⟦pct_pc1:.1f⟧% и ⟦pct_pc2:.1f⟧% G + GE, вместе ⟦pct_pc12:.1f⟧%. По биплоту Fun выиграл в ⟦wins_Fun⟧ средах, Zav — в ⟦wins_Zav⟧ (KE93 и OA93); таблица средних согласна в ⟦n_winners_agree⟧ средах из ⟦n_environments⟧ [предл.: Yan & Tinker 2006]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Таблица средних сорта *i* в среде *j*, центрированная по средам [предл.: Yan et al. 2000]:",
+    "tex": "P_{ij} = \\frac{\\bar y_{ij} - \\bar y_{\\cdot j}}{s_j},\\qquad s_j = 1\\ \\text{или}\\ s_j = \\mathrm{SD}_j",
+    "text_after": "$s_j = 1$ — без шкалирования, когда отклик во всех средах в одних единицах; $s_j$ = SD среды — когда среды сильно различаются разбросом [предл.: Yan & Tinker 2006]."
+   },
+   {
+    "title": "Сингулярное разложение и доля компонент",
+    "tex": "P_{ij} = \\sum_{k} \\lambda_k\\, \\xi_{ik}\\, \\eta_{jk},\\qquad \\frac{\\lambda_1^2}{\\sum_k \\lambda_k^2} = ⟦pct_pc1:.1f⟧\\%,\\quad \\frac{\\lambda_2^2}{\\sum_k \\lambda_k^2} = ⟦pct_pc2:.1f⟧\\%",
+    "text_after": "Биплот рисует только $k$ = 1, 2: остальные ⟦pct_rest:.1f⟧% G + GE в нём не видны [предл.: Yan & Kang 2003]."
+   },
+   {
+    "title": "Координаты сортов и сред",
+    "tex": "g_{ik} = \\lambda_k^{f}\\, \\xi_{ik},\\qquad e_{jk} = \\lambda_k^{1-f}\\, \\eta_{jk},\\qquad \\hat P_{ij} = g_{i1} e_{j1} + g_{i2} e_{j2}",
+    "text_after": "Разбиение сингулярного значения $f$ меняет только масштаб облаков: $f$ = 0.5 — «кто где выиграл», $f$ = 1 — сравнение сортов (среднее, стабильность, идеальный сорт), $f$ = 0 — сравнение сред [предл.: Yan 2002]."
+   },
+   {
+    "title": "Ось средней среды",
+    "tex": "\\bar{\\mathbf e} = \\frac{1}{n}\\sum_j \\mathbf e_j,\\qquad \\text{среднее} \\propto \\mathbf g_i \\cdot \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert},\\qquad \\text{нестабильность} = \\Bigl\\lVert \\mathbf g_i - \\Bigl(\\mathbf g_i \\cdot \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert}\\Bigr) \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert} \\Bigr\\rVert",
+    "text_after": "Идеальный сорт лежит на этой оси с наибольшей проекцией среди сортов; сорта ранжируют по расстоянию до него [предл.: Yan & Tinker 2006]."
+   }
+  ],
+  "example_table": {
+   "note": "Yan & Tinker (2006), Table 1 (agridat::yan.winterwheat): урожай, т/га, $N$ = ⟦N⟧, по одному значению на ячейку — ANOVA сорт × среда без повторностей не строится. PC1 + PC2 = ⟦pct_pc12:.1f⟧% G + GE, как у gge::gge в R (59% и 19%). Победитель по биплоту и по таблице средних различается в ⟦n_differ⟧ средах: две компоненты передают таблицу не полностью, и BioStat об этом предупреждает [предл.: Yan & Tinker 2006]."
+  },
+  "pros": [
+   "**Таблица сорт × среда — одной картинкой:** победители по средам, мега-окружения и ранги сортов видны сразу [предл.: Yan et al. 2000].",
+   "**Анализирует то, что важно для выбора:** G + GE без эффекта среды, который на ранги сортов не влияет [предл.: Yan et al. 2000].",
+   "**Оценивает и сорта, и сеть испытаний:** векторы сред показывают различающую способность и представительность среды [предл.: Yan & Tinker 2006].",
+   "**Не требует повторностей:** достаточно полной таблицы средних [предл.: Yan & Kang 2003]."
+  ],
+  "cons": [
+   "**Две компоненты — приближение:** если PC1 + PC2 объясняют мало, выводы по картинке расходятся с таблицей; BioStat предупреждает при доле ниже 60% [BioStat].",
+   "**«Кто где выиграл» — по биплоту, а не по данным:** победитель сектора может отличаться от победителя таблицы [предл.: Yan & Tinker 2006].",
+   "**G и GE в одной компоненте смешаны:** разделять их предлагает AMMI; выбор между подходами спорен [предл.: Gauch 2006; Yan et al. 2007].",
+   "**Нет проверки гипотез на картинке:** значимость G × E даёт только ANOVA при повторностях [BioStat].",
+   "**Нужна полная таблица:** сорт, не испытанный в какой-то среде, ломает расчёт [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Полная таблица сорт × среда",
+    "meaning": "Каждый сорт есть в каждой среде; не меньше 3 сортов и 3 сред.",
+    "biostat": "Проверяется: пустая ячейка или меньше 3 уровней — ошибка с перечнем недостающих сочетаний."
+   },
+   {
+    "name": "Две компоненты передают таблицу",
+    "meaning": "PC1 + PC2 объясняют большую часть G + GE.",
+    "biostat": "Проверяется: ниже 60% — предупреждение; доли компонент — в результате."
+   },
+   {
+    "name": "Средние ячеек надёжны",
+    "meaning": "Средняя каждой ячейки оценена с сопоставимой точностью.",
+    "biostat": "При равной повторности — ANOVA с F для сорта × среды; при неравной — справка, биплот по средним ячеек."
+   },
+   {
+    "name": "Сопоставимый масштаб сред",
+    "meaning": "Без шкалирования среды с большим разбросом сильнее влияют на оси.",
+    "biostat": "Не проверяется: настройка «Шкалирование сред» — на SD среды."
+   }
+  ],
+  "map_intro": [
+   "Своего сигнала у листа нет: GGE-биплот выбирают ответом на развилке структуры опыта, когда сорта испытаны в нескольких средах и нужен выбор сорта по средам.",
+   "На таблице сорт × среда карта видит два фактора и подсвечивает `B2.1` (факторный анализ), но с одним значением на ячейку у [факторного ANOVA](method:factorial_anova) нет остатка; биплот такой остаток не требует."
+  ],
+  "neighbours": [
+   {
+    "method": "mixed_model",
+    "signals": [],
+    "when": "таблица неполная: не все сорта во всех средах, или нужны BLUP сортов",
+    "advantage": "Работает с пропусками, среды и G × E — случайные эффекты",
+    "cost": "Нет картинки «кто где выиграл»; модель сложнее"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.1"
+    ],
+    "text": "На примере ⟦n_genotypes⟧ × ⟦n_environments⟧ без повторностей карта ведёт к факторному анализу; для выбора сорта по средам здесь нужен этот лист."
+   },
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "Нормальность остатков биплот не использует: картинка — описательная, P в ней нет."
+   }
+  ],
+  "next": "В отчёте — доли PC1 и PC2, победители по биплоту и по таблице средних, ранги сортов относительно идеального, длины векторов сред и их углы с осью средней среды; при равной повторности — ANOVA с F для сорта × среды. Значимость различий сортов в одной среде — [ANOVA с блоками](method:rcbd_anova) по данным этой среды.",
+  "sources": {
+   "model": "[предл.: Yan et al. 2000; Yan 2002; Yan & Kang 2003; Yan & Tinker 2006]",
+   "pros_cons": "[предл.: Yan et al. 2000; Yan & Kang 2003; Yan & Tinker 2006; Gauch 2006; Yan et al. 2007; BioStat]",
+   "assumptions": "[предл.: Yan & Tinker 2006; BioStat]"
+  },
+  "symbols": [
+   "gge_cell",
+   "gge_env_mean",
+   "gge_s_j",
+   "gge_P",
+   "gge_svd",
+   "gge_f",
+   "gge_scores",
+   "gge_aec"
+  ]
+ },
+ "en": {
+  "description": "GGE biplot of multi-environment trials: which won where, mean vs. stability, the ideal genotype and comparing environments by SVD of the genotype × environment table — idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map selects this method.",
+  "summary": "shows on one plane which genotype is best in which environments and which environments discriminate genotypes",
+  "lead": "Varieties were tested at several sites and years, and the best one differs between environments? The GGE biplot compresses the genotype × environment table of means to two axes and shows which won where, which are stable and which environments are worth keeping.",
+  "idea": [
+   "The mean of each environment is subtracted from the table of means: what remains is the genotype effect G and the genotype × environment interaction GE — what matters for choosing a variety; the environment effect E does not affect the choice. The remainder is decomposed by singular value decomposition (SVD), and the first two components are drawn as genotype and environment points on one plane [proposed: Yan et al. 2000; Yan & Kang 2003].",
+   "In the biplot, the inner product of a genotype point and an environment point approximates the centered mean of that genotype in that environment. Hence four views: the which-won-where polygon, the average-environment axis for mean and stability, the distance to the ideal genotype and the environment vectors [proposed: Yan & Tinker 2006].",
+   "The example is Ontario winter wheat, 1993: ⟦n_genotypes⟧ genotypes in ⟦n_environments⟧ environments. PC1 and PC2 carry ⟦pct_pc1:.1f⟧% and ⟦pct_pc2:.1f⟧% of G + GE, together ⟦pct_pc12:.1f⟧%. By the biplot Fun won in ⟦wins_Fun⟧ environments, Zav in ⟦wins_Zav⟧ (KE93 and OA93); the table of means agrees in ⟦n_winners_agree⟧ environments out of ⟦n_environments⟧ [proposed: Yan & Tinker 2006]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Table of means of genotype *i* in environment *j*, centered by environments [proposed: Yan et al. 2000]:",
+    "tex": "P_{ij} = \\frac{\\bar y_{ij} - \\bar y_{\\cdot j}}{s_j},\\qquad s_j = 1\\ \\text{or}\\ s_j = \\mathrm{SD}_j",
+    "text_after": "$s_j = 1$ — no scaling, when the response is in the same units in all environments; $s_j$ = environment SD — when environments differ strongly in spread [proposed: Yan & Tinker 2006]."
+   },
+   {
+    "title": "Singular value decomposition and share of components",
+    "tex": "P_{ij} = \\sum_{k} \\lambda_k\\, \\xi_{ik}\\, \\eta_{jk},\\qquad \\frac{\\lambda_1^2}{\\sum_k \\lambda_k^2} = ⟦pct_pc1:.1f⟧\\%,\\quad \\frac{\\lambda_2^2}{\\sum_k \\lambda_k^2} = ⟦pct_pc2:.1f⟧\\%",
+    "text_after": "The biplot draws only $k$ = 1, 2: the remaining ⟦pct_rest:.1f⟧% of G + GE is not visible in it [proposed: Yan & Kang 2003]."
+   },
+   {
+    "title": "Genotype and environment coordinates",
+    "tex": "g_{ik} = \\lambda_k^{f}\\, \\xi_{ik},\\qquad e_{jk} = \\lambda_k^{1-f}\\, \\eta_{jk},\\qquad \\hat P_{ij} = g_{i1} e_{j1} + g_{i2} e_{j2}",
+    "text_after": "The singular value partition $f$ changes only the scale of the two clouds: $f$ = 0.5 — which won where, $f$ = 1 — comparing genotypes (mean, stability, ideal genotype), $f$ = 0 — comparing environments [proposed: Yan 2002]."
+   },
+   {
+    "title": "Average-environment axis",
+    "tex": "\\bar{\\mathbf e} = \\frac{1}{n}\\sum_j \\mathbf e_j,\\qquad \\text{mean} \\propto \\mathbf g_i \\cdot \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert},\\qquad \\text{instability} = \\Bigl\\lVert \\mathbf g_i - \\Bigl(\\mathbf g_i \\cdot \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert}\\Bigr) \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert} \\Bigr\\rVert",
+    "text_after": "The ideal genotype lies on this axis with the largest projection among the genotypes; genotypes are ranked by their distance to it [proposed: Yan & Tinker 2006]."
+   }
+  ],
+  "example_table": {
+   "note": "Yan & Tinker (2006), Table 1 (agridat::yan.winterwheat): yield, t/ha, $N$ = ⟦N⟧, one value per cell — a genotype × environment ANOVA without replicates is not built. PC1 + PC2 = ⟦pct_pc12:.1f⟧% of G + GE, as in gge::gge in R (59% and 19%). The biplot winner and the table winner differ in ⟦n_differ⟧ environments: two components do not carry the whole table, and BioStat warns about it [proposed: Yan & Tinker 2006]."
+  },
+  "pros": [
+   "**The genotype × environment table in one picture:** winners by environment, mega-environments and genotype ranks are visible at once [proposed: Yan et al. 2000].",
+   "**Analyzes what matters for selection:** G + GE without the environment effect, which does not change genotype ranks [proposed: Yan et al. 2000].",
+   "**Evaluates both genotypes and the trial network:** environment vectors show the discriminating ability and representativeness of each environment [proposed: Yan & Tinker 2006].",
+   "**Needs no replicates:** a complete table of means is enough [proposed: Yan & Kang 2003]."
+  ],
+  "cons": [
+   "**Two components are an approximation:** if PC1 + PC2 explain little, conclusions from the picture disagree with the table; BioStat warns below 60% [BioStat].",
+   "**Which won where is read from the biplot, not the data:** a sector winner may differ from the table winner [proposed: Yan & Tinker 2006].",
+   "**G and GE are mixed in one component:** AMMI separates them; the choice between the approaches is debated [proposed: Gauch 2006; Yan et al. 2007].",
+   "**No hypothesis test in the picture:** significance of G × E comes only from ANOVA with replicates [BioStat].",
+   "**A complete table is required:** a genotype not tested in some environment breaks the calculation [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Complete genotype × environment table",
+    "meaning": "Every genotype is in every environment; at least 3 genotypes and 3 environments.",
+    "biostat": "Checked: an empty cell or fewer than 3 levels is an error listing the missing combinations."
+   },
+   {
+    "name": "Two components carry the table",
+    "meaning": "PC1 + PC2 explain most of G + GE.",
+    "biostat": "Checked: below 60% — a warning; component shares are in the result."
+   },
+   {
+    "name": "Cell means are reliable",
+    "meaning": "Each cell mean is estimated with comparable precision.",
+    "biostat": "With equal replication — ANOVA with F for genotype × environment; with unequal — a note, the biplot uses cell means."
+   },
+   {
+    "name": "Comparable scale of environments",
+    "meaning": "Without scaling, environments with a larger spread weigh more on the axes.",
+    "biostat": "Not checked: the “Environment scaling” option scales by environment SD."
+   }
+  ],
+  "map_intro": [
+   "The leaf has no signal of its own: the GGE biplot is chosen by the answer at the experiment-layout fork, when varieties were tested in several environments and a variety must be chosen by environment.",
+   "On a genotype × environment table the map sees two factors and highlights `B2.1` (factorial analysis), but with one value per cell a [factorial ANOVA](method:factorial_anova) has no residual; the biplot does not need one."
+  ],
+  "neighbours": [
+   {
+    "method": "mixed_model",
+    "signals": [],
+    "when": "the table is incomplete: not every genotype in every environment, or genotype BLUPs are needed",
+    "advantage": "Handles gaps; environments and G × E are random effects",
+    "cost": "No which-won-where picture; a more complex model"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.1"
+    ],
+    "text": "On the example, ⟦n_genotypes⟧ × ⟦n_environments⟧ without replicates, the map leads to factorial analysis; to choose a variety by environment this leaf is the one needed."
+   },
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "The biplot does not use normality of residuals: the picture is descriptive and has no P."
+   }
+  ],
+  "next": "The report gives the PC1 and PC2 shares, the winners by biplot and by the table of means, genotype ranks relative to the ideal, environment vector lengths and their angles to the average-environment axis; with equal replication, ANOVA with F for genotype × environment. Significance of genotype differences within one environment — [ANOVA with blocks](method:rcbd_anova) on that environment's data.",
+  "sources": {
+   "model": "[proposed: Yan et al. 2000; Yan 2002; Yan & Kang 2003; Yan & Tinker 2006]",
+   "pros_cons": "[proposed: Yan et al. 2000; Yan & Kang 2003; Yan & Tinker 2006; Gauch 2006; Yan et al. 2007; BioStat]",
+   "assumptions": "[proposed: Yan & Tinker 2006; BioStat]"
+  },
+  "symbols": [
+   "gge_cell",
+   "gge_env_mean",
+   "gge_s_j",
+   "gge_P",
+   "gge_svd",
+   "gge_f",
+   "gge_scores",
+   "gge_aec"
+  ]
+ },
+ "pt": {
+  "description": "Biplot GGE de ensaios multiambiente: quem ganhou onde, média vs. estabilidade, o genótipo ideal e a comparação de ambientes por SVD da tabela genótipo × ambiente — ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "summary": "mostra num só plano qual genótipo é melhor em que ambientes e que ambientes discriminam os genótipos",
+  "lead": "As cultivares foram testadas em vários locais e anos, e a melhor muda de ambiente para ambiente? O biplot GGE comprime a tabela de médias genótipo × ambiente em dois eixos e mostra quem ganhou onde, quem é estável e que ambientes vale a pena manter.",
+  "idea": [
+   "À tabela de médias subtrai-se a média de cada ambiente: fica o efeito do genótipo G e a interação genótipo × ambiente GE — o que importa para escolher a cultivar; o efeito do ambiente E não afeta a escolha. O resto é decomposto por decomposição em valores singulares (SVD), e as duas primeiras componentes são desenhadas como pontos de genótipos e ambientes num só plano [proposta: Yan et al. 2000; Yan & Kang 2003].",
+   "No biplot, o produto interno do ponto de um genótipo e do ponto de um ambiente aproxima a média centrada desse genótipo nesse ambiente. Daí quatro vistas: o polígono quem ganhou onde, o eixo do ambiente médio para média e estabilidade, a distância ao genótipo ideal e os vetores dos ambientes [proposta: Yan & Tinker 2006].",
+   "O exemplo é o trigo de inverno de Ontário, 1993: ⟦n_genotypes⟧ genótipos em ⟦n_environments⟧ ambientes. PC1 e PC2 explicam ⟦pct_pc1:.1f⟧% e ⟦pct_pc2:.1f⟧% de G + GE, juntas ⟦pct_pc12:.1f⟧%. Pelo biplot, Fun ganhou em ⟦wins_Fun⟧ ambientes e Zav em ⟦wins_Zav⟧ (KE93 e OA93); a tabela de médias concorda em ⟦n_winners_agree⟧ ambientes de ⟦n_environments⟧ [proposta: Yan & Tinker 2006]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Tabela de médias do genótipo *i* no ambiente *j*, centrada pelos ambientes [proposta: Yan et al. 2000]:",
+    "tex": "P_{ij} = \\frac{\\bar y_{ij} - \\bar y_{\\cdot j}}{s_j},\\qquad s_j = 1\\ \\text{ou}\\ s_j = \\mathrm{SD}_j",
+    "text_after": "$s_j = 1$ — sem escalonamento, quando a resposta está nas mesmas unidades em todos os ambientes; $s_j$ = DP do ambiente — quando os ambientes diferem muito na dispersão [proposta: Yan & Tinker 2006]."
+   },
+   {
+    "title": "Decomposição em valores singulares e peso das componentes",
+    "tex": "P_{ij} = \\sum_{k} \\lambda_k\\, \\xi_{ik}\\, \\eta_{jk},\\qquad \\frac{\\lambda_1^2}{\\sum_k \\lambda_k^2} = ⟦pct_pc1:.1f⟧\\%,\\quad \\frac{\\lambda_2^2}{\\sum_k \\lambda_k^2} = ⟦pct_pc2:.1f⟧\\%",
+    "text_after": "O biplot desenha só $k$ = 1, 2: os restantes ⟦pct_rest:.1f⟧% de G + GE não se veem nele [proposta: Yan & Kang 2003]."
+   },
+   {
+    "title": "Coordenadas dos genótipos e dos ambientes",
+    "tex": "g_{ik} = \\lambda_k^{f}\\, \\xi_{ik},\\qquad e_{jk} = \\lambda_k^{1-f}\\, \\eta_{jk},\\qquad \\hat P_{ij} = g_{i1} e_{j1} + g_{i2} e_{j2}",
+    "text_after": "A partição do valor singular $f$ muda só a escala das duas nuvens: $f$ = 0.5 — quem ganhou onde, $f$ = 1 — comparação de genótipos (média, estabilidade, genótipo ideal), $f$ = 0 — comparação de ambientes [proposta: Yan 2002]."
+   },
+   {
+    "title": "Eixo do ambiente médio",
+    "tex": "\\bar{\\mathbf e} = \\frac{1}{n}\\sum_j \\mathbf e_j,\\qquad \\text{média} \\propto \\mathbf g_i \\cdot \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert},\\qquad \\text{instabilidade} = \\Bigl\\lVert \\mathbf g_i - \\Bigl(\\mathbf g_i \\cdot \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert}\\Bigr) \\frac{\\bar{\\mathbf e}}{\\lVert \\bar{\\mathbf e} \\rVert} \\Bigr\\rVert",
+    "text_after": "O genótipo ideal está neste eixo, com a maior projeção entre os genótipos; os genótipos são ordenados pela distância a ele [proposta: Yan & Tinker 2006]."
+   }
+  ],
+  "example_table": {
+   "note": "Yan & Tinker (2006), Table 1 (agridat::yan.winterwheat): produção, t/ha, $N$ = ⟦N⟧, um valor por célula — a ANOVA genótipo × ambiente sem repetições não é construída. PC1 + PC2 = ⟦pct_pc12:.1f⟧% de G + GE, como em gge::gge no R (59% e 19%). O vencedor no biplot e o vencedor na tabela diferem em ⟦n_differ⟧ ambientes: duas componentes não reproduzem a tabela toda, e o BioStat avisa [proposta: Yan & Tinker 2006]."
+  },
+  "pros": [
+   "**A tabela genótipo × ambiente numa só imagem:** vencedores por ambiente, mega-ambientes e posições dos genótipos veem-se de imediato [proposta: Yan et al. 2000].",
+   "**Analisa o que importa para a seleção:** G + GE sem o efeito do ambiente, que não altera a ordem dos genótipos [proposta: Yan et al. 2000].",
+   "**Avalia os genótipos e a rede de ensaios:** os vetores dos ambientes mostram a capacidade de discriminação e a representatividade de cada ambiente [proposta: Yan & Tinker 2006].",
+   "**Não exige repetições:** basta uma tabela de médias completa [proposta: Yan & Kang 2003]."
+  ],
+  "cons": [
+   "**Duas componentes são uma aproximação:** se PC1 + PC2 explicam pouco, as conclusões da imagem divergem da tabela; o BioStat avisa abaixo de 60% [BioStat].",
+   "**Quem ganhou onde lê-se no biplot, não nos dados:** o vencedor de um setor pode diferir do vencedor da tabela [proposta: Yan & Tinker 2006].",
+   "**G e GE misturam-se numa componente:** o AMMI separa-os; a escolha entre as abordagens é discutida [proposta: Gauch 2006; Yan et al. 2007].",
+   "**Sem teste de hipóteses na imagem:** a significância de G × E vem só da ANOVA com repetições [BioStat].",
+   "**É precisa uma tabela completa:** um genótipo não testado em algum ambiente impede o cálculo [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Tabela genótipo × ambiente completa",
+    "meaning": "Cada genótipo está em cada ambiente; pelo menos 3 genótipos e 3 ambientes.",
+    "biostat": "Verificado: uma célula vazia ou menos de 3 níveis é um erro com a lista das combinações em falta."
+   },
+   {
+    "name": "Duas componentes reproduzem a tabela",
+    "meaning": "PC1 + PC2 explicam a maior parte de G + GE.",
+    "biostat": "Verificado: abaixo de 60% — aviso; os pesos das componentes estão no resultado."
+   },
+   {
+    "name": "Médias das células fiáveis",
+    "meaning": "A média de cada célula é estimada com precisão comparável.",
+    "biostat": "Com repetições iguais — ANOVA com F para genótipo × ambiente; com desiguais — nota, o biplot usa as médias das células."
+   },
+   {
+    "name": "Escala comparável dos ambientes",
+    "meaning": "Sem escalonamento, ambientes com maior dispersão pesam mais nos eixos.",
+    "biostat": "Não verificado: a opção «Escalonamento dos ambientes» escala pelo DP do ambiente."
+   }
+  ],
+  "map_intro": [
+   "A folha não tem sinal próprio: o biplot GGE é escolhido pela resposta na bifurcação da estrutura do ensaio, quando as cultivares foram testadas em vários ambientes e é preciso escolher a cultivar por ambiente.",
+   "Numa tabela genótipo × ambiente o mapa vê dois fatores e destaca `B2.1` (análise fatorial), mas com um valor por célula a [ANOVA fatorial](method:factorial_anova) não tem resíduo; o biplot não precisa dele."
+  ],
+  "neighbours": [
+   {
+    "method": "mixed_model",
+    "signals": [],
+    "when": "a tabela está incompleta: nem todos os genótipos em todos os ambientes, ou são precisos BLUP dos genótipos",
+    "advantage": "Lida com falhas; ambientes e G × E são efeitos aleatórios",
+    "cost": "Sem imagem de quem ganhou onde; modelo mais complexo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.1"
+    ],
+    "text": "No exemplo, ⟦n_genotypes⟧ × ⟦n_environments⟧ sem repetições, o mapa leva à análise fatorial; para escolher a cultivar por ambiente é esta a folha certa."
+   },
+   {
+    "signals": [
+     "B4.1"
+    ],
+    "text": "O biplot não usa a normalidade dos resíduos: a imagem é descritiva e não tem P."
+   }
+  ],
+  "next": "O relatório dá os pesos de PC1 e PC2, os vencedores pelo biplot e pela tabela de médias, a ordem dos genótipos em relação ao ideal, os comprimentos dos vetores dos ambientes e os seus ângulos com o eixo do ambiente médio; com repetições iguais, ANOVA com F para genótipo × ambiente. A significância das diferenças entre genótipos num só ambiente — [ANOVA com blocos](method:rcbd_anova) com os dados desse ambiente.",
+  "sources": {
+   "model": "[proposta: Yan et al. 2000; Yan 2002; Yan & Kang 2003; Yan & Tinker 2006]",
+   "pros_cons": "[proposta: Yan et al. 2000; Yan & Kang 2003; Yan & Tinker 2006; Gauch 2006; Yan et al. 2007; BioStat]",
+   "assumptions": "[proposta: Yan & Tinker 2006; BioStat]"
+  },
+  "symbols": [
+   "gge_cell",
+   "gge_env_mean",
+   "gge_s_j",
+   "gge_P",
+   "gge_svd",
+   "gge_f",
+   "gge_scores",
+   "gge_aec"
+  ]
+ }
+}

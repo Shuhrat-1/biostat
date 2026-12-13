@@ -1610,6 +1610,20 @@ def _sampling(cfg: dict) -> dict:
     return out
 
 
+def _gge(cfg: dict) -> dict:
+    """gge_biplot: доли PC1 и PC2, число сред у победителей сектора, совпадения с таблицей."""
+    from core.stats.gge import gge_biplot
+
+    example = load_example(cfg["data"])
+    result = gge_biplot(numbers(column(example, cfg["response"])), column(example, cfg["factor_a"]),
+                        column(example, cfg["factor_b"]))
+    winners = list(result.parameters["which_won_where"]["winners"].values())
+    stats = _scalars(result.statistics)
+    return stats | {f"wins_{g}": winners.count(g) for g in set(winners)} | {
+        "N": len(column(example, cfg["response"])), "pct_rest": 100 - stats["pct_pc12"],
+        "n_differ": stats["n_environments"] - stats["n_winners_agree"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1637,7 +1651,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal,
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
-           "replication_power": _replication, "sampling_scheme_power": _sampling}
+           "replication_power": _replication, "sampling_scheme_power": _sampling,
+           "gge_biplot": _gge}
 
 
 def example_values(method: str, cfg: dict) -> dict:

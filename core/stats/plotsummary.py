@@ -702,6 +702,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out.update(_mixed_means(params))
     if method in ("mixed_model", "glmm_analysis"):
         out.update(_random_effects(params))
+    if method == "gge_biplot":
+        out.update(_gge(params))
     means = out.get("means_ci")
     if means and not means.get("numeric") and "lsd" not in means and method in _LSD_METHODS:
         if lsd := lsd_of(result.get("statistics", {}), result.get("parameters", {})):
@@ -710,6 +712,18 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["means_ci"] = {**out["means_ci"], "letters": cld["letters"],
                            "letters_adjusted": cld["adjusted"]}
     return out
+
+
+_GGE_KEYS = ("genotypes", "environments", "genotype_name", "environment_name", "scores",
+             "which_won_where", "mean_stability", "environment_vectors")
+
+
+def _gge(params: dict) -> dict:
+    """Четыре вида GGE-биплота берут координаты прямо из результата."""
+    if "scores" not in params:
+        return {}
+    pct = params.get("pct") or []
+    return {"gge": {**{k: params[k] for k in _GGE_KEYS if k in params}, "pct": pct[:2]}}
 
 
 def _cld_for(means: dict, params: dict) -> dict | None:

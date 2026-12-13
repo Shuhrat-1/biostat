@@ -234,6 +234,7 @@ const METHOD_MODULES: Record<string, string> = {
   glmm_analysis: "core.stats.glmm",
   ordinal_regression: "core.stats.categorical",
   contingency_test: "core.stats.categorical",
+  gge_biplot: "core.stats.gge",
   frequency_table: "core.stats.frequency",
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
@@ -317,6 +318,7 @@ const STRUCTURED_METHODS = new Set([
   "describe_by_group",
   "curve_in_blocks",
   "nonlinear_in_blocks",
+  "gge_biplot",
 ]);
 
 /** Методы, где все слоты — метки строк (категории, частоты как текст): гл. 18.4. */
@@ -736,6 +738,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "glm_analysis" || method === "count_regression") return ["value"];
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
+  if (method === "gge_biplot") return ["value", "factor_a", "factor_b"];
   if (method === "sampling_scheme_power") return [];
   if (method === "curve_in_blocks" || method === "nonlinear_in_blocks") return ["value", "x"];
   if (method === "ordinal_regression" || method === "frequency_table") return ["response"];
@@ -796,6 +799,16 @@ export interface PlotBundle {
   /** Частные остатки ê + b·x против x: прямая b·x и loess. */
   partial_residuals?: { name: string; points: number[][]; slope: number; smooth: number[][] | null }[];
   vif?: { name: string; vif: number }[];
+  /** GGE-биплот: координаты при трёх шкалированиях, многоугольник, ось средней среды. */
+  gge?: {
+    genotypes: string[]; environments: string[]; pct: number[];
+    scores: Record<"symmetric" | "genotype" | "environment", { genotypes: number[][]; environments: number[][] }>;
+    which_won_where: { hull: number[]; rays: number[][]; winners: Record<string, string>;
+      data_winners: Record<string, string> };
+    mean_stability: { aec: number[]; ideal: number[];
+      table: { genotype: string; mean_axis: number; instability: number; distance_to_ideal: number }[] };
+    environment_vectors: { environment: string; length: number; angle_to_aec: number }[];
+  };
   /** SuperPlot: points [x, y, повторность, строка]; units [x, среднее, повторность, метка];
    *  means [индекс варианта, среднее по единицам, SE, число единиц]. */
   superplot?: { labels: string[]; reps: string[]; points: number[][];

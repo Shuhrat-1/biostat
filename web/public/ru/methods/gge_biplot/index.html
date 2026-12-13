@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GGE-биплот: сорта в разных средах — BioStat</title>
+    <meta name="description" content="GGE-биплот многосредовых испытаний: кто где выиграл, среднее против стабильности, идеальный сорт и сравнение сред по SVD таблицы сорт × среда — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/gge_biplot/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/gge_biplot/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/gge_biplot/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/gge_biplot/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/gge_biplot/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › GGE-биплот: сорта в разных средах</nav>
+  <h1>GGE-биплот: сорта в разных средах</h1>
+  <p class="lead">Сорта испытаны в нескольких местах и годах, и лучший сорт в разных средах разный? GGE-биплот сжимает таблицу средних сорт × среда до двух осей и показывает, кто где выиграл, кто стабилен и какие среды стоит оставить.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Из таблицы средних вычитают среднюю каждой среды: остаётся эффект сорта G и взаимодействие сорт × среда GE — то, что важно для выбора сорта; эффект среды E на выбор не влияет. Остаток раскладывают сингулярным разложением (SVD), и первые две компоненты рисуют точками сортов и сред на одной плоскости [предл.: Yan et al. 2000; Yan &amp; Kang 2003].</p>
+    <p>В биплоте скалярное произведение точки сорта и точки среды приближает центрированную среднюю сорта в этой среде. Отсюда четыре вида: многоугольник «кто где выиграл», ось средней среды для среднего и стабильности, расстояние до идеального сорта и векторы сред [предл.: Yan &amp; Tinker 2006].</p>
+    <p>Пример — озимая пшеница Онтарио 1993: 18 сортов в 9 средах. PC1 и PC2 передают 58.9% и 19.1% G + GE, вместе 78.0%. По биплоту Fun выиграл в 7 средах, Zav — в 2 (KE93 и OA93); таблица средних согласна в 6 средах из 9 [предл.: Yan &amp; Tinker 2006].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij}</annotation></semantics></math></span></td><td>средняя сорта <i>i</i> в среде <i>j</i> (средняя ячейки)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{\cdot j}</annotation></semantics></math></span></td><td>средняя среды <i>j</i> по всем сортам</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">s_j</annotation></semantics></math></span></td><td>множитель шкалирования среды <i>j</i>: 1 или SD среды</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">P_{ij}</annotation></semantics></math></span></td><td>таблица G + GE: средние, центрированные по средам</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>η</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\lambda_k,\ \xi_{ik},\ \eta_{jk}</annotation></semantics></math></span></td><td>сингулярное значение и сингулярные векторы сортов и сред компоненты <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span></td><td>разбиение сингулярного значения (SVP): 0, 0.5 или 1</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">g_{ik},\ e_{jk}</annotation></semantics></math></span></td><td>координаты сорта <i>i</i> и среды <i>j</i> на компоненте <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar{\mathbf e}</annotation></semantics></math></span></td><td>средняя среда: средняя координат сред, задаёт ось средней среды (AEC)</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Таблица средних сорта <i>i</i> в среде <i>j</i>, центрированная по средам [предл.: Yan et al. 2000]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub></mrow><msub><mi>s</mi><mi>j</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn><mtext> или </mtext><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">P_{ij} = \frac{\bar y_{ij} - \bar y_{\cdot j}}{s_j},\qquad s_j = 1\ \text{или}\ s_j = \mathrm{SD}_j</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">s_j = 1</annotation></semantics></math></span> — без шкалирования, когда отклик во всех средах в одних единицах; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">s_j</annotation></semantics></math></span> = SD среды — когда среды сильно различаются разбросом [предл.: Yan &amp; Tinker 2006].</p>
+    <h3>Сингулярное разложение и доля компонент</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>λ</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>η</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mfrac><msubsup><mi>λ</mi><mn>1</mn><mn>2</mn></msubsup><mrow><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>λ</mi><mi>k</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>58.9</mn><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mspace width="1em"/><mfrac><msubsup><mi>λ</mi><mn>2</mn><mn>2</mn></msubsup><mrow><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>λ</mi><mi>k</mi><mn>2</mn></msubsup></mrow></mfrac><mo>=</mo><mn>19.1</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">P_{ij} = \sum_{k} \lambda_k\, \xi_{ik}\, \eta_{jk},\qquad \frac{\lambda_1^2}{\sum_k \lambda_k^2} = 58.9\%,\quad \frac{\lambda_2^2}{\sum_k \lambda_k^2} = 19.1\%</annotation></semantics></math></span></div>
+    <p>Биплот рисует только <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> = 1, 2: остальные 22.0% G + GE в нём не видны [предл.: Yan &amp; Kang 2003].</p>
+    <h3>Координаты сортов и сред</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>g</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><msubsup><mi>λ</mi><mi>k</mi><mi>f</mi></msubsup><mtext> </mtext><msub><mi>ξ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>e</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msubsup><mi>λ</mi><mi>k</mi><mrow><mn>1</mn><mo>−</mo><mi>f</mi></mrow></msubsup><mtext> </mtext><msub><mi>η</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>P</mi><mo>^</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>g</mi><mrow><mi>i</mi><mn>1</mn></mrow></msub><msub><mi>e</mi><mrow><mi>j</mi><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>g</mi><mrow><mi>i</mi><mn>2</mn></mrow></msub><msub><mi>e</mi><mrow><mi>j</mi><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">g_{ik} = \lambda_k^{f}\, \xi_{ik},\qquad e_{jk} = \lambda_k^{1-f}\, \eta_{jk},\qquad \hat P_{ij} = g_{i1} e_{j1} + g_{i2} e_{j2}</annotation></semantics></math></span></div>
+    <p>Разбиение сингулярного значения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> меняет только масштаб облаков: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> = 0.5 — «кто где выиграл», <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> = 1 — сравнение сортов (среднее, стабильность, идеальный сорт), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> = 0 — сравнение сред [предл.: Yan 2002].</p>
+    <h3>Ось средней среды</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munder><mo>∑</mo><mi>j</mi></munder><msub><mi mathvariant="bold">e</mi><mi>j</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mtext>среднее</mtext><mo>∝</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>⋅</mo><mfrac><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mrow><mo stretchy="false">∥</mo><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo stretchy="false">∥</mo></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mtext>нестабильность</mtext><mo>=</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">∥</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>−</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><msub><mi mathvariant="bold">g</mi><mi>i</mi></msub><mo>⋅</mo><mfrac><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mrow><mo stretchy="false">∥</mo><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo stretchy="false">∥</mo></mrow></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mfrac><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mrow><mo stretchy="false">∥</mo><mover accent="true"><mi mathvariant="bold">e</mi><mo>ˉ</mo></mover><mo stretchy="false">∥</mo></mrow></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">∥</mo></mrow><annotation encoding="application/x-tex">\bar{\mathbf e} = \frac{1}{n}\sum_j \mathbf e_j,\qquad \text{среднее} \propto \mathbf g_i \cdot \frac{\bar{\mathbf e}}{\lVert \bar{\mathbf e} \rVert},\qquad \text{нестабильность} = \Bigl\lVert \mathbf g_i - \Bigl(\mathbf g_i \cdot \frac{\bar{\mathbf e}}{\lVert \bar{\mathbf e} \rVert}\Bigr) \frac{\bar{\mathbf e}}{\lVert \bar{\mathbf e} \rVert} \Bigr\rVert</annotation></semantics></math></span></div>
+    <p>Идеальный сорт лежит на этой оси с наибольшей проекцией среди сортов; сорта ранжируют по расстоянию до него [предл.: Yan &amp; Tinker 2006].</p>
+    <h3>На примере</h3>
+    <p class="note">Yan &amp; Tinker (2006), Table 1 (agridat::yan.winterwheat): урожай, т/га, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> = 162, по одному значению на ячейку — ANOVA сорт × среда без повторностей не строится. PC1 + PC2 = 78.0% G + GE, как у gge::gge в R (59% и 19%). Победитель по биплоту и по таблице средних различается в 3 средах: две компоненты передают таблицу не полностью, и BioStat об этом предупреждает [предл.: Yan &amp; Tinker 2006].</p>
+    <p class="src">[предл.: Yan et al. 2000; Yan 2002; Yan &amp; Kang 2003; Yan &amp; Tinker 2006]</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Таблица сорт × среда — одной картинкой:</b> победители по средам, мега-окружения и ранги сортов видны сразу [предл.: Yan et al. 2000].</li>
+      <li><b>Анализирует то, что важно для выбора:</b> G + GE без эффекта среды, который на ранги сортов не влияет [предл.: Yan et al. 2000].</li>
+      <li><b>Оценивает и сорта, и сеть испытаний:</b> векторы сред показывают различающую способность и представительность среды [предл.: Yan &amp; Tinker 2006].</li>
+      <li><b>Не требует повторностей:</b> достаточно полной таблицы средних [предл.: Yan &amp; Kang 2003].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Две компоненты — приближение:</b> если PC1 + PC2 объясняют мало, выводы по картинке расходятся с таблицей; BioStat предупреждает при доле ниже 60% [BioStat].</li>
+      <li><b>«Кто где выиграл» — по биплоту, а не по данным:</b> победитель сектора может отличаться от победителя таблицы [предл.: Yan &amp; Tinker 2006].</li>
+      <li><b>G и GE в одной компоненте смешаны:</b> разделять их предлагает AMMI; выбор между подходами спорен [предл.: Gauch 2006; Yan et al. 2007].</li>
+      <li><b>Нет проверки гипотез на картинке:</b> значимость G × E даёт только ANOVA при повторностях [BioStat].</li>
+      <li><b>Нужна полная таблица:</b> сорт, не испытанный в какой-то среде, ломает расчёт [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Yan et al. 2000; Yan &amp; Kang 2003; Yan &amp; Tinker 2006; Gauch 2006; Yan et al. 2007; BioStat]</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Полная таблица сорт × среда</td><td>Каждый сорт есть в каждой среде; не меньше 3 сортов и 3 сред.</td><td>Проверяется: пустая ячейка или меньше 3 уровней — ошибка с перечнем недостающих сочетаний.</td></tr>
+<tr><td>Две компоненты передают таблицу</td><td>PC1 + PC2 объясняют большую часть G + GE.</td><td>Проверяется: ниже 60% — предупреждение; доли компонент — в результате.</td></tr>
+<tr><td>Средние ячеек надёжны</td><td>Средняя каждой ячейки оценена с сопоставимой точностью.</td><td>При равной повторности — ANOVA с F для сорта × среды; при неравной — справка, биплот по средним ячеек.</td></tr>
+<tr><td>Сопоставимый масштаб сред</td><td>Без шкалирования среды с большим разбросом сильнее влияют на оси.</td><td>Не проверяется: настройка «Шкалирование сред» — на SD среды.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Yan &amp; Tinker 2006; BioStat]</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span class="here">Сорта в нескольких средах</span></div>
+    <p>Своего сигнала у листа нет: GGE-биплот выбирают ответом на развилке структуры опыта, когда сорта испытаны в нескольких средах и нужен выбор сорта по средам.</p>
+    <p>На таблице сорт × среда карта видит два фактора и подсвечивает <span class="sig">B2.1</span> (факторный анализ), но с одним значением на ячейку у <a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">факторного ANOVA</a> нет остатка; биплот такой остаток не требует.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td>таблица неполная: не все сорта во всех средах, или нужны BLUP сортов</td><td>Работает с пропусками, среды и G × E — случайные эффекты</td><td>Нет картинки «кто где выиграл»; модель сложнее</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B2.1</span> На примере 18 × 9 без повторностей карта ведёт к факторному анализу; для выбора сорта по средам здесь нужен этот лист.</li>
+      <li><span class="sig">B4.1</span> Нормальность остатков биплот не использует: картинка — описательная, P в ней нет.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — доли PC1 и PC2, победители по биплоту и по таблице средних, ранги сортов относительно идеального, длины векторов сред и их углы с осью средней среды; при равной повторности — ANOVA с F для сорта × среды. Значимость различий сортов в одной среде — <a class="mlink" href="/ru/methods/rcbd_anova/" title="Открыть описание метода">ANOVA с блоками</a> по данным этой среды.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Yan &amp; Kang 2003; Yan &amp; Tinker 2006</li>
+      <li>Тестов, вызывающих метод: 9</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (аудит 2): нет — только граничные случаи</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=gge_biplot&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/mixed_model/"><small>← Предыдущий</small>Смешанная модель (REML)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=gge_biplot&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#gge_biplot">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#gge_biplot" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>
