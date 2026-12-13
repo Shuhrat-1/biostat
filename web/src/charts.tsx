@@ -60,6 +60,54 @@ const AXIS_STYLE = {
 /** Один график ECharts. Пересоздаёт опции при смене данных. */
 /** PNG вдвое крупнее экрана, на белом фоне (аудит 05-07). */
 const PNG_SCALE = 2;
+/** Ширина выгрузки, px: при PNG_SCALE = 2 — 2000 px, полоса журнала 170 мм при 300 dpi. */
+const EXPORT_WIDTH = 1000;
+const EXPORT_TITLE = 30;  // место под заголовок над графиком, px
+
+/** Сдвинуть сетку вниз под заголовок (число px у top или нет top). */
+function shiftGrid(grid: unknown): unknown {
+  const one = (g: Record<string, unknown>) => ({ ...g,
+    top: typeof g.top === "number" ? g.top + EXPORT_TITLE : g.top ?? 60 + EXPORT_TITLE });
+  if (Array.isArray(grid)) return grid.map(one);
+  return grid && typeof grid === "object" ? one(grid as Record<string, unknown>) : { top: 60 + EXPORT_TITLE };
+}
+
+/**
+ * Опция для публикации: фиксированная ширина (не зависит от экрана — с
+ * телефона тоже 2000 px), белый фон, без анимации, заголовок в самом файле,
+ * шрифт без засечек 12 px. Легенда сдвигается вместе с сеткой.
+ */
+export function exportOption(option: echarts.EChartsCoreOption, title?: string): echarts.EChartsCoreOption {
+  const o = option as Record<string, unknown>;
+  const legend = o.legend as Record<string, unknown> | undefined;
+  return {
+    ...o,
+    animation: false,
+    backgroundColor: c.panel,
+    textStyle: { fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12 },
+    ...(title ? {
+      title: { text: title, left: 8, top: 6, textStyle: { fontSize: 15, fontWeight: 600, color: c.text } },
+      grid: shiftGrid(o.grid),
+      ...(legend ? { legend: { ...legend, top: (typeof legend.top === "number" ? legend.top : 8) + EXPORT_TITLE } } : {}),
+    } : {}),
+  };
+}
+
+/** SVG графика в размере выгрузки: отдельный невидимый экземпляр ECharts. */
+function renderForExport(option: echarts.EChartsCoreOption, height: number, title?: string): string {
+  const host = document.createElement("div");
+  const h = height + (title ? EXPORT_TITLE : 0);
+  host.style.cssText = `position:fixed;left:-20000px;top:0;width:${EXPORT_WIDTH}px;height:${h}px`;
+  document.body.appendChild(host);
+  const chart = echarts.init(host, undefined, { renderer: "svg", width: EXPORT_WIDTH, height: h });
+  try {
+    chart.setOption(exportOption(option, title), true);
+    return chart.renderToSVGString();
+  } finally {
+    chart.dispose();
+    host.remove();
+  }
+}
 
 /** SVG-строка графика → PNG через canvas; всё в браузере, без сети. */
 function svgToPng(svg: string, width: number, height: number, filename: string): void {
@@ -100,11 +148,11 @@ export function Chart({
   const ref = useRef<HTMLDivElement>(null);
   const instance = useRef<echarts.ECharts | null>(null);
   const save = (kind: "png" | "svg") => {
-    const chart = instance.current;
-    if (!chart || !fileName) return;
-    const svg = chart.renderToSVGString();
+    if (!fileName) return;
+    const svg = renderForExport(option, height, title);
+    const h = height + (title ? EXPORT_TITLE : 0);
     if (kind === "svg") downloadBlob(new Blob([svg], { type: "image/svg+xml" }), `${fileName}.svg`);
-    else svgToPng(svg, chart.getWidth(), chart.getHeight(), `${fileName}.png`);
+    else svgToPng(svg, EXPORT_WIDTH, h, `${fileName}.png`);
   };
 
   useEffect(() => {
