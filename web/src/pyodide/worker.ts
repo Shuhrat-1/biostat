@@ -8,7 +8,7 @@
  */
 
 import type { PyodideInterface } from "pyodide";
-import type { LoadStage, WorkerRequest, WorkerResponse } from "./protocol";
+import { CORE_COPY, type LoadStage, type WorkerRequest, type WorkerResponse } from "./protocol";
 import { PACKAGES_FAILED } from "../userErrors";
 
 /** Пакеты, нужные расчётному ядру. charset-normalizer — детекция кодировок. */
@@ -71,7 +71,9 @@ async function load(coreUrl: string): Promise<void> {
   progress("loading-core", "Загрузка расчётного ядра…");
   const response = await fetch(coreUrl);
   if (!response.ok) throw new Error(`Не удалось загрузить ядро: HTTP ${response.status}`);
-  py.unpackArchive(await response.arrayBuffer(), "zip");
+  const core = new Uint8Array(await response.arrayBuffer());
+  py.unpackArchive(core, "zip");
+  py.FS.writeFile(CORE_COPY, core);  // выгрузка в скрипт кладёт в архив те же байты ядра
   await py.runPythonAsync(`
 import sys
 if "" not in sys.path:

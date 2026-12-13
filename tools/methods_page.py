@@ -395,11 +395,17 @@ BIOSTAT_RULES = [
 ]
 
 
+# Выгрузка в скрипт: «BioStat» там — название программы в тексте файлов, а не порог.
+NOT_RULES = ("core/export.py", "core/export_texts.py")
+
+
 def biostat_marked_lines() -> list[tuple[str, str]]:
     """Строки ядра с пометкой BioStat ([BioStat], «порог BioStat» в правилах карты и т. п.),
-    кроме общих заголовков модулей."""
+    кроме общих заголовков модулей и текстов выгрузки."""
     lines = []
     for path in sorted((ROOT / "core").rglob("*.py")):
+        if path.relative_to(ROOT).as_posix() in NOT_RULES:
+            continue
         for line in path.read_text(encoding="utf-8").splitlines():
             if "BioStat" in line and "эвристики, в книге их нет" not in line:
                 lines.append((path.relative_to(ROOT).as_posix(), line.strip()))

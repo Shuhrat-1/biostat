@@ -12,6 +12,7 @@ import type {
   ParsedTable,
   StatResult,
 } from "./pyodide/bridge";
+import { exportScript } from "./pyodide/bridge";
 import { useLang, useT } from "./i18n";
 import { fillBlock, fillColumns } from "./columnFill";
 import { alphaOf, conclusionLine, pText } from "./conclusion";
@@ -2615,15 +2616,38 @@ function ExportButtons({
     XLSX.writeFile(wb, `${name}.xlsx`);
   };
 
+  // Скрипт и ноутбук: тот же файл, ядро и вызов, что на сайте (core/export.py).
+  const [scriptState, setScriptState] = useState<"idle" | "busy" | "failed">("idle");
+  const exportCode = async () => {
+    setScriptState("busy");
+    try {
+      const at = provenance?.computed_at ?? new Date().toISOString();
+      const zip = await exportScript(result, {
+        label: methodLabel ?? result.method, file: provenance?.input_file?.name ?? null,
+        computed_at: at, lang });
+      downloadBlob(new Blob([zip], { type: "application/zip" }), `biostat-${result.method}-${at.slice(0, 10)}.zip`);
+      setScriptState("idle");
+    } catch {
+      setScriptState("failed");
+    }
+  };
+
   const btn: React.CSSProperties = {
     ...s.button, background: "transparent", color: c.accent, padding: "0.5rem 0.8rem 0.5rem 0",
     marginTop: "0.8rem",
   };
   return (
-    <div role="group" aria-label={t("export.group")} style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
+    <div role="group" aria-label={t("export.group")} style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem",
+      alignItems: "baseline" }}>
       <button onClick={exportCsv} style={btn}>CSV</button>
       <button onClick={exportExcel} style={btn}>Excel</button>
       <button onClick={download} style={btn}>{t("result.download")}</button>
+      <button onClick={exportCode} style={btn} disabled={scriptState === "busy"} title={t("export.scriptHint")}>
+        {t(scriptState === "busy" ? "export.scriptBusy" : "export.script")}
+      </button>
+      {scriptState === "failed" && (
+        <span role="alert" style={{ fontSize: "0.8rem", color: c.muted }}>{t("export.scriptFailed")}</span>
+      )}
     </div>
   );
 }

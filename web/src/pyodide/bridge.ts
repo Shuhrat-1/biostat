@@ -10,7 +10,7 @@
  * в Python-глобальных и не гоняется туда-обратно при каждом расчёте.
  */
 
-import { PRIORITY, type Priority } from "./protocol";
+import { CORE_COPY, PRIORITY, type Priority } from "./protocol";
 import { runPython, setWarmModules } from "./runtime";
 
 export type Severity = "info" | "warning" | "error";
@@ -399,6 +399,7 @@ if hasattr(_raw, "to_py"):
     _raw = _raw.to_py()
 _table = parse_file(bytes(_raw), **_overrides)
 builtins.__biostat_table = _table
+builtins.__biostat_raw = bytes(_raw)  # для выгрузки в скрипт: данные — текст этого файла
 
 _payload = _table.to_dict()
 _payload["suggestions"] = suggest_methods(_table.profiles, ${JSON.stringify(lang)})
@@ -476,16 +477,9 @@ export function unpackColumnLists(
   } as ParsedTable;
 }
 
-/** Запустить статистический метод на колонках разобранной таблицы. */
-export async function runMethod(
-  method: string,
-  columns: ColumnSelection,
-  kwargs: Record<string, unknown> = {},
-): Promise<StatResult> {
-  const modulePath = METHOD_MODULES[method];
-  if (!modulePath) throw new Error(`Неизвестный метод: ${method}`);
-
-  const kind =
+/** Вид вызова метода в core/runner.py: как роли превращаются в аргументы функции. */
+export function methodKind(method: string): string {
+  return (
     method === "describe_all"
       ? "summary"
       : method === "sampling_scheme_power"
@@ -508,7 +502,27 @@ export async function runMethod(
           ? "xy"
           : PAIRED_METHODS.has(method)
             ? "paired"
-            : "single";
+            : "single"
+  );
+}
+
+/** Последний успешный вызов метода — для выгрузки в скрипт. */
+export interface MethodCall {
+  method: string; module: string; kind: string;
+  columns: ColumnSelection; kwargs: Record<string, unknown>;
+}
+let lastCall: MethodCall | null = null;
+
+/** Запустить статистический метод на колонках разобранной таблицы. */
+export async function runMethod(
+  method: string,
+  columns: ColumnSelection,
+  kwargs: Record<string, unknown> = {},
+): Promise<StatResult> {
+  const modulePath = METHOD_MODULES[method];
+  if (!modulePath) throw new Error(`Неизвестный метод: ${method}`);
+
+  const kind = methodKind(method);
 
   const code = `
 import builtins, json
@@ -523,10 +537,46 @@ builtins.__biostat_rows = rows_used(_table, _cols, _result, _kind)
 builtins.__biostat_last = _result
 json.dumps(_result.to_dict(), ensure_ascii=False)
 `;
-  return runJson<StatResult>(code, {
+  lastCall = null;
+  const result = await runJson<StatResult>(code, {
     __columns_json: JSON.stringify(columns),
     __kwargs_json: JSON.stringify(kwargs),
   });
+  lastCall = { method, module: modulePath, kind, columns: { ...columns }, kwargs: { ...kwargs } };
+  return result;
+}
+
+/**
+ * Архив «скрипт и ноутбук» последнего расчёта (core/export.py): analysis.py, analysis.ipynb,
+ * ядро и requirements.txt. Данные — текст загруженного файла; эталон сверки — числа result.
+ */
+export async function exportScript(
+  result: StatResult,
+  meta: { label: string; file: string | null; computed_at: string; lang: string },
+): Promise<Uint8Array<ArrayBuffer>> {
+  if (!lastCall || lastCall.method !== result.method) throw new Error("Нет расчёта для выгрузки");
+  const code = `
+import base64, builtins, json
+from core.export import build
+
+_call = json.loads(__call_json)
+_meta = json.loads(__meta_json)
+_planning = _call["kind"] == "planning"
+_table = None if _planning else getattr(builtins, "__biostat_table", None)
+_raw = None if _planning else getattr(builtins, "__biostat_raw", None)
+with open("${CORE_COPY}", "rb") as _f:
+    _core = _f.read()
+_run = {**_meta, "method": _call["method"], "module": _call["module"], "kind": _call["kind"],
+        "columns": _call["columns"], "params": _call["kwargs"], "file": _meta["file"]}
+json.dumps(base64.b64encode(build(_table, _raw, json.loads(__result_json), _run, _core,
+                                  _meta["lang"])).decode("ascii"))
+`;
+  const b64 = await runJson<string>(code, {
+    __call_json: JSON.stringify(lastCall),
+    __meta_json: JSON.stringify(meta),
+    __result_json: JSON.stringify(result),
+  });
+  return Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
 }
 
 /**

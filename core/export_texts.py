@@ -1,0 +1,82 @@
+"""Тексты выгруженного скрипта и ноутбука на языке интерфейса (ru/en/pt)."""
+
+TEXTS: dict[str, dict[str, str]] = {
+    "ru": {
+        "title": "воспроизводимый расчёт",
+        "method": "Метод", "data": "Данные", "lines": "строк", "core": "Ядро",
+        "env": "Среда сайта", "computed": "Расчёт на сайте",
+        "no_data": "без файла данных (планирование)",
+        "run_help": ("Запуск (Python 3.12; Windows):\n"
+                     "    py -3.12 -m venv .venv\n"
+                     "    .venv\\Scripts\\activate\n"
+                     "    pip install -r requirements.txt\n"
+                     "    python analysis.py\n"
+                     "macOS и Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
+        "core_comment": "ядро BioStat — тот же код, что на сайте",
+        "data_comment": "Данные — текст файла, загруженного в BioStat",
+        "parse_comment": "Как BioStat прочитал файл: разделитель, десятичный знак, заголовок, типы колонок.",
+        "module_comment": "функция ядра, которую вызывает сайт",
+        "kind_comment": "как роли превращаются в аргументы функции (core/runner.py)",
+        "columns_comment": "роли: слот формы → колонка",
+        "seed_comment": "seed перестановок, с которым считал сайт",
+        "expected_comment": "Числа, которые показал сайт; check() сверяет с ними расчёт на этом компьютере.",
+        "show_doc": "Статистики, замечания и таблицы результата — как на сайте, без графиков.",
+        "check_doc": "Сверка с сайтом: относительная разница не больше rtol (1e-9 — те же версии пакетов).",
+        "ok": "Совпадает с BioStat.", "bad_msg": "Расходится с BioStat (получено, на сайте):",
+        "nb_setup": "Ноутбук лежит в одной папке с `biostat_core.zip`; окружение — `pip install -r requirements.txt` (Python 3.12).",
+        "nb_data": "Данные", "nb_run": "Расчёт", "nb_check": "Сверка с сайтом",
+        "req_comment": "версии пакетов среды, в которой считал сайт",
+    },
+    "en": {
+        "title": "reproducible analysis",
+        "method": "Method", "data": "Data", "lines": "rows", "core": "Core",
+        "env": "Site environment", "computed": "Computed on the site",
+        "no_data": "no data file (planning)",
+        "run_help": ("How to run (Python 3.12; Windows):\n"
+                     "    py -3.12 -m venv .venv\n"
+                     "    .venv\\Scripts\\activate\n"
+                     "    pip install -r requirements.txt\n"
+                     "    python analysis.py\n"
+                     "macOS and Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
+        "core_comment": "the BioStat core — the same code as on the site",
+        "data_comment": "Data — the text of the file uploaded to BioStat",
+        "parse_comment": "How BioStat read the file: delimiter, decimal mark, header, column types.",
+        "module_comment": "the core function the site calls",
+        "kind_comment": "how roles become function arguments (core/runner.py)",
+        "columns_comment": "roles: form slot → column",
+        "seed_comment": "the permutation seed the site used",
+        "expected_comment": "Numbers the site showed; check() compares the computation on this computer with them.",
+        "show_doc": "Statistics, notes and result tables — as on the site, without plots.",
+        "check_doc": "Check against the site: relative difference at most rtol (1e-9 — same package versions).",
+        "ok": "Matches BioStat.", "bad_msg": "Differs from BioStat (got, on the site):",
+        "nb_setup": "Keep the notebook in the same folder as `biostat_core.zip`; environment — `pip install -r requirements.txt` (Python 3.12).",
+        "nb_data": "Data", "nb_run": "Analysis", "nb_check": "Check against the site",
+        "req_comment": "package versions of the environment the site computed in",
+    },
+    "pt": {
+        "title": "cálculo reprodutível",
+        "method": "Método", "data": "Dados", "lines": "linhas", "core": "Núcleo",
+        "env": "Ambiente do site", "computed": "Calculado no site",
+        "no_data": "sem ficheiro de dados (planeamento)",
+        "run_help": ("Como executar (Python 3.12; Windows):\n"
+                     "    py -3.12 -m venv .venv\n"
+                     "    .venv\\Scripts\\activate\n"
+                     "    pip install -r requirements.txt\n"
+                     "    python analysis.py\n"
+                     "macOS e Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
+        "core_comment": "o núcleo do BioStat — o mesmo código do site",
+        "data_comment": "Dados — o texto do ficheiro carregado no BioStat",
+        "parse_comment": "Como o BioStat leu o ficheiro: separador, marca decimal, cabeçalho, tipos das colunas.",
+        "module_comment": "a função do núcleo que o site chama",
+        "kind_comment": "como os papéis se tornam argumentos da função (core/runner.py)",
+        "columns_comment": "papéis: campo do formulário → coluna",
+        "seed_comment": "a semente das permutações usada pelo site",
+        "expected_comment": "Números que o site mostrou; check() compara com eles o cálculo neste computador.",
+        "show_doc": "Estatísticas, notas e tabelas do resultado — como no site, sem gráficos.",
+        "check_doc": "Verificação com o site: diferença relativa até rtol (1e-9 — mesmas versões dos pacotes).",
+        "ok": "Coincide com o BioStat.", "bad_msg": "Difere do BioStat (obtido, no site):",
+        "nb_setup": "Mantenha o notebook na mesma pasta que `biostat_core.zip`; ambiente — `pip install -r requirements.txt` (Python 3.12).",
+        "nb_data": "Dados", "nb_run": "Cálculo", "nb_check": "Verificação com o site",
+        "req_comment": "versões dos pacotes do ambiente em que o site calculou",
+    },
+}

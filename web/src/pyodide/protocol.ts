@@ -23,3 +23,6 @@ export type WorkerResponse =
   | { type: "init-error"; error: string }
   | { type: "result"; id: number; ok: true; value: unknown }
   | { type: "result"; id: number; ok: false; error: string };
+
+/** Копия core.zip в файловой системе Pyodide — для выгрузки расчёта в скрипт (те же байты). */
+export const CORE_COPY = "/biostat_core.zip";
