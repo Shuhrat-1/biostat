@@ -1,0 +1,319 @@
+{
+ "id": "replication_plan",
+ "leaf": "P.replan",
+ "example": {
+  "t": 4,
+  "s2": 75,
+  "s2_worst": 100,
+  "s2_best": 50,
+  "delta": 10,
+  "n_max": 20,
+  "cv": [
+   12,
+   50
+  ]
+ },
+ "ru": {
+  "description": "Повторность и мощность без пилотных данных: фоновая вариация задаётся числом (s², SD, %CV со средним или размах), итог — n по LSD и по мощности и n при неблагоприятной вариации — идея, формулы, допущения и как карта BioStat выбирает этот метод.",
+  "summary": "сколько повторностей нужно, когда пилота нет, а фоновая вариация известна из прошлых опытов или литературы",
+  "lead": "Пилотного опыта нет, но из прошлых опытов или литературы известен разброс? Метод переводит его в $s^2$ и перебирает число повторностей n: для каждого — LSD и мощность для разности δ.",
+  "idea": [
+   "Расчёт тот же, что [по пилоту](method:replication_power): для каждого n — SED, остаточные df плана, LSD и мощность по нецентральному t (Welham, стр. 242–249). Отличается только источник $s^2$: она задаётся числом — как дисперсия, стандартное отклонение, %CV со средним или размах наблюдений (Welham, стр. 243–245).",
+   "Настоящая фоновая дисперсия будущего опыта неизвестна, а повторность от неё сильно зависит. Поэтому есть второе, неблагоприятное значение вариации: метод даёт n и для него (Welham, стр. 243) [BioStat].",
+   "Пример — Welham, Example 10.1C: ⟦t⟧ варианта, $s^2$ = ⟦s2⟧, δ = ⟦delta⟧. LSD ≤ δ достигается при n = ⟦n_required_lsd⟧, мощность 0.8 — при n = ⟦n_required_power⟧. При $s^2$ = ⟦s2_best⟧ хватает n = ⟦lo_n_recommended⟧, а при неблагоприятной $s^2$ = ⟦s2_worst⟧ нужно ⟦n_recommended_worst⟧ (Welham, стр. 242–249, Examples 10.1A, 10.1C)."
+  ],
+  "formulas": [
+   {
+    "title": "Фоновая вариация",
+    "tex": "s^2 = \\mathrm{SD}^2 = \\Bigl(\\frac{\\%\\mathrm{CV}}{100}\\,\\bar y_{\\cdot\\cdot}\\Bigr)^2 \\approx \\Bigl(\\frac{\\max - \\min}{4}\\Bigr)^2",
+    "text_after": "Размах: около 95 % наблюдений нормального распределения лежат в $\\mu \\pm 2\\sigma$, поэтому $\\sigma \\approx (\\max - \\min)/4$ (Welham, стр. 245). %CV = ⟦cv_pct_in⟧ при среднем ⟦cv_mean⟧ даёт $s^2$ = ⟦cv_s2:.0f⟧ и n = ⟦cv_n_recommended⟧."
+   },
+   {
+    "text_before": "CRD, $t$ вариантов по $n$ единиц; наименьшее n, при котором выполнено (Welham, ур. 10.1–10.2):",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2s^2}{n}} \\le d",
+    "text_after": "В примере при n = ⟦n_required_lsd⟧: ⟦r7_t_crit:.3f⟧ × ⟦r7_sed:.2f⟧ = ⟦r7_lsd:.2f⟧ ≤ ⟦delta⟧ (Welham, Table 10.1)."
+   },
+   {
+    "title": "Мощность двустороннего теста",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right) + F_t\\!\\left(-t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right)",
+    "text_after": "При n = ⟦n_required_lsd⟧ мощность ⟦r7_power:.3f⟧, при n = ⟦n_required_power⟧ — ⟦r13_power:.3f⟧ (Welham, стр. 248, Table 10.3). Остаточные df: CRD $N - t$, RCBD $(n-1)(t-1)$, латинский квадрат $(t-1)(t-2)$ при $n = t$ (Welham, стр. 244–245)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 10.1A и 10.1C (Tables 10.1, 10.3): CRD, ⟦t⟧ варианта, $s^2$ = ⟦s2⟧, δ = ⟦delta⟧, $\\alpha_s$ = 0.05, двусторонний тест. n = ⟦n_required_lsd⟧: SED ⟦r7_sed:.2f⟧, LSD ⟦r7_lsd:.2f⟧, мощность ⟦r7_power:.3f⟧; n = ⟦n_required_power⟧: SED ⟦r13_sed:.2f⟧, LSD ⟦r13_lsd:.2f⟧, мощность ⟦r13_power:.3f⟧. Диапазон $s^2$ от ⟦s2_best⟧ до ⟦s2_worst⟧ (Example 10.1A) даёт рекомендуемое n от ⟦lo_n_recommended⟧ до ⟦n_recommended_worst⟧."
+  },
+  "pros": [
+   "**Без пилота:** вариация задаётся тем, что известно, — $s^2$, SD, %CV со средним или размахом (Welham, стр. 243–245).",
+   "**Неблагоприятный сценарий:** второе значение вариации — n сразу для обоих случаев (Welham, стр. 243) [BioStat].",
+   "**Три плана:** полностью рандомизированный, блоки и латинский квадрат — свои остаточные df (Welham, стр. 244–245).",
+   "**Два критерия в одной таблице:** LSD ≤ d и мощность ≥ цели для каждого n (Welham, стр. 242–249)."
+  ],
+  "cons": [
+   "**Результат не точнее заданной вариации:** её источник и диапазон — решение исследователя (Welham, стр. 243, 245).",
+   "**Размах — грубая оценка:** правило $(\\max - \\min)/4$ опирается на нормальность и зависит от числа наблюдений, по которым взят размах (Welham, стр. 245).",
+   "**Мощность — для сравнения двух вариантов:** не для F-теста всех средних и без поправки на множественные сравнения (Welham, стр. 248–249).",
+   "**Равная повторность:** неравную считают по SED с $1/n_i + 1/n_j$ отдельно (Welham, стр. 244) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Вариация переносится на новый опыт",
+    "meaning": "Источник вариации — опыты с теми же единицами, условиями и методикой (Welham, стр. 245).",
+    "biostat": "Не проверяется: вариацию задают в форме; второе значение показывает, как от неё зависит n."
+   },
+   {
+    "name": "Допущения ANOVA",
+    "meaning": "Нормальные отклонения с одной дисперсией для всех вариантов — на них построены t и LSD (Welham, стр. 246).",
+    "biostat": "Не проверяется: данных нет."
+   }
+  ],
+  "map_intro": [
+   "Карта ведёт сюда с первой развилки: «Что нужно сделать?» → «Спланировать опыт» → «Повторность без пилотных данных». Сигнала за лист нет: данных ещё нет. С этапа «План» без файла кнопка расчёта повторности открывает этот метод, δ подставляется из плана."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_power",
+    "signals": [],
+    "when": "есть пилот или прежний опыт с теми же вариантами",
+    "advantage": "$s^2$ из данных; при малом числе df пилота — n при верхней границе $s^2$",
+    "cost": "Нужен файл пилота"
+   },
+   {
+    "method": "sampling_scheme_power",
+    "signals": [],
+    "when": "единицу опыта измеряют по частям — сколько брать на каждом уровне",
+    "advantage": "Делит разброс по уровням и сравнивает схемы при одном бюджете измерений",
+    "cost": "Нужны компоненты дисперсии каждого уровня"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Когда появится пилот в блоках, [расчёт по пилоту](method:replication_power) возьмёт $s^2$ из модели с блоками и спланирует RCBD."
+   }
+  ],
+  "next": "В отчёте о плане — откуда взята вариация и её диапазон, δ, $\\alpha_s$ и вид гипотезы, выбранное n с LSD и мощностью (Welham, стр. 243, 248–249). Когда опыт проведён, его $s^2$ можно сравнить с заданной.",
+  "sources": {
+   "model": "Welham et al. (2015), стр. 241–249 (Examples 10.1A–C, Tables 10.1, 10.3).",
+   "pros_cons": "Welham et al. (2015), стр. 242–249; [BioStat].",
+   "assumptions": "Welham et al. (2015), стр. 245–246."
+  },
+  "symbols": [
+   "n_t_plan",
+   "s2_plan",
+   "d_delta_plan",
+   "alpha_s",
+   "ResDF_plan",
+   "t_quant_res",
+   "SED",
+   "LSD",
+   "CV_pct",
+   "ybar",
+   "F_nct",
+   "power_beta"
+  ]
+ },
+ "en": {
+  "description": "Replication and power without pilot data: the background variation is entered as a number (s², SD, %CV with the mean, or range); the result is n by LSD and by power and n with an unfavorable variation — idea, formulas, assumptions and how the BioStat map selects this method.",
+  "summary": "how many replicates are needed when there is no pilot but the background variation is known from past experiments or the literature",
+  "lead": "No pilot experiment, but the spread is known from past experiments or the literature? The method turns it into $s^2$ and runs through the replication n: for each, the LSD and the power for a difference δ.",
+  "idea": [
+   "The calculation is the same as [from a pilot](method:replication_power): for each n — the SED, the residual df of the design, the LSD and the power from the noncentral t (Welham, pp. 242–249). Only the source of $s^2$ differs: it is entered as a number — as a variance, a standard deviation, a %CV with the mean, or the range of observations (Welham, pp. 243–245).",
+   "The true background variance of the future experiment is unknown, and the replication depends strongly on it. So there is a second, unfavorable value of the variation: the method gives n for it too (Welham, p. 243) [BioStat].",
+   "The example is Welham, Example 10.1C: ⟦t⟧ treatments, $s^2$ = ⟦s2⟧, δ = ⟦delta⟧. LSD ≤ δ is reached at n = ⟦n_required_lsd⟧, power 0.8 at n = ⟦n_required_power⟧. With $s^2$ = ⟦s2_best⟧, n = ⟦lo_n_recommended⟧ is enough, while the unfavorable $s^2$ = ⟦s2_worst⟧ needs ⟦n_recommended_worst⟧ (Welham, pp. 242–249, Examples 10.1A, 10.1C)."
+  ],
+  "formulas": [
+   {
+    "title": "Background variation",
+    "tex": "s^2 = \\mathrm{SD}^2 = \\Bigl(\\frac{\\%\\mathrm{CV}}{100}\\,\\bar y_{\\cdot\\cdot}\\Bigr)^2 \\approx \\Bigl(\\frac{\\max - \\min}{4}\\Bigr)^2",
+    "text_after": "Range: about 95 % of normal observations lie in $\\mu \\pm 2\\sigma$, so $\\sigma \\approx (\\max - \\min)/4$ (Welham, p. 245). %CV = ⟦cv_pct_in⟧ with mean ⟦cv_mean⟧ gives $s^2$ = ⟦cv_s2:.0f⟧ and n = ⟦cv_n_recommended⟧."
+   },
+   {
+    "text_before": "CRD, $t$ treatments with $n$ units each; the smallest n for which (Welham, eqs 10.1–10.2):",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2s^2}{n}} \\le d",
+    "text_after": "In the example at n = ⟦n_required_lsd⟧: ⟦r7_t_crit:.3f⟧ × ⟦r7_sed:.2f⟧ = ⟦r7_lsd:.2f⟧ ≤ ⟦delta⟧ (Welham, Table 10.1)."
+   },
+   {
+    "title": "Power of a two-sided test",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right) + F_t\\!\\left(-t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right)",
+    "text_after": "At n = ⟦n_required_lsd⟧ the power is ⟦r7_power:.3f⟧, at n = ⟦n_required_power⟧ — ⟦r13_power:.3f⟧ (Welham, p. 248, Table 10.3). Residual df: CRD $N - t$, RCBD $(n-1)(t-1)$, Latin square $(t-1)(t-2)$ with $n = t$ (Welham, pp. 244–245)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 10.1A and 10.1C (Tables 10.1, 10.3): CRD, ⟦t⟧ treatments, $s^2$ = ⟦s2⟧, δ = ⟦delta⟧, $\\alpha_s$ = 0.05, two-sided test. n = ⟦n_required_lsd⟧: SED ⟦r7_sed:.2f⟧, LSD ⟦r7_lsd:.2f⟧, power ⟦r7_power:.3f⟧; n = ⟦n_required_power⟧: SED ⟦r13_sed:.2f⟧, LSD ⟦r13_lsd:.2f⟧, power ⟦r13_power:.3f⟧. The range of $s^2$ from ⟦s2_best⟧ to ⟦s2_worst⟧ (Example 10.1A) gives a recommended n from ⟦lo_n_recommended⟧ to ⟦n_recommended_worst⟧."
+  },
+  "pros": [
+   "**No pilot needed:** the variation is entered as whatever is known — $s^2$, SD, %CV with the mean, or the range (Welham, pp. 243–245).",
+   "**An unfavorable scenario:** a second value of the variation — n for both cases at once (Welham, p. 243) [BioStat].",
+   "**Three designs:** completely randomized, blocks and Latin square — each with its residual df (Welham, pp. 244–245).",
+   "**Two criteria in one table:** LSD ≤ d and power ≥ target for each n (Welham, pp. 242–249)."
+  ],
+  "cons": [
+   "**The result is no more accurate than the variation entered:** its source and range are the researcher's decision (Welham, pp. 243, 245).",
+   "**The range is a rough estimate:** the $(\\max - \\min)/4$ rule relies on normality and depends on how many observations the range came from (Welham, p. 245).",
+   "**Power is for comparing two treatments:** not for the F test of all means and without adjustment for multiple comparisons (Welham, pp. 248–249).",
+   "**Equal replication:** unequal replication is computed separately with an SED using $1/n_i + 1/n_j$ (Welham, p. 244) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The variation carries over to the new experiment",
+    "meaning": "The source of the variation is experiments with the same units, conditions and methods (Welham, p. 245).",
+    "biostat": "Not checked: the variation is entered in the form; the second value shows how n depends on it."
+   },
+   {
+    "name": "ANOVA assumptions",
+    "meaning": "Normal deviations with one variance for all treatments — the t and the LSD rest on them (Welham, p. 246).",
+    "biostat": "Not checked: there are no data."
+   }
+  ],
+  "map_intro": [
+   "The map leads here from the first branch: “What do you need?” → “Plan an experiment” → “Replication without pilot data”. The leaf has no signal: there are no data yet. From the “Plan” stage without a file, the replication button opens this method, and δ comes from the plan."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_power",
+    "signals": [],
+    "when": "there is a pilot or a past experiment with the same treatments",
+    "advantage": "$s^2$ from the data; with few pilot df — n at the upper bound of $s^2$",
+    "cost": "Needs the pilot file"
+   },
+   {
+    "method": "sampling_scheme_power",
+    "signals": [],
+    "when": "the experimental unit is measured in parts — how many to take at each level",
+    "advantage": "Splits the spread by level and compares schemes at one measurement budget",
+    "cost": "Needs the variance components of each level"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Once a pilot in blocks exists, the [calculation from a pilot](method:replication_power) takes $s^2$ from the model with blocks and plans an RCBD."
+   }
+  ],
+  "next": "The plan report gives where the variation comes from and its range, δ, $\\alpha_s$ and the type of hypothesis, and the chosen n with its LSD and power (Welham, pp. 243, 248–249). Once the experiment is done, its $s^2$ can be compared with the value entered.",
+  "sources": {
+   "model": "Welham et al. (2015), pp. 241–249 (Examples 10.1A–C, Tables 10.1, 10.3).",
+   "pros_cons": "Welham et al. (2015), pp. 242–249; [BioStat].",
+   "assumptions": "Welham et al. (2015), pp. 245–246."
+  },
+  "symbols": [
+   "n_t_plan",
+   "s2_plan",
+   "d_delta_plan",
+   "alpha_s",
+   "ResDF_plan",
+   "t_quant_res",
+   "SED",
+   "LSD",
+   "CV_pct",
+   "ybar",
+   "F_nct",
+   "power_beta"
+  ]
+ },
+ "pt": {
+  "description": "Repetição e potência sem dados piloto: a variação residual é indicada como número (s², DP, %CV com a média ou amplitude); o resultado é n pela DMS e pela potência e n com uma variação desfavorável — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "summary": "quantas repetições são necessárias quando não há piloto, mas a variação residual é conhecida de ensaios anteriores ou da literatura",
+  "lead": "Não há ensaio piloto, mas a dispersão é conhecida de ensaios anteriores ou da literatura? O método converte-a em $s^2$ e percorre o número de repetições n: para cada um, a DMS e a potência para uma diferença δ.",
+  "idea": [
+   "O cálculo é o mesmo que [a partir de um piloto](method:replication_power): para cada n — o EPD, os gl residuais do delineamento, a DMS e a potência pelo t não central (Welham, pp. 242–249). Só muda a origem de $s^2$: é indicada como número — variância, desvio padrão, %CV com a média ou amplitude das observações (Welham, pp. 243–245).",
+   "A verdadeira variância residual do futuro ensaio é desconhecida, e a repetição depende muito dela. Por isso há um segundo valor, desfavorável, da variação: o método dá n também para ele (Welham, p. 243) [BioStat].",
+   "O exemplo é Welham, Example 10.1C: ⟦t⟧ tratamentos, $s^2$ = ⟦s2⟧, δ = ⟦delta⟧. DMS ≤ δ é atingida com n = ⟦n_required_lsd⟧, potência 0.8 com n = ⟦n_required_power⟧. Com $s^2$ = ⟦s2_best⟧ basta n = ⟦lo_n_recommended⟧, e a $s^2$ desfavorável = ⟦s2_worst⟧ exige ⟦n_recommended_worst⟧ (Welham, pp. 242–249, Examples 10.1A, 10.1C)."
+  ],
+  "formulas": [
+   {
+    "title": "Variação residual",
+    "tex": "s^2 = \\mathrm{SD}^2 = \\Bigl(\\frac{\\%\\mathrm{CV}}{100}\\,\\bar y_{\\cdot\\cdot}\\Bigr)^2 \\approx \\Bigl(\\frac{\\max - \\min}{4}\\Bigr)^2",
+    "text_after": "Amplitude: cerca de 95 % das observações normais estão em $\\mu \\pm 2\\sigma$, por isso $\\sigma \\approx (\\max - \\min)/4$ (Welham, p. 245). %CV = ⟦cv_pct_in⟧ com média ⟦cv_mean⟧ dá $s^2$ = ⟦cv_s2:.0f⟧ e n = ⟦cv_n_recommended⟧."
+   },
+   {
+    "text_before": "CRD, $t$ tratamentos com $n$ unidades cada; o menor n para o qual (Welham, eqs 10.1–10.2):",
+    "tex": "\\mathrm{LSD} = t_{\\mathrm{ResDF}}[\\alpha_s/2]\\,\\sqrt{\\frac{2s^2}{n}} \\le d",
+    "text_after": "No exemplo com n = ⟦n_required_lsd⟧: ⟦r7_t_crit:.3f⟧ × ⟦r7_sed:.2f⟧ = ⟦r7_lsd:.2f⟧ ≤ ⟦delta⟧ (Welham, Table 10.1)."
+   },
+   {
+    "title": "Potência de um teste bilateral",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right) + F_t\\!\\left(-t_{\\mathrm{ResDF}}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\mathrm{ResDF}\\right)",
+    "text_after": "Com n = ⟦n_required_lsd⟧ a potência é ⟦r7_power:.3f⟧, com n = ⟦n_required_power⟧ — ⟦r13_power:.3f⟧ (Welham, p. 248, Table 10.3). Gl residuais: CRD $N - t$, RCBD $(n-1)(t-1)$, quadrado latino $(t-1)(t-2)$ com $n = t$ (Welham, pp. 244–245)."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Examples 10.1A e 10.1C (Tables 10.1, 10.3): CRD, ⟦t⟧ tratamentos, $s^2$ = ⟦s2⟧, δ = ⟦delta⟧, $\\alpha_s$ = 0.05, teste bilateral. n = ⟦n_required_lsd⟧: EPD ⟦r7_sed:.2f⟧, DMS ⟦r7_lsd:.2f⟧, potência ⟦r7_power:.3f⟧; n = ⟦n_required_power⟧: EPD ⟦r13_sed:.2f⟧, DMS ⟦r13_lsd:.2f⟧, potência ⟦r13_power:.3f⟧. O intervalo de $s^2$ de ⟦s2_best⟧ a ⟦s2_worst⟧ (Example 10.1A) dá um n recomendado de ⟦lo_n_recommended⟧ a ⟦n_recommended_worst⟧."
+  },
+  "pros": [
+   "**Sem piloto:** a variação é indicada pelo que se conhece — $s^2$, DP, %CV com a média ou a amplitude (Welham, pp. 243–245).",
+   "**Cenário desfavorável:** um segundo valor da variação — n para os dois casos de uma vez (Welham, p. 243) [BioStat].",
+   "**Três delineamentos:** inteiramente casualizado, blocos e quadrado latino — cada um com os seus gl residuais (Welham, pp. 244–245).",
+   "**Dois critérios numa tabela:** DMS ≤ d e potência ≥ objetivo para cada n (Welham, pp. 242–249)."
+  ],
+  "cons": [
+   "**O resultado não é mais exato do que a variação indicada:** a sua origem e intervalo são decisão do investigador (Welham, pp. 243, 245).",
+   "**A amplitude é uma estimativa grosseira:** a regra $(\\max - \\min)/4$ assenta na normalidade e depende de quantas observações deram a amplitude (Welham, p. 245).",
+   "**A potência é para comparar dois tratamentos:** não para o teste F de todas as médias e sem ajuste para comparações múltiplas (Welham, pp. 248–249).",
+   "**Repetição igual:** a desigual calcula-se à parte, com um EPD com $1/n_i + 1/n_j$ (Welham, p. 244) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A variação transfere-se para o novo ensaio",
+    "meaning": "A origem da variação são ensaios com as mesmas unidades, condições e métodos (Welham, p. 245).",
+    "biostat": "Não verificado: a variação é indicada no formulário; o segundo valor mostra como n depende dela."
+   },
+   {
+    "name": "Pressupostos da ANOVA",
+    "meaning": "Desvios normais com uma só variância para todos os tratamentos — o t e a DMS assentam neles (Welham, p. 246).",
+    "biostat": "Não verificado: não há dados."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz a esta folha a partir da primeira bifurcação: «O que precisa?» → «Planear um ensaio» → «Repetição sem dados piloto». A folha não tem sinal: ainda não há dados. Na etapa «Plano» sem ficheiro, o botão de repetição abre este método, e δ vem do plano."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_power",
+    "signals": [],
+    "when": "há um piloto ou um ensaio anterior com os mesmos tratamentos",
+    "advantage": "$s^2$ dos dados; com poucos gl do piloto — n no limite superior de $s^2$",
+    "cost": "Precisa do ficheiro do piloto"
+   },
+   {
+    "method": "sampling_scheme_power",
+    "signals": [],
+    "when": "a unidade experimental é medida por partes — quantas tomar em cada nível",
+    "advantage": "Divide a dispersão por nível e compara esquemas com um mesmo orçamento de medições",
+    "cost": "Precisa das componentes de variância de cada nível"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Quando houver um piloto em blocos, o [cálculo a partir do piloto](method:replication_power) toma $s^2$ do modelo com blocos e planeia um RCBD."
+   }
+  ],
+  "next": "O relatório do plano indica de onde vem a variação e o seu intervalo, δ, $\\alpha_s$ e o tipo de hipótese, e o n escolhido com a sua DMS e potência (Welham, pp. 243, 248–249). Depois do ensaio, a sua $s^2$ pode ser comparada com a indicada.",
+  "sources": {
+   "model": "Welham et al. (2015), pp. 241–249 (Examples 10.1A–C, Tables 10.1, 10.3).",
+   "pros_cons": "Welham et al. (2015), pp. 242–249; [BioStat].",
+   "assumptions": "Welham et al. (2015), pp. 245–246."
+  },
+  "symbols": [
+   "n_t_plan",
+   "s2_plan",
+   "d_delta_plan",
+   "alpha_s",
+   "ResDF_plan",
+   "t_quant_res",
+   "SED",
+   "LSD",
+   "CV_pct",
+   "ybar",
+   "F_nct",
+   "power_beta"
+  ]
+ }
+}

@@ -56,9 +56,11 @@ function ColumnInput({ id, value, columns, onChange }: {
   );
 }
 
-export function PlanPanel({ plan, columns, onSave, onClear, onOpenMethod }: {
+export function PlanPanel({ plan, columns, hasData, onSave, onClear, onOpenMethod }: {
   plan: Plan | null;
   columns: string[];
+  /** Файл загружен: повторность — по пилоту; без файла — по заданной вариации. */
+  hasData: boolean;
   onSave: (plan: Plan) => void;
   onClear: () => void;
   /** Открыть метод в форме (расчёт повторности, эквивалентность) — значения подставит план. */
@@ -118,12 +120,14 @@ export function PlanPanel({ plan, columns, onSave, onClear, onOpenMethod }: {
         gap: "0.5rem 1rem", alignItems: "center" }}>
         {d !== null && (
           <>
-            <button type="button" style={LINK} onClick={() => { onSave(draft); onOpenMethod("replication_power"); }}>
+            <button type="button" style={LINK} onClick={() => { onSave(draft); onOpenMethod(hasData ? "replication_power" : "replication_plan"); }}>
               {t("plan.toPower").replace("{d}", String(d))}
             </button>
-            <button type="button" style={LINK} onClick={() => { onSave(draft); onOpenMethod("equivalence_test"); }}>
-              {t("plan.toEquivalence")}
-            </button>
+            {hasData && (
+              <button type="button" style={LINK} onClick={() => { onSave(draft); onOpenMethod("equivalence_test"); }}>
+                {t("plan.toEquivalence")}
+              </button>
+            )}
           </>
         )}
         <span style={{ flex: "1 1 auto" }} />

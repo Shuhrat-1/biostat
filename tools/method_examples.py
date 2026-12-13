@@ -1642,6 +1642,23 @@ def _ammi(cfg: dict) -> dict:
     return {k: v for k, v in values.items() if v is not None}
 
 
+def _replan(cfg: dict) -> dict:
+    """replication_plan: таблица r<n>_* при s² из cfg; неблагоприятная s² (worst); лучший случай lo_*;
+    %CV со средним cfg["cv"] (cv_*)."""
+    from core.stats.power_plan import replication_plan
+
+    kw = {"n_treatments": cfg["t"], "delta": cfg["delta"], "n_max": cfg.get("n_max", 20)}
+    res = replication_plan(variation=cfg["s2"], variation_worst=cfg["s2_worst"], **kw)
+    out = _scalars(res.statistics) | {"t": cfg["t"], "delta": cfg["delta"], "s2": cfg["s2"]}
+    for row in res.parameters["replication_table"]:
+        out |= {f"r{row['n']}_{k}": v for k, v in row.items() if isinstance(v, (int, float))}
+    lo = replication_plan(variation=cfg["s2_best"], **kw).statistics
+    cv_pct, mean = cfg["cv"]
+    cv = replication_plan(variation_kind="cv", variation=cv_pct, mean=mean, **kw).statistics
+    return out | {"s2_best": cfg["s2_best"], "lo_n_recommended": lo["n_recommended"], "cv_pct_in": cv_pct,
+                  "cv_mean": mean, "cv_s2": cv["s2_planning"], "cv_n_recommended": cv["n_recommended"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1670,7 +1687,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal,
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
            "replication_power": _replication, "sampling_scheme_power": _sampling,
-           "gge_biplot": _gge, "ammi_analysis": _ammi}
+           "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan}
 
 
 def example_values(method: str, cfg: dict) -> dict:

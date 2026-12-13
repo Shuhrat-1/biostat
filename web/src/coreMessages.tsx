@@ -541,6 +541,21 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Schemes {schemes}: fewer than 10 residual df in the treatment stratum — power is low; add blocks or treatments (10–20 df rule).`,
     pt: `Esquemas {schemes}: menos de 10 gl residuais no estrato dos tratamentos — a potência é baixa; acrescente blocos ou tratamentos (regra 10–20 gl).`,
   },
+  plan_invalid: {
+    ru: `Проверь вход: не меньше 2 вариантов (латинский квадрат — 3), δ > 0, целевая мощность в (0, 1).`,
+    en: `Check the input: at least 2 treatments (Latin square — 3), δ > 0, target power in (0, 1).`,
+    pt: `Verifique os dados: pelo menos 2 tratamentos (quadrado latino — 3), δ > 0, potência pretendida em (0, 1).`,
+  },
+  plan_no_variation: {
+    ru: `Задай фоновую вариацию больше нуля; для %CV нужно и ожидаемое среднее больше нуля.`,
+    en: `Enter a background variation above zero; %CV also needs an expected mean above zero.`,
+    pt: `Indique uma variação residual acima de zero; o %CV também precisa de uma média esperada acima de zero.`,
+  },
+  plan_worst_unreached: {
+    ru: `При неблагоприятной вариации цель не достигается до n = {n_max}.`,
+    en: `With the unfavorable variation the target is not reached up to n = {n_max}.`,
+    pt: `Com a variação desfavorável o objetivo não é atingido até n = {n_max}.`,
+  },
   sampling_many_df: {
     ru: `Схемы {schemes}: больше 20 остаточных df и мощность не ниже 80 % — проверь схему с меньшим числом блоков: выше 20 df точность s² растёт мало (Welham, стр. 521).`,
     en: `Schemes {schemes}: more than 20 residual df and power of at least 80% — check a scheme with fewer blocks: above 20 df the precision of s² grows little (Welham, p. 521).`,

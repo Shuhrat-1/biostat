@@ -340,6 +340,12 @@ function AppInner({
   };
 
   // Планирование опыта (гл. 19): методы без колонок, файл не нужен.
+  // Из плана без файла: сначала режим планирования (методы без данных), затем форма метода.
+  const openFromPlan = async (method: string) => {
+    if (!table && !planning) await openPlanning();
+    map.requestMethod(method);
+  };
+
   const openPlanning = async () => {
     newJournal();
     setBusy(true);
@@ -379,10 +385,10 @@ function AppInner({
 
   // «План анализа»: открывается с этапа 1 полосы карты (или ссылкой в планировании).
   const planPanel = planOpen ? (
-    <PlanPanel plan={plan} columns={table?.header ?? []}
+    <PlanPanel plan={plan} columns={table?.header ?? []} hasData={table !== null}
       onSave={(next) => { setPlan(next); setPlanOpen(false); }}
       onClear={() => { setPlan(null); setPlanOpen(false); }}
-      onOpenMethod={(method) => map.requestMethod(method)} />
+      onOpenMethod={(method) => void openFromPlan(method)} />
   ) : null;
 
   // Результат, графики и сброс — одинаковы для данных и для планирования.

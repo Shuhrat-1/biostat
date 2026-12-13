@@ -207,6 +207,7 @@ def test_catalog_params_match_function_signatures():
         "pearson_correlation": "core.stats.correlation",
         "gge_biplot": "core.stats.gge",
         "ammi_analysis": "core.stats.ammi",
+        "replication_plan": "core.stats.power_plan",
     }
     for spec in CATALOG:
         if not spec.params:

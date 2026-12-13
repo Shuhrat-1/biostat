@@ -58,4 +58,4 @@ def test_05_04_two_groups_tab_opens_on_the_t_test() -> None:
     """Вкладка открывается на первом методе группы: было «Две доли», нужен t-тест."""
     two = [m.method for m in CATALOG if m.group == "Сравнение двух групп"]
     assert two[:2] == ["two_sample_t", "mann_whitney"]
-    assert len(CATALOG) == 73 and len({m.method for m in CATALOG}) == 73
+    assert len(CATALOG) == 74 and len({m.method for m in CATALOG}) == 74

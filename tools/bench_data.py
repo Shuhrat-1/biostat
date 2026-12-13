@@ -179,6 +179,8 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "contingency_test": ("main", {"factor_a": "cat1", "factor_b": "yn"}, {}),
     "gge_biplot": ("main", {"value": "y", "factor_a": "trt", "factor_b": "farm"}, {}),
     "ammi_analysis": ("main", {"value": "y", "factor_a": "trt", "factor_b": "farm"}, {}),
+    "replication_plan": ("main", {}, {"n_treatments": 4, "variation": 75.0, "variation_worst": 100.0,
+                                       "delta": 10.0}),
     "sampling_scheme_power": ("main", {}, {"components": "Блок=0.5; Делянка=2.0; Образец=1.0",
                                            "schemes": "4 3 2; 4 4 1", "delta": 2}),
     "spearman_correlation": ("main", XY, {}),

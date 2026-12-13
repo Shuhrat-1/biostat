@@ -409,7 +409,7 @@ CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd",
 
 # Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
 # нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).
-NO_DATA_METHODS = {"sampling_scheme_power"}
+NO_DATA_METHODS = {"sampling_scheme_power", "replication_plan"}
 
 
 def _fired_methods(fired: dict, nodes: dict, targets: dict) -> set[str]:

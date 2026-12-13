@@ -62,7 +62,7 @@ export function planValues(plan: Plan, method: string, names: string[]): Record<
   if (has("control") && plan.control) out.control = plan.control;
   if (plan.d !== null && plan.d > 0) {
     if (method === "equivalence_test") out.margin = String(plan.d);
-    if (method === "replication_power") out.delta = String(plan.d);
+    if (method === "replication_power" || method === "replication_plan") out.delta = String(plan.d);
   }
   return out;
 }

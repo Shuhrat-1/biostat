@@ -239,6 +239,7 @@ const METHOD_MODULES: Record<string, string> = {
   frequency_table: "core.stats.frequency",
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
+  replication_plan: "core.stats.power_plan",
   curve_in_blocks: "core.stats.curve_designs",
   nonlinear_in_blocks: "core.stats.curve_designs",
   unbalanced_anova: "core.stats.unbalanced",
@@ -482,7 +483,7 @@ export function methodKind(method: string): string {
   return (
     method === "describe_all"
       ? "summary"
-      : method === "sampling_scheme_power"
+      : method === "sampling_scheme_power" || method === "replication_plan"
         ? "planning"
       : BLOCKED_METHODS.has(method)
         ? "blocked"
@@ -709,7 +710,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "gge_biplot" || method === "ammi_analysis") return ["value", "factor_a", "factor_b"];
-  if (method === "sampling_scheme_power") return [];
+  if (method === "sampling_scheme_power" || method === "replication_plan") return [];
   if (method === "curve_in_blocks" || method === "nonlinear_in_blocks") return ["value", "x"];
   if (method === "ordinal_regression" || method === "frequency_table") return ["response"];
   if (STRUCTURED_METHODS.has(method)) return ["value", "group"];

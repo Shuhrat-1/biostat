@@ -567,7 +567,7 @@ def _model_plots(method: str, result: dict) -> dict[str, Any]:
             curves = _mark_best_models(curves, params.get("best") or {})
         out.update({"group_curves": curves, "scatter": None})
     extra = _extra_scatters(params) + _subset_scatters(params)
-    if method == "replication_power" and (power := _power_curve(params)):
+    if method in ("replication_power", "replication_plan") and (power := _power_curve(params)):
         extra.append(power)
     if extra:
         out["extra_scatter"] = extra

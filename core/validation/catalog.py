@@ -728,6 +728,31 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("block",),
     ),
     MethodSpec(
+        method="replication_plan",
+        label="Повторность и мощность без пилотных данных",
+        group="Планирование опыта",
+        slots={},
+        slot_labels={},
+        params=[
+            # Примеры — Example 10.1C книги (t = 4, s² = 75, δ = 10; Table 10.3, стр. 249).
+            Param("n_treatments", "Число вариантов t", "number", 4, min=2, max=200),
+            Param("design", "План опыта", "select", "crd", options=["crd", "rcbd", "latin_square"]),
+            Param("variation_kind", "Как задана фоновая вариация", "select", "s2",
+                  options=["s2", "sd", "cv", "range"]),
+            Param("variation", "Фоновая вариация (s², SD, %CV или размах max − min)", "float", 0.0,
+                  min=0.0, max=1e12),
+            Param("mean", "Ожидаемое среднее (для %CV)", "float", 0.0, min=0.0, max=1e12),
+            Param("variation_worst", "Вариация при неблагоприятном сценарии (необязательно)", "float", 0.0,
+                  min=0.0, max=1e12),
+            Param("delta", "Разность, которую нужно обнаружить (δ)", "float", 0.0, min=0.0, max=1e9),
+            Param("target_power", "Целевая мощность", "float", 0.8, min=0.5, max=0.99),
+            Param("n_max", "Максимум повторностей", "number", 30, min=3, max=200),
+            Param("alternative", "Гипотеза", "select", "two-sided", options=["two-sided", "greater", "less"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Сколько повторностей нужно, если пилотных данных нет: вариация задаётся числом.",
+    ),
+    MethodSpec(
         method="equivalence_test",
         label="Тест эквивалентности (TOST)",
         group="Сравнение нескольких групп",
@@ -1463,7 +1488,7 @@ def _slot_satisfiable(
     have_numeric = len(by_type.get(_NUM, []))
     if spec.method == "describe_all":
         return have_numeric >= 1
-    if spec.method == "sampling_scheme_power":  # планирование без данных (гл. 19)
+    if spec.method in ("sampling_scheme_power", "replication_plan"):  # планирование без данных
         return True
     if spec.method in _MULTI_VARIATE:  # отклик и не меньше двух x (гл. 14)
         return have_numeric >= 3
