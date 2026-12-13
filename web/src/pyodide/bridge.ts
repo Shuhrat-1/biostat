@@ -252,6 +252,7 @@ const METHOD_MODULES: Record<string, string> = {
 // (в браузере до 2 с). Распознаватели карты — тоже: их зовут при выборе колонок.
 setWarmModules([
   "core.validation.parser",
+  "core.runner",
   "core.validation.recognizers",
   "core.validation.recognizers_computed",
   "core.stats.plotsummary",
@@ -511,98 +512,14 @@ export async function runMethod(
 
   const code = `
 import builtins, json
-from ${modulePath} import ${method} as _fn
+from core.runner import rows_used, run_method
 
 _table = getattr(builtins, "__biostat_table", None)  # None: планирование без файла
-# Колонки расположения на поле — только для карты остатков, в расчёт не идут.
-_cols = {k: v for k, v in json.loads(__columns_json).items() if k not in ("field_row", "field_col")}
-_kwargs = json.loads(__kwargs_json)
+_cols = json.loads(__columns_json)
 _kind = ${JSON.stringify(kind)}
-
-if _kind == "summary":
-    _result = _fn(_table.numeric_columns_all(), **_kwargs)
-elif _kind == "many_groups":
-    _groups = _table.groups_by(_cols["value"], _cols["group"])
-    if len(_groups) < 2:
-        raise ValueError("Нужно минимум 2 группы в выбранной колонке")
-    _result = _fn(*_groups.values(), labels=list(_groups.keys()), **_kwargs)
-elif _kind == "two_groups":
-    _groups = _table.groups_by(_cols["value"], _cols["group"])
-    _keys = list(_groups.keys())
-    if len(_keys) != 2:
-        raise ValueError(
-            f"Нужно ровно 2 группы, найдено {len(_keys)}: {', '.join(_keys)}"
-        )
-    _result = _fn(_groups[_keys[0]], _groups[_keys[1]], **_kwargs)
-elif _kind == "blocked":
-    _factor_keys = ["group", "block"] + (["unit"] if "unit" in _cols else [])
-    _values, _factors = _table.factor_columns(
-        _cols["value"], [_cols[k] for k in _factor_keys]
-    )
-    _result = _fn(_values, *_factors, **_kwargs)
-elif _kind == "structured":
-    _slots = [k for k, v in _cols.items() if k != "value" and v]
-    _values, _factors = _table.factor_columns(_cols["value"], [_cols[k] for k in _slots])
-    if "${method}" in ("glm_analysis", "glmm_analysis") and all(v != v for v in _values):
-        # Отклик — метки («да/нет»): метод сам переводит две метки в 1/0 (параметр success).
-        _values = _table.column_values(_cols["value"])
-    _result = _fn(
-        _values, **dict(zip(_slots, _factors)),
-        column_names={k: _cols[k] for k in _slots}, **_kwargs,
-    )
-elif _kind == "planning":
-    # Планирование без данных: только параметры (гл. 19).
-    _result = _fn(**_kwargs)
-elif _kind == "categorical":
-    # Все слоты — колонки меток по строкам; числа (частоты, ковариата) разбирает метод.
-    _slots = [k for k, v in _cols.items() if v]
-    _, _factors = _table.factor_columns(_cols[_slots[0]], [_cols[k] for k in _slots])
-    _result = _fn(
-        **dict(zip(_slots, _factors)), column_names={k: _cols[k] for k in _slots}, **_kwargs,
-    )
-elif _kind == "multi":
-    _names = list(_table.numeric_columns_all())
-    _all = dict(zip(_names, _table.aligned_numeric(_names)))
-    _result = _fn(_all[_cols["y"]], _all, response_name=_cols["y"], **_kwargs)
-elif _kind == "multi_group":
-    # Колонка групп не участвует как x, даже если она числовая.
-    _names = [n for n in _table.numeric_columns_all() if n != _cols["group"]]
-    _all = dict(zip(_names, _table.aligned_numeric(_names)))
-    _, (_grp,) = _table.factor_columns(_cols["y"], [_cols["group"]])
-    _result = _fn(
-        _all[_cols["y"]], _all, _grp, response_name=_cols["y"],
-        column_names={"group": _cols["group"]}, **_kwargs,
-    )
-elif _kind == "xy":
-    # Пары по строкам: пропуск → NaN, неполные строки удаляет метод.
-    _x, _y = _table.aligned_numeric([_cols["x"], _cols["y"]])
-    _result = _fn(_x, _y, **_kwargs)
-elif _kind == "paired":
-    _before, _after = _table.paired_columns(_cols["before"], _cols["after"])
-    _result = _fn(_before, _after, **_kwargs)
-else:
-    _result = _fn(_table.numeric_column(_cols["value"]), **_kwargs)
-
-if _kind not in ("summary", "planning"):
-    # Одно сообщение о строках, выпавших из-за пропусков в использованных колонках.
-    from core.validation.missing import note_dropped_rows
-    note_dropped_rows(_result, _table, _cols)
-    # Буквы (CLD) к попарным сравнениям средних — для таблиц, графиков и выгрузки.
-    try:
-        from core.stats.cld import attach_letters
-        attach_letters("${method}", _result.parameters)
-    except Exception:
-        pass
-    # Строки Excel, вошедшие в расчёт, — для подсказок и графиков остатков по порядку.
-    from core.validation.missing import used_rows
-    try:
-        builtins.__biostat_rows = used_rows(
-            _table, _cols, _result, grouped=_kind in ("many_groups", "two_groups"))
-    except Exception:
-        builtins.__biostat_rows = None
-else:
-    builtins.__biostat_rows = None
-
+_result = run_method(_table, "${method}", _cols, json.loads(__kwargs_json),
+                     module="${modulePath}", kind=_kind)
+builtins.__biostat_rows = rows_used(_table, _cols, _result, _kind)
 builtins.__biostat_last = _result
 json.dumps(_result.to_dict(), ensure_ascii=False)
 `;
