@@ -27,6 +27,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.anova import _lsd_comparisons
 from core.stats.blocking import _fill_residuals
 from core.stats.guards import no_residual
+from core.stats.levels import natural_key
 from core.stats.transforms import TRANSFORMS, back_transform, transform
 
 _NONE = "none"
@@ -52,13 +53,8 @@ def _frame(values: list[float], factors: dict[str, list[str] | None]) -> pd.Data
 
 
 def _natural_order(column: pd.Series) -> list[str]:
-    """Уровни по порядку: числовые коды по значению (5 < 10 < 20), остальные по алфавиту."""
-    def key(level: str) -> tuple[int, float, str]:
-        try:
-            return (0, float(level.replace(",", ".")), level)
-        except ValueError:
-            return (1, 0.0, level)
-    return sorted(column.unique(), key=key)
+    """Уровни в естественном порядке (natural_key)."""
+    return sorted(column.unique(), key=natural_key)
 
 
 def _settings(alpha: float, transform_kind: str, offset: float) -> dict:

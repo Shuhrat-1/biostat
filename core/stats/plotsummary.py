@@ -595,7 +595,24 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
     if means and not means.get("numeric") and "lsd" not in means and method in _LSD_METHODS:
         if lsd := lsd_of(result.get("statistics", {}), result.get("parameters", {})):
             out["means_ci"] = {**means, "lsd": lsd}
+    if out.get("means_ci") and (cld := _cld_for(out["means_ci"], result.get("parameters", {}))):
+        out["means_ci"] = {**out["means_ci"], "letters": cld["letters"],
+                           "letters_adjusted": cld["adjusted"]}
     return out
+
+
+def _cld_for(means: dict, params: dict) -> dict | None:
+    """Буквы к средним графика: из таблицы того же члена модели или общие;
+    только если буква есть у каждой точки."""
+    term = means.get("term")
+    tables = [tb for tb in params.get("tables") or [] if term and tb.get("term") == term]
+    if tables and "letters_adjusted" in tables[0]:
+        letters = {str(r.get("label")): r["letters"] for r in tables[0]["rows"] if "letters" in r}
+        adjusted = tables[0]["letters_adjusted"]
+    else:
+        letters, adjusted = params.get("letters") or {}, params.get("letters_adjusted", False)
+    labels = {it["label"] for it in means.get("items", [])}
+    return {"letters": letters, "adjusted": adjusted} if letters and labels <= set(letters) else None
 
 
 # Методы, чья статистика ``lsd`` относится к тем же средним, что на графике.

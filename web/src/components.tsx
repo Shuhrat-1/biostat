@@ -1467,6 +1467,7 @@ function MeansTable({ table }: { table: Raw }) {
     (x: Raw) => ({ ...x, group1: strip(x.group1), group2: strip(x.group2) }),
   );
   const back = rows.some((r) => r.back_mean != null);
+  const letters = rows.some((r) => typeof r.letters === "string");
   const foot: Array<[string, number]> = (
     [["SED", table.sed], ["LSD", table.lsd], [t("cmp.lsdFactor"), table.lsd_factor]] as Array<
       [string, number | undefined]
@@ -1487,6 +1488,7 @@ function MeansTable({ table }: { table: Raw }) {
               ))}
               {back && <th style={s.th}>{t("cmp.backMean")}</th>}
               {back && <th style={s.th}>{t("cmp.backCi")}</th>}
+              {letters && <th style={s.th}>{t("cmp.letters")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -1498,6 +1500,7 @@ function MeansTable({ table }: { table: Raw }) {
                 <td style={{ ...s.td, ...s.mono }}>{ci(r.ci_lower, r.ci_upper)}</td>
                 {back && <td style={{ ...s.td, ...s.mono }}>{numOrDash(r.back_mean)}</td>}
                 {back && <td style={{ ...s.td, ...s.mono }}>{ci(r.back_ci_lower, r.back_ci_upper)}</td>}
+                {letters && <td style={{ ...s.td, fontWeight: 600 }}>{r.letters ?? "—"}</td>}
               </tr>
             ))}
           </tbody>
@@ -1522,12 +1525,28 @@ function ComparisonsBlock({ params }: { params: Raw }) {
   const comps = list("comparisons");
   const ratios = list("ratios");
   const intercepts = list("intercept_differences");
+  const letters = isKv(params.letters) ? Object.entries(params.letters as Raw) : [];
   if (!tables.length && !comps.length && !ratios.length && !intercepts.length) return null;
 
   const odds = comps.some((x) => x.ratio_kind === "odds_ratio");
   return (
     <div>
       {tables.map((tb, i) => <MeansTable key={i} table={tb} />)}
+      {letters.length > 0 && (
+        <div style={{ marginBottom: "0.8rem" }}>
+          <h3 style={{ fontSize: "0.95rem", margin: "0.4rem 0" }}>{t("cmp.lettersTitle")}</h3>
+          <table style={s.table}>
+            <tbody>
+              {letters.map(([lab, v]) => (
+                <tr key={lab}><td style={s.td}>{lab}</td><td style={{ ...s.td, fontWeight: 600 }}>{String(v)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p style={{ fontSize: "0.8rem", color: c.muted, margin: "0.3rem 0 0" }}>
+            {t(params.letters_adjusted ? "plots.note.cldAdjusted" : "plots.note.cldLsd")}
+          </p>
+        </div>
+      )}
       {comps.length > 0 && (
         <>
           <h3 style={{ fontSize: "0.95rem", margin: "0.4rem 0" }}>{t("cmp.title")}</h3>
@@ -1661,7 +1680,7 @@ function PredictionsBlock({ params }: { params: Raw }) {
 
 /** Ключи, показанные другими блоками, и служебные (эхо входа, сводка). */
 const SHOWN_ELSEWHERE = new Set([
-  "anova_table", "tables", "comparisons", "ratios", "intercept_differences",
+  "anova_table", "tables", "comparisons", "ratios", "intercept_differences", "letters", "letters_adjusted",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
   "column_names", "summary",
 ]);

@@ -24,7 +24,7 @@ import {
   VisualMapComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
 import type { PlotBundle } from "./pyodide/bridge";
@@ -289,6 +289,16 @@ function boxplotOption(b: NonNullable<PlotBundle["boxplot"]>, t: T, colorOf: Col
  * Средние ± SE точками, а не столбцами (Witte 2.11, Fig. 14.5): столбец с
  * основанием не от нуля искажает пропорции, а от нуля — прячет различия.
  */
+/** Буквы CLD над точками: [x, y, метка] → подпись над y. */
+function letterSeries(at: (string | number)[][], letters: Record<string, string>) {
+  return {
+    type: "scatter", symbolSize: 0, silent: true, z: 3,
+    data: at.map(([x, y, lab]) => ({ value: [x, y],
+      label: { show: true, position: "top", distance: 4, color: c.text, fontWeight: 600,
+        fontSize: 13, formatter: () => letters[String(lab)] ?? "" } })),
+  };
+}
+
 /** Подпись лишней категории с планкой НСР: «НСР (α = 0.05)». */
 const lsdLabel = (lsd: { alpha: number }, t: T) => t("plot.lsd").replace("{alpha}", String(lsd.alpha));
 
@@ -315,12 +325,14 @@ function barMeansOption(b: NonNullable<PlotBundle["bar_means"]>, t: T, colorOf: 
   const cats = b.lsd ? [...b.labels, lsdLabel(b.lsd, t)] : b.labels;
   const mid = b.means.reduce((a, v) => a + v, 0) / n;
   const lsdEnds = b.lsd ? [mid - b.lsd.value / 2, mid + b.lsd.value / 2] : [];
+  const all = [...lo, ...hi, ...(b.points ?? []).map((p) => p[1])];
+  const room = b.letters ? [Math.max(...all) + (Math.max(...all) - Math.min(...all)) * 0.08] : [];
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item", formatter: tip },
     xAxis: [{ type: "category", data: cats, ...AXIS_STYLE }, stripAxis(cats.length)],
     yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE, ...Y_EDGE,
-      ...bounds([...lo, ...hi, ...lsdEnds, ...(b.points ?? []).map((p) => p[1])]) },
+      ...bounds([...all, ...lsdEnds, ...room]) },
     series: [
       ...(b.lsd ? [lsdSeries(b.lsd, n, b.means, t)] : []),
       // Значения — бледным роем под средними ± SE (как у боксплота).
@@ -329,6 +341,9 @@ function barMeansOption(b: NonNullable<PlotBundle["bar_means"]>, t: T, colorOf: 
         renderItem: (_p: unknown, api: any) => whisker(api, true), z: 1 },
       { type: "scatter", symbolSize: 10, z: 2, data: b.means.map((m, i) => ({
         value: [i, m], itemStyle: { color: colorOf(b.labels[i], i, b.labels.length) } })) },
+      ...(b.letters ? [letterSeries(b.labels.map((lab, i) => [i, b.points
+        ? Math.max(hi[i], ...b.points.filter((p) => Math.round(p[0]) === i).map((p) => p[1])) : hi[i], lab]),
+        b.letters)] : []),
     ],
   };
 }
@@ -489,6 +504,9 @@ function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: Co
   };
   // НСР — только на категориальной оси (у доз своё место для планки не выделить).
   const lsd = m.numeric ? undefined : m.lsd;
+  // Запас сверху под буквы: ~8 % размаха.
+  const span = Math.max(...m.items.map((it) => it.upper)) - Math.min(...m.items.map((it) => it.lower));
+  const headroom = m.letters ? [Math.max(...m.items.map((it) => it.upper)) + span * 0.08] : [];
   const means = m.items.map((it) => it.mean);
   const mid = means.reduce((a, v) => a + v, 0) / means.length;
   const labels = m.items.map((it) => it.label);
@@ -498,14 +516,16 @@ function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: Co
     xAxis: m.numeric
       ? { type: "value", scale: true, ...AXIS_STYLE }
       : { type: "category", data: lsd ? [...labels, lsdLabel(lsd, t)] : labels, ...AXIS_STYLE,
-          axisLabel: { color: chart.axis, rotate: m.items.length > 8 ? 35 : 0 } },
+          axisLabel: { color: chart.axis, interval: 0, rotate: m.items.length > 6 ? 35 : 0 } },
     yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE,
       ...bounds([...m.items.flatMap((it) => [it.lower, it.upper]),
-        ...(lsd ? [mid - lsd.value / 2, mid + lsd.value / 2] : [])]) },
+        ...(lsd ? [mid - lsd.value / 2, mid + lsd.value / 2] : []), ...headroom]) },
     series: [
       ...(lsd ? [lsdSeries(lsd, m.items.length, means, t)] : []),
       { type: "custom", data: m.items.map((it, i) => [pos(i), it.lower, it.upper]),
         renderItem: (_p: unknown, api: any) => whisker(api, true), z: 1 },
+      // Буквы (CLD) над верхним концом интервала: общая буква — различие не доказано.
+      ...(m.letters ? [letterSeries(m.items.map((it, i) => [pos(i), it.upper, it.label]), m.letters)] : []),
       // Дозы (числовая ось) — одна кривая, цвет акцента; группы — цветом группы.
       { type: "scatter", symbolSize: 10, z: 2, data: m.items.map((it, i) => ({
         value: [pos(i), it.mean],
@@ -988,8 +1008,12 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
 
 /** Отрисовать все графики из набора, каждый со своим заголовком. */
 /** Видимая подсказка под заголовком: как читать новые элементы графика. */
-function noteOf(key: string, bundle: PlotBundle, t: T): string | null {
+function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string | null {
   const notes: string[] = [];
+  const means = key === "means_ci" ? bundle.means_ci : key.startsWith("bar_means") ? bundle.bar_means : undefined;
+  if (letters && means?.letters) {
+    notes.push(t(means.letters_adjusted ? "plots.note.cldAdjusted" : "plots.note.cldLsd"));
+  }
   if (key === "boxplot" && bundle.boxplot?.means) {
     notes.push(t(bundle.boxplot.points ? "plots.note.boxPoints" : "plots.note.box"));
   }
@@ -1004,8 +1028,17 @@ function noteOf(key: string, bundle: PlotBundle, t: T): string | null {
   return notes.length ? notes.join(" ") : null;
 }
 
-export function Plots({ bundle }: { bundle: PlotBundle }) {
+/** Тот же набор без букв CLD (переключатель «Буквы» выключен). */
+function withoutLetters(b: PlotBundle): PlotBundle {
+  const strip = <X extends { letters?: unknown }>(x: X | undefined) => (x ? { ...x, letters: undefined } : x);
+  return { ...b, means_ci: strip(b.means_ci), bar_means: strip(b.bar_means) };
+}
+
+export function Plots({ bundle: full }: { bundle: PlotBundle }) {
   const t = useT();
+  const [letters, setLetters] = useState(true);
+  const hasLetters = !!(full.means_ci?.letters || full.bar_means?.letters);
+  const bundle = letters ? full : withoutLetters(full);
   const items = [...summaryItems(bundle, t), ...diagnosticItems(bundle, t)];
   if (bundle.overview) return <OverviewPlots ov={bundle.overview} />;
   if (items.length === 0) return null;
@@ -1016,12 +1049,20 @@ export function Plots({ bundle }: { bundle: PlotBundle }) {
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1.5rem", marginTop: "1rem" }}>
       {items.map(({ key, title, option, height }) => {
         const summary = chartSummary(key, bundle, t);
-        const note = noteOf(key, bundle, t);
+        const note = noteOf(key, full, t, letters);
+        const lettersHere = hasLetters && ((key === "means_ci" && full.means_ci?.letters)
+          || (key.startsWith("bar_means") && full.bar_means?.letters));
         return (
           <div key={key}>
             <div style={{ fontSize: "0.9rem", fontWeight: 600, marginBottom: "0.4rem", color: c.text }}>
               {title}
             </div>
+            {lettersHere && (
+              <label style={{ fontSize: "0.82rem", color: c.text, display: "block", margin: "0 0 0.3rem" }}>
+                <input type="checkbox" checked={letters} onChange={(e) => setLetters(e.target.checked)} />{" "}
+                {t("plots.lettersToggle")}
+              </label>
+            )}
             {note && <p style={{ fontSize: "0.8rem", color: c.muted, margin: "-0.2rem 0 0.4rem" }}>{note}</p>}
             <Chart option={option} height={height} title={title} fileName={`biostat_${key}`}
               label={summary ? `${title}. ${summary}` : title} />

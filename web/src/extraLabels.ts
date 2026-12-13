@@ -12,6 +12,7 @@ type Dict = Record<string, string>;
 
 const TITLES: Record<Lang, Dict> = {
   ru: {
+    letters: "Буквы (CLD): общая буква — различие не обнаружено",
     parameter_tests: "Параметры модели",
     sequential: "Последовательное добавление членов",
     sequential_reverse: "Последовательно, обратный порядок",
@@ -82,6 +83,7 @@ const TITLES: Record<Lang, Dict> = {
     between_block_effects: "Межблочная информация",
   },
   en: {
+    letters: "Letters (CLD): a shared letter — no proven difference",
     parameter_tests: "Model parameters",
     sequential: "Sequential (terms added in order)",
     sequential_reverse: "Sequential, reverse order",
@@ -152,6 +154,7 @@ const TITLES: Record<Lang, Dict> = {
     between_block_effects: "Between-block information",
   },
   pt: {
+    letters: "Letras (CLD): letra comum — diferença não provada",
     parameter_tests: "Parâmetros do modelo",
     sequential: "Sequencial (termos adicionados por ordem)",
     sequential_reverse: "Sequencial, ordem inversa",
@@ -225,6 +228,7 @@ const TITLES: Record<Lang, Dict> = {
 
 const COLUMNS: Record<Lang, Dict> = {
   ru: {
+    letters: "Буквы", letters_adjusted: "Буквы",
     term: "Член", estimate: "Оценка", statistic: "Статистика", deviance: "Отклонение",
     mean_deviance: "Ср. отклонение", observed: "Наблюдаемое", expected: "Ожидаемое",
     adjusted_residual: "Скорр. остаток", row: "Строка", column: "Столбец", level: "Уровень",
@@ -273,6 +277,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "df делянки",
   },
   en: {
+    letters: "Letters", letters_adjusted: "Letters",
     term: "Term", estimate: "Estimate", statistic: "Statistic", deviance: "Deviance",
     mean_deviance: "Mean deviance", observed: "Observed", expected: "Expected",
     adjusted_residual: "Adjusted residual", row: "Row", column: "Column", level: "Level",
@@ -321,6 +326,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "Plot df",
   },
   pt: {
+    letters: "Letras", letters_adjusted: "Letras",
     term: "Termo", estimate: "Estimativa", statistic: "Estatística", deviance: "Desvio",
     mean_deviance: "Desvio médio", observed: "Observado", expected: "Esperado",
     adjusted_residual: "Resíduo ajustado", row: "Linha", column: "Coluna", level: "Nível",

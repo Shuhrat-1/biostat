@@ -28,6 +28,7 @@ from statsmodels.stats.anova import anova_lm
 
 from core.report.schema import Severity, StatResult
 from core.stats.anova import _add_mean_estimates, _lsd_comparisons
+from core.stats.levels import natural_key
 from core.stats.transforms import (
     _LOG_BASE, TRANSFORMS, _add_back_estimates, _add_ratios, _check_back_range,
     _transformed_summary, back_transform, transform,
@@ -193,8 +194,8 @@ def _is_complete(plots: pd.DataFrame, result: StatResult) -> bool:
             "неполный или несбалансированный (гл. 9, 11)",
         )
         return False
-    result.parameters["labels"] = list(counts.columns)
-    result.parameters["blocks"] = list(counts.index)
+    result.parameters["labels"] = sorted(counts.columns, key=natural_key)
+    result.parameters["blocks"] = sorted(counts.index, key=natural_key)
     return True
 
 

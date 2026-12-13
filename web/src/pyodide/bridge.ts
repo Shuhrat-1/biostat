@@ -579,6 +579,12 @@ if _kind not in ("summary", "planning"):
     # Одно сообщение о строках, выпавших из-за пропусков в использованных колонках.
     from core.validation.missing import note_dropped_rows
     note_dropped_rows(_result, _table, _cols)
+    # Буквы (CLD) к попарным сравнениям средних — для таблиц, графиков и выгрузки.
+    try:
+        from core.stats.cld import attach_letters
+        attach_letters("${method}", _result.parameters)
+    except Exception:
+        pass
     # Строки Excel, вошедшие в расчёт, — для подсказок и графиков остатков по порядку.
     from core.validation.missing import used_rows
     try:
@@ -762,7 +768,8 @@ export interface PlotBundle {
   boxplot?: { labels: string[]; boxes: number[][]; outliers: number[][]; means?: number[];
     points?: number[][] };
   bar_means?: { labels: string[]; means: number[]; errors: number[]; pooled?: boolean;
-    points?: number[][]; lsd?: { value: number; alpha: number } };
+    points?: number[][]; lsd?: { value: number; alpha: number };
+    letters?: Record<string, string>; letters_adjusted?: boolean };
   scatter?: {
     points: number[][];
     line: number[][];
@@ -786,6 +793,10 @@ export interface PlotBundle {
     term?: string;
     /** НСР (LSD) при одном SED на все пары (равная повторность, шкала анализа). */
     lsd?: { value: number; alpha: number };
+    /** Буквы CLD по меткам (Piepho 2004); процедура — та же, что у сравнений. */
+    letters?: Record<string, string>;
+    /** Буквы по процедуре с поправкой на множественность (иначе — НСР без поправки). */
+    letters_adjusted?: boolean;
     /** «predictions» — предсказания GLM на натуральной шкале. */
     title?: "predictions";
   };
@@ -1068,6 +1079,12 @@ except Exception:
 _bundle["axis_names"] = {"x": _cols.get("x") or _cols.get("covariate"),
                          "y": _cols.get("y") or _cols.get("value")}
 _bundle = {k: v for k, v in _bundle.items() if v is not None}
+
+# Буквы к средним ± SE (Тьюки, Шеффе, Уэлч, treatment_means): те же метки.
+_cld = _res.parameters.get("letters")
+if _cld and "bar_means" in _bundle and set(_bundle["bar_means"]["labels"]) <= set(_cld):
+    _bundle["bar_means"] = {**_bundle["bar_means"], "letters": _cld,
+                            "letters_adjusted": bool(_res.parameters.get("letters_adjusted"))}
 
 # НСР к средним ± SE по остатку (treatment_means): тот же s², что у планок SE.
 if (_bundle.get("bar_means") or {}).get("pooled"):
