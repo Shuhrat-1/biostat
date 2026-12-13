@@ -651,6 +651,42 @@ function caterpillarOption(cat: NonNullable<PlotBundle["caterpillar"]>[number], 
   };
 }
 
+/** Частные остатки (component + residual): ê + b·x против x, прямая b·x и loess. */
+function partialOption(pr: NonNullable<PlotBundle["partial_residuals"]>[number], t: T): Option {
+  const xs = pr.points.map((p) => p[0]);
+  const lo = Math.min(...xs);
+  const hi = Math.max(...xs);
+  return {
+    grid: BASE_GRID,
+    tooltip: { trigger: "item", formatter: (p: any) => (p.seriesIndex === 0
+      ? `${esc(pr.name)} ${fmt(p.value[0])} · ${t("axis.partial")} ${fmt(p.value[1])}` : "") },
+    xAxis: { type: "value", scale: true, name: pr.name, nameLocation: "middle", nameGap: 26, ...AXIS_STYLE },
+    yAxis: { type: "value", scale: true, name: t("axis.partial"), ...AXIS_STYLE },
+    series: [
+      { type: "scatter", data: pr.points, symbolSize: 5, itemStyle: { color: c.accent, opacity: 0.6 } },
+      { type: "line", silent: true, symbol: "none", data: [[lo, pr.slope * lo], [hi, pr.slope * hi]],
+        lineStyle: { color: chart.ref, type: "dashed", width: 1.5 } },
+      ...(pr.smooth ? [{ type: "line", silent: true, symbol: "none", smooth: true, data: pr.smooth,
+        lineStyle: { color: chart.fit, width: 2 } }] : []),
+    ],
+  };
+}
+
+/** VIF по переменным: линии 5 и 10 — ориентиры коллинеарности (Welham, стр. 362). */
+function vifOption(v: NonNullable<PlotBundle["vif"]>): Option {
+  const max = Math.ceil(Math.max(12, ...v.map((x) => x.vif * 1.1)) / 2) * 2;
+  return {
+    grid: { left: 12, right: 24, top: 20, bottom: 36, containLabel: true },
+    tooltip: { trigger: "item", formatter: (p: any) => `${esc(v[p.dataIndex].name)}: VIF = ${fmt(v[p.dataIndex].vif)}` },
+    xAxis: { type: "value", min: 0, max, name: "VIF", nameLocation: "middle", nameGap: 24, ...AXIS_STYLE },
+    yAxis: { type: "category", data: v.map((x) => x.name), inverse: true, ...AXIS_STYLE },
+    series: [{ type: "bar", data: v.map((x) => x.vif), barMaxWidth: 18, itemStyle: { color: c.accent },
+      label: { show: true, position: "right", color: c.text, formatter: (p: any) => fmt(p.value) },
+      markLine: { silent: true, symbol: "none", label: { show: false },
+        lineStyle: { color: chart.ref, type: "dashed" }, data: [{ xAxis: 5 }, { xAxis: 10 }] } }],
+  };
+}
+
 function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): Option {
   // Третье значение точки — строка Excel (если модель её передала).
   const points = r.fitted.map((f, i) => (r.rows ? [f, r.residuals[i], r.rows[i]] : [f, r.residuals[i]]));
@@ -847,8 +883,8 @@ function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Opt
       ? { type: "log", name: t("axis.ratio"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
           min: lo / 1.15, max: hi * 1.15, logBase: 10,
           axisLabel: { color: chart.axis, formatter: (v: number) => String(Number(v.toPrecision(3))) } }
-      : { type: "value", name: t("axis.difference"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
-          ...bounds(edges) },
+      : { type: "value", name: t(d.axis ?? "axis.difference"), nameLocation: "middle", nameGap: 24,
+          ...AXIS_STYLE, ...bounds(edges) },
     yAxis: [
       { type: "category", data: labels, inverse: true, ...AXIS_STYLE },
       // Числа справа — как колонка таблицы рядом с forest.
@@ -1227,6 +1263,11 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
       option: groupCurvesOption(bundle.group_curves, t, groupPalette(bundle).order, bundle.axis_names),
       height: 340 });
   }
+  if (bundle.coefficients) {
+    const d = { ...bundle.coefficients, axis: "axis.stdBeta" };
+    items.push({ key: "coefficients", title: t("plots.coefficients"), option: differencesOption(d, t),
+      height: Math.max(180, 26 * d.items.length + 70) });
+  }
   const est = estimationOption(bundle, t);
   if (est) items.push({ key: "estimation", title: t("plots.estimation"), option: est, height: 320 });
   if (bundle.differences && !est) {
@@ -1256,6 +1297,12 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.quantile_qq) add("quantile_qq", qqOption(bundle.quantile_qq, t));
   if (bundle.rootogram) add("rootogram", rootogramOption(bundle.rootogram, t));
   if (bundle.binned) add("binned", binnedOption(bundle.binned, t));
+  (bundle.partial_residuals ?? []).forEach((pr, i) => items.push({ key: `partial_${i}`,
+    title: `${t("plots.partial")}: ${pr.name}`, option: partialOption(pr, t) }));
+  if (bundle.vif) {
+    items.push({ key: "vif", title: t("plots.vif"), option: vifOption(bundle.vif),
+      height: Math.max(160, 30 * bundle.vif.length + 70) });
+  }
   (bundle.caterpillar ?? []).forEach((cat, i) => items.push({ key: `caterpillar_${i}`,
     title: `${t("plots.caterpillar")}: ${cat.term}`, option: caterpillarOption(cat, t),
     height: Math.min(560, Math.max(220, 22 * cat.items.length + 80)) }));
@@ -1345,6 +1392,9 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "rootogram") notes.push(t("plots.note.rootogram"));
   if (key === "superplot") notes.push(t("plots.note.superplot"));
   if (key === "profiles") notes.push(t("plots.note.profilesBand"));
+  if (key === "coefficients") notes.push(t("plots.note.coefficients"));
+  if (key === "partial_0") notes.push(t("plots.note.partial"));
+  if (key === "vif") notes.push(t("plots.note.vif"));
   if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));
   if (key === "differences" && bundle.differences?.kind === "ratio") notes.push(t("plots.note.ratioLog"));
   if (key === "estimation") notes.push(t(bundle.differences?.center === "median" ? "plots.note.estimationMedian" : "plots.note.estimation"));

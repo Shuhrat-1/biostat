@@ -300,6 +300,58 @@ def _extra_scatters(params: dict) -> list[dict]:
     return out
 
 
+# --- Множественная регрессия: коэффициенты, частные остатки, VIF ---------------------
+
+MAX_PARTIAL = 8  # графиков частных остатков (по одному на переменную)
+
+
+def _regression_parts(result: dict) -> dict[str, Any]:
+    """График коэффициентов (стандартизованные β с ДИ: b·sd(x)/sd(y) —
+    сравнимы при разных единицах), частные остатки ê + b·x против x
+    (Welham 14.6; изгиб loess — нелинейность по этой переменной) и VIF."""
+    params = result.get("parameters", {})
+    plots = params.get("plots") or {}
+    partial = plots.get("partial_residuals") or {}
+    observed = (plots.get("observed_vs_fitted") or {}).get("observed") or []
+    out: dict[str, Any] = {}
+    y = [v for v in observed if _ok(v)]
+    sd_y = statistics_sd(y)
+    items = []
+    for row in params.get("parameter_tests") or []:
+        part = partial.get(row.get("term"))
+        if not part or not sd_y or not _ok(row.get("estimate"), row.get("ci_lower"), row.get("ci_upper")):
+            continue
+        k = statistics_sd([v for v in part["x"] if _ok(v)]) / sd_y
+        items.append({"label": str(row["term"]), "diff": row["estimate"] * k,
+                      "lower": row["ci_lower"] * k, "upper": row["ci_upper"] * k})
+    if items:
+        out["coefficients"] = {"items": items, "reference": 0.0, "kind": "diff"}
+    panels = []
+    for name, part in list(partial.items())[:MAX_PARTIAL]:
+        if points := _pairs(part["x"], part["partial"]):
+            panels.append({"name": str(name), "points": points, "slope": part["slope"],
+                           "smooth": _smooth(points)})
+    if panels:
+        out["partial_residuals"] = panels
+    vif = [{"name": str(v["variable"]), "vif": v["vif"]} for v in params.get("vif") or [] if _ok(v.get("vif"))]
+    if vif:
+        out["vif"] = vif
+    return out
+
+
+def statistics_sd(values: list[float]) -> float:
+    n = len(values)
+    if n < 2:
+        return 0.0
+    mean = sum(values) / n
+    return math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1))
+
+
+def _smooth(points: list[list[float]]) -> list[list[float]] | None:
+    from core.stats.plotdata import residual_smooth
+    return residual_smooth([p[0] for p in points], [p[1] for p in points])
+
+
 # --- Пакет 3: GLM, порядковые и категориальные данные, парные измерения --------------
 
 MAX_PAIR_LINES = 60  # больше объектов — линии до/после сливаются, остаётся гистограмма
@@ -644,6 +696,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
     out = {**_model_plots(method, result), **_comparison_plots(method, result),
            **_witte_plots(method, result)}
     params = result.get("parameters", {})
+    if method == "multiple_regression":
+        out.update(_regression_parts(result))
     if method == "mixed_model":
         out.update(_mixed_means(params))
     if method in ("mixed_model", "glmm_analysis"):

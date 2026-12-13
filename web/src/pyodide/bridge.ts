@@ -788,6 +788,12 @@ export interface PlotBundle {
     /** Опорная линия среднее + SD·z и 95 % одновременная полоса (Aldor-Noiman et al. 2013). */
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
+  /** Стандартизованные коэффициенты множественной регрессии с ДИ (forest). */
+  coefficients?: { items: { label: string; diff: number; lower: number; upper: number }[];
+    reference: number; kind: "diff" };
+  /** Частные остатки ê + b·x против x: прямая b·x и loess. */
+  partial_residuals?: { name: string; points: number[][]; slope: number; smooth: number[][] | null }[];
+  vif?: { name: string; vif: number }[];
   /** SuperPlot: points [x, y, повторность, строка]; units [x, среднее, повторность, метка];
    *  means [индекс варианта, среднее по единицам, SE, число единиц]. */
   superplot?: { labels: string[]; reps: string[]; points: number[][];
@@ -896,6 +902,8 @@ export interface PlotBundle {
     /** Заголовок не «разности пар»: одна разность двух групп или контрасты. */
     title?: "two" | "contrasts";
     margin?: number;
+    /** Подпись оси x (ключ i18n), если не «Разность»/«Отношение». */
+    axis?: string;
     /** Две группы: от чего отсчитана разность — средних (t) или медиан (сдвиг Ходжеса–Лемана). */
     center?: "mean" | "median";
   };
