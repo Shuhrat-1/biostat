@@ -118,3 +118,18 @@ def test_journal_records_the_data_of_each_run() -> None:
     assert out[0] == {"file": "урожай.csv", "sha256": "1a2b3c4d5e6f", "rows": 120}
     assert out[1] is None
     assert out[2] == "урожай.csv · 120 строк · SHA 1a2b3c4d" and out[3] == "Данные"
+
+
+def test_entry_notes_for_the_journal_notebook() -> None:
+    """Заметки прогона в ноутбуке журнала: смена теста с причиной, план."""
+    got = _js("""
+      const t = (k) => ({"journal.after": "Тест сменён после результата", "journal.reasonPrefix": "Причина",
+        "journal.planPrefix": "План", "plan.ok": "по плану", "plan.off": "отклонение",
+        "plan.dev.alpha": "α"})[k] ?? k;
+      const base = { afterResult: false, reason: "", plan: null };
+      return [j.entryNotes(base, t), j.entryNotes({ ...base, afterResult: true, reason: "выброс" }, t),
+              j.entryNotes({ ...base, afterResult: true }, t), j.entryNotes({ ...base, plan: [] }, t),
+              j.entryNotes({ ...base, plan: ["alpha"] }, t)];
+    """)
+    assert got == [[], ["Тест сменён после результата. Причина: выброс"], ["Тест сменён после результата"],
+                   ["План: по плану"], ["отклонение: α"]]

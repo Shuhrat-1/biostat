@@ -264,8 +264,13 @@ def _code(src: str) -> dict:
 
 def requirements(spec: ExportSpec) -> str:
     """Точные версии пакетов среды сайта."""
-    pins = [f"{k}=={spec.versions[k]}" for k in PACKAGES if k in spec.versions]
-    return f"# {TEXTS[spec.lang]['req_comment']}\n" + "\n".join(pins) + "\n"
+    return requirements_text(spec.versions, spec.lang)
+
+
+def requirements_text(versions: dict[str, str], lang: str) -> str:
+    """requirements.txt: версии пакетов среды, в которой считал сайт."""
+    pins = [f"{k}=={versions[k]}" for k in PACKAGES if k in versions]
+    return f"# {TEXTS[lang]['req_comment']}\n" + "\n".join(pins) + "\n"
 
 
 def bundle(spec: ExportSpec, core: bytes) -> bytes:

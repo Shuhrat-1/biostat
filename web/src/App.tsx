@@ -26,6 +26,8 @@ import {
   type Provenance,
 } from "./provenance";
 import {
+  currentCall,
+  exportJournal,
   getPlotData,
   getRows,
   parseFile,
@@ -38,6 +40,7 @@ import {
   type MethodSuggestion,
   type ParsedTable,
   type PlotBundle,
+  type JournalRun,
   type StatResult,
 } from "./pyodide/bridge";
 import { cancelRun, initRuntime, type LoadProgress } from "./pyodide/runtime";
@@ -47,7 +50,9 @@ import { c, s } from "./styles";
 import { SensoryMap } from "./SensoryMap";
 import { useMapSync } from "./useMapSync";
 import { JournalPanel } from "./JournalPanel";
-import { makeEntry, type JournalEntry } from "./journal";
+import { clock, entryNotes, makeEntry, type JournalEntry } from "./journal";
+import { downloadBlob } from "./download";
+import { scriptLabels } from "./resultExport";
 import { deviations, type Plan } from "./plan";
 import { PlanPanel } from "./PlanPanel";
 import { statText } from "./conclusion";
@@ -125,8 +130,11 @@ function AppInner({
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
   const journalSeq = useRef(0);
+  // Снимок вызова каждого прогона (seq → вызов, типы колонок, результат, подписи) — для ноутбука журнала.
+  const snapshots = useRef(new Map<number, Omit<JournalRun, "stat" | "time" | "notes" | "label">>());
   const newJournal = () => {
     journalSeq.current = 0;
+    snapshots.current.clear();
     setJournal([]);
   };
   const setReason = (seq: number, reason: string) =>
@@ -304,6 +312,11 @@ function AppInner({
       }));
       setResult(res);
       const seq = ++journalSeq.current;
+      const call = currentCall();
+      if (call) {
+        snapshots.current.set(seq, { method, module: call.module, kind: call.kind, columns: call.columns,
+          params: call.kwargs, overrides: { ...typeOverrides }, result: res, labels: { ...scriptLabels(res, t, lang) } });
+      }
       setJournal((list) => [...list, makeEntry(list, {
         seq, at: computedAt, method, label: methodLabel(method) ?? method,
         columns: { ...columns }, params: effectiveParams(method, kwargs), stat: statText(res), result: res,
@@ -340,6 +353,17 @@ function AppInner({
   };
 
   // Планирование опыта (гл. 19): методы без колонок, файл не нужен.
+  // Ноутбук журнала: снимки прогонов + заметки журнала; прогоны без снимка (до обновления) пропускаются.
+  const exportJournalNotebook = async () => {
+    const runs: JournalRun[] = journal.flatMap((e) => {
+      const snap = snapshots.current.get(e.seq);
+      return snap ? [{ ...snap, label: e.label, stat: e.stat, time: clock(e.at), notes: entryNotes(e, t) }] : [];
+    });
+    if (!runs.length) throw new Error("empty journal");
+    const zip = await exportJournal(runs, { file: inputFile?.name ?? null, rows: table?.n_rows ?? null, lang });
+    downloadBlob(new Blob([zip], { type: "application/zip" }), `biostat-journal-${journal[0].at.slice(0, 10)}.zip`);
+  };
+
   // Из плана без файла: сначала режим планирования (методы без данных), затем форма метода.
   const openFromPlan = async (method: string) => {
     if (!table && !planning) await openPlanning();
@@ -420,7 +444,7 @@ function AppInner({
       )}
 
       <JournalPanel entries={journal} onReason={setReason} plan={plan} context={map.context}
-        labels={reportLabels} />
+        labels={reportLabels} onNotebook={exportJournalNotebook} />
 
       {/* С файлом кнопка — в «Качестве данных», рядом с именем файла; здесь — для планирования. */}
       {!table && (

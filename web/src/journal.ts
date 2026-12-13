@@ -228,3 +228,11 @@ export function journalRows(entries: JournalEntry[], t: (key: string) => string)
     e.warnings.join(", "), e.afterResult ? t("journal.after") : "", e.reason, planText(e.plan, t),
   ])];
 }
+
+/** Заметки прогона для ноутбука журнала: смена теста после результата и её причина, план. */
+export function entryNotes(e: JournalEntry, t: (key: string) => string): string[] {
+  const notes: string[] = [];
+  if (e.afterResult) notes.push(t("journal.after") + (e.reason ? `. ${t("journal.reasonPrefix")}: ${e.reason}` : ""));
+  if (e.plan !== null) notes.push(e.plan.length ? planText(e.plan, t) : `${t("journal.planPrefix")}: ${t("plan.ok")}`);
+  return notes;
+}

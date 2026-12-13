@@ -101,9 +101,14 @@ export function resultSections(result: StatResult, t: T, lang: Lang, methodLabel
     out.push({ title: t("export.anova"), rows: rowsTable(rows, lang) });
   }
   for (const [k, v] of Object.entries(params)) {
-    if (!NOT_TABLES.has(k)) out.push(...sectionsOf(v, extraTitle(k, lang, result.method), lang));
+    if (!NOT_TABLES.has(k)) out.push(...sectionsOf(v, tableTitle(k, result.method, t, lang), lang));
   }
   return out;
+}
+
+/** Заголовок таблицы как на экране: попарные сравнения рисует свой блок со своим заголовком. */
+function tableTitle(key: string, method: string, t: T, lang: Lang): string {
+  return key === "comparisons" ? t("cmp.title") : extraTitle(key, lang, method);
 }
 
 /** CSV: разделы подряд, заголовок раздела строкой, пустая строка между; «;» и BOM для Excel. */
@@ -139,7 +144,7 @@ export function scriptLabels(result: StatResult, t: T, lang: Lang): ScriptLabels
   const out: ScriptLabels = { tables: {}, columns: {}, terms: {}, statistics: {} };
   for (const [k, v] of Object.entries((result.parameters ?? {}) as Raw)) {
     if (!isRows(v)) continue;
-    out.tables[k] = k === "anova_table" ? t("export.anova") : extraTitle(k, lang, result.method);
+    out.tables[k] = k === "anova_table" ? t("export.anova") : tableTitle(k, result.method, t, lang);
     v.forEach((r) => Object.keys(r).forEach((c) => { out.columns[c] = columnLabel(c, lang); }));
     if (k === "anova_table") v.forEach((r) => { out.terms[String(r.term)] = termLabel(String(r.term), lang); });
   }

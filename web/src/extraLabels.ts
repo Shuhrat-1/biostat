@@ -237,6 +237,12 @@ const TITLES: Record<Lang, Dict> = {
 
 const COLUMNS: Record<Lang, Dict> = {
   ru: {
+    group1: "Группа 1", group2: "Группа 2", pair: "Сравнение", mean_diff: "Разность средних",
+    median_diff: "Разность медиан", hl_shift: "Сдвиг Ходжеса–Лемана", ci_lower: "ДИ, нижняя", ci_upper: "ДИ, верхняя",
+    lower: "Нижняя граница", upper: "Верхняя граница", half_width: "Полуширина ДИ", ci_method: "Метод ДИ",
+    p_adj: "P скорр.", p_unadjusted: "P без поправки", reject: "Различие значимо", family: "Семейство сравнений",
+    cohens_d: "d Коэна", F_scheffe: "F Шеффе", ratio_kind: "Вид отношения", ratio_lower: "Отношение, нижняя",
+    ratio_upper: "Отношение, верхняя",
     genotype: "Сорт", environment: "Среда", mean_axis: "Проекция на ось средней среды", instability: "Нестабильность", distance_to_ideal: "Расстояние до идеального", length: "Длина вектора", angle_to_aec: "Угол с осью средней среды, °",
     pct: "% G × E", F_R: "F Корнелиуса", p_R: "P Корнелиуса", df_R: "df Корнелиуса", asv: "ASV", ysi: "YSI", rank_asv: "Ранг ASV", rank_mean: "Ранг среднего", ipca1: "IPCA1", ipca2: "IPCA2",
     letters: "Буквы", letters_adjusted: "Буквы",
@@ -288,6 +294,12 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "df делянки",
   },
   en: {
+    group1: "Group 1", group2: "Group 2", pair: "Comparison", mean_diff: "Difference in means",
+    median_diff: "Difference in medians", hl_shift: "Hodges–Lehmann shift", ci_lower: "CI, lower", ci_upper: "CI, upper",
+    lower: "Lower bound", upper: "Upper bound", half_width: "CI half-width", ci_method: "CI method",
+    p_adj: "Adjusted P", p_unadjusted: "Unadjusted P", reject: "Significant difference", family: "Comparison family",
+    cohens_d: "Cohen's d", F_scheffe: "Scheffé F", ratio_kind: "Ratio type", ratio_lower: "Ratio, lower",
+    ratio_upper: "Ratio, upper",
     genotype: "Genotype", environment: "Environment", mean_axis: "Projection on average-environment axis", instability: "Instability", distance_to_ideal: "Distance to ideal", length: "Vector length", angle_to_aec: "Angle to average-environment axis, °",
     pct: "% G × E", F_R: "Cornelius F", p_R: "Cornelius P", df_R: "Cornelius df", asv: "ASV", ysi: "YSI", rank_asv: "ASV rank", rank_mean: "Mean rank", ipca1: "IPCA1", ipca2: "IPCA2",
     letters: "Letters", letters_adjusted: "Letters",
@@ -339,6 +351,12 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "Plot df",
   },
   pt: {
+    group1: "Grupo 1", group2: "Grupo 2", pair: "Comparação", mean_diff: "Diferença de médias",
+    median_diff: "Diferença de medianas", hl_shift: "Deslocamento de Hodges–Lehmann", ci_lower: "IC, inferior", ci_upper: "IC, superior",
+    lower: "Limite inferior", upper: "Limite superior", half_width: "Semiamplitude do IC", ci_method: "Método do IC",
+    p_adj: "P ajustado", p_unadjusted: "P sem ajuste", reject: "Diferença significativa", family: "Família de comparações",
+    cohens_d: "d de Cohen", F_scheffe: "F de Scheffé", ratio_kind: "Tipo de razão", ratio_lower: "Razão, inferior",
+    ratio_upper: "Razão, superior",
     genotype: "Genótipo", environment: "Ambiente", mean_axis: "Projeção no eixo do ambiente médio", instability: "Instabilidade", distance_to_ideal: "Distância ao ideal", length: "Comprimento do vetor", angle_to_aec: "Ângulo com o eixo do ambiente médio, °",
     pct: "% G × E", F_R: "F de Cornelius", p_R: "P de Cornelius", df_R: "gl de Cornelius", asv: "ASV", ysi: "YSI", rank_asv: "Posição ASV", rank_mean: "Posição da média", ipca1: "IPCA1", ipca2: "IPCA2",
     letters: "Letras", letters_adjusted: "Letras",

@@ -14,9 +14,11 @@ import { buildReport, type MethodLabels } from "./report";
 import { clock, journalRows, planText, sameQuestion, verdict, type JournalEntry } from "./journal";
 import { c, s } from "./styles";
 
-export function JournalPanel({ entries, onReason, plan = null, context = "", labels = {} }: {
+export function JournalPanel({ entries, onReason, plan = null, context = "", labels = {}, onNotebook }: {
   entries: JournalEntry[];
   onReason: (seq: number, reason: string) => void;
+  /** Ноутбук журнала (.zip): прогоны повторяются ядром, вывод — в ячейках. */
+  onNotebook?: () => Promise<void>;
   /** План, тип исследования и подписи форм — для черновика отчёта (этап 6). */
   plan?: Plan | null;
   context?: string;
@@ -35,6 +37,7 @@ export function JournalPanel({ entries, onReason, plan = null, context = "", lab
         <button type="button" onClick={() => exportCsv(entries, t)} style={LINK}>
           {t("journal.export")}
         </button>
+        {onNotebook && <NotebookButton onNotebook={onNotebook} />}
       </div>
       <p style={{ color: c.muted, fontSize: "0.85rem", margin: "0.3rem 0 0.7rem" }}>{t("journal.lead")}</p>
       <Report entries={entries} plan={plan} context={context} labels={labels} />
@@ -43,6 +46,31 @@ export function JournalPanel({ entries, onReason, plan = null, context = "", lab
         {[...entries].reverse().map((e) => <Entry key={e.seq} entry={e} onReason={onReason} />)}
       </ol>
     </section>
+  );
+}
+
+/** Кнопка «Ноутбук журнала»: пока собирается — «Повторяю прогоны…», ошибка — строкой рядом. */
+function NotebookButton({ onNotebook }: { onNotebook: () => Promise<void> }) {
+  const t = useT();
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const run = async () => {
+    setState("busy");
+    try {
+      await onNotebook();
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <>
+      <button type="button" onClick={run} style={LINK} disabled={state === "busy"} title={t("journal.notebookHint")}>
+        {t(state === "busy" ? "journal.notebookBusy" : "journal.notebook")}
+      </button>
+      {state === "failed" && (
+        <span role="alert" style={{ fontSize: "0.8rem", color: c.muted }}>{t("journal.notebookFailed")}</span>
+      )}
+    </>
   );
 }
 

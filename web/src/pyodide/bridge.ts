@@ -514,6 +514,11 @@ export interface MethodCall {
 }
 let lastCall: MethodCall | null = null;
 
+/** Снимок последнего вызова — для записи журнала (выгрузка журнала в ноутбук). */
+export function currentCall(): MethodCall | null {
+  return lastCall ? { ...lastCall, columns: { ...lastCall.columns }, kwargs: { ...lastCall.kwargs } } : null;
+}
+
 /** Запустить статистический метод на колонках разобранной таблицы. */
 export async function runMethod(
   method: string,
@@ -545,6 +550,37 @@ json.dumps(_result.to_dict(), ensure_ascii=False)
   });
   lastCall = { method, module: modulePath, kind, columns: { ...columns }, kwargs: { ...kwargs } };
   return result;
+}
+
+/** Прогон журнала для выгрузки: снимок вызова, результат сайта, подписи и заметки журнала. */
+export interface JournalRun {
+  method: string; label: string; module: string; kind: string;
+  columns: ColumnSelection; params: Record<string, unknown>; overrides: Record<string, string>;
+  result: StatResult; labels: Record<string, Record<string, string>>;
+  stat: string | null; time: string; notes: string[];
+}
+
+/** Архив «ноутбук журнала» (core/export_journal.py): прогоны повторяются, вывод — в ячейках. */
+export async function exportJournal(
+  runs: JournalRun[], meta: { file: string | null; rows: number | null; lang: string },
+): Promise<Uint8Array<ArrayBuffer>> {
+  const code = `
+import base64, builtins, json
+from core.export_journal import build_journal
+
+_runs = json.loads(__runs_json)
+_meta = json.loads(__meta_json)
+_data = any(r["kind"] != "planning" for r in _runs)
+_raw = getattr(builtins, "__biostat_raw", None) if _data else None
+with open("${CORE_COPY}", "rb") as _f:
+    _core = _f.read()
+json.dumps(base64.b64encode(build_journal(_raw, _runs, _meta, _core, _meta["lang"])).decode("ascii"))
+`;
+  const b64 = await runJson<string>(code, {
+    __runs_json: JSON.stringify(runs),
+    __meta_json: JSON.stringify(meta),
+  });
+  return Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
 }
 
 /**
