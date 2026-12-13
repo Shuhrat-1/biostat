@@ -159,11 +159,15 @@ def _blocks(spec: ExportSpec) -> dict[str, str]:
 
 
 SETUP = '''import sys
+import warnings
 from pathlib import Path
 
 HERE = {here}
 sys.path.insert(0, str(HERE / "{core}"))  # {core_comment}
 
+# {pyarrow_comment}
+warnings.filterwarnings("ignore", message=r"(?s).*Pyarrow will become a required dependency",
+                        category=DeprecationWarning)
 import pandas as pd
 from core.runner import run_method
 from core.validation.parser import parse_file'''
@@ -201,7 +205,8 @@ if __name__ == "__main__":
 def script(spec: ExportSpec) -> str:
     """Текст analysis.py."""
     t, b = TEXTS[spec.lang], _blocks(spec)
-    setup = SETUP.format(here="Path(__file__).resolve().parent", core=CORE_NAME, core_comment=t["core_comment"])
+    setup = SETUP.format(here="Path(__file__).resolve().parent", core=CORE_NAME, core_comment=t["core_comment"],
+                         pyarrow_comment=t["pyarrow_comment"])
     doc = f'r"""{_header(spec)}\n\n{t["run_help"]}\n"""'
     parts = [doc, setup, b["data"], b["call"], b["expected"], "\n" + b["funcs"],
              "\n" + MAIN.format(load=b["load"])]
@@ -212,7 +217,8 @@ def notebook(spec: ExportSpec) -> str:
     """Текст analysis.ipynb: те же блоки по ячейкам."""
     t, b = TEXTS[spec.lang], _blocks(spec)
     head = _header(spec).splitlines()
-    setup = SETUP.format(here="Path.cwd()", core=CORE_NAME, core_comment=t["core_comment"])
+    setup = SETUP.format(here="Path.cwd()", core=CORE_NAME, core_comment=t["core_comment"],
+                         pyarrow_comment=t["pyarrow_comment"])
     cells = [_md(f"# {head[0]}\n\n```\n" + "\n".join(head[1:]) + f"\n```\n\n{t['nb_setup']}"),
              _code(setup), _md(f"## {t['nb_data']}"), _code(b["data"] + "\n\n" + b["load"]),
              _md(f"## {t['nb_run']}"),

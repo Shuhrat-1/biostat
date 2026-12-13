@@ -138,3 +138,13 @@ def test_texts_have_the_same_keys_and_english_has_no_cyrillic() -> None:
     _, files = _export("one_way_anova", lang="en")
     script = files["analysis.py"].decode("utf-8")  # данные bench — латиница
     assert not any("а" <= ch <= "я" or "А" <= ch <= "Я" for ch in script)
+
+
+def test_no_pyarrow_deprecation_noise(tmp_path: Path) -> None:
+    """Без -W ignore: в stderr нет предупреждения pandas 2.2 о pyarrow (видел владелец на Windows)."""
+    _, files = _export("one_way_anova")
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    done = subprocess.run([sys.executable, "-I", "analysis.py"], cwd=tmp_path,
+                          capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert done.returncode == 0 and "Pyarrow" not in done.stderr, done.stderr[-1500:]
