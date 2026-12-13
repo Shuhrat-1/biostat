@@ -21,6 +21,31 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Only {n_unique} unique values across {n_present} rows — this may be an encoded category. Change the type if you need groups.`,
     pt: `Apenas {n_unique} valores únicos em {n_present} linhas — pode ser uma categoria codificada. Altere o tipo se precisar de grupos.`,
   },
+  ammi_no_interaction: {
+    ru: `Взаимодействия сорт × среда нет (все остатки равны нулю) — раскладывать нечего; достаточно двухфакторного анализа.`,
+    en: `There is no genotype × environment interaction (all residuals are zero) — nothing to decompose; a two-way analysis is enough.`,
+    pt: `Não há interação genótipo × ambiente (todos os resíduos são zero) — nada a decompor; basta uma análise de dois fatores.`,
+  },
+  ammi_no_reps: {
+    ru: `Повторностей нет — F для компонент IPCA не строится; SS и доли — по средним ячеек.`,
+    en: `No replicates — no F for the IPCA components; SS and shares come from cell means.`,
+    pt: `Sem repetições — sem F para as componentes IPCA; SS e pesos vêm das médias das células.`,
+  },
+  ammi_unequal_reps: {
+    ru: `Число повторностей в ячейках разное — F для IPCA не строится, разложение — по средним ячеек.`,
+    en: `Replicate numbers differ between cells — no F for IPCA; the decomposition uses cell means.`,
+    pt: `O número de repetições difere entre células — sem F para IPCA; a decomposição usa as médias das células.`,
+  },
+  ammi_tests_differ: {
+    ru: `Значимых компонент по Голлобу {gollob}, по F Корнелиуса {cornelius} — модель берёт {k} (тест Корнелиуса консервативнее).`,
+    en: `Significant components: {gollob} by Gollob, {cornelius} by Cornelius F — the model uses {k} (the Cornelius test is more conservative).`,
+    pt: `Componentes significativas: {gollob} por Gollob, {cornelius} pelo F de Cornelius — o modelo usa {k} (o teste de Cornelius é mais conservador).`,
+  },
+  ammi_winners_differ: {
+    ru: `Победитель по модели AMMI-{k} и по таблице средних различается в средах: {environments}.`,
+    en: `The AMMI-{k} winner and the table winner differ in: {environments}.`,
+    pt: `O vencedor pelo modelo AMMI-{k} e pela tabela difere em: {environments}.`,
+  },
   gge_unequal_reps: {
     ru: `Число повторностей в ячейках сорт × среда разное — ANOVA не строится, биплот построен по средним ячеек.`,
     en: `Replicate numbers differ between genotype × environment cells — no ANOVA; the biplot uses cell means.`,

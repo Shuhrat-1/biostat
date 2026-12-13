@@ -704,6 +704,10 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out.update(_random_effects(params))
     if method == "gge_biplot":
         out.update(_gge(params))
+    if method == "ammi_analysis" and "scores" in params:
+        out["ammi"] = {k: params[k] for k in ("genotypes", "environments", "genotype_means",
+                                               "environment_means", "grand_mean", "scores")}
+        out["ammi"]["pct"] = [r["pct"] for r in params["ipca"][:2]]
     means = out.get("means_ci")
     if means and not means.get("numeric") and "lsd" not in means and method in _LSD_METHODS:
         if lsd := lsd_of(result.get("statistics", {}), result.get("parameters", {})):

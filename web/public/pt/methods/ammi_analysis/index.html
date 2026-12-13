@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AMMI: genótipo × ambiente — BioStat</title>
+    <meta name="description" content="AMMI para ensaios multiambiente: efeitos principais de genótipo e ambiente por ANOVA e componentes IPCA da interação por SVD, F de Gollob e F_R de Cornelius, biplots AMMI1 e AMMI2, estabilidade ASV e YSI — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/ammi_analysis/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/ammi_analysis/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/ammi_analysis/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/ammi_analysis/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › AMMI: genótipo × ambiente</nav>
+  <h1>AMMI: genótipo × ambiente</h1>
+  <p class="lead">As cultivares foram testadas em vários ambientes, e é preciso saber quanto das diferenças vem do genótipo, quanto do ambiente e como se estrutura a interação? O AMMI modela os efeitos principais de forma aditiva e a interação com algumas componentes multiplicativas.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Primeiro uma análise de dois fatores comum: médias dos genótipos e dos ambientes. O resíduo da interação <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math></span> é decomposto por SVD em componentes IPCA; as primeiras carregam o padrão da interação, as restantes são sobretudo ruído [proposta: Zobel et al. 1988; Gauch 1992].</p>
+    <p>Com repetições, cada componente é testada por F: Gollob testa a própria componente, o F_R de Cornelius testa o resto depois dela; o F_R é mais conservador, e o BioStat tira dele o número de componentes do modelo [proposta: Gollob 1968; Cornelius et al. 1992; BioStat].</p>
+    <p>O exemplo é agricolae::plrv: 28 clones de batata em 6 ambientes com 3 repetições. IPCA1 e IPCA2 carregam 56.3% e 27.1% da SS da interação. Por Gollob são significativas 3 componentes, e o F_R também mantém 3: o resto depois de três não é significativo, P = 0.534. O menor ASV é do 402.7 (0.28), o menor YSI = 12 é do 364.21 e do 427.7 [proposta: Purchase et al. 2000; Farshadfar 2008].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij}</annotation></semantics></math></span></td><td>média do genótipo <i>i</i> no ambiente <i>j</i> (média da célula)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{i\cdot},\ \bar y_{\cdot j},\ \bar y_{\cdot\cdot}</annotation></semantics></math></span></td><td>médias do genótipo <i>i</i>, do ambiente <i>j</i> e média geral</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>α</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\lambda_k,\ \alpha_{ik},\ \gamma_{jk}</annotation></semantics></math></span></td><td>valor singular e vetores dos genótipos e dos ambientes da componente IPCA <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\rho_{ij}</annotation></semantics></math></span></td><td>parte da interação fora do modelo AMMI-<i>K</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math></span></td><td>resíduo da interação genótipo × ambiente numa célula</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span></td><td>número de repetições por célula genótipo × ambiente</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo separator="true">,</mo><mtext> </mtext><mi>e</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">g,\ e,\ k</annotation></semantics></math></span></td><td>número de genótipos, número de ambientes e índice da componente</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>variância residual do modelo com um fator com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> graus de liberdade (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> observações, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> grupos)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">F_R</annotation></semantics></math></span></td><td>F de Cornelius para a interação restante depois de <i>k</i> componentes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi></mrow><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">Y</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">I</mi></mrow><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{ASV}_i,\ \mathrm{YSI}_i</annotation></semantics></math></span></td><td>valor de estabilidade AMMI e índice de produtividade e estabilidade do genótipo <i>i</i></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <p>Média do genótipo <i>i</i> no ambiente <i>j</i> [proposta: Gauch 1992]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo>+</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>λ</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>α</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>γ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij} = \bar y_{i\cdot} + \bar y_{\cdot j} - \bar y_{\cdot\cdot} + \sum_{k=1}^{K} \lambda_k\, \alpha_{ik}\, \gamma_{jk} + \rho_{ij}</annotation></semantics></math></span></div>
+    <p>Os efeitos principais são aditivos, como numa ANOVA de dois fatores; a interação são <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> termos multiplicativos; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\rho_{ij}</annotation></semantics></math></span> é o que fica fora do modelo.</p>
+    <h3>Decomposição da interação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>+</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>λ</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>α</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>γ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub><mo>=</mo><mi>n</mi><msubsup><mi>λ</mi><mi>k</mi><mn>2</mn></msubsup><mo>:</mo><mtext> </mtext><mn>56.3</mn><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mtext> </mtext><mn>27.1</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\delta_{ij} = \bar y_{ij} - \bar y_{i\cdot} - \bar y_{\cdot j} + \bar y_{\cdot\cdot} = \sum_k \lambda_k\, \alpha_{ik}\, \gamma_{jk},\qquad \mathrm{SS}_k = n\lambda_k^2:\ 56.3\%,\ 27.1\%</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — repetições por célula: as SS das componentes somam a SS genótipo × ambiente da tabela ANOVA [proposta: Gauch 1992].</p>
+    <h3>Quantas componentes manter</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><mi>k</mi></msub><mo>=</mo><mi>g</mi><mo>+</mo><mi>e</mi><mo>−</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>k</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>k</mi></msub><mo>=</mo><mfrac><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub><mi mathvariant="normal">/</mi><msub><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><mi>k</mi></msub></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>R</mi></msub><mo>=</mo><mfrac><mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>G</mi><mi>E</mi></mrow></msub><mo>−</mo><munder><mo>∑</mo><mrow><mi>l</mi><mo>≤</mo><mi>k</mi></mrow></munder><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>l</mi></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">/</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">(</mo><mi>g</mi><mo>−</mo><mn>1</mn><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>e</mi><mo>−</mo><mn>1</mn><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{df}_k = g + e - 1 - 2k,\qquad F_k = \frac{\mathrm{SS}_k/\mathrm{df}_k}{s^2},\qquad F_R = \frac{\bigl(\mathrm{SS}_{GE} - \sum_{l \le k} \mathrm{SS}_l\bigr)/\bigl((g-1-k)(e-1-k)\bigr)}{s^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> — o quadrado médio do resíduo da ANOVA. Gollob dá à IPCA1 31 gl e declara a componente significativa pelo seu F; o F_R testa se resta algo depois de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> componentes e costuma manter menos [proposta: Gollob 1968; Cornelius et al. 1992].</p>
+    <h3>Estabilidade</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi></mrow><mi>i</mi></msub><mo>=</mo><msqrt><mrow><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mfrac><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>1</mn></msub><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>2</mn></msub></mfrac><mtext> </mtext><msub><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mn>1</mn></mrow><mi>i</mi></msub><msup><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mn>2</mn></msup><mo>+</mo><msubsup><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mn>2</mn></mrow><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">Y</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">I</mi></mrow><mi>i</mi></msub><mo>=</mo><mi>R</mi><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi></mrow><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><mi>R</mi><mo stretchy="false">(</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{ASV}_i = \sqrt{\Bigl(\frac{\mathrm{SS}_1}{\mathrm{SS}_2}\,\mathrm{IPCA1}_i\Bigr)^2 + \mathrm{IPCA2}_i^2},\qquad \mathrm{YSI}_i = R(\mathrm{ASV}_i) + R(\bar y_{i\cdot})</annotation></semantics></math></span></div>
+    <p>ASV — a distância do genótipo à origem do AMMI2 com peso na IPCA1; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span> — posição (ASV crescente, média decrescente). Um YSI menor significa mais produtivo e mais estável em conjunto [proposta: Purchase et al. 2000; Farshadfar 2008].</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Ambientes</td><td>5</td><td>122284.3</td><td>24456.9</td><td>257.04</td><td>&lt; 0.001</td></tr>
+<tr><td>Repetições dentro dos ambientes</td><td>12</td><td>1141.8</td><td>95.1</td><td>2.57</td><td>0.003</td></tr>
+<tr><td>Genótipos</td><td>27</td><td>17533.3</td><td>649.4</td><td>17.54</td><td>&lt; 0.001</td></tr>
+<tr><td>Genótipo × ambiente</td><td>135</td><td>23761.8</td><td>176</td><td>4.75</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA1</td><td>31</td><td>13368.6</td><td>431.2</td><td>11.65</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA2</td><td>29</td><td>6427.6</td><td>221.6</td><td>5.99</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA3</td><td>27</td><td>2241.9</td><td>83</td><td>2.24</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA4</td><td>25</td><td>1027.6</td><td>41.1</td><td>1.11</td><td>0.329</td></tr>
+<tr><td>IPCA5</td><td>23</td><td>696.1</td><td>30.3</td><td>0.82</td><td>0.709</td></tr>
+<tr><td>Resíduo</td><td>324</td><td>11998.2</td><td>37</td><td></td><td></td></tr>
+<tr><td>Total</td><td>503</td><td>176719.4</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">agricolae::plrv (International Potato Center): produção, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> = 504. SS, gl e F coincidem com agricolae::AMMI; o P de IPCA4 e IPCA5 difere no quarto dígito — o agricolae arredonda F às centésimas antes de calcular P. Os ambientes são testados contra as repetições dentro dos ambientes, o resto contra o resíduo [proposta: Gauch 1992].</p>
+    <p class="src">[proposta: Zobel et al. 1988; Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008]</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Efeitos principais e interação separados:</b> a tabela ANOVA mostra o peso do genótipo, do ambiente e de cada componente da interação [proposta: Gauch 1992].</li>
+      <li><b>Teste do número de componentes:</b> com repetições, o F de Gollob e o F_R de Cornelius decidem quantas IPCA são padrão e quantas são ruído [proposta: Gollob 1968; Cornelius et al. 1992].</li>
+      <li><b>O modelo AMMI-K prevê as médias das células</b> com mais exatidão do que as médias brutas quando a interação é sobretudo ruído [proposta: Gauch 1992].</li>
+      <li><b>Medidas de estabilidade prontas</b> ASV e YSI para ordenar genótipos [proposta: Purchase et al. 2000; Farshadfar 2008].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>É precisa uma tabela genótipo × ambiente completa:</b> uma célula em falta impede o cálculo [BioStat].</li>
+      <li><b>Sem repetições não há F:</b> o número de componentes fica fixado à mão, o BioStat usa duas [BioStat].</li>
+      <li><b>O F de Gollob sobrestima o número de componentes</b>, o F_R é mais conservador; as conclusões dependem do teste [proposta: Cornelius et al. 1992].</li>
+      <li><b>ASV e YSI são heurísticas:</b> os pesos são arbitrários, não são testes de hipóteses [proposta: Purchase et al. 2000; Farshadfar 2008].</li>
+      <li><b>Para quem ganhou onde muitos preferem o biplot GGE</b> — o debate não está fechado [proposta: Gauch 2006; Yan et al. 2007].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008; Gauch 2006; Yan et al. 2007; BioStat]</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Tabela genótipo × ambiente completa</td><td>Cada genótipo está em cada ambiente; pelo menos 3 genótipos e 3 ambientes.</td><td>Verificado: uma célula vazia ou menos de 3 níveis é um erro com a lista das combinações em falta.</td></tr>
+<tr><td>Repetições iguais</td><td>Para os testes F das componentes, cada célula tem o mesmo número de repetições.</td><td>Verificado: sem repetições ou com repetições desiguais — nota, sem F, decomposição pelas médias das células.</td></tr>
+<tr><td>Erro homogéneo</td><td>O resíduo da ANOVA é o mesmo em todos os ambientes — um só <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> para todos os F.</td><td>Não verificado.</td></tr>
+<tr><td>Resíduos normais</td><td>Os testes de Gollob e F_R assentam num resíduo normal.</td><td>Não verificado.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Gauch 1992; Cornelius et al. 1992; BioStat]</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Cultivares em vários ambientes</span></div>
+    <p>A folha não tem sinal próprio: o AMMI é escolhido pela resposta na bifurcação da estrutura do ensaio, quando as cultivares foram testadas em vários ambientes.</p>
+    <p>Sem repetições nas células dispara a sugestão <span class="sig">B2.1</span>: a <a class="mlink" href="/pt/methods/factorial_anova/" title="Abrir a descrição do método">ANOVA fatorial</a> não tem resíduo, e o mapa volta à bifurcação da estrutura do ensaio, onde estão esta folha e o <a class="mlink" href="/pt/methods/gge_biplot/" title="Abrir a descrição do método">biplot GGE</a>.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/gge_biplot/" title="Abrir a descrição do método">Biplot GGE: cultivares em vários ambientes</a></td><td>a pergunta principal é que cultivar semear onde e que ambientes manter</td><td>Quem ganhou onde e o genótipo ideal numa só imagem</td><td>Sem testes F das componentes</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td>a tabela está incompleta ou são precisos BLUP dos genótipos</td><td>Lida com falhas; ambientes e G × E são efeitos aleatórios</td><td>Sem componentes da interação nem biplots</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">B1.2</span> / <span class="sig">B2.1</span> No exemplo, com repetições dentro dos ambientes, o mapa vê um ensaio fatorial em blocos (<span class="sig">B1.2</span>, <span class="sig">B2.1</span>) e leva à ANOVA fatorial: ela testa genótipo × ambiente, mas não decompõe a interação em componentes — para isso é precisa esta folha.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>O relatório dá a tabela ANOVA com as componentes IPCA, o F de Gollob e o F_R de Cornelius, o número de componentes do modelo, os biplots AMMI1 e AMMI2, a tabela ASV e YSI e os vencedores pelo modelo e pela tabela de médias. Para escolher a cultivar por ambiente de forma visual — o <a class="mlink" href="/pt/methods/gge_biplot/" title="Abrir a descrição do método">biplot GGE</a>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Gauch 1992; Zobel et al. 1988</li>
+      <li>Testes que chamam o método: 15</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (auditoria 2): nenhuma — só casos-limite</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=ammi_analysis&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/gge_biplot/"><small>← Anterior</small>Biplot GGE: cultivares em vários ambientes</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=ammi_analysis&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#ammi_analysis">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#ammi_analysis" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

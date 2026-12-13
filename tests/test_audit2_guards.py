@@ -83,7 +83,7 @@ CONSTANT_METHODS = [
     "regression_subsets", "stepwise_selection", "regression_with_groups",
     "kruskal_wallis", "wilcoxon", "mixed_model",
     "one_way_anova", "two_sample_t", "paired_t", "tukey_hsd", "one_sample_t",
-    "simple_linear_regression",
+    "simple_linear_regression", "gge_biplot", "ammi_analysis",
 ]
 
 

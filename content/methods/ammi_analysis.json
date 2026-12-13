@@ -1,0 +1,416 @@
+{
+ "id": "ammi_analysis",
+ "leaf": "B1.ammi",
+ "example": {
+  "data": "agricolae_plrv",
+  "response": "Yield",
+  "factor_a": "Genotype",
+  "factor_b": "Locality",
+  "block": "Rep"
+ },
+ "ru": {
+  "description": "AMMI многосредовых испытаний: главные эффекты сорта и среды по ANOVA и компоненты взаимодействия IPCA по SVD, F Голлоба и F_R Корнелиуса, биплоты AMMI1 и AMMI2, стабильность ASV и YSI — идея, формулы, допущения и как карта BioStat выбирает этот метод.",
+  "summary": "раскладывает урожай сортов в разных средах на главные эффекты и компоненты взаимодействия",
+  "lead": "Сорта испытаны в нескольких средах, и нужно понять, сколько в различиях от сорта, сколько от среды и как устроено их взаимодействие? AMMI описывает главные эффекты аддитивно, а взаимодействие — несколькими мультипликативными компонентами.",
+  "idea": [
+   "Сначала обычный двухфакторный анализ: средние сортов и сред. Остаток взаимодействия $\\delta_{ij}$ раскладывают SVD на компоненты IPCA; первые несколько несут закономерную часть взаимодействия, остальные — в основном шум [предл.: Zobel et al. 1988; Gauch 1992].",
+   "С повторностями каждую компоненту проверяют F-тестом: по Голлобу — сама компонента, по F_R Корнелиуса — остаток после неё; F_R консервативнее, и число компонент модели BioStat берёт по нему [предл.: Gollob 1968; Cornelius et al. 1992; BioStat].",
+   "Пример — agricolae::plrv: ⟦n_genotypes⟧ клонов картофеля в ⟦n_environments⟧ средах по 3 повторности. IPCA1 и IPCA2 несут ⟦pct_ipca1:.1f⟧% и ⟦pct_ipca2:.1f⟧% SS взаимодействия. По Голлобу значимы ⟦n_ipca_gollob⟧ компоненты, F_R тоже оставляет ⟦n_ipca_cornelius⟧: остаток после трёх незначим, P ⟦p_R3:rel⟧. Наименьший ASV — у 402.7 (⟦asv_min:.2f⟧), наименьший YSI = ⟦ysi_min⟧ — у 364.21 и 427.7 [предл.: Purchase et al. 2000; Farshadfar 2008]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Средняя сорта *i* в среде *j* [предл.: Gauch 1992]:",
+    "tex": "\\bar y_{ij} = \\bar y_{i\\cdot} + \\bar y_{\\cdot j} - \\bar y_{\\cdot\\cdot} + \\sum_{k=1}^{K} \\lambda_k\\, \\alpha_{ik}\\, \\gamma_{jk} + \\rho_{ij}",
+    "text_after": "Главные эффекты — аддитивно, как в двухфакторном ANOVA; взаимодействие — $K$ мультипликативных членов; $\\rho_{ij}$ — то, что в модель не вошло."
+   },
+   {
+    "title": "Разложение взаимодействия",
+    "tex": "\\delta_{ij} = \\bar y_{ij} - \\bar y_{i\\cdot} - \\bar y_{\\cdot j} + \\bar y_{\\cdot\\cdot} = \\sum_k \\lambda_k\\, \\alpha_{ik}\\, \\gamma_{jk},\\qquad \\mathrm{SS}_k = n\\lambda_k^2:\\ ⟦pct_ipca1:.1f⟧\\%,\\ ⟦pct_ipca2:.1f⟧\\%",
+    "text_after": "$n$ — повторностей на ячейку: SS компонент в сумме дают SS сорт × среда таблицы ANOVA [предл.: Gauch 1992]."
+   },
+   {
+    "title": "Сколько компонент оставить",
+    "tex": "\\mathrm{df}_k = g + e - 1 - 2k,\\qquad F_k = \\frac{\\mathrm{SS}_k/\\mathrm{df}_k}{s^2},\\qquad F_R = \\frac{\\bigl(\\mathrm{SS}_{GE} - \\sum_{l \\le k} \\mathrm{SS}_l\\bigr)/\\bigl((g-1-k)(e-1-k)\\bigr)}{s^2}",
+    "text_after": "$s^2$ — средний квадрат остатка ANOVA. Голлоб даёт IPCA1 ⟦df_ipca1⟧ df и считает компоненту значимой по её F; F_R проверяет, осталось ли что-то после $k$ компонент, и обычно оставляет меньше [предл.: Gollob 1968; Cornelius et al. 1992]."
+   },
+   {
+    "title": "Стабильность",
+    "tex": "\\mathrm{ASV}_i = \\sqrt{\\Bigl(\\frac{\\mathrm{SS}_1}{\\mathrm{SS}_2}\\,\\mathrm{IPCA1}_i\\Bigr)^2 + \\mathrm{IPCA2}_i^2},\\qquad \\mathrm{YSI}_i = R(\\mathrm{ASV}_i) + R(\\bar y_{i\\cdot})",
+    "text_after": "ASV — расстояние сорта от начала координат AMMI2 с весом IPCA1; $R$ — ранг (ASV по возрастанию, средняя — по убыванию). Меньше YSI — урожайнее и стабильнее вместе [предл.: Purchase et al. 2000; Farshadfar 2008]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Environment": "Среды",
+    "Replicate(Environment)": "Повторности внутри сред",
+    "Genotype": "Генотипы",
+    "Genotype × Environment": "Генотип × среда",
+    "IPCA1": "IPCA1",
+    "IPCA2": "IPCA2",
+    "IPCA3": "IPCA3",
+    "IPCA4": "IPCA4",
+    "IPCA5": "IPCA5",
+    "Residual": "Остаток",
+    "Total": "Всего"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".1f",
+    "F": ".2f"
+   },
+   "note": "agricolae::plrv (International Potato Center): урожай, $N$ = ⟦N⟧. SS, df и F совпадают с agricolae::AMMI; P у IPCA4 и IPCA5 отличаются в четвёртом знаке — agricolae округляет F до сотых перед расчётом P. Среды проверяются по повторностям внутри сред, остальное — по остатку [предл.: Gauch 1992]."
+  },
+  "pros": [
+   "**Главные эффекты и взаимодействие — раздельно:** таблица ANOVA показывает, какую долю дают сорт, среда и каждая компонента взаимодействия [предл.: Gauch 1992].",
+   "**Проверка числа компонент:** с повторностями F Голлоба и F_R Корнелиуса решают, сколько IPCA — закономерность, а сколько — шум [предл.: Gollob 1968; Cornelius et al. 1992].",
+   "**Модель AMMI-K предсказывает средние ячеек** точнее исходных средних, если взаимодействие в основном шум [предл.: Gauch 1992].",
+   "**Готовые меры стабильности** ASV и YSI для ранжирования сортов [предл.: Purchase et al. 2000; Farshadfar 2008]."
+  ],
+  "cons": [
+   "**Нужна полная таблица сорт × среда:** пропущенная ячейка ломает расчёт [BioStat].",
+   "**Без повторностей F не строится:** число компонент тогда задаётся вручную, BioStat берёт две [BioStat].",
+   "**F Голлоба завышает число компонент**, F_R консервативнее; выводы зависят от выбора теста [предл.: Cornelius et al. 1992].",
+   "**ASV и YSI — эвристики:** веса в них условны, это не проверка гипотез [предл.: Purchase et al. 2000; Farshadfar 2008].",
+   "**Для вопроса «кто где выиграл» многие предпочитают GGE-биплот** — спор подходов не закрыт [предл.: Gauch 2006; Yan et al. 2007]."
+  ],
+  "assumptions": [
+   {
+    "name": "Полная таблица сорт × среда",
+    "meaning": "Каждый сорт есть в каждой среде; не меньше 3 сортов и 3 сред.",
+    "biostat": "Проверяется: пустая ячейка или меньше 3 уровней — ошибка с перечнем недостающих сочетаний."
+   },
+   {
+    "name": "Равная повторность",
+    "meaning": "Для F-тестов компонент в каждой ячейке одинаковое число повторностей.",
+    "biostat": "Проверяется: без повторностей или при неравных — справка, F нет, разложение по средним ячеек."
+   },
+   {
+    "name": "Однородная ошибка",
+    "meaning": "Остаток ANOVA одинаков во всех средах — общий $s^2$ для всех F.",
+    "biostat": "Не проверяется."
+   },
+   {
+    "name": "Нормальность остатков",
+    "meaning": "F-тесты Голлоба и F_R опираются на нормальный остаток.",
+    "biostat": "Не проверяется."
+   }
+  ],
+  "map_intro": [
+   "Своего сигнала у листа нет: AMMI выбирают ответом на развилке структуры опыта, когда сорта испытаны в нескольких средах.",
+   "Без повторностей в ячейках срабатывает подсказка `B2.1`: у [факторного ANOVA](method:factorial_anova) нет остатка, и карта возвращает к развилке структуры опыта, где есть этот лист и [GGE-биплот](method:gge_biplot)."
+  ],
+  "neighbours": [
+   {
+    "method": "gge_biplot",
+    "signals": [],
+    "when": "главный вопрос — какой сорт брать в каких средах и какие среды оставить",
+    "advantage": "Кто где выиграл и идеальный сорт — на одной картинке",
+    "cost": "Нет F-тестов компонент"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [],
+    "when": "таблица неполная или нужны BLUP сортов",
+    "advantage": "Работает с пропусками, среды и G × E — случайные эффекты",
+    "cost": "Нет компонент взаимодействия и биплотов"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "На примере с повторностями внутри сред карта видит факторный опыт в блоках (`B1.2`, `B2.1`) и ведёт к факторному ANOVA: он проверит генотип × среду, но не разложит взаимодействие на компоненты — для этого нужен этот лист."
+   }
+  ],
+  "next": "В отчёте — таблица ANOVA с компонентами IPCA, F Голлоба и F_R Корнелиуса, число компонент модели, биплоты AMMI1 и AMMI2, таблица ASV и YSI, победители по модели и по таблице средних. Выбор сорта по средам наглядно — [GGE-биплот](method:gge_biplot).",
+  "sources": {
+   "model": "[предл.: Zobel et al. 1988; Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008]",
+   "pros_cons": "[предл.: Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008; Gauch 2006; Yan et al. 2007; BioStat]",
+   "assumptions": "[предл.: Gauch 1992; Cornelius et al. 1992; BioStat]"
+  },
+  "symbols": [
+   "gge_cell",
+   "ammi_main",
+   "ammi_svd",
+   "ammi_rho",
+   "ammi_delta",
+   "ammi_n",
+   "ammi_ge",
+   "s2_res_anova",
+   "ammi_fr",
+   "ammi_asv"
+  ]
+ },
+ "en": {
+  "description": "AMMI for multi-environment trials: genotype and environment main effects by ANOVA and IPCA interaction components by SVD, Gollob F and Cornelius F_R, AMMI1 and AMMI2 biplots, ASV and YSI stability — idea, formulas, assumptions and how the BioStat map selects this method.",
+  "summary": "splits the yield of genotypes across environments into main effects and interaction components",
+  "lead": "Varieties were tested in several environments, and you need to know how much of the differences comes from the genotype, how much from the environment and how their interaction is structured? AMMI models the main effects additively and the interaction with a few multiplicative components.",
+  "idea": [
+   "First an ordinary two-way analysis: genotype and environment means. The interaction residual $\\delta_{ij}$ is decomposed by SVD into IPCA components; the first few carry the pattern of the interaction, the rest is mostly noise [proposed: Zobel et al. 1988; Gauch 1992].",
+   "With replicates each component is tested by F: Gollob tests the component itself, Cornelius F_R tests the remainder after it; F_R is more conservative, and BioStat takes the number of model components from it [proposed: Gollob 1968; Cornelius et al. 1992; BioStat].",
+   "The example is agricolae::plrv: ⟦n_genotypes⟧ potato clones in ⟦n_environments⟧ environments with 3 replicates. IPCA1 and IPCA2 carry ⟦pct_ipca1:.1f⟧% and ⟦pct_ipca2:.1f⟧% of the interaction SS. By Gollob ⟦n_ipca_gollob⟧ components are significant, and F_R also keeps ⟦n_ipca_cornelius⟧: the remainder after three is not significant, P ⟦p_R3:rel⟧. The smallest ASV belongs to 402.7 (⟦asv_min:.2f⟧), the smallest YSI = ⟦ysi_min⟧ to 364.21 and 427.7 [proposed: Purchase et al. 2000; Farshadfar 2008]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Mean of genotype *i* in environment *j* [proposed: Gauch 1992]:",
+    "tex": "\\bar y_{ij} = \\bar y_{i\\cdot} + \\bar y_{\\cdot j} - \\bar y_{\\cdot\\cdot} + \\sum_{k=1}^{K} \\lambda_k\\, \\alpha_{ik}\\, \\gamma_{jk} + \\rho_{ij}",
+    "text_after": "Main effects are additive, as in a two-way ANOVA; the interaction is $K$ multiplicative terms; $\\rho_{ij}$ is what the model leaves out."
+   },
+   {
+    "title": "Decomposing the interaction",
+    "tex": "\\delta_{ij} = \\bar y_{ij} - \\bar y_{i\\cdot} - \\bar y_{\\cdot j} + \\bar y_{\\cdot\\cdot} = \\sum_k \\lambda_k\\, \\alpha_{ik}\\, \\gamma_{jk},\\qquad \\mathrm{SS}_k = n\\lambda_k^2:\\ ⟦pct_ipca1:.1f⟧\\%,\\ ⟦pct_ipca2:.1f⟧\\%",
+    "text_after": "$n$ — replicates per cell: the component SS add up to the genotype × environment SS of the ANOVA table [proposed: Gauch 1992]."
+   },
+   {
+    "title": "How many components to keep",
+    "tex": "\\mathrm{df}_k = g + e - 1 - 2k,\\qquad F_k = \\frac{\\mathrm{SS}_k/\\mathrm{df}_k}{s^2},\\qquad F_R = \\frac{\\bigl(\\mathrm{SS}_{GE} - \\sum_{l \\le k} \\mathrm{SS}_l\\bigr)/\\bigl((g-1-k)(e-1-k)\\bigr)}{s^2}",
+    "text_after": "$s^2$ — the ANOVA residual mean square. Gollob gives IPCA1 ⟦df_ipca1⟧ df and calls a component significant by its F; F_R tests whether anything is left after $k$ components and usually keeps fewer [proposed: Gollob 1968; Cornelius et al. 1992]."
+   },
+   {
+    "title": "Stability",
+    "tex": "\\mathrm{ASV}_i = \\sqrt{\\Bigl(\\frac{\\mathrm{SS}_1}{\\mathrm{SS}_2}\\,\\mathrm{IPCA1}_i\\Bigr)^2 + \\mathrm{IPCA2}_i^2},\\qquad \\mathrm{YSI}_i = R(\\mathrm{ASV}_i) + R(\\bar y_{i\\cdot})",
+    "text_after": "ASV — the genotype's distance from the AMMI2 origin with IPCA1 weighted; $R$ — rank (ASV ascending, mean descending). A lower YSI means higher-yielding and more stable together [proposed: Purchase et al. 2000; Farshadfar 2008]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Environment": "Environments",
+    "Replicate(Environment)": "Replicates within environments",
+    "Genotype": "Genotypes",
+    "Genotype × Environment": "Genotype × environment",
+    "IPCA1": "IPCA1",
+    "IPCA2": "IPCA2",
+    "IPCA3": "IPCA3",
+    "IPCA4": "IPCA4",
+    "IPCA5": "IPCA5",
+    "Residual": "Residual",
+    "Total": "Total"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".1f",
+    "F": ".2f"
+   },
+   "note": "agricolae::plrv (International Potato Center): yield, $N$ = ⟦N⟧. SS, df and F match agricolae::AMMI; P of IPCA4 and IPCA5 differ in the fourth digit — agricolae rounds F to hundredths before computing P. Environments are tested against replicates within environments, the rest against the residual [proposed: Gauch 1992]."
+  },
+  "pros": [
+   "**Main effects and interaction apart:** the ANOVA table shows the share of genotype, environment and each interaction component [proposed: Gauch 1992].",
+   "**A test for the number of components:** with replicates, Gollob F and Cornelius F_R decide how many IPCA are pattern and how many are noise [proposed: Gollob 1968; Cornelius et al. 1992].",
+   "**The AMMI-K model predicts cell means** more accurately than the raw means when the interaction is mostly noise [proposed: Gauch 1992].",
+   "**Ready-made stability measures** ASV and YSI for ranking genotypes [proposed: Purchase et al. 2000; Farshadfar 2008]."
+  ],
+  "cons": [
+   "**A complete genotype × environment table is required:** a missing cell breaks the calculation [BioStat].",
+   "**Without replicates there is no F:** the number of components is then fixed by hand, BioStat takes two [BioStat].",
+   "**Gollob F overstates the number of components**, F_R is more conservative; conclusions depend on the test [proposed: Cornelius et al. 1992].",
+   "**ASV and YSI are heuristics:** their weights are arbitrary, they are not hypothesis tests [proposed: Purchase et al. 2000; Farshadfar 2008].",
+   "**For which won where many prefer the GGE biplot** — the debate is not settled [proposed: Gauch 2006; Yan et al. 2007]."
+  ],
+  "assumptions": [
+   {
+    "name": "Complete genotype × environment table",
+    "meaning": "Every genotype is in every environment; at least 3 genotypes and 3 environments.",
+    "biostat": "Checked: an empty cell or fewer than 3 levels is an error listing the missing combinations."
+   },
+   {
+    "name": "Equal replication",
+    "meaning": "For the component F tests every cell has the same number of replicates.",
+    "biostat": "Checked: without replicates or with unequal ones — a note, no F, decomposition from cell means."
+   },
+   {
+    "name": "Homogeneous error",
+    "meaning": "The ANOVA residual is the same in all environments — one $s^2$ for all F.",
+    "biostat": "Not checked."
+   },
+   {
+    "name": "Normal residuals",
+    "meaning": "The Gollob and F_R tests rely on a normal residual.",
+    "biostat": "Not checked."
+   }
+  ],
+  "map_intro": [
+   "The leaf has no signal of its own: AMMI is chosen by the answer at the experiment-layout fork, when varieties were tested in several environments.",
+   "Without replicates in the cells the hint `B2.1` fires: a [factorial ANOVA](method:factorial_anova) has no residual, and the map returns to the experiment-layout fork, where this leaf and the [GGE biplot](method:gge_biplot) are."
+  ],
+  "neighbours": [
+   {
+    "method": "gge_biplot",
+    "signals": [],
+    "when": "the main question is which variety to grow where and which environments to keep",
+    "advantage": "Which won where and the ideal genotype in one picture",
+    "cost": "No F tests of components"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [],
+    "when": "the table is incomplete or genotype BLUPs are needed",
+    "advantage": "Handles gaps; environments and G × E are random effects",
+    "cost": "No interaction components or biplots"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "On the example, with replicates within environments, the map sees a factorial experiment in blocks (`B1.2`, `B2.1`) and leads to factorial ANOVA: it tests genotype × environment but does not decompose the interaction into components — that needs this leaf."
+   }
+  ],
+  "next": "The report gives the ANOVA table with IPCA components, Gollob F and Cornelius F_R, the number of model components, the AMMI1 and AMMI2 biplots, the ASV and YSI table, and the winners by model and by the table of means. For choosing a variety by environment visually — the [GGE biplot](method:gge_biplot).",
+  "sources": {
+   "model": "[proposed: Zobel et al. 1988; Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008]",
+   "pros_cons": "[proposed: Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008; Gauch 2006; Yan et al. 2007; BioStat]",
+   "assumptions": "[proposed: Gauch 1992; Cornelius et al. 1992; BioStat]"
+  },
+  "symbols": [
+   "gge_cell",
+   "ammi_main",
+   "ammi_svd",
+   "ammi_rho",
+   "ammi_delta",
+   "ammi_n",
+   "ammi_ge",
+   "s2_res_anova",
+   "ammi_fr",
+   "ammi_asv"
+  ]
+ },
+ "pt": {
+  "description": "AMMI para ensaios multiambiente: efeitos principais de genótipo e ambiente por ANOVA e componentes IPCA da interação por SVD, F de Gollob e F_R de Cornelius, biplots AMMI1 e AMMI2, estabilidade ASV e YSI — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "summary": "decompõe a produção dos genótipos em vários ambientes em efeitos principais e componentes da interação",
+  "lead": "As cultivares foram testadas em vários ambientes, e é preciso saber quanto das diferenças vem do genótipo, quanto do ambiente e como se estrutura a interação? O AMMI modela os efeitos principais de forma aditiva e a interação com algumas componentes multiplicativas.",
+  "idea": [
+   "Primeiro uma análise de dois fatores comum: médias dos genótipos e dos ambientes. O resíduo da interação $\\delta_{ij}$ é decomposto por SVD em componentes IPCA; as primeiras carregam o padrão da interação, as restantes são sobretudo ruído [proposta: Zobel et al. 1988; Gauch 1992].",
+   "Com repetições, cada componente é testada por F: Gollob testa a própria componente, o F_R de Cornelius testa o resto depois dela; o F_R é mais conservador, e o BioStat tira dele o número de componentes do modelo [proposta: Gollob 1968; Cornelius et al. 1992; BioStat].",
+   "O exemplo é agricolae::plrv: ⟦n_genotypes⟧ clones de batata em ⟦n_environments⟧ ambientes com 3 repetições. IPCA1 e IPCA2 carregam ⟦pct_ipca1:.1f⟧% e ⟦pct_ipca2:.1f⟧% da SS da interação. Por Gollob são significativas ⟦n_ipca_gollob⟧ componentes, e o F_R também mantém ⟦n_ipca_cornelius⟧: o resto depois de três não é significativo, P ⟦p_R3:rel⟧. O menor ASV é do 402.7 (⟦asv_min:.2f⟧), o menor YSI = ⟦ysi_min⟧ é do 364.21 e do 427.7 [proposta: Purchase et al. 2000; Farshadfar 2008]."
+  ],
+  "formulas": [
+   {
+    "text_before": "Média do genótipo *i* no ambiente *j* [proposta: Gauch 1992]:",
+    "tex": "\\bar y_{ij} = \\bar y_{i\\cdot} + \\bar y_{\\cdot j} - \\bar y_{\\cdot\\cdot} + \\sum_{k=1}^{K} \\lambda_k\\, \\alpha_{ik}\\, \\gamma_{jk} + \\rho_{ij}",
+    "text_after": "Os efeitos principais são aditivos, como numa ANOVA de dois fatores; a interação são $K$ termos multiplicativos; $\\rho_{ij}$ é o que fica fora do modelo."
+   },
+   {
+    "title": "Decomposição da interação",
+    "tex": "\\delta_{ij} = \\bar y_{ij} - \\bar y_{i\\cdot} - \\bar y_{\\cdot j} + \\bar y_{\\cdot\\cdot} = \\sum_k \\lambda_k\\, \\alpha_{ik}\\, \\gamma_{jk},\\qquad \\mathrm{SS}_k = n\\lambda_k^2:\\ ⟦pct_ipca1:.1f⟧\\%,\\ ⟦pct_ipca2:.1f⟧\\%",
+    "text_after": "$n$ — repetições por célula: as SS das componentes somam a SS genótipo × ambiente da tabela ANOVA [proposta: Gauch 1992]."
+   },
+   {
+    "title": "Quantas componentes manter",
+    "tex": "\\mathrm{df}_k = g + e - 1 - 2k,\\qquad F_k = \\frac{\\mathrm{SS}_k/\\mathrm{df}_k}{s^2},\\qquad F_R = \\frac{\\bigl(\\mathrm{SS}_{GE} - \\sum_{l \\le k} \\mathrm{SS}_l\\bigr)/\\bigl((g-1-k)(e-1-k)\\bigr)}{s^2}",
+    "text_after": "$s^2$ — o quadrado médio do resíduo da ANOVA. Gollob dá à IPCA1 ⟦df_ipca1⟧ gl e declara a componente significativa pelo seu F; o F_R testa se resta algo depois de $k$ componentes e costuma manter menos [proposta: Gollob 1968; Cornelius et al. 1992]."
+   },
+   {
+    "title": "Estabilidade",
+    "tex": "\\mathrm{ASV}_i = \\sqrt{\\Bigl(\\frac{\\mathrm{SS}_1}{\\mathrm{SS}_2}\\,\\mathrm{IPCA1}_i\\Bigr)^2 + \\mathrm{IPCA2}_i^2},\\qquad \\mathrm{YSI}_i = R(\\mathrm{ASV}_i) + R(\\bar y_{i\\cdot})",
+    "text_after": "ASV — a distância do genótipo à origem do AMMI2 com peso na IPCA1; $R$ — posição (ASV crescente, média decrescente). Um YSI menor significa mais produtivo e mais estável em conjunto [proposta: Purchase et al. 2000; Farshadfar 2008]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Environment": "Ambientes",
+    "Replicate(Environment)": "Repetições dentro dos ambientes",
+    "Genotype": "Genótipos",
+    "Genotype × Environment": "Genótipo × ambiente",
+    "IPCA1": "IPCA1",
+    "IPCA2": "IPCA2",
+    "IPCA3": "IPCA3",
+    "IPCA4": "IPCA4",
+    "IPCA5": "IPCA5",
+    "Residual": "Resíduo",
+    "Total": "Total"
+   },
+   "format": {
+    "ss": ".1f",
+    "ms": ".1f",
+    "F": ".2f"
+   },
+   "note": "agricolae::plrv (International Potato Center): produção, $N$ = ⟦N⟧. SS, gl e F coincidem com agricolae::AMMI; o P de IPCA4 e IPCA5 difere no quarto dígito — o agricolae arredonda F às centésimas antes de calcular P. Os ambientes são testados contra as repetições dentro dos ambientes, o resto contra o resíduo [proposta: Gauch 1992]."
+  },
+  "pros": [
+   "**Efeitos principais e interação separados:** a tabela ANOVA mostra o peso do genótipo, do ambiente e de cada componente da interação [proposta: Gauch 1992].",
+   "**Teste do número de componentes:** com repetições, o F de Gollob e o F_R de Cornelius decidem quantas IPCA são padrão e quantas são ruído [proposta: Gollob 1968; Cornelius et al. 1992].",
+   "**O modelo AMMI-K prevê as médias das células** com mais exatidão do que as médias brutas quando a interação é sobretudo ruído [proposta: Gauch 1992].",
+   "**Medidas de estabilidade prontas** ASV e YSI para ordenar genótipos [proposta: Purchase et al. 2000; Farshadfar 2008]."
+  ],
+  "cons": [
+   "**É precisa uma tabela genótipo × ambiente completa:** uma célula em falta impede o cálculo [BioStat].",
+   "**Sem repetições não há F:** o número de componentes fica fixado à mão, o BioStat usa duas [BioStat].",
+   "**O F de Gollob sobrestima o número de componentes**, o F_R é mais conservador; as conclusões dependem do teste [proposta: Cornelius et al. 1992].",
+   "**ASV e YSI são heurísticas:** os pesos são arbitrários, não são testes de hipóteses [proposta: Purchase et al. 2000; Farshadfar 2008].",
+   "**Para quem ganhou onde muitos preferem o biplot GGE** — o debate não está fechado [proposta: Gauch 2006; Yan et al. 2007]."
+  ],
+  "assumptions": [
+   {
+    "name": "Tabela genótipo × ambiente completa",
+    "meaning": "Cada genótipo está em cada ambiente; pelo menos 3 genótipos e 3 ambientes.",
+    "biostat": "Verificado: uma célula vazia ou menos de 3 níveis é um erro com a lista das combinações em falta."
+   },
+   {
+    "name": "Repetições iguais",
+    "meaning": "Para os testes F das componentes, cada célula tem o mesmo número de repetições.",
+    "biostat": "Verificado: sem repetições ou com repetições desiguais — nota, sem F, decomposição pelas médias das células."
+   },
+   {
+    "name": "Erro homogéneo",
+    "meaning": "O resíduo da ANOVA é o mesmo em todos os ambientes — um só $s^2$ para todos os F.",
+    "biostat": "Não verificado."
+   },
+   {
+    "name": "Resíduos normais",
+    "meaning": "Os testes de Gollob e F_R assentam num resíduo normal.",
+    "biostat": "Não verificado."
+   }
+  ],
+  "map_intro": [
+   "A folha não tem sinal próprio: o AMMI é escolhido pela resposta na bifurcação da estrutura do ensaio, quando as cultivares foram testadas em vários ambientes.",
+   "Sem repetições nas células dispara a sugestão `B2.1`: a [ANOVA fatorial](method:factorial_anova) não tem resíduo, e o mapa volta à bifurcação da estrutura do ensaio, onde estão esta folha e o [biplot GGE](method:gge_biplot)."
+  ],
+  "neighbours": [
+   {
+    "method": "gge_biplot",
+    "signals": [],
+    "when": "a pergunta principal é que cultivar semear onde e que ambientes manter",
+    "advantage": "Quem ganhou onde e o genótipo ideal numa só imagem",
+    "cost": "Sem testes F das componentes"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [],
+    "when": "a tabela está incompleta ou são precisos BLUP dos genótipos",
+    "advantage": "Lida com falhas; ambientes e G × E são efeitos aleatórios",
+    "cost": "Sem componentes da interação nem biplots"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "No exemplo, com repetições dentro dos ambientes, o mapa vê um ensaio fatorial em blocos (`B1.2`, `B2.1`) e leva à ANOVA fatorial: ela testa genótipo × ambiente, mas não decompõe a interação em componentes — para isso é precisa esta folha."
+   }
+  ],
+  "next": "O relatório dá a tabela ANOVA com as componentes IPCA, o F de Gollob e o F_R de Cornelius, o número de componentes do modelo, os biplots AMMI1 e AMMI2, a tabela ASV e YSI e os vencedores pelo modelo e pela tabela de médias. Para escolher a cultivar por ambiente de forma visual — o [biplot GGE](method:gge_biplot).",
+  "sources": {
+   "model": "[proposta: Zobel et al. 1988; Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008]",
+   "pros_cons": "[proposta: Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008; Gauch 2006; Yan et al. 2007; BioStat]",
+   "assumptions": "[proposta: Gauch 1992; Cornelius et al. 1992; BioStat]"
+  },
+  "symbols": [
+   "gge_cell",
+   "ammi_main",
+   "ammi_svd",
+   "ammi_rho",
+   "ammi_delta",
+   "ammi_n",
+   "ammi_ge",
+   "s2_res_anova",
+   "ammi_fr",
+   "ammi_asv"
+  ]
+ }
+}

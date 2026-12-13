@@ -395,7 +395,7 @@ DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 # (B2.simple), цель «доказать отсутствие различий» (B6), диагностика (DIAG): сигнал за них
 # не обязателен, но ни один сигнал на данных примера не должен уводить к соседу.
 MONTHS = list(range(1, 13))  # месяцы 1–12 примера температуры (Welham, Table 17.5)
-CHOICE_METHODS = {"gge_biplot", "treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
+CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
                   "one_sample_t", "one_sample_wilcoxon", "mean_ci", "one_proportion", "two_proportions",
                   "mcnemar_test", "simple_linear_regression", "regression_details", "inverse_prediction",
                   "regression_diagnostics", "regression_cross_validation", "pearson_correlation",

@@ -118,6 +118,44 @@ function environmentVectors(g: Gge): Option {
   return { ...frame(g, E), series: [aecLines([mean[0] / n, mean[1] / n], m)[0], environments(g, E, true)] };
 }
 
+/* ------------------------------- AMMI -------------------------------- */
+
+export type Ammi = NonNullable<PlotBundle["ammi"]>;
+const ipcaName = (a: Ammi, i: number) => `IPCA${i + 1} (${(a.pct[i] ?? 0).toFixed(1)}%)`;
+
+/** AMMI1: среднее (главные эффекты) против IPCA1; пунктиры — общее среднее и IPCA1 = 0. */
+function ammi1(a: Ammi, t: T): Option {
+  const ga = { genotypes: a.genotypes, environments: a.environments } as Gge;
+  const G = a.genotype_means.map((m, i) => [m, a.scores.genotypes[i][0]]);
+  const E = a.environment_means.map((m, j) => [m, a.scores.environments[j][0]]);
+  const ref = { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: chart.ref, type: "dashed" },
+    data: [{ yAxis: 0 }, { xAxis: a.grand_mean }] };
+  return { grid: { left: 56, right: 28, top: 20, bottom: 48 }, animation: false,
+    tooltip: { trigger: "item", formatter: (p: any) => p.name ? esc(String(p.name)) : "" },
+    xAxis: { type: "value", scale: true, name: t("axis.mean"), nameLocation: "middle", nameGap: 28,
+      ...AXIS, axisLabel: { color: chart.axis }, axisLine: { onZero: false, lineStyle: { color: chart.axisLine } } },
+    yAxis: { type: "value", name: ipcaName(a, 0), nameLocation: "middle", nameGap: 40,
+      ...AXIS, axisLabel: { color: chart.axis }, axisLine: { onZero: false, lineStyle: { color: chart.axisLine } } },
+    series: [{ ...genotypes(ga, G), markLine: ref }, environments(ga, E)] };
+}
+
+/** AMMI2: IPCA1 против IPCA2 — только взаимодействие; векторы сред из начала координат. */
+function ammi2(a: Ammi): Option {
+  const ga = { genotypes: a.genotypes, environments: a.environments, pct: a.pct } as Gge;
+  const G = a.scores.genotypes, E = a.scores.environments;
+  const base = frame(ga, [...G, ...E]) as any;
+  base.xAxis.name = ipcaName(a, 0);
+  base.yAxis.name = ipcaName(a, 1);
+  return { ...base, series: [genotypes(ga, G), environments(ga, E, true)] };
+}
+
+export function ammiItems(a: Ammi, t: T): GgeItem[] {
+  return [
+    { key: "ammi1", title: t("plots.ammi1"), option: ammi1(a, t), height: 420 },
+    { key: "ammi2", title: t("plots.ammi2"), option: ammi2(a), height: GGE_HEIGHT() },
+  ];
+}
+
 export interface GgeItem { key: string; title: string; option: Option; height: number }
 
 /** Четыре вида биплота в порядке чтения: где кто лучший → какой сорт брать → какие среды держать. */
@@ -132,6 +170,13 @@ export function ggeItems(g: Gge, t: T): GgeItem[] {
 }
 
 /** Текстовая сводка вида для диктора и подписи. */
+export function ammiSummary(key: string, a: Ammi, t: T): string | null {
+  const pct = `IPCA1 = ${fmt(a.pct[0] ?? 0)}%, IPCA2 = ${fmt(a.pct[1] ?? 0)}%`;
+  const near = a.genotypes.map((g, i) => ({ g, d: Math.abs(a.scores.genotypes[i][0]) }))
+    .sort((x, y) => x.d - y.d).slice(0, 3).map((x) => x.g).join(", ");
+  return key === "ammi1" || key === "ammi2" ? `${pct}. ${t("plots.sum.ammiStable")}: ${near}` : null;
+}
+
 export function ggeSummary(key: string, g: Gge, t: T): string | null {
   const pct = `PC1 + PC2 = ${fmt((g.pct[0] ?? 0) + (g.pct[1] ?? 0))}%`;
   if (key === "gge_www") {

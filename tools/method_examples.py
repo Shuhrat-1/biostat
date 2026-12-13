@@ -1624,6 +1624,24 @@ def _gge(cfg: dict) -> dict:
         "n_differ": stats["n_environments"] - stats["n_winners_agree"]}
 
 
+def _ammi(cfg: dict) -> dict:
+    """ammi_analysis: таблица ANOVA с IPCA, F Голлоба и F_R, лучшие по ASV и YSI."""
+    from core.stats.ammi import ammi_analysis
+
+    example = load_example(cfg["data"])
+    block = column(example, cfg["block"]) if "block" in cfg else None
+    result = ammi_analysis(numbers(column(example, cfg["response"])), column(example, cfg["factor_a"]),
+                           column(example, cfg["factor_b"]), block=block)
+    ipca, stab = result.parameters["ipca"], result.parameters["stability"]
+    values = _scalars(result.statistics) | {"anova_table": result.parameters["anova_table"],
+                                            "N": len(column(example, cfg["response"])),
+                                            "asv_min": min(r["asv"] for r in stab), "ysi_min": stab[0]["ysi"]}
+    for k, row in enumerate(ipca, start=1):
+        values |= {f"df_ipca{k}": row["df"], f"F_ipca{k}": row.get("F"), f"p_ipca{k}": row.get("p"),
+                   f"F_R{k}": row.get("F_R"), f"p_R{k}": row.get("p_R")}
+    return {k: v for k, v in values.items() if v is not None}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1652,7 +1670,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal,
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
            "replication_power": _replication, "sampling_scheme_power": _sampling,
-           "gge_biplot": _gge}
+           "gge_biplot": _gge, "ammi_analysis": _ammi}
 
 
 def example_values(method: str, cfg: dict) -> dict:

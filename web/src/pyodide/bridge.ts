@@ -235,6 +235,7 @@ const METHOD_MODULES: Record<string, string> = {
   ordinal_regression: "core.stats.categorical",
   contingency_test: "core.stats.categorical",
   gge_biplot: "core.stats.gge",
+  ammi_analysis: "core.stats.ammi",
   frequency_table: "core.stats.frequency",
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
@@ -319,6 +320,7 @@ const STRUCTURED_METHODS = new Set([
   "curve_in_blocks",
   "nonlinear_in_blocks",
   "gge_biplot",
+  "ammi_analysis",
 ]);
 
 /** Методы, где все слоты — метки строк (категории, частоты как текст): гл. 18.4. */
@@ -738,7 +740,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "glm_analysis" || method === "count_regression") return ["value"];
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
-  if (method === "gge_biplot") return ["value", "factor_a", "factor_b"];
+  if (method === "gge_biplot" || method === "ammi_analysis") return ["value", "factor_a", "factor_b"];
   if (method === "sampling_scheme_power") return [];
   if (method === "curve_in_blocks" || method === "nonlinear_in_blocks") return ["value", "x"];
   if (method === "ordinal_regression" || method === "frequency_table") return ["response"];
@@ -808,6 +810,11 @@ export interface PlotBundle {
     mean_stability: { aec: number[]; ideal: number[];
       table: { genotype: string; mean_axis: number; instability: number; distance_to_ideal: number }[] };
     environment_vectors: { environment: string; length: number; angle_to_aec: number }[];
+  };
+  /** AMMI: средние сортов и сред, IPCA1–2 (симметрично, √λ). */
+  ammi?: {
+    genotypes: string[]; environments: string[]; genotype_means: number[]; environment_means: number[];
+    grand_mean: number; pct: number[]; scores: { genotypes: number[][]; environments: number[][] };
   };
   /** SuperPlot: points [x, y, повторность, строка]; units [x, среднее, повторность, метка];
    *  means [индекс варианта, среднее по единицам, SE, число единиц]. */

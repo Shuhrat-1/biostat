@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AMMI: сорт × среда — BioStat</title>
+    <meta name="description" content="AMMI многосредовых испытаний: главные эффекты сорта и среды по ANOVA и компоненты взаимодействия IPCA по SVD, F Голлоба и F_R Корнелиуса, биплоты AMMI1 и AMMI2, стабильность ASV и YSI — идея, формулы, допущения и как карта BioStat выбирает этот метод." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/ammi_analysis/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/ammi_analysis/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/ammi_analysis/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/ammi_analysis/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/ammi_analysis/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › AMMI: сорт × среда</nav>
+  <h1>AMMI: сорт × среда</h1>
+  <p class="lead">Сорта испытаны в нескольких средах, и нужно понять, сколько в различиях от сорта, сколько от среды и как устроено их взаимодействие? AMMI описывает главные эффекты аддитивно, а взаимодействие — несколькими мультипликативными компонентами.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Сначала обычный двухфакторный анализ: средние сортов и сред. Остаток взаимодействия <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math></span> раскладывают SVD на компоненты IPCA; первые несколько несут закономерную часть взаимодействия, остальные — в основном шум [предл.: Zobel et al. 1988; Gauch 1992].</p>
+    <p>С повторностями каждую компоненту проверяют F-тестом: по Голлобу — сама компонента, по F_R Корнелиуса — остаток после неё; F_R консервативнее, и число компонент модели BioStat берёт по нему [предл.: Gollob 1968; Cornelius et al. 1992; BioStat].</p>
+    <p>Пример — agricolae::plrv: 28 клонов картофеля в 6 средах по 3 повторности. IPCA1 и IPCA2 несут 56.3% и 27.1% SS взаимодействия. По Голлобу значимы 3 компоненты, F_R тоже оставляет 3: остаток после трёх незначим, P = 0.534. Наименьший ASV — у 402.7 (0.28), наименьший YSI = 12 — у 364.21 и 427.7 [предл.: Purchase et al. 2000; Farshadfar 2008].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij}</annotation></semantics></math></span></td><td>средняя сорта <i>i</i> в среде <i>j</i> (средняя ячейки)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{i\cdot},\ \bar y_{\cdot j},\ \bar y_{\cdot\cdot}</annotation></semantics></math></span></td><td>средние сорта <i>i</i>, среды <i>j</i> и общая средняя</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>α</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>γ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\lambda_k,\ \alpha_{ik},\ \gamma_{jk}</annotation></semantics></math></span></td><td>сингулярное значение и векторы сортов и сред компоненты IPCA <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\rho_{ij}</annotation></semantics></math></span></td><td>часть взаимодействия, не вошедшая в модель AMMI-<i>K</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math></span></td><td>остаток взаимодействия сорт × среда в ячейке</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span></td><td>число повторностей на ячейку сорт × среда</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo separator="true">,</mo><mtext> </mtext><mi>e</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">g,\ e,\ k</annotation></semantics></math></span></td><td>число сортов, число сред и номер компоненты</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi></mrow></mrow><annotation encoding="application/x-tex">s^2 = \mathrm{ResMS}</annotation></semantics></math></span></td><td>остаточная дисперсия однофакторной модели с <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">N - t</annotation></semantics></math></span> степенями свободы (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> — всего наблюдений, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> — групп)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>R</mi></msub></mrow><annotation encoding="application/x-tex">F_R</annotation></semantics></math></span></td><td>F Корнелиуса для остатка взаимодействия после <i>k</i> компонент</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi></mrow><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">Y</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">I</mi></mrow><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{ASV}_i,\ \mathrm{YSI}_i</annotation></semantics></math></span></td><td>значение стабильности AMMI и индекс урожайности и стабильности сорта <i>i</i></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <p>Средняя сорта <i>i</i> в среде <i>j</i> [предл.: Gauch 1992]:</p>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo>+</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>λ</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>α</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>γ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>+</mo><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij} = \bar y_{i\cdot} + \bar y_{\cdot j} - \bar y_{\cdot\cdot} + \sum_{k=1}^{K} \lambda_k\, \alpha_{ik}\, \gamma_{jk} + \rho_{ij}</annotation></semantics></math></span></div>
+    <p>Главные эффекты — аддитивно, как в двухфакторном ANOVA; взаимодействие — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> мультипликативных членов; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\rho_{ij}</annotation></semantics></math></span> — то, что в модель не вошло.</p>
+    <h3>Разложение взаимодействия</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>+</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>λ</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>α</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>γ</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub><mo>=</mo><mi>n</mi><msubsup><mi>λ</mi><mi>k</mi><mn>2</mn></msubsup><mo>:</mo><mtext> </mtext><mn>56.3</mn><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mtext> </mtext><mn>27.1</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\delta_{ij} = \bar y_{ij} - \bar y_{i\cdot} - \bar y_{\cdot j} + \bar y_{\cdot\cdot} = \sum_k \lambda_k\, \alpha_{ik}\, \gamma_{jk},\qquad \mathrm{SS}_k = n\lambda_k^2:\ 56.3\%,\ 27.1\%</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> — повторностей на ячейку: SS компонент в сумме дают SS сорт × среда таблицы ANOVA [предл.: Gauch 1992].</p>
+    <h3>Сколько компонент оставить</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><mi>k</mi></msub><mo>=</mo><mi>g</mi><mo>+</mo><mi>e</mi><mo>−</mo><mn>1</mn><mo>−</mo><mn>2</mn><mi>k</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>k</mi></msub><mo>=</mo><mfrac><mrow><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>k</mi></msub><mi mathvariant="normal">/</mi><msub><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">f</mi></mrow><mi>k</mi></msub></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>R</mi></msub><mo>=</mo><mfrac><mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>G</mi><mi>E</mi></mrow></msub><mo>−</mo><munder><mo>∑</mo><mrow><mi>l</mi><mo>≤</mo><mi>k</mi></mrow></munder><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mi>l</mi></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">/</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">(</mo><mi>g</mi><mo>−</mo><mn>1</mn><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>e</mi><mo>−</mo><mn>1</mn><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><msup><mi>s</mi><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{df}_k = g + e - 1 - 2k,\qquad F_k = \frac{\mathrm{SS}_k/\mathrm{df}_k}{s^2},\qquad F_R = \frac{\bigl(\mathrm{SS}_{GE} - \sum_{l \le k} \mathrm{SS}_l\bigr)/\bigl((g-1-k)(e-1-k)\bigr)}{s^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> — средний квадрат остатка ANOVA. Голлоб даёт IPCA1 31 df и считает компоненту значимой по её F; F_R проверяет, осталось ли что-то после <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> компонент, и обычно оставляет меньше [предл.: Gollob 1968; Cornelius et al. 1992].</p>
+    <h3>Стабильность</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi></mrow><mi>i</mi></msub><mo>=</mo><msqrt><mrow><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mfrac><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>1</mn></msub><msub><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">S</mi></mrow><mn>2</mn></msub></mfrac><mtext> </mtext><msub><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mn>1</mn></mrow><mi>i</mi></msub><msup><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mn>2</mn></msup><mo>+</mo><msubsup><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">P</mi><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mn>2</mn></mrow><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">Y</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">I</mi></mrow><mi>i</mi></msub><mo>=</mo><mi>R</mi><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">V</mi></mrow><mi>i</mi></msub><mo stretchy="false">)</mo><mo>+</mo><mi>R</mi><mo stretchy="false">(</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{ASV}_i = \sqrt{\Bigl(\frac{\mathrm{SS}_1}{\mathrm{SS}_2}\,\mathrm{IPCA1}_i\Bigr)^2 + \mathrm{IPCA2}_i^2},\qquad \mathrm{YSI}_i = R(\mathrm{ASV}_i) + R(\bar y_{i\cdot})</annotation></semantics></math></span></div>
+    <p>ASV — расстояние сорта от начала координат AMMI2 с весом IPCA1; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span> — ранг (ASV по возрастанию, средняя — по убыванию). Меньше YSI — урожайнее и стабильнее вместе [предл.: Purchase et al. 2000; Farshadfar 2008].</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Среды</td><td>5</td><td>122284.3</td><td>24456.9</td><td>257.04</td><td>&lt; 0.001</td></tr>
+<tr><td>Повторности внутри сред</td><td>12</td><td>1141.8</td><td>95.1</td><td>2.57</td><td>0.003</td></tr>
+<tr><td>Генотипы</td><td>27</td><td>17533.3</td><td>649.4</td><td>17.54</td><td>&lt; 0.001</td></tr>
+<tr><td>Генотип × среда</td><td>135</td><td>23761.8</td><td>176</td><td>4.75</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA1</td><td>31</td><td>13368.6</td><td>431.2</td><td>11.65</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA2</td><td>29</td><td>6427.6</td><td>221.6</td><td>5.99</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA3</td><td>27</td><td>2241.9</td><td>83</td><td>2.24</td><td>&lt; 0.001</td></tr>
+<tr><td>IPCA4</td><td>25</td><td>1027.6</td><td>41.1</td><td>1.11</td><td>0.329</td></tr>
+<tr><td>IPCA5</td><td>23</td><td>696.1</td><td>30.3</td><td>0.82</td><td>0.709</td></tr>
+<tr><td>Остаток</td><td>324</td><td>11998.2</td><td>37</td><td></td><td></td></tr>
+<tr><td>Всего</td><td>503</td><td>176719.4</td><td></td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">agricolae::plrv (International Potato Center): урожай, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> = 504. SS, df и F совпадают с agricolae::AMMI; P у IPCA4 и IPCA5 отличаются в четвёртом знаке — agricolae округляет F до сотых перед расчётом P. Среды проверяются по повторностям внутри сред, остальное — по остатку [предл.: Gauch 1992].</p>
+    <p class="src">[предл.: Zobel et al. 1988; Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008]</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Главные эффекты и взаимодействие — раздельно:</b> таблица ANOVA показывает, какую долю дают сорт, среда и каждая компонента взаимодействия [предл.: Gauch 1992].</li>
+      <li><b>Проверка числа компонент:</b> с повторностями F Голлоба и F_R Корнелиуса решают, сколько IPCA — закономерность, а сколько — шум [предл.: Gollob 1968; Cornelius et al. 1992].</li>
+      <li><b>Модель AMMI-K предсказывает средние ячеек</b> точнее исходных средних, если взаимодействие в основном шум [предл.: Gauch 1992].</li>
+      <li><b>Готовые меры стабильности</b> ASV и YSI для ранжирования сортов [предл.: Purchase et al. 2000; Farshadfar 2008].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нужна полная таблица сорт × среда:</b> пропущенная ячейка ломает расчёт [BioStat].</li>
+      <li><b>Без повторностей F не строится:</b> число компонент тогда задаётся вручную, BioStat берёт две [BioStat].</li>
+      <li><b>F Голлоба завышает число компонент</b>, F_R консервативнее; выводы зависят от выбора теста [предл.: Cornelius et al. 1992].</li>
+      <li><b>ASV и YSI — эвристики:</b> веса в них условны, это не проверка гипотез [предл.: Purchase et al. 2000; Farshadfar 2008].</li>
+      <li><b>Для вопроса «кто где выиграл» многие предпочитают GGE-биплот</b> — спор подходов не закрыт [предл.: Gauch 2006; Yan et al. 2007].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Gauch 1992; Gollob 1968; Cornelius et al. 1992; Purchase et al. 2000; Farshadfar 2008; Gauch 2006; Yan et al. 2007; BioStat]</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Полная таблица сорт × среда</td><td>Каждый сорт есть в каждой среде; не меньше 3 сортов и 3 сред.</td><td>Проверяется: пустая ячейка или меньше 3 уровней — ошибка с перечнем недостающих сочетаний.</td></tr>
+<tr><td>Равная повторность</td><td>Для F-тестов компонент в каждой ячейке одинаковое число повторностей.</td><td>Проверяется: без повторностей или при неравных — справка, F нет, разложение по средним ячеек.</td></tr>
+<tr><td>Однородная ошибка</td><td>Остаток ANOVA одинаков во всех средах — общий <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> для всех F.</td><td>Не проверяется.</td></tr>
+<tr><td>Нормальность остатков</td><td>F-тесты Голлоба и F_R опираются на нормальный остаток.</td><td>Не проверяется.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Gauch 1992; Cornelius et al. 1992; BioStat]</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span class="here">Сорта в нескольких средах</span></div>
+    <p>Своего сигнала у листа нет: AMMI выбирают ответом на развилке структуры опыта, когда сорта испытаны в нескольких средах.</p>
+    <p>Без повторностей в ячейках срабатывает подсказка <span class="sig">B2.1</span>: у <a class="mlink" href="/ru/methods/factorial_anova/" title="Открыть описание метода">факторного ANOVA</a> нет остатка, и карта возвращает к развилке структуры опыта, где есть этот лист и <a class="mlink" href="/ru/methods/gge_biplot/" title="Открыть описание метода">GGE-биплот</a>.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/gge_biplot/" title="Открыть описание метода">GGE-биплот: сорта в разных средах</a></td><td>главный вопрос — какой сорт брать в каких средах и какие среды оставить</td><td>Кто где выиграл и идеальный сорт — на одной картинке</td><td>Нет F-тестов компонент</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td>таблица неполная или нужны BLUP сортов</td><td>Работает с пропусками, среды и G × E — случайные эффекты</td><td>Нет компонент взаимодействия и биплотов</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B1.2</span> / <span class="sig">B2.1</span> На примере с повторностями внутри сред карта видит факторный опыт в блоках (<span class="sig">B1.2</span>, <span class="sig">B2.1</span>) и ведёт к факторному ANOVA: он проверит генотип × среду, но не разложит взаимодействие на компоненты — для этого нужен этот лист.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте — таблица ANOVA с компонентами IPCA, F Голлоба и F_R Корнелиуса, число компонент модели, биплоты AMMI1 и AMMI2, таблица ASV и YSI, победители по модели и по таблице средних. Выбор сорта по средам наглядно — <a class="mlink" href="/ru/methods/gge_biplot/" title="Открыть описание метода">GGE-биплот</a>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Gauch 1992; Zobel et al. 1988</li>
+      <li>Тестов, вызывающих метод: 15</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (аудит 2): нет — только граничные случаи</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=ammi_analysis&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/gge_biplot/"><small>← Предыдущий</small>GGE-биплот: сорта в разных средах</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=ammi_analysis&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#ammi_analysis">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#ammi_analysis" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

@@ -13,6 +13,7 @@ type Dict = Record<string, string>;
 const TITLES: Record<Lang, Dict> = {
   ru: {
     cell_means: "Средние ячеек сорт × среда", genotype_means: "Средние сортов", which_won_where: "Кто где выиграл", winners: "Победитель по биплоту", data_winners: "Победитель по таблице средних", mean_stability: "Среднее и стабильность (относительно средней среды)", environment_vectors: "Векторы сред",
+    ipca: "Компоненты взаимодействия (IPCA): F Голлоба и F Корнелиуса", stability: "Стабильность: ASV и YSI (меньше — лучше)", environment_means: "Средние сред",
     letters: "Буквы (CLD): общая буква — различие не обнаружено",
     parameter_tests: "Параметры модели",
     sequential: "Последовательное добавление членов",
@@ -85,6 +86,7 @@ const TITLES: Record<Lang, Dict> = {
   },
   en: {
     cell_means: "Genotype × environment cell means", genotype_means: "Genotype means", which_won_where: "Which won where", winners: "Biplot winner", data_winners: "Table winner", mean_stability: "Mean and stability (relative to the average environment)", environment_vectors: "Environment vectors",
+    ipca: "Interaction components (IPCA): Gollob F and Cornelius F", stability: "Stability: ASV and YSI (lower is better)", environment_means: "Environment means",
     letters: "Letters (CLD): a shared letter — no proven difference",
     parameter_tests: "Model parameters",
     sequential: "Sequential (terms added in order)",
@@ -157,6 +159,7 @@ const TITLES: Record<Lang, Dict> = {
   },
   pt: {
     cell_means: "Médias das células genótipo × ambiente", genotype_means: "Médias dos genótipos", which_won_where: "Quem ganhou onde", winners: "Vencedor no biplot", data_winners: "Vencedor na tabela", mean_stability: "Média e estabilidade (em relação ao ambiente médio)", environment_vectors: "Vetores dos ambientes",
+    ipca: "Componentes da interação (IPCA): F de Gollob e F de Cornelius", stability: "Estabilidade: ASV e YSI (menor é melhor)", environment_means: "Médias dos ambientes",
     letters: "Letras (CLD): letra comum — diferença não provada",
     parameter_tests: "Parâmetros do modelo",
     sequential: "Sequencial (termos adicionados por ordem)",
@@ -232,6 +235,7 @@ const TITLES: Record<Lang, Dict> = {
 const COLUMNS: Record<Lang, Dict> = {
   ru: {
     genotype: "Сорт", environment: "Среда", mean_axis: "Проекция на ось средней среды", instability: "Нестабильность", distance_to_ideal: "Расстояние до идеального", length: "Длина вектора", angle_to_aec: "Угол с осью средней среды, °",
+    pct: "% G × E", F_R: "F Корнелиуса", p_R: "P Корнелиуса", df_R: "df Корнелиуса", asv: "ASV", ysi: "YSI", rank_asv: "Ранг ASV", rank_mean: "Ранг среднего", ipca1: "IPCA1", ipca2: "IPCA2",
     letters: "Буквы", letters_adjusted: "Буквы",
     term: "Член", estimate: "Оценка", statistic: "Статистика", deviance: "Отклонение",
     mean_deviance: "Ср. отклонение", observed: "Наблюдаемое", expected: "Ожидаемое",
@@ -282,6 +286,7 @@ const COLUMNS: Record<Lang, Dict> = {
   },
   en: {
     genotype: "Genotype", environment: "Environment", mean_axis: "Projection on average-environment axis", instability: "Instability", distance_to_ideal: "Distance to ideal", length: "Vector length", angle_to_aec: "Angle to average-environment axis, °",
+    pct: "% G × E", F_R: "Cornelius F", p_R: "Cornelius P", df_R: "Cornelius df", asv: "ASV", ysi: "YSI", rank_asv: "ASV rank", rank_mean: "Mean rank", ipca1: "IPCA1", ipca2: "IPCA2",
     letters: "Letters", letters_adjusted: "Letters",
     term: "Term", estimate: "Estimate", statistic: "Statistic", deviance: "Deviance",
     mean_deviance: "Mean deviance", observed: "Observed", expected: "Expected",
@@ -332,6 +337,7 @@ const COLUMNS: Record<Lang, Dict> = {
   },
   pt: {
     genotype: "Genótipo", environment: "Ambiente", mean_axis: "Projeção no eixo do ambiente médio", instability: "Instabilidade", distance_to_ideal: "Distância ao ideal", length: "Comprimento do vetor", angle_to_aec: "Ângulo com o eixo do ambiente médio, °",
+    pct: "% G × E", F_R: "F de Cornelius", p_R: "P de Cornelius", df_R: "gl de Cornelius", asv: "ASV", ysi: "YSI", rank_asv: "Posição ASV", rank_mean: "Posição da média", ipca1: "IPCA1", ipca2: "IPCA2",
     letters: "Letras", letters_adjusted: "Letras",
     term: "Termo", estimate: "Estimativa", statistic: "Estatística", deviance: "Desvio",
     mean_deviance: "Desvio médio", observed: "Observado", expected: "Esperado",
@@ -412,6 +418,7 @@ const STATS: Record<Lang, StatDict> = {
   ru: {
     exact: {
       pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
+      pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Компонент в модели AMMI", n_ipca_gollob: "Значимых IPCA (Голлоб)", n_ipca_cornelius: "Значимых IPCA (Корнелиус)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Филлер)", n: "n", n_total: "n, всего", n_groups: "Число групп",
       n_classes: "Число классов", mode_f: "Частота моды", max_share: "Наибольшая доля",
@@ -505,6 +512,7 @@ const STATS: Record<Lang, StatDict> = {
   en: {
     exact: {
       pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
+      pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Components in the AMMI model", n_ipca_gollob: "Significant IPCA (Gollob)", n_ipca_cornelius: "Significant IPCA (Cornelius)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Number of groups",
       n_classes: "Number of classes", mode_f: "Mode frequency", max_share: "Largest share",
@@ -595,6 +603,7 @@ const STATS: Record<Lang, StatDict> = {
   pt: {
     exact: {
       pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
+      pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Componentes no modelo AMMI", n_ipca_gollob: "IPCA significativas (Gollob)", n_ipca_cornelius: "IPCA significativas (Cornelius)",
       df: "gl", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Número de grupos",
       n_classes: "Número de classes", mode_f: "Frequência da moda", max_share: "Maior proporção",

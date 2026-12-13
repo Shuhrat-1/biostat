@@ -1359,6 +1359,21 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("block",),
     ),
     MethodSpec(
+        method="ammi_analysis",
+        label="AMMI: сорт × среда",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "factor_a": _FACTOR, "factor_b": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка (урожай, признак)",
+            "factor_a": "Сорт (генотип)",
+            "factor_b": "Среда (место, год)",
+            "block": "Повторность внутри среды (необязательно)",
+        },
+        params=[Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2)],
+        description="Многосредовые испытания: главные эффекты сорта и среды плюс компоненты взаимодействия (IPCA), стабильность ASV и YSI.",
+        optional_slots=("block",),
+    ),
+    MethodSpec(
         method="contingency_test",
         label="Таблица сопряжённости: χ² и точный тест Фишера",
         group="Связь переменных",
