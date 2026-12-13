@@ -784,6 +784,14 @@ export interface PlotBundle {
     /** Опорная линия среднее + SD·z и 95 % одновременная полоса (Aldor-Noiman et al. 2013). */
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
+  /** SuperPlot: points [x, y, повторность, строка]; units [x, среднее, повторность, метка];
+   *  means [индекс варианта, среднее по единицам, SE, число единиц]. */
+  superplot?: { labels: string[]; reps: string[]; points: number[][];
+    units: [number, number, number, string][]; means: [number, number, number, number][] };
+  /** Случайные эффекты: [уровень, оценка, низ, верх] по возрастанию (± 1.96 SE). */
+  caterpillar?: { term: string; items: [string, number, number, number][] }[];
+  blup_qq?: { theoretical_quantiles: number[]; sample_quantiles: number[];
+    line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** Висячая ротограмма: частоты значений 0…max (Kleiber & Zeileis 2016). */
   rootogram?: { k: number[]; observed: number[]; expected: number[] };
   /** Остатки по интервалам предсказанной доли: [доля, средний остаток, 2 SE, n]. */
@@ -1126,6 +1134,17 @@ if _used and "residual_vs_fitted" in _bundle and _method not in plotdata.ROWS_UN
     for _ex in _bundle.get("extra_scatter") or []:
         if _ex.get("kind") in plotdata.PER_ROW_SCATTERS and len(_ex["points"]) == len(_used):
             _ex["points"] = [p + [r] for p, r in zip(_ex["points"], _used)]
+
+# SuperPlot: измерения внутри экспериментальных единиц (делянка, член группы,
+# ферма × вариант) и средние единиц — n в анализе равно числу единиц.
+_sp_roles = {"rcbd_subsampling_anova": ("group", "block", "unit"),
+             "nested_anova": ("group", None, "member"),
+             "mixed_model": ("factor_a", "stratum_1", None)}.get(_method)
+if _t is not None and _sp_roles and _cols.get(_sp_roles[0]) and _cols.get("value"):
+    _g, _r, _u = (_cols.get(k) if k else None for k in _sp_roles)
+    _sp = plotdata.superplot(_t, _cols["value"], _g, _r, _u)
+    if _sp:
+        _bundle["superplot"] = _sp
 
 # Ротограмма, остатки по интервалам и квантильные остатки (GLM, GLMM, счёты).
 _gd = (_res.parameters.get("plots") or {}).get("glm_diagnostics") or {}

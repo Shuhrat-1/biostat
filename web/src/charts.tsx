@@ -511,6 +511,71 @@ function binnedOption(b: NonNullable<PlotBundle["binned"]>, t: T): Option {
   };
 }
 
+/**
+ * SuperPlot (Lord et al. 2020): мелкие точки — измерения, крупные — средние
+ * экспериментальных единиц, цвет — повторность; планка — среднее варианта ± SE
+ * по единицам (то же n, что в анализе).
+ */
+function superplotOption(sp: NonNullable<PlotBundle["superplot"]>, t: T): Option {
+  const n = sp.labels.length;
+  const colorOf = (k: number) => (sp.reps.length && sp.reps.length <= chart.categorical.length
+    ? chart.categorical[k] : c.accent);
+  const ys = [...sp.points.map((p) => p[1]), ...sp.means.flatMap((m) => [m[1] - m[2], m[1] + m[2]])];
+  const byRep = (sp.reps.length ? sp.reps : [""]).map((name, k) => ({ name, k }));
+  return {
+    grid: { ...BASE_GRID, top: sp.reps.length ? 56 : 40 },
+    tooltip: { trigger: "item" },
+    legend: sp.reps.length && sp.reps.length <= chart.categorical.length
+      ? { top: 8, data: sp.reps, textStyle: { color: c.muted } } : undefined,
+    xAxis: [{ type: "category", data: sp.labels, ...AXIS_STYLE }, stripAxis(n)],
+    yAxis: { type: "value", ...AXIS_STYLE, ...Y_EDGE, ...bounds(ys) },
+    series: [
+      ...byRep.flatMap(({ name, k }) => [
+        { type: "scatter", xAxisIndex: 1, z: 1, symbolSize: 4, name: name || undefined,
+          data: sp.points.filter((p) => p[2] === k),
+          itemStyle: { color: colorOf(k), opacity: 0.35 },
+          tooltip: { formatter: (p: any) => `${fmt(p.value[1])}${rowLine(p.value[3], t)}` } },
+        { type: "scatter", xAxisIndex: 1, z: 3, symbolSize: 11, name: name || undefined,
+          data: sp.units.filter((u) => u[2] === k),
+          itemStyle: { color: colorOf(k), borderColor: c.panel, borderWidth: 1.5 },
+          tooltip: { formatter: (p: any) => `${esc(p.value[3])}: ${t("plots.unitMean")} ${fmt(p.value[1])}` } },
+      ]),
+      { type: "custom", xAxisIndex: 1, z: 4, data: sp.means.map((m) => [m[0], m[1] - m[2], m[1] + m[2], m[1], m[3]]),
+        renderItem: (_p: unknown, api: any) => {
+          const w = whisker(api, true);
+          const [x, y] = api.coord([api.value(0), api.value(3)]);
+          const half = api.size([0.32, 0])[0];
+          return { type: "group", children: [...w.children,
+            { type: "line", shape: { x1: x - half, y1: y, x2: x + half, y2: y }, style: { stroke: c.text, lineWidth: 2.5 } }] };
+        },
+        tooltip: { formatter: (p: any) => `${esc(sp.labels[p.value[0]])}: ${fmt(p.value[3])} ± ${fmt((p.value[2] - p.value[1]) / 2)} (n = ${p.value[4]})` } },
+    ],
+  };
+}
+
+/** Caterpillar: оценки уровней случайного члена по возрастанию с ± 1.96 SE. */
+function caterpillarOption(cat: NonNullable<PlotBundle["caterpillar"]>[number], t: T): Option {
+  const labels = cat.items.map((it) => it[0]);
+  return {
+    grid: { ...BASE_GRID, left: Math.min(140, 16 + 7 * Math.max(...labels.map((l) => l.length))) },
+    tooltip: { trigger: "item", formatter: (p: any) => {
+      const it = cat.items[p.dataIndex];
+      return it ? `${esc(it[0])}: ${fmt(it[1])} [${fmt(it[2])}; ${fmt(it[3])}]` : "";
+    } },
+    xAxis: { type: "value", name: t("axis.randomEffect"), nameLocation: "middle", nameGap: 26,
+      ...AXIS_STYLE, ...bounds(cat.items.flatMap((it) => [it[2], it[3]])) },
+    yAxis: { type: "category", data: labels, ...AXIS_STYLE },
+    series: [
+      { type: "custom", data: cat.items.map((it, i) => [i, it[2], it[3]]),
+        renderItem: (_p: unknown, api: any) => whisker(api, false), z: 1 },
+      { type: "scatter", data: cat.items.map((it, i) => [it[1], i]), symbolSize: 8, z: 2,
+        itemStyle: { color: c.accent },
+        markLine: { silent: true, symbol: "none", label: { show: false },
+          lineStyle: { color: chart.ref, type: "dashed" }, data: [{ xAxis: 0 }] } },
+    ],
+  };
+}
+
 function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): Option {
   // Третье значение точки — строка Excel (если модель её передала).
   const points = r.fitted.map((f, i) => (r.rows ? [f, r.residuals[i], r.rows[i]] : [f, r.residuals[i]]));
@@ -1021,10 +1086,15 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
     add(bundle.bar_means.pooled ? "bar_means_pooled" : "bar_means", barMeansOption(bundle.bar_means, t, colorOf));
   }
   if (bundle.scatter) add("scatter", scatterOption(bundle.scatter, names));
+  if (bundle.superplot) add("superplot", superplotOption(bundle.superplot, t));
   if (bundle.qq) add("qq", qqOption(bundle.qq, t));
   if (bundle.quantile_qq) add("quantile_qq", qqOption(bundle.quantile_qq, t));
   if (bundle.rootogram) add("rootogram", rootogramOption(bundle.rootogram, t));
   if (bundle.binned) add("binned", binnedOption(bundle.binned, t));
+  (bundle.caterpillar ?? []).forEach((cat, i) => items.push({ key: `caterpillar_${i}`,
+    title: `${t("plots.caterpillar")}: ${cat.term}`, option: caterpillarOption(cat, t),
+    height: Math.min(560, Math.max(220, 22 * cat.items.length + 80)) }));
+  if (bundle.blup_qq) add("blup_qq", qqOption(bundle.blup_qq, t));
   if (bundle.residual_vs_fitted) {
     add("residual_vs_fitted", residualOption(bundle.residual_vs_fitted, t));
     if (bundle.field_map) {
@@ -1108,6 +1178,9 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "field_map") notes.push(t("plots.note.field"));
   if (key === "quantile_qq") notes.push(t("plots.note.quantile"));
   if (key === "rootogram") notes.push(t("plots.note.rootogram"));
+  if (key === "superplot") notes.push(t("plots.note.superplot"));
+  if (key.startsWith("caterpillar")) notes.push(t("plots.note.caterpillar"));
+  if (key === "blup_qq") notes.push(t("plots.note.blupQq"));
   if (key === "binned") notes.push(t("plots.note.binned"));
   if (key === "residual_vs_previous") notes.push(t("plots.note.previous"));
   if ((key === "means_ci" && bundle.means_ci?.lsd) || (key.startsWith("bar_means") && bundle.bar_means?.lsd)) {

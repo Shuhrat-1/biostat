@@ -15,6 +15,8 @@ import math
 import re
 from typing import Any
 
+from scipy import stats
+
 MAX_PAIRS = 30   # больше пар — forest нечитаем, остаётся таблица
 MAX_LEVELS = 20  # уровней на оси средних
 MAX_LINES = 10   # линий на графике взаимодействия
@@ -586,11 +588,64 @@ def _witte_plots(method: str, result: dict) -> dict[str, Any]:
     return {key: data} if data else {}
 
 
+# --- Смешанные модели: средние, разности, случайные эффекты ---------------------------
+
+MAX_CATERPILLAR = 60  # уровней одного случайного члена на графике
+
+
+def _mixed_means(params: dict) -> dict[str, Any]:
+    """Средние первого фактора ± SE и ДИ разностей по df Кенварда–Роджера
+    маргинального теста этого фактора (стр. 437–441)."""
+    fm = (params.get("factor_means") or [None])[0]
+    if not fm:
+        return {}
+    means = means_from_rows([{"label": m["level"], "mean": m["mean"],
+                              "ci_lower": m["mean"] - m["se"], "ci_upper": m["mean"] + m["se"]}
+                             for m in fm["means"] if _ok(m.get("mean"), m.get("se"))],
+                            back=False, interval="se")
+    out: dict[str, Any] = {"means_ci": means} if means else {}
+    ddf = next((r.get("ddf") for r in params.get("marginal") or []
+                if str(r.get("term", "")).endswith(str(fm["factor"]))), None)
+    alpha = params.get("alpha", 0.05)
+    q = stats.t.ppf(1 - alpha / 2, ddf) if _ok(ddf) and ddf > 0 else stats.norm.ppf(1 - alpha / 2)
+    items = [{"label": d["pair"], "diff": d["difference"], "lower": d["difference"] - q * d["sed"],
+              "upper": d["difference"] + q * d["sed"]}
+             for d in fm.get("differences") or [] if _ok(d.get("difference"), d.get("sed"))]
+    if items and len(items) <= MAX_PAIRS:
+        out["differences"] = {"items": items, "reference": 0.0, "kind": "diff"}
+    return out
+
+
+def _random_effects(params: dict) -> dict[str, Any]:
+    """Caterpillar: оценки уровней случайных членов ± 1.96 SE, по возрастанию;
+    Q-Q первого члена с ≥ 5 уровнями — нормальность случайных эффектов."""
+    rows = [(r["term"], r["level"], r["blup"], r["se"]) for r in params.get("blup_table") or []]
+    rows += [(r["term"], r["level"], r["b"], r["sd"]) for r in params.get("conditional_modes") or []]
+    terms: dict[str, list] = {}
+    for term, level, est, se in rows:
+        if _ok(est, se):
+            terms.setdefault(str(term), []).append([str(level), est, est - 1.96 * se, est + 1.96 * se])
+    cat = [{"term": t, "items": sorted(items, key=lambda it: it[1])}
+           for t, items in terms.items() if 2 <= len(items) <= MAX_CATERPILLAR]
+    out: dict[str, Any] = {"caterpillar": cat} if cat else {}
+    first = next((items for items in terms.values() if len(items) >= 5), None)
+    if first:
+        from core.stats.plotdata import qq_data, qq_with_band
+        if qq := qq_data([it[1] for it in first]):
+            out["blup_qq"] = qq_with_band(qq)
+    return out
+
+
 def summary_plots(method: str, result: dict) -> dict[str, Any]:
     """Графики-итоги метода из готового результата. Ключ со значением None —
     убрать график моста (кривые по группам заменяют одиночную кривую)."""
     out = {**_model_plots(method, result), **_comparison_plots(method, result),
            **_witte_plots(method, result)}
+    params = result.get("parameters", {})
+    if method == "mixed_model":
+        out.update(_mixed_means(params))
+    if method in ("mixed_model", "glmm_analysis"):
+        out.update(_random_effects(params))
     means = out.get("means_ci")
     if means and not means.get("numeric") and "lsd" not in means and method in _LSD_METHODS:
         if lsd := lsd_of(result.get("statistics", {}), result.get("parameters", {})):

@@ -291,6 +291,7 @@ def _fit_and_fill(frame: pd.DataFrame, variates: list[str], fixed: list[str],
     _fill_random(frame, strata, fit, labels + ["Residual"], result)
     _fill_fixed(model, terms, x, info, fit, y, names, result)
     _fill_residuals(fit, y, zs, result)
+    _fill_blup_table(frame, strata, labels, fit, zs, result)
     _variance_accounted(fit, y, vs, result)
 
 
@@ -370,6 +371,30 @@ def _column_label(model: Terms, term: tuple[str, ...], j: int, info: dict,
     combos = [".".join(c) for c in product(*parts)]
     first = info["owner"].index(term)
     return combos[j - first]
+
+
+MAX_BLUP_LEVELS = 200  # больше уровней — n × n-матрица PEV и график без пользы
+
+
+def _fill_blup_table(frame: pd.DataFrame, strata: list[str], labels: list[str], fit: dict,
+                     zs: list[np.ndarray], result: StatResult) -> None:
+    """eBLUP уровней со стандартной ошибкой предсказания: PEV = G − G Zᵀ P Z G,
+    P = V⁻¹ − V⁻¹X(XᵀV⁻¹X)⁻¹XᵀV⁻¹ (Henderson). Для caterpillar-графика и Q-Q."""
+    us = result.parameters.get("blups") or []
+    if not us or sum(len(u) for u in us) > MAX_BLUP_LEVELS:
+        return
+    vi, x = fit["v_inv"], fit["x"]
+    p_mat = vi - vi @ x @ np.linalg.pinv(x.T @ vi @ x) @ x.T @ vi
+    key, rows = pd.Series([""] * len(frame), index=frame.index), []
+    for k, s in enumerate(strata):
+        key = key + "|" + frame[s].astype(str)
+        levels = sorted(key.unique())
+        theta = float(fit["theta"][k])
+        pev = theta - theta ** 2 * np.einsum("ij,ij->j", zs[k], p_mat @ zs[k])
+        for lev, u, v in zip(levels, us[k], pev):
+            rows.append({"term": labels[k], "level": lev.lstrip("|").replace("|", "."),
+                         "blup": float(u), "se": float(np.sqrt(max(v, 0.0)))})
+    result.parameters["blup_table"] = rows
 
 
 def _fill_residuals(fit: dict, y: np.ndarray, zs: list[np.ndarray], result: StatResult) -> None:

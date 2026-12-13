@@ -15,6 +15,8 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
+from core.stats.levels import natural_key
+
 
 MIN_CLASSES, MAX_CLASSES = 5, 20
 
@@ -360,3 +362,61 @@ def field_map(table: Any, row_col: str, col_col: str, rows: list[int],
     ri, ci = {v: k for k, v in enumerate(row_levels)}, {v: k for k, v in enumerate(col_levels)}
     return {"rows": row_levels, "cols": col_levels, "row_name": row_col, "col_name": col_col,
             "cells": [[ci[c[1]], ri[c[0]], round(c[2], 4), c[3], c[4]] for c in cells]}
+
+
+MAX_SUPER_POINTS = 3000
+
+
+def superplot(table: Any, value: str, group: str, rep: str | None = None,
+              unit: str | None = None) -> dict[str, Any] | None:
+    """SuperPlot (Lord et al. 2020): все измерения мелкими точками, средние
+    экспериментальных единиц крупными, цвет — повторность (блок, ферма);
+    среднее варианта ± SE считается по единицам, а не по измерениям — как в
+    анализе (Welham: n — число делянок, а не растений). None — в единицах
+    нет повторных измерений (тогда это обычная полоса точек)."""
+    from core.stats.levels import natural_key
+    from core.validation.types import is_missing, parse_number
+
+    numbers = table._row_numbers or list(range(2, table.n_rows + 2))
+    cols = [table.column_values(c) if c else [""] * table.n_rows for c in (value, group, rep, unit)]
+    obs = []
+    for i, (v, g, r, u) in enumerate(zip(*cols)):
+        x = None if is_missing(v) else parse_number(v, table.dialect.decimal)
+        if x is None or is_missing(g) or (rep and is_missing(r)) or (unit and is_missing(u)):
+            continue
+        obs.append((g.strip(), r.strip(), u.strip(), float(x), numbers[i]))
+    if not obs or len(obs) > MAX_SUPER_POINTS:
+        return None
+    units: dict[tuple[str, str, str], list[tuple[float, int]]] = {}
+    for g, r, u, x, row in obs:
+        units.setdefault((g, r, u), []).append((x, row))
+    if max(len(v) for v in units.values()) < 2:
+        return None
+    labels = sorted({k[0] for k in units}, key=natural_key)
+    reps = sorted({k[1] for k in units}, key=natural_key) if rep else []
+    return _superplot_layout(units, labels, reps)
+
+
+def _superplot_layout(units: dict, labels: list[str], reps: list[str]) -> dict[str, Any]:
+    """Координаты: варианты по оси, внутри варианта — единицы рядом (по
+    повторности или по порядку единиц), измерения — узкой полосой вокруг."""
+    gi = {g: i for i, g in enumerate(labels)}
+    ri = {r: i for i, r in enumerate(reps)}
+    points, unit_rows, by_group = [], [], {g: [] for g in labels}
+    per_group: dict[str, list] = {g: sorted((k for k in units if k[0] == g), key=lambda k: (
+        natural_key(k[1]), natural_key(k[2]))) for g in labels}
+    for g, keys in per_group.items():
+        width = min(0.6 / max(len(keys), 1), 0.12)
+        for j, key in enumerate(keys):
+            centre = gi[g] + (j - (len(keys) - 1) / 2) * width
+            color = ri.get(key[1], 0) if reps else 0
+            vals = np.array([x for x, _ in units[key]])
+            jitter = swarm_offsets(vals) * (width / 2 / STRIP_WIDTH) * 0.8
+            points += [[round(centre + float(d), 4), x, color, row]
+                       for (x, row), d in zip(units[key], jitter)]
+            mean = float(vals.mean())
+            unit_rows.append([round(centre, 4), mean, color, " · ".join(p for p in key[1:] if p)])
+            by_group[g].append(mean)
+    means = [[gi[g], float(np.mean(m)), float(np.std(m, ddof=1) / np.sqrt(len(m))) if len(m) > 1 else 0.0,
+              len(m)] for g, m in by_group.items()]
+    return {"labels": labels, "reps": reps, "points": points, "units": unit_rows, "means": means}
