@@ -14,6 +14,7 @@ import io
 from dataclasses import dataclass, field
 from typing import Any
 
+from core.stats.levels import natural_key
 from core.validation.dialect import DialectInfo, detect_dialect
 from core.validation.messages import msg
 from core.validation.types import (
@@ -300,7 +301,10 @@ class ParsedTable:
             if number is None:
                 continue
             groups.setdefault(label.strip(), []).append((number, row))
-        return groups
+        # Естественный порядок уровней (N0 < N40 < N120), а не порядок появления
+        # в файле: перемешанный файл не должен менять оси и знаки разностей.
+        return dict(sorted(groups.items(), key=lambda kv: natural_key(kv[0])))
+
 
 def parse_file(
     raw: bytes,

@@ -85,3 +85,18 @@ def test_rcbd_levels_in_natural_order() -> None:
             cols["blk"].append(f"B{b}")
     res = br.run("rcbd_anova", cols, roles={"value": "y", "group": "trt", "block": "blk"})
     assert res["parameters"]["labels"] == ["N0", "N40", "N80", "N120"]
+
+
+def test_grouped_methods_use_natural_order_not_file_order() -> None:
+    from core.validation.parser import parse_file
+
+    raw = b"g,y\nN120,5\nN0,1\nN40,2\nN80,3\nN0,1.5\nN120,5.5\n"
+    t = parse_file(raw)
+    assert list(t.groups_by("y", "g")) == ["N0", "N40", "N80", "N120"]
+    assert list(t.group_rows("y", "g")) == ["N0", "N40", "N80", "N120"]
+    assert t.group_rows("y", "g")["N0"] == [3, 6]
+    cols = {"y": [5, 1, 2, 3, 1.5, 5.5, 2.4, 3.3, 4.9, 1.1, 2.2, 3.1],
+            "g": ["N120", "N0", "N40", "N80", "N0", "N120", "N40", "N80", "N120", "N0", "N40", "N80"]}
+    br.run("tukey_hsd", cols, roles={"value": "y", "group": "g"})
+    assert br.plots("tukey_hsd", roles={"value": "y", "group": "g"})["boxplot"]["labels"] == \
+        ["N0", "N40", "N80", "N120"]
