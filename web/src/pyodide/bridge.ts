@@ -579,6 +579,15 @@ if _kind not in ("summary", "planning"):
     # Одно сообщение о строках, выпавших из-за пропусков в использованных колонках.
     from core.validation.missing import note_dropped_rows
     note_dropped_rows(_result, _table, _cols)
+    # Строки Excel, вошедшие в расчёт, — для подсказок и графиков остатков по порядку.
+    from core.validation.missing import used_rows
+    try:
+        builtins.__biostat_rows = used_rows(
+            _table, _cols, _result, grouped=_kind in ("many_groups", "two_groups"))
+    except Exception:
+        builtins.__biostat_rows = None
+else:
+    builtins.__biostat_rows = None
 
 builtins.__biostat_last = _result
 json.dumps(_result.to_dict(), ensure_ascii=False)
@@ -753,7 +762,7 @@ export interface PlotBundle {
   boxplot?: { labels: string[]; boxes: number[][]; outliers: number[][]; means?: number[];
     points?: number[][] };
   bar_means?: { labels: string[]; means: number[]; errors: number[]; pooled?: boolean;
-    points?: number[][] };
+    points?: number[][]; lsd?: { value: number; alpha: number } };
   scatter?: {
     points: number[][];
     line: number[][];
@@ -765,6 +774,8 @@ export interface PlotBundle {
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** outlier — позиция точки-кандидата в выбросы (тест с поправкой Бонферрони). */
   residual_vs_fitted?: { fitted: number[]; residuals: number[]; outlier?: number;
+    /** Строки Excel остатков (порядок проверен tests/test_plots_batch2.py). */
+    rows?: number[];
     /** Loess остатков (f = 2/3), отсортирован по x. */
     smooth?: number[][] };
   /** Средние с ДИ (или ± SE); numeric — уровни-дозы на числовой оси. */
@@ -773,6 +784,8 @@ export interface PlotBundle {
     interval: "ci" | "se" | "none";
     numeric: boolean;
     term?: string;
+    /** НСР (LSD) при одном SED на все пары (равная повторность, шкала анализа). */
+    lsd?: { value: number; alpha: number };
     /** «predictions» — предсказания GLM на натуральной шкале. */
     title?: "predictions";
   };
@@ -1055,6 +1068,23 @@ except Exception:
 _bundle["axis_names"] = {"x": _cols.get("x") or _cols.get("covariate"),
                          "y": _cols.get("y") or _cols.get("value")}
 _bundle = {k: v for k, v in _bundle.items() if v is not None}
+
+# НСР к средним ± SE по остатку (treatment_means): тот же s², что у планок SE.
+if (_bundle.get("bar_means") or {}).get("pooled"):
+    from core.stats.plotsummary import lsd_of as _lsd_of
+    _l = _lsd_of(_res.statistics, _res.parameters)
+    if _l:
+        _bundle["bar_means"] = {**_bundle["bar_means"], "lsd": _l}
+
+# Строки Excel у остатков: только при совпадении длины и для методов, у которых
+# порядок остатков проверен тестом (tests/test_plots_batch2.py); иначе без номеров.
+_used = getattr(builtins, "__biostat_rows", None)
+if _used and "residual_vs_fitted" in _bundle and _method not in plotdata.ROWS_UNVERIFIED \
+        and len(_used) == len(_bundle["residual_vs_fitted"]["residuals"]):
+    _bundle["residual_vs_fitted"] = {**_bundle["residual_vs_fitted"], "rows": _used}
+    for _ex in _bundle.get("extra_scatter") or []:
+        if _ex.get("kind") in plotdata.PER_ROW_SCATTERS and len(_ex["points"]) == len(_used):
+            _ex["points"] = [p + [r] for p, r in zip(_ex["points"], _used)]
 
 # Q-Q: опорная линия по выборке и 95 % полоса; остатки: loess-кривая.
 if "qq" in _bundle:

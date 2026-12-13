@@ -228,7 +228,7 @@ function histogramOption(h: NonNullable<PlotBundle["histogram"]>, t: T, names: A
  */
 const stripAxis = (n: number) => ({ type: "value", min: -0.5, max: n - 0.5, show: false });
 /** Ось y у левого края, а не в нуле скрытой оси x. */
-const Y_EDGE = { axisLine: { ...AXIS_STYLE.axisLine, show: false, onZero: false } };
+const Y_EDGE = { axisLine: { ...AXIS_STYLE.axisLine, show: false, onZero: false }, axisTick: { show: false } };
 
 /** Сами значения групп полосой точек; подсказка — строка Excel (Weissgerber et al. 2015). */
 function stripSeries(points: number[][], labels: string[], colorOf: ColorOf, t: T,
@@ -289,18 +289,40 @@ function boxplotOption(b: NonNullable<PlotBundle["boxplot"]>, t: T, colorOf: Col
  * Средние ± SE точками, а не столбцами (Witte 2.11, Fig. 14.5): столбец с
  * основанием не от нуля искажает пропорции, а от нуля — прячет различия.
  */
+/** Подпись лишней категории с планкой НСР: «НСР (α = 0.05)». */
+const lsdLabel = (lsd: { alpha: number }, t: T) => t("plot.lsd").replace("{alpha}", String(lsd.alpha));
+
+/**
+ * Одна планка НСР (LSD) справа от средних, отдельной категорией: два средних,
+ * разность которых больше планки, различаются на уровне α (Welham, стр. 140–141).
+ * Центр — общее среднее, чтобы планку было удобно прикладывать к точкам.
+ */
+function lsdSeries(lsd: { value: number; alpha: number }, at: number, means: number[], t: T) {
+  const mid = means.reduce((a, v) => a + v, 0) / means.length;
+  return {
+    type: "custom", z: 2, data: [[at, mid - lsd.value / 2, mid + lsd.value / 2]],
+    renderItem: (_p: unknown, api: any) => whisker(api, true),
+    tooltip: { formatter: () => `${lsdLabel(lsd, t)} = ${fmt(lsd.value)}` },
+  };
+}
+
 function barMeansOption(b: NonNullable<PlotBundle["bar_means"]>, t: T, colorOf: ColorOf): Option {
   const lo = b.means.map((m, i) => m - b.errors[i]);
   const hi = b.means.map((m, i) => m + b.errors[i]);
-  const tip = (p: any) => `${esc(b.labels[p.dataIndex])}: ${fmt(b.means[p.dataIndex])}`
-    + ` ± ${fmt(b.errors[p.dataIndex])}`;
+  const n = b.labels.length;
+  const tip = (p: any) => (p.dataIndex < n ? `${esc(b.labels[p.dataIndex])}: ${fmt(b.means[p.dataIndex])}`
+    + ` ± ${fmt(b.errors[p.dataIndex])}` : "");
+  const cats = b.lsd ? [...b.labels, lsdLabel(b.lsd, t)] : b.labels;
+  const mid = b.means.reduce((a, v) => a + v, 0) / n;
+  const lsdEnds = b.lsd ? [mid - b.lsd.value / 2, mid + b.lsd.value / 2] : [];
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item", formatter: tip },
-    xAxis: [{ type: "category", data: b.labels, ...AXIS_STYLE }, stripAxis(b.labels.length)],
+    xAxis: [{ type: "category", data: cats, ...AXIS_STYLE }, stripAxis(cats.length)],
     yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE, ...Y_EDGE,
-      ...bounds([...lo, ...hi, ...(b.points ?? []).map((p) => p[1])]) },
+      ...bounds([...lo, ...hi, ...lsdEnds, ...(b.points ?? []).map((p) => p[1])]) },
     series: [
+      ...(b.lsd ? [lsdSeries(b.lsd, n, b.means, t)] : []),
       // Значения — бледным роем под средними ± SE (как у боксплота).
       ...(b.points ? [{ ...stripSeries(b.points, b.labels, colorOf, t), z: 0 }] : []),
       { type: "custom", data: b.means.map((_, i) => [i, lo[i], hi[i]]),
@@ -358,12 +380,56 @@ function qqOption(qq: NonNullable<PlotBundle["qq"]>, t: T): Option {
   };
 }
 
+/** «строка 17» второй строкой подсказки; нет номера — пусто. */
+const rowLine = (row: unknown, t: T) =>
+  (typeof row === "number" && row > 0 ? `<br>${t("plot.row").replace("{row}", String(row))}` : "");
+
+/**
+ * Остатки по порядку строк файла (index plot) и против предыдущего остатка
+ * (lag plot): дрейф по времени или месту измерений и зависимость соседних
+ * наблюдений. Только когда модель передала строки — иначе порядок неизвестен.
+ */
+function orderOptions(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): [Option, Option] | null {
+  if (!r.rows || r.rows.length < 8) return null;
+  const pts = r.rows.map((row, i) => [row, r.residuals[i]]).sort((a, b) => a[0] - b[0]);
+  const lag = pts.slice(1).map(([row, y], i) => [pts[i][1], y, row]);
+  const ref = { silent: true, symbol: "none", lineStyle: { color: chart.ref, type: "dashed" },
+    label: { show: false } };
+  const scatter = (data: number[][], fmtTip: (p: any) => string) => ({
+    type: "scatter", data, symbolSize: 6, itemStyle: { color: c.accent, opacity: 0.6 },
+    tooltip: { formatter: fmtTip },
+  });
+  const index: Option = {
+    grid: BASE_GRID, tooltip: { trigger: "item" },
+    xAxis: { type: "value", scale: true, name: t("axis.row"), ...AXIS_STYLE },
+    yAxis: { type: "value", scale: true, name: t("axis.residuals"), ...AXIS_STYLE },
+    series: [
+      { ...scatter(pts, (p: any) => `${t("axis.residuals")} ${fmt(p.value[1])}${rowLine(p.value[0], t)}`),
+        markLine: { ...ref, data: [{ yAxis: 0 }] } },
+      { type: "line", data: pts, symbol: "none", silent: true,
+        lineStyle: { color: chart.ref, width: 1, opacity: 0.5 } },
+    ],
+  };
+  const previous: Option = {
+    grid: BASE_GRID, tooltip: { trigger: "item" },
+    xAxis: { type: "value", scale: true, name: t("axis.prev_residual"), ...AXIS_STYLE },
+    yAxis: { type: "value", scale: true, name: t("axis.residuals"), ...AXIS_STYLE },
+    series: [{ ...scatter(lag, (p: any) => `${fmt(p.value[0])} → ${fmt(p.value[1])}${rowLine(p.value[2], t)}`),
+      markLine: { ...ref, data: [{ yAxis: 0 }, { xAxis: 0 }] } }],
+  };
+  return [index, previous];
+}
+
 function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T): Option {
-  const points = r.fitted.map((f, i) => [f, r.residuals[i]]);
+  // Третье значение точки — строка Excel (если модель её передала).
+  const points = r.fitted.map((f, i) => (r.rows ? [f, r.residuals[i], r.rows[i]] : [f, r.residuals[i]]));
+  const tip = (p: any) => `${t("axis.fitted")} ${fmt(p.value[0])} · ${t("axis.residuals")} ${fmt(p.value[1])}`
+    + rowLine(p.value[2], t);
   const series: Record<string, unknown>[] = [{
     type: "scatter",
     data: points.filter((_, i) => i !== r.outlier),
     symbolSize: 6,
+    tooltip: { formatter: tip },
     itemStyle: { color: c.accent, opacity: 0.6 },
     markLine: { silent: true, symbol: "none", lineStyle: { color: chart.ref, type: "dashed" },
       data: [{ yAxis: 0 }] },
@@ -379,7 +445,7 @@ function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T):
       type: "scatter", name: t("plot.outlier"), data: [points[r.outlier]], symbolSize: 12,
       itemStyle: { color: chart.outlier },
       label: { show: true, position: "right", color: chart.outlier, formatter: t("plot.outlier") },
-      tooltip: { formatter: t("plot.outlierHint") },
+      tooltip: { formatter: (p: any) => `${t("plot.outlierHint")}${rowLine(p.value[2], t)}` },
     });
   }
   return {
@@ -419,18 +485,25 @@ function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: Co
   const pos = (i: number) => (m.numeric ? m.items[i].x! : i);
   const tip = (i: number) => {
     const it = m.items[i];
-    return `${esc(it.label)}: ${fmt(it.mean)} [${fmt(it.lower)}; ${fmt(it.upper)}]`;
+    return it ? `${esc(it.label)}: ${fmt(it.mean)} [${fmt(it.lower)}; ${fmt(it.upper)}]` : "";
   };
+  // НСР — только на категориальной оси (у доз своё место для планки не выделить).
+  const lsd = m.numeric ? undefined : m.lsd;
+  const means = m.items.map((it) => it.mean);
+  const mid = means.reduce((a, v) => a + v, 0) / means.length;
+  const labels = m.items.map((it) => it.label);
   return {
     grid: { ...BASE_GRID, bottom: m.numeric ? 40 : 60 },
     tooltip: { trigger: "item", formatter: (p: any) => tip(p.dataIndex) },
     xAxis: m.numeric
       ? { type: "value", scale: true, ...AXIS_STYLE }
-      : { type: "category", data: m.items.map((it) => it.label), ...AXIS_STYLE,
+      : { type: "category", data: lsd ? [...labels, lsdLabel(lsd, t)] : labels, ...AXIS_STYLE,
           axisLabel: { color: chart.axis, rotate: m.items.length > 8 ? 35 : 0 } },
     yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE,
-      ...bounds(m.items.flatMap((it) => [it.lower, it.upper])) },
+      ...bounds([...m.items.flatMap((it) => [it.lower, it.upper]),
+        ...(lsd ? [mid - lsd.value / 2, mid + lsd.value / 2] : [])]) },
     series: [
+      ...(lsd ? [lsdSeries(lsd, m.items.length, means, t)] : []),
       { type: "custom", data: m.items.map((it, i) => [pos(i), it.lower, it.upper]),
         renderItem: (_p: unknown, api: any) => whisker(api, true), z: 1 },
       // Дозы (числовая ось) — одна кривая, цвет акцента; группы — цветом группы.
@@ -580,9 +653,10 @@ function extraScatterOption(e: NonNullable<PlotBundle["extra_scatter"]>[number],
   }
   const ys = e.points.map((p) => p[1]).concat(e.ref);
   const tip = (p: any) => {
-    const [x, y] = e.points[p.dataIndex] ?? [];
+    const [x, y, row] = e.points[p.dataIndex] ?? [];
     const label = e.labels?.[p.dataIndex];
-    return `${label ? `${esc(label)}<br/>` : ""}${esc(xName)} ${fmt(x)} · ${t(yKey)} ${fmt(y)}`;
+    return `${label ? `${esc(label)}<br/>` : ""}${esc(xName)} ${fmt(x)} · ${t(yKey)} ${fmt(y)}`
+      + rowLine(row, t);
   };
   return {
     grid: BASE_GRID,
@@ -852,7 +926,14 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   }
   if (bundle.scatter) add("scatter", scatterOption(bundle.scatter, names));
   if (bundle.qq) add("qq", qqOption(bundle.qq, t));
-  if (bundle.residual_vs_fitted) add("residual_vs_fitted", residualOption(bundle.residual_vs_fitted, t));
+  if (bundle.residual_vs_fitted) {
+    add("residual_vs_fitted", residualOption(bundle.residual_vs_fitted, t));
+    const order = orderOptions(bundle.residual_vs_fitted, t);
+    if (order) {
+      add("residual_vs_order", order[0]);
+      add("residual_vs_previous", order[1]);
+    }
+  }
   items.push(...extraItems(bundle, t, false));
   return items;
 }
@@ -908,13 +989,19 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
 /** Отрисовать все графики из набора, каждый со своим заголовком. */
 /** Видимая подсказка под заголовком: как читать новые элементы графика. */
 function noteOf(key: string, bundle: PlotBundle, t: T): string | null {
+  const notes: string[] = [];
   if (key === "boxplot" && bundle.boxplot?.means) {
-    return t(bundle.boxplot.points ? "plots.note.boxPoints" : "plots.note.box");
+    notes.push(t(bundle.boxplot.points ? "plots.note.boxPoints" : "plots.note.box"));
   }
-  if (key.startsWith("bar_means") && bundle.bar_means?.points) return t("plots.note.meanPoints");
-  if (key === "qq" && bundle.qq?.band) return t("plots.note.qqBand");
-  if (key === "residual_vs_fitted" && bundle.residual_vs_fitted?.smooth) return t("plots.note.loess");
-  return null;
+  if (key.startsWith("bar_means") && bundle.bar_means?.points) notes.push(t("plots.note.meanPoints"));
+  if (key === "qq" && bundle.qq?.band) notes.push(t("plots.note.qqBand"));
+  if (key === "residual_vs_fitted" && bundle.residual_vs_fitted?.smooth) notes.push(t("plots.note.loess"));
+  if (key === "residual_vs_order") notes.push(t("plots.note.order"));
+  if (key === "residual_vs_previous") notes.push(t("plots.note.previous"));
+  if ((key === "means_ci" && bundle.means_ci?.lsd) || (key.startsWith("bar_means") && bundle.bar_means?.lsd)) {
+    notes.push(t("plots.note.lsd"));
+  }
+  return notes.length ? notes.join(" ") : null;
 }
 
 export function Plots({ bundle }: { bundle: PlotBundle }) {

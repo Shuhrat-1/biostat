@@ -173,6 +173,25 @@ def _adjusted_means(params: dict) -> dict | None:
     return means_from_rows(rows, back=False, interval="se")
 
 
+def _bibd_means(params: dict) -> dict | None:
+    """Скорректированные средние BIBD точками: их сравнивают по одному SED (НСР
+    рядом); ДИ отдельного скорректированного среднего метод не даёт."""
+    adjusted = params.get("adjusted_means") or {}
+    rows = [{"label": str(k), "mean": v, "ci_lower": v, "ci_upper": v}
+            for k, v in adjusted.items() if _ok(v)]
+    return means_from_rows(rows, back=False, interval="none")
+
+
+def lsd_of(source: dict, params: dict) -> dict | None:
+    """НСР (LSD) для планки на графике средних: один SED на все пары, шкала анализа.
+    На трансформированной шкале планка к средним исходной шкалы не прикладывается."""
+    value = source.get("lsd")
+    if not _ok(value) or _transformed(params):
+        return None
+    alpha = params.get("alpha", 0.05)
+    return {"value": float(value), "alpha": float(alpha) if _ok(alpha) else 0.05}
+
+
 def _model_tables(params: dict) -> dict[str, Any]:
     """Таблицы средних модели: взаимодействие (2 фактора) и средние с ДИ."""
     out: dict[str, Any] = {}
@@ -184,6 +203,8 @@ def _model_tables(params: dict) -> dict[str, Any]:
             continue  # те же ячейки средними с ДИ не дублируем
         if "means_ci" not in out and (means := means_from_rows(rows, back)):
             out["means_ci"] = {**means, "term": table.get("term", "")}
+            if lsd := lsd_of(table, params):
+                out["means_ci"]["lsd"] = lsd
     return out
 
 
@@ -435,13 +456,15 @@ def _comparison_plots(method: str, result: dict) -> dict[str, Any]:
             out["means_ci"] = means
         if ratios := _ratios(params.get("ratios", [])):
             out["differences"] = ratios
-    if method in _BLOCKED and _transformed(params):
-        # Блочный анализ на трансформированной шкале: средние с асимметричным ДИ
-        # на исходной шкале, для log — отношения вместо разностей (гл. 6.3–6.4).
+    if method in _BLOCKED:
+        # Средние вариантов с ДИ (стр. 140–141); на трансформированной шкале — ДИ
+        # асимметричный на исходной, для log — отношения вместо разностей (гл. 6.3–6.4).
         if means := _labelled_means(result):
             out["means_ci"] = means
-        if ratios := _ratios(params.get("ratios", [])):
+        if _transformed(params) and (ratios := _ratios(params.get("ratios", []))):
             out["differences"] = ratios
+    if method == "bibd_anova" and (means := _bibd_means(params)):
+        out["means_ci"] = means
     if method == "ancova" and (means := _adjusted_means(params)):
         out["means_ci"] = means
     if method == "equivalence_test" and (eq := _equivalence(params)):
@@ -566,5 +589,14 @@ def _witte_plots(method: str, result: dict) -> dict[str, Any]:
 def summary_plots(method: str, result: dict) -> dict[str, Any]:
     """Графики-итоги метода из готового результата. Ключ со значением None —
     убрать график моста (кривые по группам заменяют одиночную кривую)."""
-    return {**_model_plots(method, result), **_comparison_plots(method, result),
-            **_witte_plots(method, result)}
+    out = {**_model_plots(method, result), **_comparison_plots(method, result),
+           **_witte_plots(method, result)}
+    means = out.get("means_ci")
+    if means and not means.get("numeric") and "lsd" not in means and method in _LSD_METHODS:
+        if lsd := lsd_of(result.get("statistics", {}), result.get("parameters", {})):
+            out["means_ci"] = {**means, "lsd": lsd}
+    return out
+
+
+# Методы, чья статистика ``lsd`` относится к тем же средним, что на графике.
+_LSD_METHODS = {"rcbd_anova", "rcbd_subsampling_anova", "bibd_anova", "treatment_means"}

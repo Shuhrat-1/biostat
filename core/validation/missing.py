@@ -44,6 +44,22 @@ def dropped_rows(table: Any, columns: list[str]) -> tuple[int, dict[str, int]]:
     return total, by_column
 
 
+def used_rows(table: Any, roles: dict[str, Any], result: StatResult,
+              grouped: bool = False) -> list[int]:
+    """Номера строк Excel, вошедших в расчёт, в порядке, в котором их видит метод.
+
+    Методы «по группам» получают значения, разложенные по группам (``groups_by``),
+    остальные — колонки по строкам и сами отбрасывают неполные строки. Совпадение
+    с остатками метода проверяет мост (длина) и тесты (подмена одного значения).
+    """
+    if grouped:
+        rows = table.group_rows(roles["value"], roles["group"])
+        return [r for group in rows.values() for r in group]
+    numbers = table._row_numbers or list(range(2, table.n_rows + 2))
+    masks = [_missing_mask(table, name) for name in used_columns(table, roles, result)]
+    return [numbers[i] for i, flags in enumerate(zip(*masks)) if not any(flags)] if masks else []
+
+
 def note_dropped_rows(result: StatResult, table: Any, roles: dict[str, Any]) -> None:
     """Одно сообщение `missing_dropped` на результат: сколько строк выпало и где пропуски."""
     codes = {w.code for w in result.warnings}

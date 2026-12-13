@@ -287,3 +287,11 @@ def residual_smooth(fitted: list[float], residuals: list[float]) -> list[list[fl
         return None
     curve = lowess(y, x, frac=2 / 3, it=3)
     return [[float(a), float(b)] for a, b in curve]
+
+
+# Методы, у которых порядок остатков не совпадает с порядком строк файла
+# (агрегация, перестановка) — номера строк им не даются. Пополняется по тесту.
+ROWS_UNVERIFIED = frozenset({"rcbd_anova", "rcbd_subsampling_anova"})
+# Графики «по наблюдению» в порядке остатков: к точкам добавляется строка.
+PER_ROW_SCATTERS = frozenset({"residual_vs_x", "abs_residual_vs_fitted", "leverage_vs_x",
+                              "cook_vs_fitted", "observed_vs_fitted", "discrepancy_vs_x"})
