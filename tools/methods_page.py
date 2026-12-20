@@ -180,7 +180,8 @@ def methods_data() -> dict:
             "test_files": sorted(cov["files"]),
             "book_refs": {book: sorted(cov[book], key=_natural) for book in ("welham", "witte")},
             "external_reference_in_tests": sorted(cov["external"]),
-            "audit_reference": reference["methods"].get(spec.method),
+            "audit_reference": (reference["methods"].get(spec.method)
+                                or reference.get("later", {}).get(spec.method)),
         })
     audit = {k: reference[k] for k in ("audit", "date", "commit")}
     return {"methods_count": len(methods), "audit": audit, "methods": methods,
@@ -449,7 +450,8 @@ TEXTS: dict[str, dict] = {
             "Независимая сверка — аудит {audit} ({date}, коммит {commit}): числа пересчитаны другим путём "
             "(scipy, statsmodels, формулы, точный перебор). Это разовая проверка, не автоматический тест. "
             "Все {n} методов в том же аудите прогнаны на граничных случаях (пустые ячейки, константы, смена "
-            "единиц, перестановка строк).",
+            "единиц, перестановка строк). Методы, сверенные позже, — со своим эталоном и датой в "
+            "карточке метода.",
         ],
         "unverified": "Не проверено независимым эталоном",
         "unverified_note": "{k} методов из {n}: в аудите {audit} только граничные случаи. Ссылки на книги "
@@ -462,6 +464,7 @@ TEXTS: dict[str, dict] = {
         "source": "Источник", "tests": "Тестов, вызывающих метод", "welham": "Welham — сверяют тесты",
         "witte": "Witte — сверяют тесты", "external": "Числа других программ в тестах",
         "audit": "Независимая сверка (аудит {audit})", "edge_only": "нет — только граничные случаи",
+        "later": "Независимая сверка ({src}, {date})",
         "no_refs": "Ссылок на книги в тестах нет", "in_tests": "в тестах — числа {ext}",
         "tag": "предл.",
     },
@@ -482,7 +485,8 @@ TEXTS: dict[str, dict] = {
             "Independent cross-check — audit {audit} ({date}, commit {commit}): the numbers were recomputed "
             "another way (scipy, statsmodels, formulas, exact enumeration). It was a one-off check, not an "
             "automated test. In the same audit all {n} methods were run on edge cases (empty cells, constants, "
-            "change of units, shuffled rows).",
+            "change of units, shuffled rows). Methods cross-checked later show their own reference and date "
+            "on the method card.",
         ],
         "unverified": "Not checked against an independent reference",
         "unverified_note": "{k} of {n} methods: edge cases only in audit {audit}. Some of them do have book "
@@ -495,6 +499,7 @@ TEXTS: dict[str, dict] = {
         "source": "Source", "tests": "Tests that call the method", "welham": "Welham — checked by tests",
         "witte": "Witte — checked by tests", "external": "Numbers from other software in the tests",
         "audit": "Independent cross-check (audit {audit})", "edge_only": "none — edge cases only",
+        "later": "Independent cross-check ({src}, {date})",
         "no_refs": "No book references in the tests", "in_tests": "the tests use numbers from {ext}",
         "tag": "proposed",
     },
@@ -515,7 +520,8 @@ TEXTS: dict[str, dict] = {
             "Verificação independente — auditoria {audit} ({date}, commit {commit}): os números foram "
             "recalculados por outra via (scipy, statsmodels, fórmulas, enumeração exata). Foi uma verificação "
             "pontual, não um teste automático. Na mesma auditoria, todos os {n} métodos foram corridos em "
-            "casos-limite (células vazias, constantes, mudança de unidades, linhas baralhadas).",
+            "casos-limite (células vazias, constantes, mudança de unidades, linhas baralhadas). Os métodos "
+            "verificados mais tarde mostram a sua referência e a data no cartão do método.",
         ],
         "unverified": "Sem verificação por referência independente",
         "unverified_note": "{k} de {n} métodos: só casos-limite na auditoria {audit}. Alguns têm referências "
@@ -528,6 +534,7 @@ TEXTS: dict[str, dict] = {
         "source": "Fonte", "tests": "Testes que chamam o método", "welham": "Welham — verificado nos testes",
         "witte": "Witte — verificado nos testes", "external": "Números de outros programas nos testes",
         "audit": "Verificação independente (auditoria {audit})", "edge_only": "nenhuma — só casos-limite",
+        "later": "Verificação independente ({src}, {date})",
         "no_refs": "Sem referências aos livros nos testes", "in_tests": "os testes usam números de {ext}",
         "tag": "proposta",
     },
@@ -610,8 +617,12 @@ def check_facts(m: dict, lang: str) -> list[str]:
         facts.append(esc(t["no_refs"]))
     if m["external_reference_in_tests"]:
         facts.append(f'{esc(t["external"])}: {esc(", ".join(m["external_reference_in_tests"]))}')
-    audit = m["audit_reference"][lang] if m["audit_reference"] else t["edge_only"]
-    facts.append(f'{esc(t["audit"].format(audit=AUDIT_ID))}: {esc(audit)}')
+    ref = m["audit_reference"]
+    audit = ref[lang] if ref else t["edge_only"]
+    # Сверка после аудита 2 (поле «later» в methods_reference.json) — со своим источником и датой.
+    label = (t["later"].format(src=ref["source"][lang], date=_date(ref["date"], lang))
+             if ref and "source" in ref else t["audit"].format(audit=AUDIT_ID))
+    facts.append(f'{esc(label)}: {esc(audit)}')
     return facts
 
 

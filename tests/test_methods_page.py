@@ -58,8 +58,11 @@ def test_audit_reference_covers_catalog_methods_only() -> None:
     reference = json.loads(methods_page.REFERENCE.read_text(encoding="utf-8"))
     assert set(reference["methods"]) <= set(IDS) and len(reference["methods"]) == 41
     assert all(set(v) == {"ru", "en", "pt"} and all(v.values()) for v in reference["methods"].values())
+    later = reference.get("later", {})  # сверки после аудита 2: свой источник и дата
+    assert set(later) <= set(IDS) and not set(later) & set(reference["methods"])
+    assert all(set(v) == {"source", "date", "ru", "en", "pt"} for v in later.values())
     unverified = [m["id"] for m in DATA["methods"] if not m["audit_reference"]]
-    assert len(unverified) == len(IDS) - 41
+    assert len(unverified) == len(IDS) - 41 - len(later)
     ru = _html("ru")
     block = ru[ru.index("<h2>Не проверено"):ru.index("<h2>Пометка")]
     # методы — ссылкой на страницу-объяснение
