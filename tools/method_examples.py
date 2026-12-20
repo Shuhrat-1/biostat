@@ -1474,7 +1474,7 @@ def _beta(cfg: dict) -> dict:
     res = beta_regression(numbers(y), interactions="no", **kw)
     par = res.parameters
     out = _scalars(res.statistics) | _rows_by_term(full.parameters["term_tests"], "i")
-    out |= _rows_by_term(par["term_tests"], "t") | {f"phi_{k}": v for k, v in par["precision"].items()}
+    out |= _rows_by_term(par["term_tests"], "t") | {f"prec_{k}": v for k, v in par["precision"].items()}
     preds = {p["level"]: p for p in par["factor_predictions"] if p["factor"] == cfg["factor_a"]}
     out |= _rows_by_term([preds[lv] for lv in cfg["order"]], "fp")
     pairs = {c["pair"]: c for c in par["comparisons"]}

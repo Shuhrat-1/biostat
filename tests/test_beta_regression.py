@@ -2,7 +2,7 @@
 сжатие Смитсона–Веркейлена, мост и карта (R2.4 → бета-регрессия).
 
 Учебный набор BioStat LEAFSPOT — поражение листьев, % (3 фунгицида × 2 сорта × 6 блоков
-RCBD); отклик имитирован: logit μ = −0.2 / −1.0 / −1.7 + 0.5·поздний сорт + шум, φ = 30,
+RCBD); отклик имитирован: logit μ = −0.2 / −1.0 / −1.7 + 0.5·поздний сорт + шум, ν = 30,
 зерно 20261220.
 """
 
@@ -50,7 +50,7 @@ def _design() -> np.ndarray:
 
 
 def _direct_mle(y: np.ndarray, x: np.ndarray, inv) -> np.ndarray:
-    """β и ln φ максимизацией log L бета-распределения напрямую (scipy), независимо от statsmodels."""
+    """β и ln ν максимизацией log L бета-распределения напрямую (scipy), независимо от statsmodels."""
     def nll(th: np.ndarray) -> float:
         mu = np.clip(inv(x @ th[:-1]), 1e-12, 1 - 1e-12)
         phi = np.exp(th[-1])
@@ -66,7 +66,7 @@ def _run(**kw):
 
 @pytest.mark.parametrize("link, inv", [("logit", special.expit), ("probit", special.ndtr)])
 def test_estimates_match_direct_maximum_likelihood(link: str, inv) -> None:
-    """Параметризация уровней своя, поэтому сверяем инварианты: log L, φ, μ̂ уровней."""
+    """Параметризация уровней своя, поэтому сверяем инварианты: log L, ν, μ̂ уровней."""
     res = _run(link=link)
     y = np.array(LEAFSPOT_SEVERITY) / 100
     theta = _direct_mle(y, _design(), inv)

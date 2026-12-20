@@ -1222,7 +1222,7 @@ CATALOG: list[MethodSpec] = [
             Param("x_predict", "Точки предсказания ковариаты (через ;)", "text", ""),
             Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
         ],
-        description="Доли поражения, покрытия, всхожести в % без m: LR-тесты, точность φ, "
+        description="Доли поражения, покрытия, всхожести в % без m: LR-тесты, точность ν, "
                     "предсказанные доли и отношения шансов.",
         optional_slots=("factor_a", "factor_b", "covariate", "block"),
     ),

@@ -1,7 +1,7 @@
 """Бета-регрессия для долей и процентов без числа испытаний.
 
-Отклик y ∈ (0, 1) ~ Beta(μφ, (1 − μ)φ): g(μ) = Xβ, Var(y) = μ(1 − μ)/(1 + φ),
-φ — точность, постоянная (Ferrari & Cribari-Neto 2004; Cribari-Neto & Zeileis 2010,
+Отклик y ∈ (0, 1) ~ Beta(μν, (1 − μ)ν): g(μ) = Xβ, Var(y) = μ(1 − μ)/(1 + ν),
+ν — точность, постоянная (Ferrari & Cribari-Neto 2004; Cribari-Neto & Zeileis 2010,
 R betareg). Связи: logit (exp β — отношение шансов), probit, cloglog, loglog.
 
 - Доли 0 и 1: сжатие y′ = (y(n − 1) + 0.5)/n (Smithson & Verkuilen 2006) с
@@ -43,7 +43,7 @@ _LINKS = {"logit": sm.families.links.Logit, "probit": sm.families.links.Probit,
           "cloglog": sm.families.links.CLogLog, "loglog": sm.families.links.LogLog}
 _SCALES = ("auto", "unit", "percent")
 _YES_NO = ("yes", "no")
-_FIXED = {"phi": 1.0, "estimated": False}  # ковариация уже полная: z-тесты, без множителя
+_FIXED = {"phi": 1.0, "estimated": False}  # интерфейс GLM: множитель ковариации 1, z-тесты
 
 
 class BetaFit:
@@ -67,7 +67,7 @@ class BetaFit:
 
 
 def _beta_fit(y: np.ndarray, x: np.ndarray, link: sm.families.links.Link) -> dict:
-    """МП-оценки: β среднего, ln φ; ковариация β; log L; μ̂. Ньютон, при неудаче — BFGS."""
+    """МП-оценки: β среднего, ln ν; ковариация β; log L; μ̂. Ньютон, при неудаче — BFGS."""
     model = BetaModel(y, x, link=link)
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         warnings.simplefilter("ignore")
@@ -77,8 +77,8 @@ def _beta_fit(y: np.ndarray, x: np.ndarray, link: sm.families.links.Link) -> dic
     k = x.shape[1]
     params, cov = np.asarray(res.params), np.asarray(res.cov_params())
     eta = x @ params[:k]
-    return {"res": res, "beta": params[:k], "cov1": cov[:k, :k], "log_phi": float(params[k]),
-            "log_phi_se": float(np.sqrt(cov[k, k])), "llf": float(res.llf), "k": k,
+    return {"res": res, "beta": params[:k], "cov1": cov[:k, :k], "log_nu": float(params[k]),
+            "log_nu_se": float(np.sqrt(cov[k, k])), "llf": float(res.llf), "k": k,
             "df": len(y) - k - 1, "x": x, "eta": eta, "mu": np.asarray(link.inverse(eta)),
             "converged": bool(res.mle_retvals.get("converged", False))}
 
@@ -127,7 +127,7 @@ def lr_tests(model: BetaFit, terms: list[tuple[str, ...]], names: dict[str, str]
 
 
 def parameter_rows(model: BetaFit, fit: dict, names: dict[str, str], alpha: float) -> list[dict]:
-    """β среднего (шкала связи) с SE, z, P, ДИ; последняя строка — φ с ДИ через ln φ."""
+    """β среднего (шкала связи) с SE, z, P, ДИ; последняя строка — ν с ДИ через ln ν."""
     z = float(stats.norm.ppf(1 - alpha / 2))
     info = fit["info"]
     labels = ["[1]"] + [_column_label(model.terms, info["owner"][j], j, info, names)
@@ -142,11 +142,11 @@ def parameter_rows(model: BetaFit, fit: dict, names: dict[str, str], alpha: floa
 
 
 def precision(fit: dict, alpha: float) -> dict:
-    """φ = exp(ln φ̂) с ДИ exp(ln φ̂ ± z·SE)."""
+    """ν = exp(ln ν̂) с ДИ exp(ln ν̂ ± z·SE)."""
     z = float(stats.norm.ppf(1 - alpha / 2))
-    lp, se = fit["log_phi"], fit["log_phi_se"]
-    return {"phi": float(np.exp(lp)), "ci_lower": float(np.exp(lp - z * se)),
-            "ci_upper": float(np.exp(lp + z * se)), "log_phi": lp, "log_phi_se": se}
+    lp, se = fit["log_nu"], fit["log_nu_se"]
+    return {"nu": float(np.exp(lp)), "ci_lower": float(np.exp(lp - z * se)),
+            "ci_upper": float(np.exp(lp + z * se)), "log_nu": lp, "log_nu_se": se}
 
 
 def pseudo_r2(y: np.ndarray, fit: dict, link: sm.families.links.Link) -> float:
@@ -155,9 +155,9 @@ def pseudo_r2(y: np.ndarray, fit: dict, link: sm.families.links.Link) -> float:
     return float(np.corrcoef(gy, fit["eta"])[0, 1] ** 2) if np.ptp(fit["eta"]) > 0 else 0.0
 
 
-def quantile_residuals(y: np.ndarray, mu: np.ndarray, phi: float) -> np.ndarray:
-    """Φ⁻¹(F_Beta(y; μφ, (1 − μ)φ)) — при верной модели N(0, 1)."""
-    u = stats.beta.cdf(y, mu * phi, (1 - mu) * phi)
+def quantile_residuals(y: np.ndarray, mu: np.ndarray, nu: float) -> np.ndarray:
+    """Φ⁻¹(F_Beta(y; μν, (1 − μ)ν)) — при верной модели N(0, 1)."""
+    u = stats.beta.cdf(y, mu * nu, (1 - mu) * nu)
     return stats.norm.ppf(np.clip(u, 1e-10, 1 - 1e-10))
 
 
@@ -179,7 +179,7 @@ def beta_regression(
     alpha: float = 0.05,
     column_names: dict[str, str] | None = None,
 ) -> StatResult:
-    """Бета-регрессия доли (0–1 или %) с постоянной точностью φ: LR-тесты, предсказания."""
+    """Бета-регрессия доли (0–1 или %) с постоянной точностью ν: LR-тесты, предсказания."""
     if link not in _LINKS or response_scale not in _SCALES or interactions not in _YES_NO \
             or not 0 < alpha < 1:
         raise ValueError(f"link ∈ {tuple(_LINKS)}, response_scale ∈ {_SCALES}")
@@ -247,17 +247,17 @@ def _covariate_outputs(model: BetaFit, fit: dict, spec: dict, result: StatResult
 
 def _residuals_and_stats(model: BetaFit, fit: dict, null: dict, test: dict,
                          result: StatResult) -> None:
-    """Квантильные остатки (Q-Q, против μ̂), φ, псевдо-R², log L, AIC, оценки."""
+    """Квантильные остатки (Q-Q, против μ̂), ν, псевдо-R², log L, AIC, оценки."""
     y = model.frame["y"].to_numpy(float)
     prec = result.parameters["precision"]
-    r = quantile_residuals(y, fit["mu"], prec["phi"])
+    r = quantile_residuals(y, fit["mu"], prec["nu"])
     qq = qq_standard_normal(r.tolist())
     result.parameters["plots"] = {
         "residual_vs_fitted": {"fitted": fit["mu"].tolist(), "residuals": r.tolist()},
         "glm_diagnostics": {"quantile_qq": qq} if qq else {}}
     result.p_value = test["p"]
     result.statistics.update({
-        "precision": prec["phi"], "pseudo_r2": pseudo_r2(y, fit, model.family.link),
+        "precision": prec["nu"], "pseudo_r2": pseudo_r2(y, fit, model.family.link),
         "loglik": fit["llf"], "null_loglik": null["llf"],
         "aic": 2 * (fit["k"] + 1) - 2 * fit["llf"],
         "lr_model": test["lr"], "df_model": test["df"], "p_model": test["p"]})
