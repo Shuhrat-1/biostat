@@ -42,7 +42,8 @@ BOOK_REF = re.compile(r"\b(Tables?|Example|Exercises?|Fig\.|Figure|Progress Chec
 PAGE_REF = re.compile(r"стр\.\s(\d+(?:[–-]\d+)?)")
 WITTE = re.compile(r"Witte|Progress Check|Review")
 WELHAM = re.compile(r"Welham|Книга|кн\.|книг")
-EXTERNAL = re.compile(r"\b(lme4|GenStat|glmmML|glmmADMB|SAS|SPSS|Minitab|agricolae|betareg|statmod|tweedie|stats::glm)\b")
+EXTERNAL = re.compile(r"\b(lme4|GenStat|glmmML|glmmADMB|SAS|SPSS|Minitab|agricolae|betareg|statmod|tweedie|"
+                      r"coin|emmeans|investr|PropCIs|metan|boot::cv\.glm|splines::bs|stats::[a-z][\w.]*[a-z])\b")
 PROPOSED = re.compile(r"\[предл\.:[^\]]*\]")  # [предл.: Автор …] — ссылки внутри относятся к Автору
 BRIDGE_CALLS = {"run", "plots", "summary_plots"}  # tests/bridge_runner.py: запуск метода через мост
 REF_NAMES = {"Tables": "Table", "Exercises": "Exercise", "Progress Checks": "Progress Check",
@@ -593,8 +594,9 @@ def _overview(data: dict, t: dict, lang: str, detailed: set[str]) -> str:
     bare = [m for m in data["methods"] if not m["audit_reference"]]
     items = [link(m) + (f' — {esc(t["in_tests"].format(ext=", ".join(m["external_reference_in_tests"])))}'
                         if m["external_reference_in_tests"] else "") for m in bare]
-    out += f'      <h2>{esc(t["unverified"])}</h2>\n'
-    out += f'      <p>{esc(t["unverified_note"].format(k=len(bare), **fmt))}</p>\n{_li(items)}'
+    if bare:  # раздел исчезает, когда у всех методов есть независимый эталон
+        out += f'      <h2>{esc(t["unverified"])}</h2>\n'
+        out += f'      <p>{esc(t["unverified_note"].format(k=len(bare), **fmt))}</p>\n{_li(items)}'
     proposed = [m for m in data["methods"] if m["proposed"]]
     out += f'      <h2>{esc(t["proposed"])}</h2>\n'
     out += f'      <p>{esc(t["proposed_note"].format(k=len(proposed)))}</p>\n{_li([link(m) for m in proposed])}'

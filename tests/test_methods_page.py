@@ -64,6 +64,9 @@ def test_audit_reference_covers_catalog_methods_only() -> None:
     unverified = [m["id"] for m in DATA["methods"] if not m["audit_reference"]]
     assert len(unverified) == len(IDS) - 41 - len(later)
     ru = _html("ru")
+    if not unverified:  # у всех методов есть эталон — раздела нет
+        assert "<h2>Не проверено" not in ru
+        return
     block = ru[ru.index("<h2>Не проверено"):ru.index("<h2>Пометка")]
     # методы — ссылкой на страницу-объяснение
     assert re.findall(r'<a href="/ru/methods/([a-z0-9_]+)/">', block) == unverified
