@@ -48,6 +48,8 @@ interface Props {
   /** Открыть «План анализа» (этап 1); план сохранён — этап 1 отмечен пройденным. */
   onPlan?: () => void;
   planned?: boolean;
+  /** Узел цели из карточки «Что вы хотите узнать?»: карта переходит к нему. */
+  goalNode?: string;
 }
 
 /**
@@ -124,6 +126,11 @@ export function SensoryMap(props: Props) {
     if (methodLeaf) setFocus(methodLeaf.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection?.method, presetKey]);
+
+  // Выбрана цель — карта открывает её ветку (метод в форме потом ведёт дальше).
+  useEffect(() => {
+    if (props.goalNode) setFocus(props.goalNode);
+  }, [props.goalNode]);
 
   // Итог метода — карта переходит к следующему шагу (форма сама не открывается).
   // После эффекта выше: при одновременном срабатывании следующий шаг важнее листа.

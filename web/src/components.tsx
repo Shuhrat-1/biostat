@@ -273,10 +273,12 @@ const VERDICT_STYLE: Record<string, { bg: string; fg: string }> = {
   problems: { bg: c.badBg, fg: c.bad },
 };
 
-export function QualityPanel({ table, fileName, onReset }: {
+export function QualityPanel({ table, fileName, onReset, onMakeCategory }: {
   table: ParsedTable;
   fileName: string;
   onReset: () => void;
+  /** Числовые коды вариантов → категория (тип колонки, как в «Предпросмотре»). */
+  onMakeCategory?: (column: string) => void;
 }) {
   const t = useT();
   const tm = useCoreMessage();
@@ -326,6 +328,12 @@ export function QualityPanel({ table, fileName, onReset }: {
           {q.top_issues.map((it, i) => (
             <li key={i} style={{ marginBottom: "0.25rem" }}>
               <strong>{it.column}</strong>: {tm(it)}
+              {it.code === "likely_categorical" && onMakeCategory && (
+                <button type="button" onClick={() => onMakeCategory(it.column)}
+                  style={{ ...s.button, padding: "0.15rem 0.55rem", fontSize: "0.8rem", marginLeft: 8 }}>
+                  {t("quality.makeCategory")}
+                </button>
+              )}
             </li>
           ))}
         </ul>

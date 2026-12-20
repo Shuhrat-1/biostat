@@ -109,7 +109,7 @@ def test_footer_links_open_in_a_new_tab_with_a_screen_reader_note() -> None:
 
 
 def test_reset_button_sits_next_to_the_file_name() -> None:
-    assert '<QualityPanel table={table} fileName={inputFile?.name ?? ""} onReset={reset} />' in APP
+    assert '<QualityPanel table={table} fileName={inputFile?.name ?? ""} onReset={reset}' in APP
     assert "<FileRow name={fileName} onReset={onReset} />" in COMPONENTS
     row = COMPONENTS[COMPONENTS.index("function FileRow"):]
     assert '{t("quality.file")}' in row and "<strong>{name}</strong>" in row

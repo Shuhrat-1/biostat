@@ -48,6 +48,7 @@ import { RunStatus, slowHint } from "./RunStatus";
 import { I18nContext, LANGUAGES, useLang, useT, type Lang } from "./i18n";
 import { c, s } from "./styles";
 import { SensoryMap } from "./SensoryMap";
+import { GOAL_NODE, GoalCard, goalMethod, goalReady, type Goal } from "./GoalCard";
 import { useMapSync } from "./useMapSync";
 import { JournalPanel } from "./JournalPanel";
 import { clock, entryNotes, makeEntry, type JournalEntry } from "./journal";
@@ -129,10 +130,18 @@ function AppInner({
   // План анализа (этап 1): как журнал — только в памяти вкладки и в выгрузке.
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
+  // Цель анализа («Что вы хотите узнать?») и её главные роли; форма метода
+  // показывается, когда есть цель с ролями, запрос карты или выбор из полного списка.
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [goalRoles, setGoalRoles] = useState<ColumnSelection>({});
+  const [formShown, setFormShown] = useState(false);
   const journalSeq = useRef(0);
   // Снимок вызова каждого прогона (seq → вызов, типы колонок, результат, подписи) — для ноутбука журнала.
   const snapshots = useRef(new Map<number, Omit<JournalRun, "stat" | "time" | "notes" | "label">>());
   const newJournal = () => {
+    setGoal(null);
+    setGoalRoles({});
+    setFormShown(false);
     journalSeq.current = 0;
     snapshots.current.clear();
     setJournal([]);
@@ -166,6 +175,24 @@ function AppInner({
   // Метод из ссылки со страницы-объяснения (?method=): применяется к первой таблице.
   const fileKey = inputFile ? `${inputFile.name}:${inputFile.sha256}` : null;
   const linked = useLinkedMethod(table?.suggestions ?? null, fileKey, map.requestMethod);
+  // Запрос к форме (лист карты, ссылка, план) открывает форму.
+  useEffect(() => {
+    if (map.request) setFormShown(true);
+  }, [map.request]);
+  // Цель с заполненными ролями — метод в форме; без метода (доля, счёт, балл) роли
+  // уходят в карту. Повтор после смены типа колонки: карта сбрасывает роли с таблицей.
+  useEffect(() => {
+    if (!table || !goal || !goalReady(goal, goalRoles)) return;
+    const method = goalMethod(goal, goalRoles, table);
+    if (method) map.requestMethod(method, undefined, goalRoles);
+    else map.giveRoles(goalRoles);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table, goal, JSON.stringify(goalRoles)]);
+  const chooseGoal = (next: Goal) => {
+    if (next === goal) return;
+    setGoal(next);
+    setGoalRoles({});
+  };
   // После расчёта результат подводится под верх окна и получает фокус: иначе он
   // остаётся за нижним краем, и о завершении расчёта ничто не говорит (аудит 04-03, 05-05).
   const resultRef = useRef<HTMLDivElement>(null);
@@ -557,7 +584,8 @@ function AppInner({
 
             {table && table.usability?.ok !== false && (
               <>
-                <QualityPanel table={table} fileName={inputFile?.name ?? ""} onReset={reset} />
+                <QualityPanel table={table} fileName={inputFile?.name ?? ""} onReset={reset}
+                  onMakeCategory={(column) => void handleTypeChange(column, "categorical")} />
                 <PreviewPanel
                   table={table}
                   overrides={typeOverrides}
@@ -570,8 +598,10 @@ function AppInner({
                     setPreviewFolded(!previewFolded);
                   }}
                 />
+                <GoalCard table={table} goal={goal} roles={goalRoles} onGoal={chooseGoal} onRoles={setGoalRoles} />
                 <SensoryMap
                   suggestions={table.suggestions}
+                  goalNode={goal ? GOAL_NODE[goal] : undefined}
                   selection={map.selection}
                   recognition={map.recognition}
                   computing={map.computing}
@@ -585,6 +615,9 @@ function AppInner({
                   planned={plan !== null}
                 />
                 {planPanel}
+                {!formShown && !result ? (
+                  <FormWaiting onAll={() => setFormShown(true)} />
+                ) : (
                 <MethodPanel
                   suggestions={table.suggestions}
                   summaryValues={table.summary_values}
@@ -599,6 +632,7 @@ function AppInner({
                   journal={journal}
                   plan={plan}
                 />
+                )}
                 {resultsBlock}
               </>
             )}
@@ -655,6 +689,20 @@ const HIDDEN: CSSProperties = {
  * Ссылка-пропуск «К расчёту» (аудит 04-04, WCAG 2.4.1): первая по Tab, видна
  * только в фокусе, ведёт к колонкам и кнопке «Рассчитать».
  */
+/** Вместо формы, пока не выбрана цель: форма откроется на методе цели или листа карты. */
+function FormWaiting({ onAll }: { onAll: () => void }) {
+  const t = useT();
+  return (
+    <div id="calc" tabIndex={-1} style={{ ...s.panel, color: c.muted, fontSize: "0.9rem" }}>
+      <h2 style={{ ...s.h2, color: c.text }}>{t("method.title")}</h2>
+      {t("method.waiting")}{" "}
+      <button type="button" onClick={onAll} style={{ border: "none", background: "transparent",
+        color: c.accent, textDecoration: "underline", cursor: "pointer", padding: 0, font: "inherit" }}>
+        {t("method.waiting.all")}</button>.
+    </div>
+  );
+}
+
 function SkipLink() {
   const t = useT();
   const [shown, setShown] = useState(false);

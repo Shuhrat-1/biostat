@@ -182,12 +182,19 @@ export function useMapSync(table: ParsedTable | null, result: StatResult | null 
     setRoles((prev) => mergeRoles(prev, columns));
   };
 
-  /** Открыть метод в форме: тот же запрос, что и клик по листу карты. */
-  const requestMethod = (method: string, preset?: Record<string, string>) => {
+  /**
+   * Открыть метод в форме: тот же запрос, что и клик по листу карты.
+   * ``given`` — роли, выбранные в карточке цели: важнее известных карте.
+   */
+  const requestMethod = (method: string, preset?: Record<string, string>,
+    given: ColumnSelection = {}) => {
     seq.current += 1;
-    const known = knownRoles(roles, recognition?.fired ?? []);
+    const known = { ...knownRoles(roles, recognition?.fired ?? []), ...given };
     setRequest({ method, preset, roles: known, seq: seq.current });
   };
+
+  /** Роли из карточки цели без метода: тип отклика решает карта (ветка R2). */
+  const giveRoles = (given: ColumnSelection) => setRoles((prev) => mergeRoles(prev, given));
 
   const onPickLeaf = (leaf: TreeNode) => {
     if (leaf.method) requestMethod(leaf.method, leaf.preset);
@@ -204,7 +211,7 @@ export function useMapSync(table: ParsedTable | null, result: StatResult | null 
 
   return {
     context, setContext, selection, recognition: withOutcome, computing, request, onSelection,
-    onPickLeaf, requestMethod,
+    onPickLeaf, requestMethod, giveRoles,
     stage: stageOf(hasRoles, executed),
     hasRoles,
     hasBlock: Boolean(roles.block),
