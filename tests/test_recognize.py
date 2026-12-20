@@ -616,7 +616,7 @@ _X = [1.2, 0.8, 2.1, 1.7, 1.1, 2.6, 2.0, 1.5, 2.9, 2.4, 3.1, 2.2]
 def test_a1_counts_numbered_time_as_a_variable():
     """Год или день по одному на строку — номера подряд, но переменная (тренд): тип задаёт
     пользователь, отсев «номеров подряд» в подсчёте убран (milho: x1 = 1…33)."""
-    fired = _fired({"день": list(range(1, 13)), "x": _X, "z": _X[::-1], "y": _Y})
+    fired = _fired({"день": list(range(1, 13)), "x": _X, "z": _X[::-1], "y": _Y}, y="y")
     assert fired["A1.1"]["message"]["params"] == {"n": 4}
     assert fired["A1.5"]["message"]["params"]["k"] == 3
     assert "A1.6" not in fired  # имя — время, не номер
@@ -624,9 +624,21 @@ def test_a1_counts_numbered_time_as_a_variable():
 
 @pytest.mark.parametrize("name", ["делянка", "plot", "№", "ID", "numero"])
 def test_a1_6_reminds_to_mark_a_named_number_as_identifier(name):
-    fired = _fired({name: list(range(1, 13)), "x": _X, "y": _Y})
+    fired = _fired({name: list(range(1, 13)), "x": _X, "y": _Y}, y="y")
     assert fired["A1.6"]["message"]["params"] == {"c": name, "lo": "1", "hi": "12"}
     assert fired["A1.6"]["strength"] == "hint" and fired["A1.1"]["message"]["params"]["n"] == 3
+
+
+def test_a1_regression_size_waits_for_a_response():
+    """A1.1 и A1.5 говорят о числе x, а x бывают только при отклике y. Без y (файл только
+    загружен) и при сравнении групп (V8 по V1 на данных о вине) они молчат."""
+    cols = {"g": ["a", "b", "c"] * 4, "x": _X, "z": _X[::-1], "w": _Y[::-1], "y": _Y}
+    for roles in ({}, {"value": "y", "group": "g"}):
+        fired = _fired(cols, **roles)
+        assert not {"A1.1", "A1.5"} & set(fired), roles
+    fired = _fired(cols, y="y")
+    assert fired["A1.1"]["message"]["params"] == {"n": 4}
+    assert fired["A1.5"]["message"]["params"]["k"] == 3
 
 
 def test_a1_6_silent_for_numbers_that_are_not_consecutive_or_have_a_role():

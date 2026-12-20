@@ -1140,8 +1140,19 @@ def comparisons_with_blocks(ctx: Context) -> Signal | None:
 
 # --- A1–A2. Регрессия -----------------------------------------------------------
 
+def _regression_asked(ctx: Context) -> bool:
+    """Отклик регрессии (y) назначен: только тогда число x о чём-то говорит.
+
+    Без y любой файл с тремя числовыми колонками «звал» к множественной регрессии
+    и отбору, в том числе при сравнении групп (V8 по V1 на данных о вине).
+    """
+    return ctx.role("y") is not None
+
+
 @rule("A1.1", "A1", "multiple_regression", HINT, "кн. гл. 14")
 def several_numeric(ctx: Context) -> Signal | None:
+    if not _regression_asked(ctx):
+        return None
     n = len(_variable_columns(ctx, keep_response=True, skip_index=False))
     if n >= 3:
         return Signal("Числовых колонок {n}: возможна множественная регрессия.", {"n": n})
@@ -1176,6 +1187,8 @@ def x_with_blocks(ctx: Context) -> Signal | None:
 
 @rule("A1.5", "A1", "selection", STRONG, "кн. стр. 366")
 def selection_size(ctx: Context) -> Signal | None:
+    if not _regression_asked(ctx):
+        return None
     k = len(_variable_columns(ctx, keep_response=True, skip_index=False)) - 1
     if k < 3:
         return None
