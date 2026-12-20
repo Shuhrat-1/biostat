@@ -23,7 +23,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from scipy import stats
+from scipy import special, stats
 from statsmodels.othermod.betareg import BetaModel
 
 from core.report.schema import Estimate, Severity, StatResult
@@ -67,20 +67,49 @@ class BetaFit:
 
 
 def _beta_fit(y: np.ndarray, x: np.ndarray, link: sm.families.links.Link) -> dict:
-    """МП-оценки: β среднего, ln ν; ковариация β; log L; μ̂. Ньютон, при неудаче — BFGS."""
+    """МП-оценки: β среднего, ln ν; ковариация — обратная информация Фишера (как betareg);
+    log L; μ̂. BFGS, затем уточнение Ньютоном."""
     model = BetaModel(y, x, link=link)
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         warnings.simplefilter("ignore")
-        res = model.fit(method="newton", maxiter=200, disp=False)
-        if not res.mle_retvals.get("converged", False) or not np.isfinite(res.llf):
-            res = model.fit(start_params=res.params, method="bfgs", maxiter=2000, disp=False)
+        # Ньютон от стартовой точки statsmodels уходит в NaN или в чужой экстремум
+        # (ReadingSkills, связи logit и loglog) — сначала BFGS, затем Ньютон от его оценок.
+        first = model.fit(method="bfgs", maxiter=2000, disp=False)
+        res = model.fit(start_params=first.params, method="newton", maxiter=100, disp=False)
+        if not _fit_ok(res) or res.llf < first.llf - 1e-8:
+            res = first
     k = x.shape[1]
-    params, cov = np.asarray(res.params), np.asarray(res.cov_params())
+    params = np.asarray(res.params)
     eta = x @ params[:k]
+    mu = np.clip(np.asarray(link.inverse(eta)), 1e-12, 1 - 1e-12)
+    cov = np.linalg.pinv(fisher_information(x, mu, float(np.exp(params[k])), link))
     return {"res": res, "beta": params[:k], "cov1": cov[:k, :k], "log_nu": float(params[k]),
             "log_nu_se": float(np.sqrt(cov[k, k])), "llf": float(res.llf), "k": k,
-            "df": len(y) - k - 1, "x": x, "eta": eta, "mu": np.asarray(link.inverse(eta)),
-            "converged": bool(res.mle_retvals.get("converged", False))}
+            "df": len(y) - k - 1, "x": x, "eta": eta, "mu": mu,
+            "converged": _fit_ok(res)}
+
+
+def _fit_ok(res: object) -> bool:
+    """Сошлось и все оценки и log L конечны."""
+    return bool(res.mle_retvals.get("converged", False) and np.isfinite(res.llf)
+                and np.all(np.isfinite(res.params)))
+
+
+def fisher_information(x: np.ndarray, mu: np.ndarray, nu: float,
+                       link: sm.families.links.Link) -> np.ndarray:
+    """Ожидаемая информация по (β, ln ν) при постоянной точности (Ferrari & Cribari-Neto
+    2004, разд. 2): K_ββ = ν X′WX, K_βν = X′Tc, K_νν = Σd; переход к ln ν — множитель ν."""
+    t1, t2, t0 = (special.polygamma(1, a) for a in (mu * nu, (1 - mu) * nu, nu))
+    dmu = 1 / np.asarray(link.deriv(mu))  # dμ/dη
+    w = nu * (t1 + t2) * dmu ** 2
+    c = nu * (t1 * mu - t2 * (1 - mu)) * dmu
+    d = t1 * mu ** 2 + t2 * (1 - mu) ** 2 - t0
+    k = x.shape[1]
+    info = np.empty((k + 1, k + 1))
+    info[:k, :k] = nu * (x.T * w) @ x
+    info[:k, k] = info[k, :k] = (x.T @ c) * nu
+    info[k, k] = d.sum() * nu ** 2
+    return info
 
 
 # --- Подготовка отклика -------------------------------------------------------------

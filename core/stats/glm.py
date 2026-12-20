@@ -75,16 +75,40 @@ def glm_fit(frame: pd.DataFrame, x: np.ndarray, family: sm.families.Family) -> d
     binomial = "m" in frame
     endog = np.column_stack([y, frame["m"] - y]) if binomial else y
     offset = frame["off"].to_numpy(float) if "off" in frame else None
-    with warnings.catch_warnings(), np.errstate(invalid="ignore", divide="ignore"):
-        # обратная связь у гаммы: μ > 0 не гарантировано — проверка в _analyse_guarded
-        warnings.simplefilter("ignore", DomainWarning)
-        res = sm.GLM(endog, x, family=family, offset=offset).fit(tol=1e-10, maxiter=200)
+    res = _irls((endog, x, family, offset), None if binomial else y)
     scale = frame["m"].to_numpy(float) if binomial else np.ones_like(y)
     eta = x @ np.asarray(res.params) + (0.0 if offset is None else offset)
-    return {"res": res, "beta": np.asarray(res.params), "cov1": np.asarray(res.cov_params()),
+    # (X′WX)⁻¹ без масштаба: у гаммы и Твиди statsmodels уже умножает cov_params на φ̂,
+    # а φ здесь задаёт dispersion() — иначе SE умножились бы на √φ дважды.
+    return {"res": res, "beta": np.asarray(res.params),
+            "cov1": np.asarray(res.normalized_cov_params),
             "deviance": float(res.deviance), "pearson": float(res.pearson_chi2),
             "df": len(y) - x.shape[1], "x": x, "eta": eta,
             "mu": np.asarray(res.fittedvalues) * scale, "converged": bool(res.converged)}
+
+
+def _irls(spec: tuple, y: np.ndarray | None) -> object:
+    """IRLS; если старт statsmodels (μ = (y + ȳ)/2) уводит μ за область (обратное гауссовское
+    с 1/μ², гамма с 1/μ), — повтор от первого шага R (mustart = y): взвешенный МНК g(y)."""
+    with warnings.catch_warnings(), np.errstate(invalid="ignore", divide="ignore",
+                                                over="ignore"):
+        # обратная связь у гаммы: μ > 0 не гарантировано — проверка в _analyse_guarded
+        warnings.simplefilter("ignore", DomainWarning)
+        warnings.simplefilter("ignore", RuntimeWarning)
+        endog, x, family, offset = spec
+        model = sm.GLM(endog, x, family=family, offset=offset)
+        try:
+            res = model.fit(tol=1e-10, maxiter=200)
+            if y is None or np.isfinite(res.deviance):
+                return res
+        except ValueError:
+            if y is None:
+                raise
+        mu0 = np.clip(y, 1e-8, None)  # первый шаг IRLS в R: μ = y, веса 1/(V(μ)·g′(μ)²)
+        z = np.asarray(model.family.link(mu0)) - (0 if offset is None else offset)
+        w = np.sqrt(1 / (model.family.variance(mu0) * model.family.link.deriv(mu0) ** 2))
+        start = np.linalg.lstsq(model.exog * w[:, None], z * w, rcond=None)[0]
+        return model.fit(start_params=start, tol=1e-10, maxiter=200)
 
 
 class Model:

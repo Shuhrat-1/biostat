@@ -58,8 +58,9 @@ def test_inverse_gaussian_runs_and_canonical_link_failure_is_explained() -> None
     res = glm_analysis(CLOT_LOT1, covariate=CLOT_U, distribution="inverse_gaussian",
                        covariate_transform="ln")
     assert res.p_value < 0.001
-    bad = glm_analysis(CLOT_LOT1, covariate=CLOT_U, distribution="inverse_gaussian",
-                       link="inverse_squared", covariate_transform="ln")
+    # прямая, уходящая ниже нуля: тождественная связь даёт μ ≤ 0
+    bad = glm_analysis([100, 20, 4, 1, 0.2, 0.05], covariate=[1, 2, 3, 4, 5, 6],
+                       distribution="gamma", link="identity")
     assert "glm_link_failed" in {w.code for w in bad.warnings}
 
 
