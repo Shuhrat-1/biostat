@@ -61,6 +61,7 @@ def _numeric_columns(rng: np.random.Generator, n: int, x: np.ndarray, a: np.ndar
         "score": np.array(["none", "low", "mid", "high"])[score],
         "cat1": rng.choice(["red", "green", "blue"], n, p=[0.5, 0.3, 0.2]),
         "yn": rng.choice(["yes", "no"], n), "yn2": rng.choice(["yes", "no"], n),
+        "share": rng.beta(12 * p, 12 * (1 - p)).round(4),  # доля без m (бета-регрессия)
     }
 
 
@@ -169,6 +170,7 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "glm_analysis": ("main", {"value": "k", "trials": "m", "factor_a": "A",
                               "covariate": "x"}, {}),
     "count_regression": ("main", {"value": "count", "factor_a": "A"}, {}),
+    "beta_regression": ("main", {"value": "share", "factor_a": "A", "covariate": "x"}, {}),
     "glmm_analysis": ("main", {"value": "k", "trials": "m", "factor_a": "A",
                                "covariate": "x", "stratum_1": "farm"}, {}),
     "ordinal_regression": ("main", {"response": "score", "factor_a": "A", "covariate": "x"},

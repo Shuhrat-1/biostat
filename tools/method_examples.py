@@ -1460,6 +1460,32 @@ def _counts(cfg: dict) -> dict:
     return out | {f"g{i}_zeros": sum(v == 0 for v in gr) for i, gr in enumerate(groups)}
 
 
+def _beta(cfg: dict) -> dict:
+    """beta_regression: модель с взаимодействием — LR-тест взаимодействия i0_*; аддитивная модель
+    (statistics, φ с ДИ, LR членов t<i>_*), предсказанные доли fp<i>_* по cfg["order"] первого
+    фактора и отношения шансов c<i>_* — к первому уровню порядка; доли ячеек — средние cm<i>."""
+    from core.stats.beta_regression import beta_regression
+
+    ex = load_example(cfg["data"])
+    y, a, b = (column(ex, cfg[k]) for k in ("response", "factor_a", "factor_b"))
+    kw = {"factor_a": a, "factor_b": b, "block": column(ex, cfg["block"]),
+          "column_names": {k: cfg[k] for k in ("factor_a", "factor_b", "block")}}
+    full = beta_regression(numbers(y), interactions="yes", **kw)
+    res = beta_regression(numbers(y), interactions="no", **kw)
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(full.parameters["term_tests"], "i")
+    out |= _rows_by_term(par["term_tests"], "t") | {f"phi_{k}": v for k, v in par["precision"].items()}
+    preds = {p["level"]: p for p in par["factor_predictions"] if p["factor"] == cfg["factor_a"]}
+    out |= _rows_by_term([preds[lv] for lv in cfg["order"]], "fp")
+    pairs = {c["pair"]: c for c in par["comparisons"]}
+    base = cfg["order"][0]
+    rows = [pairs.get(f"{base} − {lv}") or pairs[f"{lv} − {base}"] for lv in cfg["order"][1:]]
+    out |= _rows_by_term(rows, "c") | {"full_aic": full.statistics["aic"], "n": len(y)}
+    vals = numbers(y)
+    out |= {f"cm{i}": float(np.mean([v for v, g in zip(vals, a) if g == lv])) for i, lv in enumerate(cfg["order"])}
+    return out
+
+
 def _ordinal(cfg: dict) -> dict:
     """ordinal_regression (пропорциональные шансы): коэффициенты co<i>_*, пороги th<i>_*,
     вероятности категорий pr<i>_<j> и наблюдённые доли obs<i>_<j> по уровням фактора (i) и
@@ -1684,7 +1710,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
-           "glm_analysis": _glm, "count_regression": _counts, "ordinal_regression": _ordinal,
+           "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
            "replication_power": _replication, "sampling_scheme_power": _sampling,
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan}

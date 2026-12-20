@@ -19,11 +19,11 @@
       <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/" hreflang="pt" lang="pt">Português</a></span></nav>
       <h1>Methods and validation</h1>
       <p class="muted">Built by a generator from the catalogue, the map and the tests; last updated: 2026-11-21.</p>
-      <p>BioStat has 74 methods. For each one below: its source, the tests that call it, the book tables and examples whose numbers those tests check, and the independent cross-check. The same data in machine-readable form: <a href="/methods.json">methods.json</a>.</p>
+      <p>BioStat has 75 methods. For each one below: its source, the tests that call it, the book tables and examples whose numbers those tests check, and the independent cross-check. The same data in machine-readable form: <a href="/methods.json">methods.json</a>.</p>
       <p>“book” — Welham S. J., Gezan S. A., Clark S. J., Mead A. Statistical Methods in Biology (CRC Press, 2015), the main source. “proposed” — the method or part of it is not in Welham; its original source or Witte R. S., Witte J. S. Statistics (11th ed., Wiley, 2017) is given.</p>
-      <p>Independent cross-check — audit 2 (2026-11-12, commit f3b6595): the numbers were recomputed another way (scipy, statsmodels, formulas, exact enumeration). It was a one-off check, not an automated test. In the same audit all 74 methods were run on edge cases (empty cells, constants, change of units, shuffled rows).</p>
+      <p>Independent cross-check — audit 2 (2026-11-12, commit f3b6595): the numbers were recomputed another way (scipy, statsmodels, formulas, exact enumeration). It was a one-off check, not an automated test. In the same audit all 75 methods were run on edge cases (empty cells, constants, change of units, shuffled rows).</p>
       <h2>Not checked against an independent reference</h2>
-      <p>33 of 74 methods: edge cases only in audit 2. Some of them do have book references in their tests — see the method entry.</p>
+      <p>34 of 75 methods: edge cases only in audit 2. Some of them do have book references in their tests — see the method entry.</p>
       <ul>
         <li><a href="/methods/describe_by_group/">Descriptive statistics by group</a></li>
         <li><a href="/methods/chi2_goodness_of_fit/">χ² goodness of fit of one classification</a></li>
@@ -52,6 +52,7 @@
         <li><a href="/methods/response_surface/">Response surface (2–4 variates)</a></li>
         <li><a href="/methods/regression_with_groups/">Regression with groups (parallel lines)</a></li>
         <li><a href="/methods/blocked_regression/">Regression in a blocked experiment (RCBD)</a></li>
+        <li><a href="/methods/beta_regression/">Beta regression: proportions and percentages without trials</a></li>
         <li><a href="/methods/glmm_analysis/">GLMM: proportions and counts with random effects (experimental)</a> — the tests use numbers from glmmADMB, glmmML, lme4</li>
         <li><a href="/methods/curve_in_blocks/">Curve in blocks and groups: polynomial or transformed x</a></li>
         <li><a href="/methods/nonlinear_in_blocks/">Nonlinear curve in blocks and groups</a></li>
@@ -60,7 +61,7 @@
         <li><a href="/methods/sampling_scheme_power/">Nested sampling plan: SE and power from variance components</a></li>
       </ul>
       <h2>The “proposed” mark</h2>
-      <p>18 methods: the method or part of it does not come from Welham.</p>
+      <p>20 methods: the method or part of it does not come from Welham.</p>
       <ul>
         <li><a href="/methods/describe_by_group/">Descriptive statistics by group</a></li>
         <li><a href="/methods/chi2_goodness_of_fit/">χ² goodness of fit of one classification</a></li>
@@ -77,6 +78,8 @@
         <li><a href="/methods/scheffe_test/">Scheffé method (pairs and complex contrasts)</a></li>
         <li><a href="/methods/simple_effects/">Simple effects (A at each B and B at each A)</a></li>
         <li><a href="/methods/wilcoxon/">Wilcoxon test (nonparametric)</a></li>
+        <li><a href="/methods/glm_analysis/">GLM: proportions, counts and positive responses (gamma, Tweedie)</a></li>
+        <li><a href="/methods/beta_regression/">Beta regression: proportions and percentages without trials</a></li>
         <li><a href="/methods/gge_biplot/">GGE biplot: varieties across environments</a></li>
         <li><a href="/methods/ammi_analysis/">AMMI: genotype × environment</a></li>
         <li><a href="/methods/spearman_correlation/">Spearman correlation (rank)</a></li>
@@ -89,9 +92,11 @@
         <li>Two groups (B4.2, two_sample_t): Student&#x27;s t by default; Welch is advised when the SD ratio is &gt; 2 with balanced n, or &gt; 1.5 when the n ratio exceeds 1.5; with n &lt; 8 in a group it is a note only.</li>
         <li>SD grows with the mean (B4.3, a cue for a log transformation): r between log SD and log mean of the groups ≥ 0.8 with SDs differing at least twofold; a confident signal from 4 groups on.</li>
         <li>Skewed residuals (B4.4): |g₁| &gt; 1 (from 8 residuals) — a hint to transform the response.</li>
-        <li>Skewed response (R2.7): g₁ &gt; 1 with all values &gt; 0 (from 8 observations) — a candidate for a log transformation.</li>
+        <li>Skewed response (R2.7): g₁ &gt; 1 with all values &gt; 0 (from 8 observations) — a candidate for a log transformation and, for a continuous quantity (not counts), for a gamma GLM.</li>
         <li>Looks like counts (R2.2): non-negative integers, not only 0 and 1, minimum ≤ 10 (otherwise more likely integer measurements such as grams).</li>
         <li>Many zeros in the response (R2.6): a hint from a 30 % share of zeros, a firm pointer from 50 %.</li>
+        <li>Continuous response with zeros (R2.14): from 10 % exact zeros (at least three) among fractional positive values — a hint towards a Tweedie GLM.</li>
+        <li>Taylor&#x27;s power law (R2.13): from 4 cells of 3 observations, cell means differing at least 1.5-fold, slope of log s² on log ȳ ≥ 1.5 and significant (one-sided P &lt; 0.05); slope below 2.5 — gamma, above — inverse Gaussian.</li>
         <li>Identical rows in a file: a note only if there is a numeric measurement column — at least half of its values distinct; in a file of labels and small counts repeats are normal.</li>
         <li>Spread of counts (G.2): variance more than twice the mean (from 10 observations) — a negative binomial model may fit.</li>
         <li>Overdispersion in a GLM (G.1): the deviance is significantly larger than its degrees of freedom and deviance/df &gt; 1.2.</li>
@@ -167,7 +172,8 @@
         <li id="equivalence_test"><a href="/methods/equivalence_test/">Equivalence test (TOST)</a> — tests that a treatment is practically no different from a standard: the difference lies within a set margin</li>
         <li id="unbalanced_anova"><a href="/methods/unbalanced_anova/">Non-orthogonal ANOVA (unequal replication)</a> — a factorial experiment with unequal replication or missing combinations: what each factor adds given the others</li>
         <li id="ancova"><a href="/methods/ancova/">Analysis of covariance (ANCOVA)</a> — compares treatments at a common value of a covariate and removes its variation from the error</li>
-        <li id="glm_analysis"><a href="/methods/glm_analysis/">GLM: proportions (binomial) and counts (Poisson)</a> — analyzes proportions (how many of m germinated) and counts (how many insects) without transforming the response</li>
+        <li id="glm_analysis"><a href="/methods/glm_analysis/">GLM: proportions, counts and positive responses (gamma, Tweedie)</a> <span class="tag">proposed</span> — analyzes proportions out of m, counts and positive quantities with skew or zeros without transforming the response</li>
+        <li id="beta_regression"><a href="/methods/beta_regression/">Beta regression: proportions and percentages without trials</a> <span class="tag">proposed</span> — analyzes proportions and percentages that have no number of trials m: disease severity, cover, share of area</li>
         <li id="count_regression"><a href="/methods/count_regression/">Counts: negative binomial and zero-inflated</a> — counts with clustering or excess zeros that a Poisson model cannot describe</li>
         <li id="glmm_analysis"><a href="/methods/glmm_analysis/">GLMM: proportions and counts with random effects (experimental)</a> — proportions and counts in groups (herds, fields) that differ in their own right: a GLM with a random group effect</li>
         <li id="ordinal_regression"><a href="/methods/ordinal_regression/">Ordinal regression (proportional odds)</a> — analyzes ordered categories (healthy, mild, severe): which treatment more often has the more severe ones</li>

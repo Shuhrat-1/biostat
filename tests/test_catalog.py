@@ -177,6 +177,7 @@ def test_catalog_params_match_function_signatures():
         "smooth_curve": "core.stats.smoothing",
         "response_surface": "core.stats.response_surface",
         "glm_analysis": "core.stats.glm",
+        "beta_regression": "core.stats.beta_regression",
         "count_regression": "core.stats.counts",
         "glmm_analysis": "core.stats.glmm",
         "ordinal_regression": "core.stats.categorical",

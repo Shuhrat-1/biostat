@@ -482,9 +482,54 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Os declives da covariável diferem entre grupos: uma única dose (DL50) não descreve as diferenças entre grupos.`,
   },
   glm_bad_exposure: {
-    ru: `Экспозиция (смещение log e) — только для пуассоновской модели и только положительная.`,
-    en: `Exposure (log e offset) applies only to the Poisson model and must be positive.`,
-    pt: `A exposição (desvio log e) aplica-se apenas ao modelo de Poisson e tem de ser positiva.`,
+    ru: `Экспозиция (смещение log e) — только для модели со связью log (счёты, гамма, Твиди) и только положительная.`,
+    en: `Exposure (log e offset) applies only to models with a log link (counts, gamma, Tweedie) and must be positive.`,
+    pt: `A exposição (desvio log e) aplica-se apenas a modelos com ligação log (contagens, gama, Tweedie) e tem de ser positiva.`,
+  },
+  glm_positive_response: {
+    ru: `Для гамма- и обратной гауссовской GLM отклик должен быть > 0 (нулей: {zeros}). Отклик с настоящими нулями — Твиди.`,
+    en: `Gamma and inverse Gaussian GLMs need a response > 0 (zeros: {zeros}). For a response with true zeros use Tweedie.`,
+    pt: `As GLM gama e gaussiana inversa exigem resposta > 0 (zeros: {zeros}). Para resposta com zeros verdadeiros use Tweedie.`,
+  },
+  glm_tweedie_no_zeros: {
+    ru: `Нулей нет: Твиди не нужно — гамма-GLM проще и даёт то же.`,
+    en: `There are no zeros: Tweedie is not needed — a gamma GLM is simpler and gives the same.`,
+    pt: `Não há zeros: Tweedie não é necessário — uma GLM gama é mais simples e dá o mesmo.`,
+  },
+  glm_tweedie_zeros: {
+    ru: `Нулей: {zeros}. Твиди считает их настоящими нулями (нет организмов, нет урожая). Значения ниже предела обнаружения — цензурирование, а не Твиди.`,
+    en: `Zeros: {zeros}. Tweedie treats them as true zeros (no organisms, no yield). Values below a detection limit are censoring, not Tweedie.`,
+    pt: `Zeros: {zeros}. Tweedie trata-os como zeros verdadeiros (sem organismos, sem produção). Valores abaixo do limite de deteção são censura, não Tweedie.`,
+  },
+  glm_tweedie_profile_failed: {
+    ru: `Профиль правдоподобия по p не построен: взято p = 1.5; задайте p вручную.`,
+    en: `The likelihood profile over p could not be built: p = 1.5 was used; set p manually.`,
+    pt: `Não foi possível construir o perfil de verosimilhança em p: usou-se p = 1.5; defina p manualmente.`,
+  },
+  glm_tweedie_dropped: {
+    ru: `Точек профиля без конечного правдоподобия: {n} (ряд плотности не сошёлся) — отброшены.`,
+    en: `Profile points without a finite likelihood: {n} (the density series did not converge) — dropped.`,
+    pt: `Pontos do perfil sem verosimilhança finita: {n} (a série da densidade não convergiu) — descartados.`,
+  },
+  glm_tweedie_edge: {
+    ru: `Максимум профиля на краю сетки (p = {p}): данные ближе к Пуассону (p → 1) или к гамме (p → 2); проверьте выбор распределения.`,
+    en: `The profile maximum is at the grid edge (p = {p}): the data are closer to Poisson (p → 1) or gamma (p → 2); check the choice of distribution.`,
+    pt: `O máximo do perfil está no limite da grelha (p = {p}): os dados estão mais próximos de Poisson (p → 1) ou da gama (p → 2); verifique a distribuição.`,
+  },
+  glm_phi_estimated: {
+    ru: `Для непрерывного отклика φ — параметр масштаба и оценивается всегда (по Пирсону).`,
+    en: `For a continuous response φ is a scale parameter and is always estimated (Pearson).`,
+    pt: `Para resposta contínua φ é um parâmetro de escala e é sempre estimado (Pearson).`,
+  },
+  glm_link_failed: {
+    ru: `Связь {link} даёт предсказания μ ≤ 0 или подгонка не сходится: выберите связь log.`,
+    en: `The {link} link gives predictions μ ≤ 0 or the fit does not converge: choose the log link.`,
+    pt: `A ligação {link} dá previsões μ ≤ 0 ou o ajuste não converge: escolha a ligação log.`,
+  },
+  glm_taylor_mismatch: {
+    ru: `Закон Тейлора: наклон lg s² по lg ȳ = {slope} (95 % ДИ {lower}–{upper}), а модель предполагает {power}. Наклон ≈ 1 — счёты, ≈ 2 — гамма, ≈ 3 — обратное гауссовское.`,
+    en: `Taylor's power law: slope of log s² on log ȳ = {slope} (95% CI {lower}–{upper}), while the model assumes {power}. Slope ≈ 1 — counts, ≈ 2 — gamma, ≈ 3 — inverse Gaussian.`,
+    pt: `Lei de Taylor: declive de log s² em log ȳ = {slope} (IC 95 % {lower}–{upper}), mas o modelo assume {power}. Declive ≈ 1 — contagens, ≈ 2 — gama, ≈ 3 — gaussiana inversa.`,
   },
   contingency_small_expected: {
     ru: `Ожидаемые частоты малы ({share} ячеек < 5): χ² ненадёжен; для 2 × 2 смотри точный тест Фишера, иначе объедини уровни.`,

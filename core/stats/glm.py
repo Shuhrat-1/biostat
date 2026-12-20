@@ -1,7 +1,9 @@
-"""Обобщённые линейные модели для долей и счётов (гл. 18 книги).
+"""Обобщённые линейные модели для долей, счётов и непрерывного отклика (гл. 18 книги).
 
 ``glm_analysis`` — биномиальная GLM (число успехов из m испытаний; связь logit,
-probit или cloglog) и пуассоновская GLM (счёты; связь log). Объясняющие члены:
+probit или cloglog), пуассоновская GLM (счёты; связь log) и GLM для положительного
+непрерывного отклика: гамма, обратное гауссовское, Твиди с нулями (связь log по
+умолчанию; см. ``glm_continuous``). Объясняющие члены:
 структурный фактор (блок) первым — внутриблочный анализ (стр. 491, 510), до
 двух факторов и ковариата (с преобразованием, например ln(доза + 0.1)).
 
@@ -22,22 +24,27 @@ probit или cloglog) и пуассоновская GLM (счёты; связь
 
 from __future__ import annotations
 
+import warnings
 from itertools import combinations, product
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy import stats
+from statsmodels.tools.sm_exceptions import DomainWarning
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label
 from core.stats.factorial import _new_result
+from core.stats.glm_continuous import CONTINUOUS, tweedie_family, tweedie_profile
 from core.stats.label_response import label_values, merge_notes
 from core.stats.linear_regression import parse_numbers
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
 
-LINKS = {"binomial": ("logit", "probit", "cloglog"), "poisson": ("log",)}
+LINKS = {"binomial": ("logit", "probit", "cloglog"), "poisson": ("log",),
+         "gamma": ("log", "inverse", "identity"),
+         "inverse_gaussian": ("log", "inverse_squared", "identity"), "tweedie": ("log",)}
 _DISPERSIONS = ("auto", "fixed", "deviance", "pearson")
 _YES_NO = ("yes", "no")
 _GRID = 101
@@ -49,12 +56,17 @@ _SELECTIONS = ("none", "backward")
 # --- Семейство и подгонка ------------------------------------------------------
 
 
-def _family(distribution: str, link: str) -> sm.families.Family:
-    """Распределение и функция связи statsmodels."""
-    links = {"logit": sm.families.links.Logit, "probit": sm.families.links.Probit,
-             "cloglog": sm.families.links.CLogLog, "log": sm.families.links.Log}
-    family = sm.families.Binomial if distribution == "binomial" else sm.families.Poisson
-    return family(link=links[link]())
+def _family(distribution: str, link: str, var_power: float = 1.5) -> sm.families.Family:
+    """Распределение и функция связи statsmodels; var_power — степень p Твиди."""
+    lk = sm.families.links
+    links = {"logit": lk.Logit, "probit": lk.Probit, "cloglog": lk.CLogLog, "log": lk.Log,
+             "inverse": lk.InversePower, "identity": lk.Identity,
+             "inverse_squared": lk.InverseSquared}
+    if distribution == "tweedie":
+        return tweedie_family(var_power, links[link]())
+    family = {"binomial": sm.families.Binomial, "poisson": sm.families.Poisson,
+              "gamma": sm.families.Gamma, "inverse_gaussian": sm.families.InverseGaussian}
+    return family[distribution](link=links[link]())
 
 
 def glm_fit(frame: pd.DataFrame, x: np.ndarray, family: sm.families.Family) -> dict:
@@ -63,7 +75,10 @@ def glm_fit(frame: pd.DataFrame, x: np.ndarray, family: sm.families.Family) -> d
     binomial = "m" in frame
     endog = np.column_stack([y, frame["m"] - y]) if binomial else y
     offset = frame["off"].to_numpy(float) if "off" in frame else None
-    res = sm.GLM(endog, x, family=family, offset=offset).fit(tol=1e-10, maxiter=200)
+    with warnings.catch_warnings(), np.errstate(invalid="ignore", divide="ignore"):
+        # обратная связь у гаммы: μ > 0 не гарантировано — проверка в _analyse_guarded
+        warnings.simplefilter("ignore", DomainWarning)
+        res = sm.GLM(endog, x, family=family, offset=offset).fit(tol=1e-10, maxiter=200)
     scale = frame["m"].to_numpy(float) if binomial else np.ones_like(y)
     eta = x @ np.asarray(res.params) + (0.0 if offset is None else offset)
     return {"res": res, "beta": np.asarray(res.params), "cov1": np.asarray(res.cov_params()),
@@ -79,6 +94,8 @@ class Model:
                  family: sm.families.Family) -> None:
         self.terms = Terms(frame, factors, variates)
         self.frame, self.family = frame, family
+        self.continuous = isinstance(family, (sm.families.Gamma, sm.families.InverseGaussian,
+                                              sm.families.Tweedie))
         self._cache: dict[tuple, dict] = {}
         self.lof_x = (frame.groupby("lof")["x"].first().to_dict() if "lof" in frame else {})
 
@@ -95,10 +112,21 @@ class Model:
 # --- Дисперсия и ANODEV ---------------------------------------------------------
 
 
-def dispersion(fit: dict, mode: str, binary: bool, alpha: float) -> dict:
-    """Проверка сверхдисперсии и выбор φ (стр. 488–489, 492–493, 501)."""
+def dispersion(fit: dict, mode: str, binary: bool, alpha: float,
+               continuous: bool = False) -> dict:
+    """Проверка сверхдисперсии и выбор φ (стр. 488–489, 492–493, 501).
+
+    Непрерывный отклик (гамма, обратное гауссовское, Твиди): φ — параметр масштаба,
+    оценивается всегда (по Пирсону, как summary.glm в R; по отклонению — по выбору).
+    """
     df = fit["df"]
     est = {"deviance": fit["deviance"] / df, "pearson": fit["pearson"] / df} if df > 0 else {}
+    if continuous:
+        source = "deviance" if mode == "deviance" else "pearson"
+        phi = est.get(source, float("nan"))
+        return {"phi": phi, "estimated": True, "source": source,
+                "p_overdispersion": float("nan"), "deviance_estimate": est.get("deviance"),
+                "pearson_estimate": est.get("pearson"), "underdispersion": False}
     p_over = float(stats.chi2.sf(fit["deviance"], df)) if df > 0 else float("nan")
     if binary or mode == "fixed" or not est:
         phi, source = 1.0, "fixed"
@@ -316,10 +344,14 @@ def _curve(model: Model, fit: dict, disp: dict, raw_x: np.ndarray,
             "upper": [r["natural_upper"] for r in rows], "eta": [r["eta"] for r in rows]}
 
 
-def residual_plots(fit: dict, disp: dict) -> dict:
-    """Стандартизованные остатки отклонения r_D/√(φ(1 − h)) (стр. 495, Figs 18.4, 18.6)."""
+def residual_plots(fit: dict, disp: dict, observed: bool = True) -> dict:
+    """Стандартизованные остатки отклонения r_D/√(φ(1 − h)) (стр. 495, Figs 18.4, 18.6).
+
+    observed=False — рычаги по весам IRLS (как hatvalues в R): у неканонической связи
+    наблюдаемый гессиан может быть отрицательным.
+    """
     res = fit["res"]
-    h = np.asarray(res.get_influence().hat_matrix_diag)
+    h = np.asarray(res.get_influence(observed=observed).hat_matrix_diag)
     r = np.asarray(res.resid_deviance) / np.sqrt(disp["phi"] * np.clip(1 - h, 1e-12, None))
     n = r.size
     blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
@@ -348,21 +380,26 @@ def _collect(values: list[float], slots: dict[str, list | None], trials: list | 
     return frame, dropped
 
 
-def _check_exposure(frame: pd.DataFrame, distribution: str, result: StatResult) -> bool:
-    """Экспозиция (время, площадь, объём) — только для пуассоновской модели и только > 0."""
+def _check_exposure(frame: pd.DataFrame, distribution: str, result: StatResult,
+                    link: str = "log") -> bool:
+    """Экспозиция (время, площадь, усилие) — смещение log e: связь log, не биномиальная, e > 0."""
     if "e" not in frame:
         return True
-    if distribution != "poisson" or "off" not in frame:
+    if distribution == "binomial" or link != "log" or "off" not in frame:
         result.add_warning("glm_bad_exposure", "Экспозиция (смещение log e) — только для "
-                           "пуассоновской модели и только положительная.", Severity.ERROR)
+                           "модели счётов или непрерывного отклика со связью log и только "
+                           "положительная.", Severity.ERROR)
         return False
     result.parameters["offset"] = "log(exposure)"
     return True
 
 
 def _check_response(frame: pd.DataFrame, distribution: str, result: StatResult) -> bool:
-    """Целые неотрицательные счёты; для биномиального 0 ≤ y ≤ m, m ≥ 1."""
+    """Целые неотрицательные счёты; для биномиального 0 ≤ y ≤ m, m ≥ 1; непрерывный — см.
+    ``_check_continuous``."""
     y = frame["y"].to_numpy(float)
+    if distribution in CONTINUOUS:
+        return _check_continuous(y, distribution, result)
     if distribution == "binomial" and "m" not in frame:
         result.add_warning("glm_no_trials", "Для биномиальной GLM нужна колонка числа испытаний "
                            "или постоянное число испытаний m.", Severity.ERROR)
@@ -376,6 +413,25 @@ def _check_response(frame: pd.DataFrame, distribution: str, result: StatResult) 
     if np.any(y != np.round(y)):
         result.add_warning("glm_non_integer", "Отклик не целый: GLM рассчитана на счёты.",
                            Severity.WARNING)
+    return True
+
+
+def _check_continuous(y: np.ndarray, distribution: str, result: StatResult) -> bool:
+    """Гамма и обратное гауссовское — y > 0; Твиди — y ≥ 0 и нужны нули."""
+    zeros = int(np.sum(y == 0))
+    if np.any(y < 0) or (distribution != "tweedie" and zeros):
+        result.add_warning("glm_positive_response", "Для гамма- и обратной гауссовской GLM "
+                           f"отклик должен быть > 0 (нулей: {zeros}); отклик с нулями — Твиди.",
+                           Severity.ERROR, params={"zeros": zeros})
+        return False
+    if distribution == "tweedie" and zeros == 0:
+        result.add_warning("glm_tweedie_no_zeros", "Нулей нет: Твиди не нужно — гамма-GLM "
+                           "проще и даёт то же.", Severity.WARNING)
+    if distribution == "tweedie" and zeros:
+        result.add_warning("glm_tweedie_zeros", f"Нулей: {zeros}. Твиди считает их настоящими "
+                           "нулями (нет организмов, нет урожая); значения ниже предела "
+                           "обнаружения — цензурирование, а не Твиди.", Severity.INFO,
+                           params={"zeros": zeros, "share": round(zeros / y.size, 3)})
     return True
 
 
@@ -438,15 +494,19 @@ def glm_analysis(
     dose_for_p: str = "",
     alpha: float = 0.05,
     success: str = "",
+    var_power: float = 0.0,
     column_names: dict[str, str] | None = None,
 ) -> StatResult:
-    """Биномиальная или пуассоновская GLM с ANODEV, сверхдисперсией и предсказаниями (гл. 18).
+    """GLM с ANODEV, дисперсией и предсказаниями (гл. 18): биномиальная, пуассоновская, гамма,
+    обратная гауссовская, Твиди (var_power = 0 — степень p по профилю правдоподобия).
 
     Отклик из двух меток («да/нет») — биномиальная модель с m = 1, «успех» — параметр success.
     """
     link = _check_options(distribution, link, dispersion_method, interactions, alpha)
     if lack_of_fit not in _YES_NO or selection not in _SELECTIONS:
         raise ValueError(f"lack_of_fit ∈ {_YES_NO}, selection ∈ {_SELECTIONS}")
+    if var_power and not 1 < var_power < 2:
+        raise ValueError("var_power: 0 (оценить) или 1 < p < 2")
     m1 = distribution == "binomial" and trials is None and int(n_trials) <= 1
     values, notes = label_values("glm_analysis", values, success, m1)
     if values is None:
@@ -469,18 +529,39 @@ def glm_analysis(
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
                            Severity.INFO)
-    ok = (_check_exposure(frame, distribution, result)
+    ok = (_check_exposure(frame, distribution, result, link)
           and _check_response(frame, distribution, result)
           and _check_terms(frame, factors, variates, result)
           and (not variates or _transform_column(frame, "x", covariate_transform,
                                                  covariate_offset, result)))
     if ok:
-        model = Model(frame, factors, variates, _family(distribution, link))
+        power = (_tweedie_power(frame, (factors, variates), interactions == "yes",
+                                float(var_power), result) if distribution == "tweedie" else 1.5)
+        model = Model(frame, factors, variates, _family(distribution, link, power))
         spec = {"factors": factors, "variates": variates, "interactions": interactions == "yes",
                 "transform": (covariate_transform, covariate_offset), "x_predict": x_predict,
                 "raw_x": _raw_covariate(covariate, frame), "dose_for_p": dose_for_p}
-        _analyse(model, spec, names, result)
+        _analyse_guarded(model, spec, names, result)
     return result
+
+
+def _analyse_guarded(model: Model, spec: dict, names: dict[str, str],
+                     result: StatResult) -> None:
+    """Связь не log у непрерывного отклика может увести μ за 0: тогда — понятная ошибка."""
+    if not model.continuous or result.parameters["link"] == "log":
+        _analyse(model, spec, names, result)
+        return
+    try:
+        bad = not np.all(model.fit(model_terms(spec["factors"], spec["variates"],
+                                               spec["interactions"]))["mu"] > 0)
+    except (ValueError, np.linalg.LinAlgError):
+        bad = True
+    if bad:
+        result.add_warning("glm_link_failed", f"Связь {result.parameters['link']} даёт "
+                           "предсказания μ ≤ 0 или подгонка не сходится: выберите связь log.",
+                           Severity.ERROR, params={"link": result.parameters["link"]})
+        return
+    _analyse(model, spec, names, result)
 
 
 def _names(column_names: dict[str, str] | None, factors: list[str],
@@ -494,15 +575,52 @@ def _names(column_names: dict[str, str] | None, factors: list[str],
 
 
 def _check_options(distribution: str, link: str, dispersion_method: str, interactions: str,
-                   alpha: float) -> str:
-    """Проверка опций; canonical → logit (биномиальное) или log (пуассоновское)."""
-    if distribution not in LINKS or dispersion_method not in _DISPERSIONS or \
+                   alpha: float, families: tuple[str, ...] = tuple(LINKS)) -> str:
+    """Проверка опций; canonical → связь по умолчанию: logit (биномиальное), иначе log."""
+    if distribution not in families or dispersion_method not in _DISPERSIONS or \
             interactions not in _YES_NO or not 0 < alpha < 1:
-        raise ValueError(f"distribution ∈ {tuple(LINKS)}, dispersion_method ∈ {_DISPERSIONS}")
+        raise ValueError(f"distribution ∈ {families}, dispersion_method ∈ {_DISPERSIONS}")
     link = LINKS[distribution][0] if link == "canonical" else link
     if link not in LINKS[distribution]:
         raise ValueError(f"link для {distribution}: {LINKS[distribution]}")
     return link
+
+
+def _tweedie_power(frame: pd.DataFrame, members: tuple[list[str], list[str]],
+                   interactions: bool, var_power: float, result: StatResult) -> float:
+    """Степень p Твиди: заданная или по профилю правдоподобия полной модели (Dunn & Smyth 2005)."""
+    factors, variates = members
+    if var_power:
+        return var_power
+    terms = model_terms(factors, variates, interactions)
+
+    def fit_at(p: float) -> np.ndarray:
+        return Model(frame, factors, variates, _family("tweedie", "log", p)).fit(terms)["mu"]
+
+    prof = tweedie_profile(fit_at, frame["y"].to_numpy(float))
+    if not prof["ok"]:
+        result.add_warning("glm_tweedie_profile_failed", "Профиль правдоподобия по p не "
+                           "построен: p = 1.5 по умолчанию; задайте p вручную.", Severity.WARNING)
+        return 1.5
+    _profile_warnings(prof, result)
+    result.parameters["tweedie_profile"] = {
+        "p_hat": prof["p_hat"], "ci_lower": prof["ci"][0], "ci_upper": prof["ci"][1],
+        "phi_ml": prof["phi_ml"], "loglik": prof["loglik"], "cut": prof["cut"],
+        "points": prof["points"]}
+    return float(prof["p_hat"])
+
+
+def _profile_warnings(prof: dict, result: StatResult) -> None:
+    """Отброшенные точки профиля (ряд плотности не сошёлся) и максимум на краю сетки."""
+    if prof["dropped"]:
+        result.add_warning("glm_tweedie_dropped", f"Точек профиля без конечного правдоподобия: "
+                           f"{prof['dropped']} (ряд плотности не сошёлся) — отброшены.",
+                           Severity.INFO, params={"n": prof["dropped"]})
+    if prof["at_edge"]:
+        result.add_warning("glm_tweedie_edge", f"Максимум профиля на краю (p = "
+                           f"{prof['p_hat']:.2f}): ближе к Пуассону (p → 1) или гамме (p → 2); "
+                           "проверьте выбор распределения.", Severity.WARNING,
+                           params={"p": round(prof["p_hat"], 2)})
 
 
 def _raw_covariate(covariate: list | None, frame: pd.DataFrame) -> np.ndarray | None:
@@ -522,19 +640,24 @@ def _analyse(model: Model, spec: dict, names: dict[str, str], result: StatResult
         result.add_warning("glm_not_converged", "Итерации IRLS не сошлись: возможно полное "
                            "разделение (доли 0 или 1 в целой группе).", Severity.WARNING)
     binary = "m" in model.frame and bool((model.frame["m"] == 1).all())
-    disp = dispersion(full, mode, binary, alpha)
+    disp = dispersion(full, mode, binary, alpha, model.continuous)
     result.parameters.update({
         "terms": [_label(t, names) for t in terms], "anodev": anodev(model, terms, disp),
         "dispersion": disp, "sequential": sequential(model, terms, disp, names)})
     if len([f for f in spec["factors"] if f != "blk"]) == 2:
         rev = model_terms(spec["factors"], spec["variates"], spec["interactions"], reverse=True)
         result.parameters["sequential_reverse"] = sequential(model, rev, disp, names)
-    _dispersion_warnings(disp, binary, mode, result)
+    if model.continuous:
+        if mode == "fixed":
+            result.add_warning("glm_phi_estimated", "Для непрерывного отклика φ — параметр "
+                               "масштаба и оценивается всегда (по Пирсону).", Severity.INFO)
+    else:
+        _dispersion_warnings(disp, binary, mode, result)
     final, final_disp = full, disp
     if result.parameters["selection"] == "backward":
         chosen, steps = backward(model, terms, (mode, binary, alpha), names)
         final = model.fit(chosen)
-        final_disp = dispersion(final, mode, binary, alpha)
+        final_disp = dispersion(final, mode, binary, alpha, model.continuous)
         result.parameters.update({"selection_steps": steps, "final_terms":
                                   [_label(t, names) for t in chosen],
                                   "final_anodev": anodev(model, chosen, final_disp),
@@ -565,14 +688,39 @@ def _dispersion_warnings(disp: dict, binary: bool, mode: str, result: StatResult
                            Severity.INFO)
 
 
-def _diagnostics(model: Model, fit: dict) -> dict:
-    """Ротограмма (счёты) или остатки по интервалам (доли) и квантильные остатки."""
+def _diagnostics(model: Model, fit: dict, disp: dict) -> dict:
+    """Ротограмма (счёты), остатки по интервалам (доли) или закон Тейлора и доля нулей
+    (непрерывный отклик); всегда — квантильные остатки."""
     from core.stats.glm_plots import binomial_plots, count_plots
 
     y = model.frame["y"].to_numpy(float)
+    if model.continuous:
+        return _continuous_diagnostics(model, fit, disp)
     if "m" in model.frame:
         return binomial_plots(y, model.frame["m"].to_numpy(float), fit["mu"])
     return count_plots(y, fit["mu"])
+
+
+def _treatment_cells(frame: pd.DataFrame) -> list[str] | None:
+    """Ячейки факторов обработок (A, A × B) для закона Тейлора и доли нулей."""
+    cols = [c for c in ("A", "B") if c in frame]
+    if not cols:
+        return None
+    return frame[cols].astype(str).agg(" × ".join, axis=1).tolist()
+
+
+def _continuous_diagnostics(model: Model, fit: dict, disp: dict) -> dict:
+    """Квантильные остатки, закон Тейлора, доля нулей (Твиди: φ по МП при итоговых μ)."""
+    from core.stats.glm_continuous import continuous_plots, phi_ml
+
+    y, fam = model.frame["y"].to_numpy(float), model.family
+    if isinstance(fam, sm.families.Tweedie):
+        p = float(fam.var_power)
+        phi = phi_ml(y, fit["mu"], p)[0]
+        return continuous_plots("tweedie", y, fit["mu"], phi,
+                                _treatment_cells(model.frame), p) | {"phi_ml": phi}
+    name = "gamma" if isinstance(fam, sm.families.Gamma) else "inverse_gaussian"
+    return continuous_plots(name, y, fit["mu"], disp["phi"], _treatment_cells(model.frame), None)
 
 
 def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str],
@@ -585,7 +733,8 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
         "parameter_tests": params, "cells": cell_predictions(model, fit),
         "comparisons": comparisons(preds, fit, disp, result.parameters["link"], alpha),
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
-        "plots": {**residual_plots(fit, disp), "glm_diagnostics": _diagnostics(model, fit)}})
+        "plots": {**residual_plots(fit, disp, not model.continuous),
+                  "glm_diagnostics": _diagnostics(model, fit, disp)}})
     if any("x" in t for t in fit["terms"]) and not any("lof" in t for t in fit["terms"]):
         points = parse_numbers(spec["x_predict"])
         result.parameters["predictions"] = covariate_predictions(
@@ -595,6 +744,8 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
         y = model.frame["y"] / model.frame.get("m", 1.0)
         result.parameters["points"] = {"x": spec["raw_x"].tolist(), "y": y.tolist()}
     _statistics(model, fit, disp, result)
+    if model.continuous:
+        _continuous_summary(model, result)
     for row in params:
         result.estimates.append(Estimate(name=row["term"], value=row["estimate"],
                                          ci_lower=row["ci_lower"], ci_upper=row["ci_upper"],
@@ -612,6 +763,40 @@ def _statistics(model: Model, fit: dict, disp: dict, result: StatResult) -> None
         "p_overdispersion": disp["p_overdispersion"], "model_deviance": test["deviance"],
         "model_df": test["df"], "p_model": test["p"], **({"F_model": test["F"]} if "F" in test
                                                         else {})})
+
+
+def _continuous_summary(model: Model, result: StatResult) -> None:
+    """CV = √φ (гамма), p и φ по МП, доли нулей (Твиди), наклон закона Тейлора."""
+    gd = result.parameters["plots"]["glm_diagnostics"]
+    stats_ = result.statistics
+    fam = model.family
+    if isinstance(fam, sm.families.Gamma):
+        stats_["cv"] = float(np.sqrt(stats_["phi"]))
+    if isinstance(fam, sm.families.Tweedie):
+        y, cells = model.frame["y"].to_numpy(float), gd.get("zero_share", {}).get("cells", [])
+        stats_.update({"var_power": float(fam.var_power), "phi_ml": gd.pop("phi_ml"),
+                       "zero_observed": float(np.mean(y == 0))})
+        if cells:
+            stats_["zero_expected"] = float(sum(c["expected"] * c["n"] for c in cells) / y.size)
+    if mv := gd.get("mean_variance"):
+        stats_["taylor_slope"] = mv["slope"]
+        _taylor_warning(mv, fam, result)
+
+
+def _taylor_warning(mv: dict, fam: sm.families.Family, result: StatResult) -> None:
+    """Наклон закона Тейлора не согласуется со степенью дисперсии выбранного семейства."""
+    from core.stats.glm_continuous import family_hint
+
+    power = 2.0 if isinstance(fam, sm.families.Gamma) else (
+        float(fam.var_power) if isinstance(fam, sm.families.Tweedie) else 3.0)
+    lo, hi = mv["slope_lower"], mv["slope_upper"]
+    if np.isfinite(lo) and not lo <= power <= hi:
+        result.add_warning("glm_taylor_mismatch", f"Закон Тейлора: наклон lg s² по lg ȳ = "
+                           f"{mv['slope']:.2f} (95 % ДИ {lo:.2f}–{hi:.2f}), а модель "
+                           f"предполагает {power:g}.", Severity.WARNING,
+                           params={"slope": round(mv["slope"], 2), "lower": round(lo, 2),
+                                   "upper": round(hi, 2), "power": round(power, 2),
+                                   "hint": family_hint(mv["slope"]) or ""})
 
 
 # --- Отбор членов -----------------------------------------------------------------
@@ -642,7 +827,7 @@ def backward(model: Model, terms: list[tuple[str, ...]], options: tuple[str, boo
     current, steps = list(terms), []
     while True:
         fit = model.fit(current)
-        disp = dispersion(fit, mode, binary, alpha)
+        disp = dispersion(fit, mode, binary, alpha, model.continuous)
         tests = marginal_tests(model, current, disp, names)
         if not tests:
             break

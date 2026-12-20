@@ -702,6 +702,8 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_ladybird", {c: ("tests.book_ch18_data", "ladybird_columns")
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
+    ("biostat_leafspot", {c: ("tests.test_beta_regression", "leafspot_columns")
+                          for c in ("блок", "фунгицид", "сорт", "поражение %")}),
     ("lme4_cbpp", {c: ("tests.test_glmm", "cbpp_columns") for c in ("стадо", "период", "случаи", "голов")}),
     ("welham_fse", {c: ("tests.book_ch16_data", "fse_columns")
                     for c in ("ферма", "поле", "год", "вариант", "сорняки", "банк семян")}),

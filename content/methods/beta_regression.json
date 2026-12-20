@@ -1,0 +1,373 @@
+{
+ "id": "beta_regression",
+ "leaf": "R2.beta",
+ "example": {
+  "data": "biostat_leafspot",
+  "response": "поражение %",
+  "factor_a": "фунгицид",
+  "factor_b": "сорт",
+  "block": "блок",
+  "order": [
+   "контроль",
+   "A",
+   "B"
+  ]
+ },
+ "ru": {
+  "description": "Бета-регрессия: доли и проценты без числа испытаний (поражение листьев, покрытие, всхожесть в %) — распределение бета, логит-связь, постоянная точность φ, тесты отношения правдоподобия, предсказанные доли и отношения шансов; идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод.",
+  "summary": "анализирует доли и проценты, у которых нет числа испытаний m: поражение, покрытие, доля площади",
+  "lead": "Поражение листа оценено глазом в процентах, покрытие делянки — по фото: «успехов из m» здесь нет, а разброс у краёв 0 и 100 % сжимается. Бета-регрессия описывает такую долю родным распределением на (0, 1) и сравнивает варианты на шкале логита.",
+  "idea": [
+   "Биномиальной GLM нужна пара «k успехов из m». У доли площади или визуальной оценки поражения $m$ нет, а разброс всё равно зависит от среднего: у краёв он меньше, в середине больше. Бета-распределение на (0, 1) задаётся средним $\\mu$ и точностью $\\phi$: $\\mathrm{Var}(y) = \\mu(1 - \\mu)/(1 + \\phi)$ [предл.: Ferrari & Cribari-Neto 2004]. Среднее связано с факторами через логит, как в логистической регрессии, поэтому $e^{\\beta}$ — отношение шансов.",
+   "Учебный пример BioStat — поражение листьев пятнистостью в опыте 3 фунгицида × 2 сорта в ⟦n⟧ делянках, 6 блоков RCBD. Взаимодействие фунгицид × сорт не подтверждается (LR = ⟦i0_lr:.2f⟧ на ⟦i0_df⟧ df, P = ⟦i0_p:.3f⟧), и аддитивная модель блок + фунгицид + сорт оценивает поражение без фунгицида ⟦fp0_natural:.3f⟧ (95 % ДИ ⟦fp0_natural_lower:.3f⟧…⟦fp0_natural_upper:.3f⟧), с A — ⟦fp1_natural:.3f⟧, с B — ⟦fp2_natural:.3f⟧ [BioStat].",
+   "Доли 0 и 1 бета-распределение не допускает. Их сжимают внутрь интервала: $y' = (y(n - 1) + 0.5)/n$ [предл.: Smithson & Verkuilen 2006]; BioStat делает это сам и предупреждает — при многих точных 0 и 1 оценки зависят от сжатия."
+  ],
+  "formulas": [
+   {
+    "text_before": "Делянка блока *i*, фунгицид *j*, сорт *k* [предл.: Ferrari & Cribari-Neto 2004; Cribari-Neto & Zeileis 2010]:",
+    "tex": "y_{ijk} \\sim \\mathrm{Beta}\\bigl(\\mu_{ijk}\\phi,\\ (1 - \\mu_{ijk})\\phi\\bigr),\\qquad \\mathrm{logit}\\,\\mu_{ijk} = \\beta_0 + \\mathrm{Block}_i + \\mathrm{Fung}_j + \\mathrm{Cult}_k",
+    "text_after": "Точность $\\phi$ одна на все делянки: $\\hat\\phi$ = ⟦phi_phi:.1f⟧ (95 % ДИ ⟦phi_ci_lower:.1f⟧…⟦phi_ci_upper:.1f⟧, через $\\ln\\phi$). Чем больше $\\phi$, тем теснее доли вокруг среднего; дисперсия $\\mu(1 - \\mu)/(1 + \\phi)$ наибольшая при $\\mu$ = 0.5 [предл.: Ferrari & Cribari-Neto 2004]."
+   },
+   {
+    "title": "Тесты членов — отношение правдоподобия",
+    "tex": "\\begin{array}{lrrr} \\text{член} & \\mathrm{LR} & df & P \\\\ \\hline -\\,\\text{фунгицид.сорт} & ⟦i0_lr:.2f⟧ & ⟦i0_df⟧ & ⟦i0_p:.3f⟧ \\\\ -\\,\\text{фунгицид} & ⟦t0_lr:.2f⟧ & ⟦t0_df⟧ & ⟦t0_p:rel⟧ \\\\ -\\,\\text{сорт} & ⟦t1_lr:.2f⟧ & ⟦t1_df⟧ & ⟦t1_p:rel⟧ \\end{array}",
+    "text_after": "$\\mathrm{LR} = 2(\\ell_1 - \\ell_0)$ — модель с членом против модели без него, χ² на число параметров члена. Член исключается с соблюдением маргинальности: фунгицид и сорт проверяются в аддитивной модели, когда взаимодействия в ней нет [предл.: Cribari-Neto & Zeileis 2010] [BioStat]."
+   },
+   {
+    "title": "Предсказанные доли и отношения шансов",
+    "tex": "\\hat\\eta_{\\text{контроль}} - \\hat\\eta_{A} = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.2f⟧\\ (⟦c0_ratio_lower:.2f⟧…⟦c0_ratio_upper:.2f⟧)",
+    "text_after": "Средние уровней считаются на шкале логита, усредняются по блокам и сорту и переводятся в доли; ДИ асимметричен. Шансы поражения без фунгицида в ⟦c0_ratio:.2f⟧ раза выше, чем с A, и в ⟦c1_ratio:.2f⟧ раза — чем с B. Псевдо-$R^2$ = ⟦pseudo_r2:.2f⟧ — квадрат корреляции $\\mathrm{logit}\\,y$ и $\\hat\\eta$ [предл.: Ferrari & Cribari-Neto 2004]."
+   }
+  ],
+  "example_table": {
+   "note": "Учебный набор BioStat: ⟦n⟧ делянок, 6 блоков × (3 фунгицида × 2 сорта), поражение листьев в % (отклик имитирован; значения больше 1 приняты за проценты и поделены на 100). Средние наблюдённые поражения: контроль ⟦cm0:.1f⟧ %, A ⟦cm1:.1f⟧ %, B ⟦cm2:.1f⟧ %. Аддитивная модель: log L = ⟦loglik:.2f⟧, AIC = ⟦aic:.2f⟧ (с взаимодействием ⟦full_aic:.2f⟧); LR модели против нулевой ⟦lr_model:.1f⟧ на ⟦df_model⟧ df, P ⟦p_model:rel⟧."
+  },
+  "pros": [
+   "**Доля без числа испытаний:** визуальная оценка поражения, покрытие, доля площади — там, где пары «k из m» нет и биномиальная GLM неприменима [предл.: Ferrari & Cribari-Neto 2004].",
+   "**Разброс, зависящий от среднего, — в модели:** дисперсия $\\mu(1 - \\mu)/(1 + \\phi)$ сжимается у краёв, предсказания не выходят за 0 и 1 — трансформация отклика не нужна [предл.: Smithson & Verkuilen 2006].",
+   "**Отношения шансов и доли с ДИ** по уровням, как в логистической GLM; связи probit, cloglog и loglog — параметр метода [предл.: Cribari-Neto & Zeileis 2010].",
+   "**Те же факторы, блоки и ковариата,** что в GLM: блоки RCBD — членом модели, взаимодействие проверяется тестом отношения правдоподобия [BioStat]."
+  ],
+  "cons": [
+   "**Точные 0 и 1 не допускаются:** их приходится сжимать, и при многих таких значениях оценки зависят от сжатия; нужна модель с массой в нулях или биномиальная GLM с $m$ [предл.: Smithson & Verkuilen 2006].",
+   "**Точность $\\phi$ постоянна:** если разброс различается между вариантами сверх $\\mu(1 - \\mu)$, нужна модель точности со своими членами — в BioStat её нет [предл.: Cribari-Neto & Zeileis 2010] [BioStat].",
+   "**Блок — фиксированный член:** случайных эффектов нет; группировку с многими уровнями модель учитывает только как фиксированный фактор [BioStat].",
+   "**Тесты асимптотические:** LR и z-интервалы надёжны при достаточном числе делянок; при малых — осторожно [предл.: Ferrari & Cribari-Neto 2004]."
+  ],
+  "assumptions": [
+   {
+    "name": "Доля на интервале (0, 1)",
+    "meaning": "Отклик — доля или процент единицы опыта, а не «k из m»; значения строго между 0 и 1.",
+    "biostat": "Проверяется: значения больше 1 — проценты (делятся на 100), вне [0, 100] — ошибка; 0 и 1 сжимаются с предупреждением."
+   },
+   {
+    "name": "Логит-связь и постоянная точность",
+    "meaning": "Эффекты складываются на шкале логита; $\\phi$ одна для всех делянок.",
+    "biostat": "Квантильные остатки $\\Phi^{-1}(F_{\\mathrm{Beta}}(y))$ на графике Q-Q должны лежать у прямой $y = x$ [предл.: Dunn & Smyth 1996]."
+   },
+   {
+    "name": "Независимые единицы",
+    "meaning": "Делянки независимы; несколько оценок одной делянки — не повторности.",
+    "biostat": "Не проверяется расчётом — это свойство плана."
+   }
+  ],
+  "map_intro": [
+   "Карта ведёт к листу «Доля или % без числа испытаний» подсказкой `R2.4`: дробные значения в [0, 1] или проценты 0–100 по имени колонки (знак % или слово «процент»), и ни колонки $m$, ни похожей на неё. Если $m$ есть — та же подсказка ведёт к биномиальной GLM по числу успехов.",
+   "Сильного сигнала у листа нет: доля в процентах может быть и долей «k из m», пересчитанной в %, — тогда точнее биномиальная GLM с $m$."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "R2.3"
+    ],
+    "when": "есть число испытаний $m$: доля — $k$ успехов из $m$",
+    "advantage": "Биномиальное распределение, сверхдисперсия, анализ девианса, как в книге",
+    "cost": "Без $m$ неприменима"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "поражение оценено баллами (классами шкалы), а не процентом",
+    "advantage": "Не требует, чтобы баллы были равноотстоящими",
+    "cost": "Теряет точность, если есть настоящий процент"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.4"
+    ],
+    "text": "Колонка «поражение %» — дробные значения 6–64 и знак % в имени, колонки $m$ нет: подсказка ведёт к бета-регрессии."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "Сигналы структуры видят блоки и скрещённые фунгицид × сорт — в бета-регрессии это члены модели: блок + фунгицид × сорт."
+   },
+   {
+    "signals": [
+     "B4.1",
+     "B4.2"
+    ],
+    "text": "Нормальность и однородность разброса на исходной шкале к бета-регрессии не относятся: её дисперсия по построению зависит от среднего."
+   }
+  ],
+  "next": "В отчёте — шкала отклика и сжатие 0/1, если было, связь, тесты отношения правдоподобия членов, $\\hat\\phi$ с ДИ, параметры на шкале логита, предсказанные доли по уровням с ДИ, отношения шансов и график квантильных остатков [предл.: Cribari-Neto & Zeileis 2010].",
+  "sources": {
+   "model": "[предл.: Ferrari & Cribari-Neto 2004; Smithson & Verkuilen 2006; Cribari-Neto & Zeileis 2010]; [BioStat].",
+   "pros_cons": "[предл.: Ferrari & Cribari-Neto 2004; Smithson & Verkuilen 2006; Cribari-Neto & Zeileis 2010]; [BioStat].",
+   "assumptions": "[предл.: Ferrari & Cribari-Neto 2004; Dunn & Smyth 1996]; [BioStat]."
+  },
+  "symbols": [
+   "y_beta",
+   "phi_beta",
+   "eta_logit",
+   "odds_ratio",
+   "lr_test",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Beta regression: proportions and percentages without a number of trials (leaf disease severity, cover, germination in %) — beta distribution, logit link, constant precision φ, likelihood-ratio tests, predicted proportions and odds ratios; the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "summary": "analyzes proportions and percentages that have no number of trials m: disease severity, cover, share of area",
+  "lead": "Leaf disease is scored by eye in percent, plot cover from a photo: there are no “successes out of m” here, and the spread shrinks near 0 and 100 %. Beta regression describes such a proportion by its own distribution on (0, 1) and compares treatments on the logit scale.",
+  "idea": [
+   "A binomial GLM needs a pair “k successes out of m”. A share of area or a visual severity score has no $m$, yet its spread still depends on the mean: smaller near the bounds, larger in the middle. The beta distribution on (0, 1) is set by the mean $\\mu$ and the precision $\\phi$: $\\mathrm{Var}(y) = \\mu(1 - \\mu)/(1 + \\phi)$ [proposed: Ferrari & Cribari-Neto 2004]. The mean is linked to the factors through the logit, as in logistic regression, so $e^{\\beta}$ is an odds ratio.",
+   "The BioStat illustrative example is leaf-spot severity in a trial of 3 fungicides × 2 cultivars on ⟦n⟧ plots, 6 RCBD blocks. The fungicide × cultivar interaction is not supported (LR = ⟦i0_lr:.2f⟧ on ⟦i0_df⟧ df, P = ⟦i0_p:.3f⟧), and the additive model block + fungicide + cultivar estimates severity without fungicide at ⟦fp0_natural:.3f⟧ (95% CI ⟦fp0_natural_lower:.3f⟧…⟦fp0_natural_upper:.3f⟧), with A at ⟦fp1_natural:.3f⟧ and with B at ⟦fp2_natural:.3f⟧ [BioStat].",
+   "The beta distribution does not allow proportions of exactly 0 and 1. They are squeezed into the interval: $y' = (y(n - 1) + 0.5)/n$ [proposed: Smithson & Verkuilen 2006]; BioStat does this itself and warns — with many exact 0s and 1s the estimates depend on the squeeze."
+  ],
+  "formulas": [
+   {
+    "text_before": "Plot in block *i*, fungicide *j*, cultivar *k* [proposed: Ferrari & Cribari-Neto 2004; Cribari-Neto & Zeileis 2010]:",
+    "tex": "y_{ijk} \\sim \\mathrm{Beta}\\bigl(\\mu_{ijk}\\phi,\\ (1 - \\mu_{ijk})\\phi\\bigr),\\qquad \\mathrm{logit}\\,\\mu_{ijk} = \\beta_0 + \\mathrm{Block}_i + \\mathrm{Fung}_j + \\mathrm{Cult}_k",
+    "text_after": "One precision $\\phi$ for all plots: $\\hat\\phi$ = ⟦phi_phi:.1f⟧ (95% CI ⟦phi_ci_lower:.1f⟧…⟦phi_ci_upper:.1f⟧, via $\\ln\\phi$). The larger $\\phi$, the tighter the proportions around the mean; the variance $\\mu(1 - \\mu)/(1 + \\phi)$ is largest at $\\mu$ = 0.5 [proposed: Ferrari & Cribari-Neto 2004]."
+   },
+   {
+    "title": "Tests of terms — likelihood ratio",
+    "tex": "\\begin{array}{lrrr} \\text{term} & \\mathrm{LR} & df & P \\\\ \\hline -\\,\\text{fungicide.cultivar} & ⟦i0_lr:.2f⟧ & ⟦i0_df⟧ & ⟦i0_p:.3f⟧ \\\\ -\\,\\text{fungicide} & ⟦t0_lr:.2f⟧ & ⟦t0_df⟧ & ⟦t0_p:rel⟧ \\\\ -\\,\\text{cultivar} & ⟦t1_lr:.2f⟧ & ⟦t1_df⟧ & ⟦t1_p:rel⟧ \\end{array}",
+    "text_after": "$\\mathrm{LR} = 2(\\ell_1 - \\ell_0)$ — the model with a term against the model without it, χ² on the number of the term's parameters. Terms are dropped respecting marginality: fungicide and cultivar are tested in the additive model, which has no interaction [proposed: Cribari-Neto & Zeileis 2010] [BioStat]."
+   },
+   {
+    "title": "Predicted proportions and odds ratios",
+    "tex": "\\hat\\eta_{\\text{control}} - \\hat\\eta_{A} = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.2f⟧\\ (⟦c0_ratio_lower:.2f⟧…⟦c0_ratio_upper:.2f⟧)",
+    "text_after": "Level means are computed on the logit scale, averaged over blocks and cultivars and turned into proportions; the CI is asymmetric. The odds of disease without fungicide are ⟦c0_ratio:.2f⟧ times higher than with A and ⟦c1_ratio:.2f⟧ times higher than with B. Pseudo-$R^2$ = ⟦pseudo_r2:.2f⟧ — the squared correlation of $\\mathrm{logit}\\,y$ and $\\hat\\eta$ [proposed: Ferrari & Cribari-Neto 2004]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat illustrative data set: ⟦n⟧ plots, 6 blocks × (3 fungicides × 2 cultivars), leaf disease in % (simulated response; values above 1 are taken as percentages and divided by 100). Observed mean severity: control ⟦cm0:.1f⟧ %, A ⟦cm1:.1f⟧ %, B ⟦cm2:.1f⟧ %. Additive model: log L = ⟦loglik:.2f⟧, AIC = ⟦aic:.2f⟧ (with interaction ⟦full_aic:.2f⟧); model LR against the null ⟦lr_model:.1f⟧ on ⟦df_model⟧ df, P ⟦p_model:rel⟧."
+  },
+  "pros": [
+   "**A proportion without trials:** visual severity scores, cover, share of area — where there is no “k out of m” pair and a binomial GLM does not apply [proposed: Ferrari & Cribari-Neto 2004].",
+   "**Mean-dependent spread is in the model:** the variance $\\mu(1 - \\mu)/(1 + \\phi)$ shrinks near the bounds, predictions stay within 0 and 1 — no transformation of the response is needed [proposed: Smithson & Verkuilen 2006].",
+   "**Odds ratios and proportions with CIs** by level, as in a logistic GLM; probit, cloglog and loglog links are a method option [proposed: Cribari-Neto & Zeileis 2010].",
+   "**The same factors, blocks and covariate** as in the GLM: RCBD blocks as a model term, the interaction tested by a likelihood ratio [BioStat]."
+  ],
+  "cons": [
+   "**Exact 0s and 1s are not allowed:** they have to be squeezed, and with many such values the estimates depend on the squeeze; a model with mass at zero or a binomial GLM with $m$ is needed [proposed: Smithson & Verkuilen 2006].",
+   "**The precision $\\phi$ is constant:** if the spread differs between treatments beyond $\\mu(1 - \\mu)$, a precision submodel with its own terms is needed — BioStat does not have it [proposed: Cribari-Neto & Zeileis 2010] [BioStat].",
+   "**The block is a fixed term:** there are no random effects; a grouping with many levels enters only as a fixed factor [BioStat].",
+   "**The tests are asymptotic:** LR and z intervals are reliable with enough plots; with few — be careful [proposed: Ferrari & Cribari-Neto 2004]."
+  ],
+  "assumptions": [
+   {
+    "name": "A proportion on (0, 1)",
+    "meaning": "The response is a proportion or percentage of an experimental unit, not “k out of m”; values strictly between 0 and 1.",
+    "biostat": "Checked: values above 1 are percentages (divided by 100), outside [0, 100] — an error; 0 and 1 are squeezed with a warning."
+   },
+   {
+    "name": "Logit link and constant precision",
+    "meaning": "Effects add up on the logit scale; one $\\phi$ for all plots.",
+    "biostat": "Quantile residuals $\\Phi^{-1}(F_{\\mathrm{Beta}}(y))$ should lie near the line $y = x$ on the Q-Q plot [proposed: Dunn & Smyth 1996]."
+   },
+   {
+    "name": "Independent units",
+    "meaning": "Plots are independent; several scores of one plot are not replicates.",
+    "biostat": "Not checked by computation — it is a property of the design."
+   }
+  ],
+  "map_intro": [
+   "The map leads to the leaf “Proportion or % without trials” with the hint `R2.4`: fractional values in [0, 1] or percentages 0–100 by the column name (the % sign or the word “percent”), and no column $m$ or one like it. If $m$ exists, the same hint leads to the binomial GLM on the number of successes.",
+   "The leaf has no strong signal: a proportion in percent may also be a “k out of m” proportion converted to % — then the binomial GLM with $m$ is more accurate."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "R2.3"
+    ],
+    "when": "the number of trials $m$ is known: the proportion is $k$ successes out of $m$",
+    "advantage": "Binomial distribution, overdispersion, analysis of deviance, as in the book",
+    "cost": "Does not apply without $m$"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "disease is scored on a class scale, not in percent",
+    "advantage": "Does not require equally spaced scores",
+    "cost": "Loses precision if a real percentage exists"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.4"
+    ],
+    "text": "The percent column — fractional values 6–64 and a % sign in the name, no column $m$: the hint leads to beta regression."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "The structure signals see blocks and crossed fungicide × cultivar — in beta regression these are model terms: block + fungicide × cultivar."
+   },
+   {
+    "signals": [
+     "B4.1",
+     "B4.2"
+    ],
+    "text": "Normality and equal spread on the original scale do not concern beta regression: its variance depends on the mean by construction."
+   }
+  ],
+  "next": "In the report — the response scale and the 0/1 squeeze if any, the link, likelihood-ratio tests of terms, $\\hat\\phi$ with CI, parameters on the logit scale, predicted proportions by level with CIs, odds ratios and the quantile residual plot [proposed: Cribari-Neto & Zeileis 2010].",
+  "sources": {
+   "model": "[proposed: Ferrari & Cribari-Neto 2004; Smithson & Verkuilen 2006; Cribari-Neto & Zeileis 2010]; [BioStat].",
+   "pros_cons": "[proposed: Ferrari & Cribari-Neto 2004; Smithson & Verkuilen 2006; Cribari-Neto & Zeileis 2010]; [BioStat].",
+   "assumptions": "[proposed: Ferrari & Cribari-Neto 2004; Dunn & Smyth 1996]; [BioStat]."
+  },
+  "symbols": [
+   "y_beta",
+   "phi_beta",
+   "eta_logit",
+   "odds_ratio",
+   "lr_test",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão beta: proporções e percentagens sem número de ensaios (severidade de doença foliar, cobertura, germinação em %) — distribuição beta, ligação logit, precisão constante φ, testes de razão de verosimilhanças, proporções previstas e razões de chances; a ideia, fórmulas, pressupostos, pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "summary": "analisa proporções e percentagens que não têm número de ensaios m: severidade, cobertura, fração de área",
+  "lead": "A doença foliar é avaliada a olho em percentagem, a cobertura da parcela a partir de uma foto: aqui não há «sucessos em m», e a dispersão encolhe perto de 0 e 100 %. A regressão beta descreve essa proporção com a sua própria distribuição em (0, 1) e compara os tratamentos na escala logit.",
+  "idea": [
+   "Uma GLM binomial precisa do par «k sucessos em m». Uma fração de área ou uma avaliação visual de severidade não têm $m$, mas a dispersão continua a depender da média: menor junto aos limites, maior no meio. A distribuição beta em (0, 1) define-se pela média $\\mu$ e pela precisão $\\phi$: $\\mathrm{Var}(y) = \\mu(1 - \\mu)/(1 + \\phi)$ [proposta: Ferrari & Cribari-Neto 2004]. A média liga-se aos fatores pelo logit, como na regressão logística, por isso $e^{\\beta}$ é uma razão de chances.",
+   "O exemplo ilustrativo do BioStat é a severidade de mancha foliar num ensaio de 3 fungicidas × 2 cultivares em ⟦n⟧ parcelas, 6 blocos RCBD. A interação fungicida × cultivar não se confirma (LR = ⟦i0_lr:.2f⟧ com ⟦i0_df⟧ gl, P = ⟦i0_p:.3f⟧), e o modelo aditivo bloco + fungicida + cultivar estima a severidade sem fungicida em ⟦fp0_natural:.3f⟧ (IC 95 % ⟦fp0_natural_lower:.3f⟧…⟦fp0_natural_upper:.3f⟧), com A em ⟦fp1_natural:.3f⟧ e com B em ⟦fp2_natural:.3f⟧ [BioStat].",
+   "A distribuição beta não admite proporções exatamente 0 e 1. Elas são comprimidas para dentro do intervalo: $y' = (y(n - 1) + 0.5)/n$ [proposta: Smithson & Verkuilen 2006]; o BioStat faz isto sozinho e avisa — com muitos 0 e 1 exatos as estimativas dependem da compressão."
+  ],
+  "formulas": [
+   {
+    "text_before": "Parcela do bloco *i*, fungicida *j*, cultivar *k* [proposta: Ferrari & Cribari-Neto 2004; Cribari-Neto & Zeileis 2010]:",
+    "tex": "y_{ijk} \\sim \\mathrm{Beta}\\bigl(\\mu_{ijk}\\phi,\\ (1 - \\mu_{ijk})\\phi\\bigr),\\qquad \\mathrm{logit}\\,\\mu_{ijk} = \\beta_0 + \\mathrm{Block}_i + \\mathrm{Fung}_j + \\mathrm{Cult}_k",
+    "text_after": "Uma só precisão $\\phi$ para todas as parcelas: $\\hat\\phi$ = ⟦phi_phi:.1f⟧ (IC 95 % ⟦phi_ci_lower:.1f⟧…⟦phi_ci_upper:.1f⟧, via $\\ln\\phi$). Quanto maior $\\phi$, mais concentradas as proporções em torno da média; a variância $\\mu(1 - \\mu)/(1 + \\phi)$ é máxima em $\\mu$ = 0.5 [proposta: Ferrari & Cribari-Neto 2004]."
+   },
+   {
+    "title": "Testes dos termos — razão de verosimilhanças",
+    "tex": "\\begin{array}{lrrr} \\text{termo} & \\mathrm{LR} & df & P \\\\ \\hline -\\,\\text{fungicida.cultivar} & ⟦i0_lr:.2f⟧ & ⟦i0_df⟧ & ⟦i0_p:.3f⟧ \\\\ -\\,\\text{fungicida} & ⟦t0_lr:.2f⟧ & ⟦t0_df⟧ & ⟦t0_p:rel⟧ \\\\ -\\,\\text{cultivar} & ⟦t1_lr:.2f⟧ & ⟦t1_df⟧ & ⟦t1_p:rel⟧ \\end{array}",
+    "text_after": "$\\mathrm{LR} = 2(\\ell_1 - \\ell_0)$ — o modelo com um termo contra o modelo sem ele, χ² com o número de parâmetros do termo. Os termos são retirados respeitando a marginalidade: fungicida e cultivar testam-se no modelo aditivo, que não tem interação [proposta: Cribari-Neto & Zeileis 2010] [BioStat]."
+   },
+   {
+    "title": "Proporções previstas e razões de chances",
+    "tex": "\\hat\\eta_{\\text{controlo}} - \\hat\\eta_{A} = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.2f⟧\\ (⟦c0_ratio_lower:.2f⟧…⟦c0_ratio_upper:.2f⟧)",
+    "text_after": "As médias dos níveis calculam-se na escala logit, fazem-se médias sobre blocos e cultivares e convertem-se em proporções; o IC é assimétrico. As chances de doença sem fungicida são ⟦c0_ratio:.2f⟧ vezes maiores do que com A e ⟦c1_ratio:.2f⟧ vezes maiores do que com B. Pseudo-$R^2$ = ⟦pseudo_r2:.2f⟧ — o quadrado da correlação entre $\\mathrm{logit}\\,y$ e $\\hat\\eta$ [proposta: Ferrari & Cribari-Neto 2004]."
+   }
+  ],
+  "example_table": {
+   "note": "Conjunto ilustrativo do BioStat: ⟦n⟧ parcelas, 6 blocos × (3 fungicidas × 2 cultivares), doença foliar em % (resposta simulada; valores acima de 1 tomam-se como percentagens e dividem-se por 100). Severidade média observada: controlo ⟦cm0:.1f⟧ %, A ⟦cm1:.1f⟧ %, B ⟦cm2:.1f⟧ %. Modelo aditivo: log L = ⟦loglik:.2f⟧, AIC = ⟦aic:.2f⟧ (com interação ⟦full_aic:.2f⟧); LR do modelo contra o nulo ⟦lr_model:.1f⟧ com ⟦df_model⟧ gl, P ⟦p_model:rel⟧."
+  },
+  "pros": [
+   "**Uma proporção sem ensaios:** avaliações visuais de severidade, cobertura, fração de área — onde não há o par «k em m» e a GLM binomial não se aplica [proposta: Ferrari & Cribari-Neto 2004].",
+   "**A dispersão dependente da média está no modelo:** a variância $\\mu(1 - \\mu)/(1 + \\phi)$ encolhe junto aos limites, as previsões ficam entre 0 e 1 — não é preciso transformar a resposta [proposta: Smithson & Verkuilen 2006].",
+   "**Razões de chances e proporções com IC** por nível, como numa GLM logística; as ligações probit, cloglog e loglog são uma opção do método [proposta: Cribari-Neto & Zeileis 2010].",
+   "**Os mesmos fatores, blocos e covariável** que na GLM: blocos RCBD como termo do modelo, a interação testada por razão de verosimilhanças [BioStat]."
+  ],
+  "cons": [
+   "**Não se admitem 0 e 1 exatos:** é preciso comprimi-los, e com muitos desses valores as estimativas dependem da compressão; é necessário um modelo com massa em zero ou uma GLM binomial com $m$ [proposta: Smithson & Verkuilen 2006].",
+   "**A precisão $\\phi$ é constante:** se a dispersão difere entre tratamentos além de $\\mu(1 - \\mu)$, é preciso um submodelo de precisão com os seus termos — o BioStat não o tem [proposta: Cribari-Neto & Zeileis 2010] [BioStat].",
+   "**O bloco é um termo fixo:** não há efeitos aleatórios; um agrupamento com muitos níveis entra só como fator fixo [BioStat].",
+   "**Os testes são assintóticos:** LR e intervalos z são fiáveis com parcelas suficientes; com poucas — cautela [proposta: Ferrari & Cribari-Neto 2004]."
+  ],
+  "assumptions": [
+   {
+    "name": "Proporção em (0, 1)",
+    "meaning": "A resposta é uma proporção ou percentagem da unidade experimental, não «k em m»; valores estritamente entre 0 e 1.",
+    "biostat": "Verifica-se: valores acima de 1 são percentagens (divididas por 100), fora de [0, 100] — erro; 0 e 1 comprimem-se com aviso."
+   },
+   {
+    "name": "Ligação logit e precisão constante",
+    "meaning": "Os efeitos somam-se na escala logit; um só $\\phi$ para todas as parcelas.",
+    "biostat": "Os resíduos quantílicos $\\Phi^{-1}(F_{\\mathrm{Beta}}(y))$ devem ficar perto da reta $y = x$ no gráfico Q-Q [proposta: Dunn & Smyth 1996]."
+   },
+   {
+    "name": "Unidades independentes",
+    "meaning": "As parcelas são independentes; várias avaliações da mesma parcela não são repetições.",
+    "biostat": "Não se verifica por cálculo — é uma propriedade do delineamento."
+   }
+  ],
+  "map_intro": [
+   "O mapa leva à folha «Proporção ou % sem número de ensaios» com a sugestão `R2.4`: valores fracionários em [0, 1] ou percentagens 0–100 pelo nome da coluna (o sinal % ou a palavra «percent»), e nenhuma coluna $m$ nem parecida. Se $m$ existir, a mesma sugestão leva à GLM binomial com o número de sucessos.",
+   "A folha não tem sinal forte: uma proporção em percentagem pode ser também uma proporção «k em m» convertida em % — então a GLM binomial com $m$ é mais exata."
+  ],
+  "neighbours": [
+   {
+    "method": "glm_analysis",
+    "signals": [
+     "R2.3"
+    ],
+    "when": "conhece-se o número de ensaios $m$: a proporção é $k$ sucessos em $m$",
+    "advantage": "Distribuição binomial, sobredispersão, análise de desvio, como no livro",
+    "cost": "Não se aplica sem $m$"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5"
+    ],
+    "when": "a doença é avaliada numa escala de classes, não em percentagem",
+    "advantage": "Não exige classes equidistantes",
+    "cost": "Perde precisão se existir uma percentagem verdadeira"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.4"
+    ],
+    "text": "A coluna de percentagens — valores fracionários 6–64 e o sinal % no nome, sem coluna $m$: a sugestão leva à regressão beta."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B2.1"
+    ],
+    "text": "Os sinais de estrutura veem blocos e fungicida × cultivar cruzados — na regressão beta são termos do modelo: bloco + fungicida × cultivar."
+   },
+   {
+    "signals": [
+     "B4.1",
+     "B4.2"
+    ],
+    "text": "A normalidade e a homogeneidade da dispersão na escala original não dizem respeito à regressão beta: a sua variância depende da média por construção."
+   }
+  ],
+  "next": "No relatório — a escala da resposta e a compressão de 0/1, se houve, a ligação, os testes de razão de verosimilhanças dos termos, $\\hat\\phi$ com IC, os parâmetros na escala logit, as proporções previstas por nível com IC, as razões de chances e o gráfico dos resíduos quantílicos [proposta: Cribari-Neto & Zeileis 2010].",
+  "sources": {
+   "model": "[proposta: Ferrari & Cribari-Neto 2004; Smithson & Verkuilen 2006; Cribari-Neto & Zeileis 2010]; [BioStat].",
+   "pros_cons": "[proposta: Ferrari & Cribari-Neto 2004; Smithson & Verkuilen 2006; Cribari-Neto & Zeileis 2010]; [BioStat].",
+   "assumptions": "[proposta: Ferrari & Cribari-Neto 2004; Dunn & Smyth 1996]; [BioStat]."
+  },
+  "symbols": [
+   "y_beta",
+   "phi_beta",
+   "eta_logit",
+   "odds_ratio",
+   "lr_test",
+   "P"
+  ]
+ }
+}

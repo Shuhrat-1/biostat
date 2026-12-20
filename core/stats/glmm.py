@@ -253,7 +253,8 @@ def glmm_analysis(
 
     Отклик из двух меток («да/нет») — биномиальная модель с m = 1, «успех» — параметр success.
     """
-    link = _check_options(distribution, link, "fixed", interactions, alpha)
+    link = _check_options(distribution, link, "fixed", interactions, alpha,
+                          ("binomial", "poisson"))
     if random_structure not in _STRUCTURES or method not in _METHODS or not 1 <= n_agq <= 50:
         raise ValueError(f"random_structure ∈ {_STRUCTURES}, method ∈ {_METHODS}, n_agq 1–50")
     m1 = distribution == "binomial" and trials is None and int(n_trials) <= 1

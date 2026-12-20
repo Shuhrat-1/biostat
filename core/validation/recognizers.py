@@ -245,16 +245,24 @@ def possible_trials(ctx: Context) -> Signal | None:
                   " «Число испытаний m», если отклик — успехи из m.", {"m": col})
 
 
-@rule("R2.4", "R2", "G1", HINT, "кн. стр. 120")
+def _proportion_like(ctx: Context, v: np.ndarray) -> bool:
+    """Доли 0–1 или проценты 0–100 по имени колонки."""
+    in_unit = v.min() >= 0 and v.max() <= 1
+    return in_unit or (names.is_percent(ctx.response or "") and v.min() >= 0 and v.max() <= 100)
+
+
+@rule("R2.4", "R2", "proportion", HINT, "кн. стр. 120; предл.: Ferrari & Cribari-Neto 2004")
 def proportion_scale(ctx: Context) -> Signal | None:
     v = _response_values(ctx)
-    if v is None or _is_int(v):
+    if v is None or _is_int(v) or not _proportion_like(ctx, v):
         return None
-    in_unit = v.min() >= 0 and v.max() <= 1
-    named = names.is_percent(ctx.response or "") and v.min() >= 0 and v.max() <= 100
-    if in_unit or named:
-        return Signal("Значения похожи на доли или проценты: биномиальная GLM или logit.")
-    return None
+    if ctx.role("trials") or _trials_guess(ctx):
+        return Signal("Значения похожи на доли из m испытаний: биномиальная GLM по числу "
+                      "успехов k и m.", {"variant": "trials"})
+    # Доля поражения, покрытия по глазомеру — нет m: бета-регрессия [предл.: Ferrari &
+    # Cribari-Neto 2004; Smithson & Verkuilen 2006].
+    return Signal("Значения похожи на доли или проценты без числа испытаний: бета-регрессия.",
+                  {"variant": "beta"})
 
 
 @rule("R2.5", "R2", "ordinal_or_contingency", STRONG, "кн. стр. 513")
@@ -314,10 +322,17 @@ def right_skew(ctx: Context) -> Signal | None:
     if v is None or v.size < 8 or v.min() <= 0:
         return None
     skew = float(stats.skew(v))
-    if skew > 1:
+    if skew <= 1:
+        return None
+    if _count_like(v):
         return Signal("Все значения > 0, асимметрия {skew}: кандидат на log-преобразование.",
                       {"skew": round(skew, 2), "branch": transform_branch(ctx)})
-    return None
+    # Непрерывная положительная величина: вместо преобразования — гамма-GLM на исходной
+    # шкале (средние без обратного преобразования) [предл.: McCullagh & Nelder 1989, гл. 8].
+    return Signal("Все значения > 0, асимметрия {skew}: log-преобразование или гамма-GLM "
+                  "(log-связь, средние на исходной шкале).",
+                  {"skew": round(skew, 2), "branch": transform_branch(ctx),
+                   "also": "G3.gamma", "variant": "gamma"})
 
 
 def transform_branch(ctx: Context) -> str:
@@ -331,12 +346,66 @@ def detection_limit(ctx: Context) -> Signal | None:
     if v is None or v.size < 10:
         return None
     low = v.min()
+    if low == 0:  # нули — настоящие нули (Твиди) или предел обнаружения: правило R2.14
+        return None
     share = float(np.mean(v == low))
     # Целые измерения совпадают и без предела обнаружения; два совпадения — случайность.
     if share >= 0.1 and np.sum(v == low) >= 3 and not _is_int(v):
         return Signal("{share}% значений равны минимуму {low}: возможен предел обнаружения.",
                       {"share": round(100 * share), "low": float(low)})
     return None
+
+
+_TWEEDIE_ZEROS = 0.1  # доля точных нулей у непрерывного отклика для R2.14 [BioStat]
+
+
+@rule("R2.14", "R2", "tweedie", HINT, "предл.: Dunn & Smyth 2005; Jørgensen 1997")
+def continuous_with_zeros(ctx: Context) -> Signal | None:
+    """Непрерывная величина ≥ 0 с долей точных нулей: Твиди (сложное пуассоново-гамма);
+    если нули — значения ниже предела обнаружения, это цензурирование."""
+    v = _response_values(ctx)
+    if v is None or v.size < 10 or v.min() < 0:
+        return None
+    pos = v[v > 0]
+    zeros = int(v.size - pos.size)
+    if zeros < 3 or zeros / v.size < _TWEEDIE_ZEROS or pos.size < 5 or _is_int(pos):
+        return None
+    return Signal("Нулей {share}% при непрерывных положительных значениях: GLM Твиди (нули — "
+                  "настоящие, например нет урожая или особей). Если нули — значения ниже "
+                  "предела обнаружения, это цензурирование, а не Твиди.",
+                  {"share": round(100 * zeros / v.size)})
+
+
+_TAYLOR_RANGE = np.log10(1.5)  # средние ячеек различаются хотя бы в 1.5 раза [BioStat]
+
+
+@rule("R2.13", "R2", "taylor", HINT, "Taylor 1961; кн. стр. 115; порог BioStat")
+def taylor_power_law(ctx: Context) -> Signal | None:
+    """Наклон lg s² по lg ȳ ячеек ≥ 1.5 (значим): дисперсия растёт как μ^b — гамма-GLM
+    (b ≈ 2) или обратное гауссовское (b ≈ 3) вместо ANOVA на исходной шкале."""
+    v = _response_values(ctx)
+    if v is None or v.min() <= 0 or _count_like(v) or not ctx.factor or _proportion_like(ctx, v):
+        return None  # у долей дисперсия μ(1 − μ) — не степенной закон
+    cells: dict[str, list[float]] = {}
+    for lab, x in zip(_treatment_labels(ctx), ctx.numbers(ctx.response)):
+        if lab and not np.isnan(x):
+            cells.setdefault(lab, []).append(float(x))
+    stats_ = [(np.mean(c), np.var(c, ddof=1)) for c in cells.values() if len(c) >= 3]
+    stats_ = [(m, s2) for m, s2 in stats_ if s2 > 0]
+    if len(stats_) < 4:
+        return None
+    lx, ly = np.log10([m for m, _ in stats_]), np.log10([s2 for _, s2 in stats_])
+    if np.ptp(lx) < _TAYLOR_RANGE:
+        return None
+    fit = stats.linregress(lx, ly)
+    if fit.slope < 1.5 or fit.pvalue / 2 >= 0.05:
+        return None
+    b = round(float(fit.slope), 2)
+    if b < 2.5:
+        return Signal("Закон Тейлора: дисперсия ячеек растёт как среднее в степени {b} — "
+                      "гамма-GLM (b ≈ 2: постоянный CV).", {"b": b, "variant": "gamma"})
+    return Signal("Закон Тейлора: дисперсия ячеек растёт как среднее в степени {b} — обратное "
+                  "гауссовское (b ≈ 3).", {"b": b, "variant": "invgauss"})
 
 
 @rule("R2.9", "R2", "G1", STRONG, "кн. стр. 126")

@@ -447,7 +447,8 @@ def _superplot_layout(units: dict, labels: list[str], reps: list[str]) -> dict[s
 
 PPC_SIMS = 30
 # Не нормальные линейные модели: отклик — счёты/доли/ранги, своя диагностика.
-PPC_SKIP = frozenset({"glm_analysis", "glmm_analysis", "count_regression", "ordinal_regression"})
+PPC_SKIP = frozenset({"glm_analysis", "glmm_analysis", "count_regression", "ordinal_regression",
+                      "beta_regression"})
 PPC_GRID = 80
 PPC_SEED = 20261214
 

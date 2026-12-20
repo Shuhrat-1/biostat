@@ -631,6 +631,87 @@ function rootogramOption(r: NonNullable<PlotBundle["rootogram"]>, t: T): Option 
   };
 }
 
+/**
+ * Закон Тейлора (Taylor 1961): lg s² против lg ȳ по ячейкам. Наклон b — степень
+ * функции дисперсии V(μ) = μ^b: пунктиры — b = 1 (счёты), 2 (гамма), 3 (обратное
+ * гауссовское) через центр точек, сплошная — подогнанная прямая.
+ */
+function meanVarianceOption(mv: NonNullable<PlotBundle["mean_variance"]>, t: T): Option {
+  const pts = mv.cells.map((r) => [Math.log10(r.mean), Math.log10(r.variance), r.cell, r.n]);
+  const xs = pts.map((p) => p[0] as number);
+  const ys = pts.map((p) => p[1] as number);
+  const xb = bounds(xs);
+  const [lo, hi] = [xb.min, xb.max];
+  const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const cy = ys.reduce((a, b) => a + b, 0) / ys.length;
+  const fitLine = [lo, hi].map((x) => [x, mv.intercept + mv.slope * x]);
+  // Ось — по точкам и подогнанной прямой; опорные наклоны обрезаются по ней (подпись — в сетке).
+  const yb = bounds([...ys, ...fitLine.map((p) => p[1])]);
+  const clip = (b: number) => {
+    const xAt = (y: number) => cx + (y - cy) / b;
+    const a = Math.max(lo, xAt(yb.min));
+    const e = Math.min(hi, xAt(yb.max));
+    return a < e ? [[a, cy + b * (a - cx)], [e, cy + b * (e - cx)]] : [];
+  };
+  const ref = (b: number) => ({ type: "line", data: clip(b), symbol: "none", silent: true,
+    lineStyle: { color: chart.ref, type: "dashed", width: 1 },
+    endLabel: { show: true, formatter: `b = ${b}`, color: chart.axis, fontSize: 11 } });
+  return {
+    grid: { ...BASE_GRID, right: 56 },
+    tooltip: { trigger: "item", formatter: (p: any) => (p.seriesIndex === 0
+      ? `${esc(String(p.value[2]))} (n = ${p.value[3]}): ȳ = ${fmt(10 ** p.value[0])} · s² = ${fmt(10 ** p.value[1])}`
+      : "") },
+    xAxis: { type: "value", name: t("axis.lgMean"), nameLocation: "middle", nameGap: 26,
+      min: lo, max: hi, ...AXIS_STYLE },
+    yAxis: { type: "value", name: t("axis.lgVariance"), ...AXIS_STYLE, min: yb.min, max: yb.max },
+    series: [
+      { type: "scatter", data: pts, symbolSize: 9, z: 3, itemStyle: { color: c.accent } },
+      { type: "line", data: fitLine, symbol: "none", silent: true, z: 2,
+        lineStyle: { color: chart.fit, width: 2 },
+        endLabel: { show: true, formatter: `b̂ = ${fmt(mv.slope)}`, color: chart.fit, fontSize: 11 } },
+      ref(1), ref(2), ref(3),
+    ],
+  };
+}
+
+/** Профиль правдоподобия по степени p Твиди: максимум p̂, граница χ²₁ и ДИ. */
+function tweedieProfileOption(tp: NonNullable<PlotBundle["tweedie_profile"]>, t: T): Option {
+  const data = tp.points.map((r) => [r.var_power, r.loglik]);
+  const lines: any[] = [{ xAxis: tp.p_hat, lineStyle: { color: chart.fit, type: "solid" } },
+    { yAxis: tp.cut, lineStyle: { color: chart.ref, type: "dashed" } }];
+  tp.ci.forEach((v) => { if (v !== null) lines.push({ xAxis: v, lineStyle: { color: chart.ref, type: "dotted" } }); });
+  return {
+    grid: BASE_GRID,
+    tooltip: { trigger: "axis", formatter: (ps: any) => {
+      const p = ps[0];
+      return p ? `p = ${fmt(p.value[0])} · log L = ${fmt(p.value[1])}` : "";
+    } },
+    xAxis: { type: "value", name: t("axis.tweedieP"), nameLocation: "middle", nameGap: 26,
+      min: 1, max: 2, ...AXIS_STYLE },
+    yAxis: { type: "value", name: t("axis.logLik"), scale: true, ...AXIS_STYLE },
+    series: [{ type: "line", data, symbol: "circle", symbolSize: 5, itemStyle: { color: c.accent },
+      lineStyle: { color: c.accent, width: 2 },
+      markLine: { silent: true, symbol: "none", label: { show: false }, data: lines } }],
+  };
+}
+
+/** Доля нулей по ячейкам: наблюдаемая и средняя P(Y = 0) по модели Твиди. */
+function zeroShareOption(z: NonNullable<PlotBundle["zero_share"]>, t: T): Option {
+  const cells = z.cells.map((r) => r.cell);
+  const bar = (name: string, values: number[], color: string) => ({ type: "bar", name,
+    data: values, barMaxWidth: 26, itemStyle: { color } });
+  return {
+    grid: { ...BASE_GRID, top: 48 },
+    legend: { top: 8, textStyle: { color: c.muted } },
+    tooltip: { trigger: "axis", valueFormatter: (v: number) => fmt(v) },
+    xAxis: { type: "category", data: cells, ...AXIS_STYLE },
+    yAxis: { type: "value", name: t("axis.zeroShare"), ...AXIS_STYLE,
+      ...bounds([0, ...z.cells.flatMap((r) => [r.observed, r.expected])]) },
+    series: [bar(t("axis.observed"), z.cells.map((r) => r.observed), c.accent),
+      bar(t("axis.modelExpected"), z.cells.map((r) => r.expected), chart.ref)],
+  };
+}
+
 /** Остатки по интервалам предсказанной доли (Gelman & Hill 2007) с границами ±2 SE. */
 function binnedOption(b: NonNullable<PlotBundle["binned"]>, t: T): Option {
   const edge = (sign: number) => ({ type: "line", data: b.bins.map((x) => [x[0], sign * x[2]]),
@@ -1447,6 +1528,9 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.quantile_qq) add("quantile_qq", qqOption(bundle.quantile_qq, t));
   if (bundle.rootogram) add("rootogram", rootogramOption(bundle.rootogram, t));
   if (bundle.binned) add("binned", binnedOption(bundle.binned, t));
+  if (bundle.mean_variance) add("mean_variance", meanVarianceOption(bundle.mean_variance, t));
+  if (bundle.tweedie_profile) add("tweedie_profile", tweedieProfileOption(bundle.tweedie_profile, t));
+  if (bundle.zero_share) add("zero_share", zeroShareOption(bundle.zero_share, t));
   if (bundle.predictive) add("predictive", predictiveOption(bundle.predictive, t));
   (bundle.partial_residuals ?? []).forEach((pr, i) => items.push({ key: `partial_${i}`,
     title: `${t("plots.partial")}: ${pr.name}`, option: partialOption(pr, t) }));
@@ -1543,6 +1627,9 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "field_map") notes.push(t("plots.note.field"));
   if (key === "quantile_qq") notes.push(t("plots.note.quantile"));
   if (key === "rootogram") notes.push(t("plots.note.rootogram"));
+  if (key === "mean_variance") notes.push(t("plots.note.mean_variance"));
+  if (key === "tweedie_profile") notes.push(t("plots.note.tweedie_profile"));
+  if (key === "zero_share") notes.push(t("plots.note.zero_share"));
   if (key === "superplot") notes.push(t("plots.note.superplot"));
   if (key === "profiles") notes.push(t("plots.note.profilesBand"));
   if (key === "coefficients") notes.push(t("plots.note.coefficients"));

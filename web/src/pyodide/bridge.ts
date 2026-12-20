@@ -230,6 +230,7 @@ const METHOD_MODULES: Record<string, string> = {
   ancova: "core.stats.ancova",
   mixed_model: "core.stats.mixed",
   glm_analysis: "core.stats.glm",
+  beta_regression: "core.stats.beta_regression",
   count_regression: "core.stats.counts",
   glmm_analysis: "core.stats.glmm",
   ordinal_regression: "core.stats.categorical",
@@ -316,6 +317,7 @@ const STRUCTURED_METHODS = new Set([
   "ancova",
   "mixed_model",
   "glm_analysis",
+  "beta_regression",
   "count_regression",
   "glmm_analysis",
   "describe_by_group",
@@ -742,7 +744,9 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "blocked_regression") return ["value", "x", "block"];
   if (method === "ancova") return ["value", "group", "covariate"];
   if (method === "mixed_model") return ["value", "factor_a", "stratum_1"];
-  if (method === "glm_analysis" || method === "count_regression") return ["value"];
+  if (method === "glm_analysis" || method === "count_regression" || method === "beta_regression") {
+    return ["value"];
+  }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "gge_biplot" || method === "ammi_analysis") return ["value", "factor_a", "factor_b"];
@@ -833,6 +837,14 @@ export interface PlotBundle {
   rootogram?: { k: number[]; observed: number[]; expected: number[] };
   /** Остатки по интервалам предсказанной доли: [доля, средний остаток, 2 SE, n]. */
   binned?: { bins: [number, number, number, number][] };
+  /** Закон Тейлора: lg s² против lg ȳ по ячейкам и наклон b (Taylor 1961). */
+  mean_variance?: { cells: { cell: string; n: number; mean: number; variance: number }[];
+    slope: number; intercept: number; slope_lower: number; slope_upper: number };
+  /** Профиль log L по степени p Твиди: p̂, ДИ по χ²₁, уровень отсечения. */
+  tweedie_profile?: { points: { var_power: number; loglik: number }[]; p_hat: number;
+    ci: (number | null)[]; cut: number };
+  /** Доля нулей по ячейкам: наблюдаемая и ожидаемая по модели Твиди. */
+  zero_share?: { cells: { cell: string; n: number; observed: number; expected: number }[] };
   /** Q-Q рандомизированных квантильных остатков (Dunn & Smyth 1996), с полосой. */
   quantile_qq?: { theoretical_quantiles: number[]; sample_quantiles: number[];
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
@@ -1099,6 +1111,18 @@ elif _method in ("glm_analysis", "glmm_analysis") and "plots" in _res.parameters
         if _band(_cv):
             _bundle["scatter"]["band"] = _band(_cv)
 
+elif _method == "beta_regression" and "plots" in _res.parameters:
+    # Квантильные остатки против μ̂ (Dunn & Smyth 1996); кривая доли по ковариате.
+    _bundle["residual_vs_fitted"] = _res.parameters["plots"]["residual_vs_fitted"]
+    if "curve" in _res.parameters:
+        _pts, _cv = _res.parameters["points"], _res.parameters["curve"]
+        _bundle["scatter"] = {
+            "points": [[a, b] for a, b in zip(_pts["x"], _pts["y"])],
+            "line": [[a, b] for a, b in zip(_cv["x"], _cv["fitted"])],
+        }
+        if _band(_cv):
+            _bundle["scatter"]["band"] = _band(_cv)
+
 elif _method in ("curve_in_blocks", "nonlinear_in_blocks") and "curves" in _res.parameters:
     # Наблюдения и кривая для среднего блока (первая группа), гл. 17 + 15.3.
     _pts, _cv = _res.parameters["points"], _res.parameters["curves"][0]
@@ -1189,7 +1213,7 @@ if _t is not None and _sp_roles and _cols.get(_sp_roles[0]) and _cols.get("value
 
 # Ротограмма, остатки по интервалам и квантильные остатки (GLM, GLMM, счёты).
 _gd = (_res.parameters.get("plots") or {}).get("glm_diagnostics") or {}
-for _k in ("rootogram", "binned", "quantile_qq"):
+for _k in ("rootogram", "binned", "quantile_qq", "mean_variance", "zero_share"):
     if _gd.get(_k):
         _bundle[_k] = _gd[_k]
 

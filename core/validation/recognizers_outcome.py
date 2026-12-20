@@ -198,6 +198,8 @@ def glm_overdispersed(ctx: Context) -> Signal | None:
     if not res:
         return None
     params = res.get("parameters") or {}
+    if params.get("distribution") not in ("binomial", "poisson"):
+        return None  # у непрерывного отклика φ — масштаб, а не сверхдисперсия
     disp = params.get("final_dispersion") or params.get("dispersion") or {}
     p, phi = disp.get("p_overdispersion"), disp.get("phi")
     if not disp.get("estimated") or not isinstance(p, (int, float)) or p >= _alpha(res):

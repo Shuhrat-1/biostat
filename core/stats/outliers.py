@@ -21,7 +21,7 @@ from scipy import stats
 ALPHA = 0.05
 # Остатки этих методов — отклонения или условные остатки, не стандартизованные МНК.
 _NOT_LINEAR = frozenset({"glm_analysis", "glmm_analysis", "mixed_model", "count_regression",
-                         "ordinal_regression"})
+                         "ordinal_regression", "beta_regression"})
 
 
 def deleted_residuals(std_residuals: np.ndarray, df_resid: float) -> np.ndarray:

@@ -52,7 +52,11 @@ function methodTargets(method: string, own: TreeNode[]): string[] {
 export function resolveTargets(signal: FiredSignal): string[] {
   const params = signal.message.params ?? {};
   const own = owners(signal.node);
-  if (typeof params.branch === "string" && getNode(params.branch)) return [params.branch];
+  if (typeof params.branch === "string" && getNode(params.branch)) {
+    // also — вторая равноправная ветка (log-преобразование или гамма-GLM, R2.7)
+    const also = typeof params.also === "string" && getNode(params.also) ? [params.also] : [];
+    return [params.branch, ...also];
+  }
   if (typeof params.method === "string" && leavesFor(params.method).length) {
     return methodTargets(params.method, own);
   }

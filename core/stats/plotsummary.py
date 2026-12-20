@@ -571,9 +571,12 @@ def _model_plots(method: str, result: dict) -> dict[str, Any]:
         extra.append(power)
     if extra:
         out["extra_scatter"] = extra
-    if method in ("glm_analysis", "glmm_analysis", "count_regression") and \
+    if method in ("glm_analysis", "glmm_analysis", "count_regression", "beta_regression") and \
             (pred := _glm_predictions(params)):
         out["means_ci"] = pred
+    if method == "glm_analysis" and (prof := params.get("tweedie_profile")):
+        out["tweedie_profile"] = {"points": prof["points"], "p_hat": prof["p_hat"],
+                                  "ci": [prof["ci_lower"], prof["ci_upper"]], "cut": prof["cut"]}
     if method == "ordinal_regression" and (stack := _category_probabilities(params)):
         out["stacked"] = stack
     if method == "contingency_test" and (heat := _contingency(params)):

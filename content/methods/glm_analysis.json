@@ -11,8 +11,8 @@
   "selection": "backward"
  },
  "ru": {
-  "description": "Обобщённая линейная модель (GLM): доли «k из m» (биномиальная, логит) и счёты (Пуассон, логарифм) с факторами, блоками и ковариатами; анализ девианса, сверхдисперсия, отбор членов, отношения шансов — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод.",
-  "summary": "анализирует доли (сколько из m проросло) и счёты (сколько насекомых) без трансформации отклика",
+  "description": "Обобщённая линейная модель (GLM): доли «k из m» (биномиальная, логит) счёты (Пуассон, логарифм) и положительный непрерывный отклик (гамма, обратное гауссовское, Твиди) с факторами, блоками и ковариатами; анализ девианса, сверхдисперсия, отбор членов, отношения шансов — идея, формулы, допущения, сильные и слабые стороны и как карта BioStat выбирает этот метод.",
+  "summary": "анализирует доли из m, счёты и положительные величины с асимметрией или нулями без трансформации отклика",
   "lead": "Отклик — сколько из m семян проросло, сколько из 6 жертв съедено, сколько насекомых в ловушке? Такие данные не нормальны и не однородны по разбросу. GLM описывает их родным распределением и сравнивает варианты на шкале логита или логарифма — без трансформации отклика.",
   "idea": [
    "У доли из $m$ испытаний разброс зависит от самой вероятности, $mp(1 - p)$, а значения ограничены нулём и $m$. GLM задаёт три вещи: распределение отклика (биномиальное или пуассоновское), функцию связи (логит для долей, логарифм для счётов) и линейную часть — те же факторы, блоки и ковариаты, что в ANOVA и регрессии. Вместо сумм квадратов — девианс, вместо таблицы ANOVA — анализ девианса (Welham, стр. 481–488, 502–504).",
@@ -39,6 +39,11 @@
     "title": "Итоговая модель и отношение шансов",
     "tex": "\\hat\\eta_M - \\hat\\eta_F = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR}_{M/F} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.3f⟧\\ (⟦c0_ratio_lower:.3f⟧…⟦c0_ratio_upper:.3f⟧)",
     "text_after": "Модель [1] + ряд + пол: $\\hat\\varphi$ = ⟦phi:.3f⟧ на ⟦df_resid⟧ df, F пола = ⟦st3_0_F:.2f⟧ (Welham, стр. 494). Средние для среднего ряда считаются на шкале логита и переводятся в вероятности: логиты ⟦fp0_eta:.3f⟧ и ⟦fp1_eta:.3f⟧ (Welham, стр. 500)."
+   },
+   {
+    "title": "Непрерывный отклик: гамма, обратное гауссовское, Твиди",
+    "tex": "\\mathrm{Var}(y) = \\varphi\\,\\mu^{p}:\\quad p = 2\\ (\\text{гамма}),\\quad p = 3\\ (\\text{обр. гаусс.}),\\quad 1 < p < 2\\ (\\text{Твиди}),\\qquad P(Y = 0) = \\exp\\Bigl(-\\frac{\\mu^{2-p}}{\\varphi(2 - p)}\\Bigr)",
+    "text_after": "Для положительной величины с асимметрией (масса, урожай, концентрация) та же форма берёт гамма-распределение с постоянным CV = $\\sqrt{\\varphi}$ или обратное гауссовское; для величины с настоящими нулями (улов, урожай сорняков) — Твиди с массой в нуле [предл.: McCullagh & Nelder 1989; Dunn & Smyth 2005]. Связь по умолчанию — log, поэтому $e^{\\Delta\\eta}$ — отношение средних на исходной шкале. $\\varphi$ — параметр масштаба: оценивается всегда (по Пирсону), члены проверяются по F. Степень $p$ Твиди — по профилю правдоподобия с ДИ или задаётся вручную; выбор семейства подсказывает закон Тейлора — наклон $\\lg s^2$ по $\\lg\\bar y$ ячеек [предл.: Taylor 1961; Dunn & Smyth 2018] [BioStat]."
    }
   ],
   "example_table": {
@@ -77,7 +82,8 @@
   ],
   "map_intro": [
    "Карта ведёт к развилке «Доля: k успехов из m» сигналами `R2.3` (колонка ≥ отклика — число испытаний) и `R2.9` (малые $m$: GLM, а не логит). Лист на развилке выбирает пользователь: одна или две доли — простые тесты, факторы, блоки и ковариаты — биномиальная GLM (Welham, стр. 481, 501).",
-   "Тот же метод — лист «Доза–отклик (LD50)» той же развилки и «Пуассоновская GLM» на развилке «Счёт событий». Подсказка `G.4` с вариантом «блок» ведёт к GLM, когда у группировки мало уровней; при многих уровнях — к GLMM."
+   "Тот же метод — лист «Доза–отклик (LD50)» той же развилки и «Пуассоновская GLM» на развилке «Счёт событий». Подсказка `G.4` с вариантом «блок» ведёт к GLM, когда у группировки мало уровней; при многих уровнях — к GLMM.",
+   "Развилка «Величина > 0: асимметрия, нули» — листья той же формы с распределениями гамма, обратное гауссовское и Твиди. К ним ведут подсказки `R2.7` (асимметрия непрерывной величины: log-преобразование или гамма-GLM), `R2.13` (закон Тейлора) и `R2.14` (нули среди дробных значений)."
   ],
   "neighbours": [
    {
@@ -104,6 +110,15 @@
     "when": "исходов больше двух, и они упорядочены (здоров — слабо — сильно поражён)",
     "advantage": "Порядок категорий без числовых баллов",
     "cost": "Требует пропорциональности шансов"
+   },
+   {
+    "method": "beta_regression",
+    "signals": [
+     "R2.4"
+    ],
+    "when": "доля или процент без числа испытаний $m$ (поражение, покрытие)",
+    "advantage": "Бета-распределение на (0, 1), отношения шансов, как в логистической GLM",
+    "cost": "Нет сверхдисперсии и анализа девианса; точные 0 и 1 сжимаются"
    }
   ],
   "checks": [
@@ -148,12 +163,14 @@
    "deviance_glm",
    "phi_glm",
    "odds_ratio",
-   "P"
+   "P",
+   "V_mu",
+   "p_tweedie"
   ]
  },
  "en": {
-  "description": "Generalized linear model (GLM): proportions “k out of m” (binomial, logit) and counts (Poisson, log) with factors, blocks and covariates; analysis of deviance, overdispersion, term selection, odds ratios — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
-  "summary": "analyzes proportions (how many of m germinated) and counts (how many insects) without transforming the response",
+  "description": "Generalized linear model (GLM): proportions “k out of m” (binomial, logit) counts (Poisson, log) and a positive continuous response (gamma, inverse Gaussian, Tweedie) with factors, blocks and covariates; analysis of deviance, overdispersion, term selection, odds ratios — the idea, formulas, assumptions, strengths and weaknesses, and how the BioStat map chooses this method.",
+  "summary": "analyzes proportions out of m, counts and positive quantities with skew or zeros without transforming the response",
   "lead": "The response is how many of m seeds germinated, how many of 6 prey were eaten, how many insects are in a trap? Such data are not normal and do not have a constant spread. A GLM describes them by their own distribution and compares the treatments on the logit or log scale — without transforming the response.",
   "idea": [
    "For a proportion out of $m$ trials the spread depends on the probability itself, $mp(1 - p)$, and the values are bounded by zero and $m$. A GLM specifies three things: the distribution of the response (binomial or Poisson), the link function (logit for proportions, log for counts) and the linear part — the same factors, blocks and covariates as in ANOVA and regression. Instead of sums of squares there is the deviance, instead of the ANOVA table the analysis of deviance (Welham, p. 481–488, 502–504).",
@@ -180,6 +197,11 @@
     "title": "Final model and odds ratio",
     "tex": "\\hat\\eta_M - \\hat\\eta_F = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR}_{M/F} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.3f⟧\\ (⟦c0_ratio_lower:.3f⟧…⟦c0_ratio_upper:.3f⟧)",
     "text_after": "Model [1] + row + sex: $\\hat\\varphi$ = ⟦phi:.3f⟧ on ⟦df_resid⟧ df, F for sex = ⟦st3_0_F:.2f⟧ (Welham, p. 494). The means for an average row are computed on the logit scale and converted to probabilities: logits ⟦fp0_eta:.3f⟧ and ⟦fp1_eta:.3f⟧ (Welham, p. 500)."
+   },
+   {
+    "title": "Continuous response: gamma, inverse Gaussian, Tweedie",
+    "tex": "\\mathrm{Var}(y) = \\varphi\\,\\mu^{p}:\\quad p = 2\\ (\\text{gamma}),\\quad p = 3\\ (\\text{inv. Gaussian}),\\quad 1 < p < 2\\ (\\text{Tweedie}),\\qquad P(Y = 0) = \\exp\\Bigl(-\\frac{\\mu^{2-p}}{\\varphi(2 - p)}\\Bigr)",
+    "text_after": "For a positive skewed quantity (mass, yield, concentration) the same form takes the gamma distribution with a constant CV = $\\sqrt{\\varphi}$ or the inverse Gaussian; for a quantity with true zeros (catch, weed biomass) — Tweedie with a mass at zero [proposed: McCullagh & Nelder 1989; Dunn & Smyth 2005]. The default link is log, so $e^{\\Delta\\eta}$ is a ratio of means on the original scale. $\\varphi$ is a scale parameter: it is always estimated (Pearson), and terms are tested by F. The Tweedie power $p$ comes from the profile likelihood with a CI or is set by hand; Taylor's power law — the slope of $\\lg s^2$ on $\\lg\\bar y$ over cells — suggests the family [proposed: Taylor 1961; Dunn & Smyth 2018] [BioStat]."
    }
   ],
   "example_table": {
@@ -218,7 +240,8 @@
   ],
   "map_intro": [
    "The map leads to the branch “Proportion: k successes of m” with the signals `R2.3` (a column ≥ the response is the number of trials) and `R2.9` (small $m$: a GLM, not the logit). The leaf at the branch is chosen by the user: one or two proportions — simple tests; factors, blocks and covariates — a binomial GLM (Welham, p. 481, 501).",
-   "The same method is the leaf “Dose–response (LD50)” of the same branch and “Poisson GLM” at the branch “Count of events”. The hint `G.4` with the “block” variant leads to a GLM when the grouping has few levels; with many levels — to a GLMM."
+   "The same method is the leaf “Dose–response (LD50)” of the same branch and “Poisson GLM” at the branch “Count of events”. The hint `G.4` with the “block” variant leads to a GLM when the grouping has few levels; with many levels — to a GLMM.",
+   "The fork “Value > 0: skewed, zeros” holds leaves of the same form with the gamma, inverse Gaussian and Tweedie distributions. They are reached by the hints `R2.7` (skew of a continuous quantity: log transformation or gamma GLM), `R2.13` (Taylor's power law) and `R2.14` (zeros among fractional values)."
   ],
   "neighbours": [
    {
@@ -245,6 +268,15 @@
     "when": "there are more than two outcomes, and they are ordered (healthy — mildly — severely affected)",
     "advantage": "The order of the categories without numeric scores",
     "cost": "Requires proportional odds"
+   },
+   {
+    "method": "beta_regression",
+    "signals": [
+     "R2.4"
+    ],
+    "when": "a proportion or percentage without a number of trials $m$ (severity, cover)",
+    "advantage": "Beta distribution on (0, 1), odds ratios as in the logistic GLM",
+    "cost": "No overdispersion or analysis of deviance; exact 0s and 1s are squeezed"
    }
   ],
   "checks": [
@@ -289,12 +321,14 @@
    "deviance_glm",
    "phi_glm",
    "odds_ratio",
-   "P"
+   "P",
+   "V_mu",
+   "p_tweedie"
   ]
  },
  "pt": {
-  "description": "Modelo linear generalizado (GLM): proporções «k em m» (binomial, logit) e contagens (Poisson, logaritmo) com fatores, blocos e covariáveis; análise de desviância, sobredispersão, seleção de termos, razões de chances — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
-  "summary": "analisa proporções (quantas de m germinaram) e contagens (quantos insetos) sem transformar a resposta",
+  "description": "Modelo linear generalizado (GLM): proporções «k em m» (binomial, logit) contagens (Poisson, logaritmo) e resposta contínua positiva (gama, gaussiana inversa, Tweedie) com fatores, blocos e covariáveis; análise de desviância, sobredispersão, seleção de termos, razões de chances — a ideia, as fórmulas, os pressupostos, os pontos fortes e fracos e como o mapa do BioStat escolhe este método.",
+  "summary": "analisa proporções em m, contagens e grandezas positivas com assimetria ou zeros sem transformar a resposta",
   "lead": "A resposta é quantas de m sementes germinaram, quantas de 6 presas foram comidas, quantos insetos há numa armadilha? Estes dados não são normais nem têm dispersão constante. O GLM descreve-os pela sua própria distribuição e compara os tratamentos na escala logit ou logarítmica — sem transformar a resposta.",
   "idea": [
    "Numa proporção de $m$ ensaios a dispersão depende da própria probabilidade, $mp(1 - p)$, e os valores estão limitados por zero e $m$. O GLM define três coisas: a distribuição da resposta (binomial ou de Poisson), a função de ligação (logit para proporções, logaritmo para contagens) e a parte linear — os mesmos fatores, blocos e covariáveis da ANOVA e da regressão. Em vez de somas de quadrados há a desviância, em vez da tabela ANOVA a análise de desviância (Welham, p. 481–488, 502–504).",
@@ -321,6 +355,11 @@
     "title": "Modelo final e razão de chances",
     "tex": "\\hat\\eta_M - \\hat\\eta_F = ⟦c0_difference:.3f⟧\\ (\\mathrm{SE}\\ ⟦c0_se:.3f⟧),\\qquad \\mathrm{OR}_{M/F} = e^{⟦c0_difference:.3f⟧} = ⟦c0_ratio:.3f⟧\\ (⟦c0_ratio_lower:.3f⟧…⟦c0_ratio_upper:.3f⟧)",
     "text_after": "Modelo [1] + fila + sexo: $\\hat\\varphi$ = ⟦phi:.3f⟧ com ⟦df_resid⟧ gl, F do sexo = ⟦st3_0_F:.2f⟧ (Welham, p. 494). As médias para uma fila média calculam-se na escala logit e convertem-se em probabilidades: logits ⟦fp0_eta:.3f⟧ e ⟦fp1_eta:.3f⟧ (Welham, p. 500)."
+   },
+   {
+    "title": "Resposta contínua: gama, gaussiana inversa, Tweedie",
+    "tex": "\\mathrm{Var}(y) = \\varphi\\,\\mu^{p}:\\quad p = 2\\ (\\text{gama}),\\quad p = 3\\ (\\text{gauss. inv.}),\\quad 1 < p < 2\\ (\\text{Tweedie}),\\qquad P(Y = 0) = \\exp\\Bigl(-\\frac{\\mu^{2-p}}{\\varphi(2 - p)}\\Bigr)",
+    "text_after": "Para uma grandeza positiva assimétrica (massa, produção, concentração) a mesma forma usa a distribuição gama com CV constante = $\\sqrt{\\varphi}$ ou a gaussiana inversa; para uma grandeza com zeros verdadeiros (captura, biomassa de infestantes) — Tweedie com massa em zero [proposta: McCullagh & Nelder 1989; Dunn & Smyth 2005]. A ligação por defeito é log, por isso $e^{\\Delta\\eta}$ é uma razão de médias na escala original. $\\varphi$ é um parâmetro de escala: estima-se sempre (Pearson), e os termos testam-se por F. A potência $p$ de Tweedie vem do perfil de verosimilhança com IC ou define-se à mão; a lei de Taylor — o declive de $\\lg s^2$ em $\\lg\\bar y$ das células — sugere a família [proposta: Taylor 1961; Dunn & Smyth 2018] [BioStat]."
    }
   ],
   "example_table": {
@@ -359,7 +398,8 @@
   ],
   "map_intro": [
    "O mapa conduz à bifurcação «Proporção: k sucessos em m» pelos sinais `R2.3` (uma coluna ≥ à resposta é o número de ensaios) e `R2.9` ($m$ pequeno: um GLM, não o logit). A folha na bifurcação é escolhida pelo utilizador: uma ou duas proporções — testes simples; fatores, blocos e covariáveis — um GLM binomial (Welham, p. 481, 501).",
-   "O mesmo método é a folha «Dose–resposta (LD50)» da mesma bifurcação e «GLM de Poisson» na bifurcação «Contagem de eventos». A sugestão `G.4` com a variante «bloco» conduz ao GLM quando o agrupamento tem poucos níveis; com muitos níveis — ao GLMM."
+   "O mesmo método é a folha «Dose–resposta (LD50)» da mesma bifurcação e «GLM de Poisson» na bifurcação «Contagem de eventos». A sugestão `G.4` com a variante «bloco» conduz ao GLM quando o agrupamento tem poucos níveis; com muitos níveis — ao GLMM.",
+   "A bifurcação «Valor > 0: assimetria, zeros» tem folhas da mesma forma com as distribuições gama, gaussiana inversa e Tweedie. Chega-se a elas pelas sugestões `R2.7` (assimetria de uma grandeza contínua: transformação log ou GLM gama), `R2.13` (lei de Taylor) e `R2.14` (zeros entre valores fracionários)."
   ],
   "neighbours": [
    {
@@ -386,6 +426,15 @@
     "when": "há mais de dois resultados, e são ordenados (sã — pouco — muito afetada)",
     "advantage": "A ordem das categorias sem pontuações numéricas",
     "cost": "Exige chances proporcionais"
+   },
+   {
+    "method": "beta_regression",
+    "signals": [
+     "R2.4"
+    ],
+    "when": "proporção ou percentagem sem número de ensaios $m$ (severidade, cobertura)",
+    "advantage": "Distribuição beta em (0, 1), razões de chances como na GLM logística",
+    "cost": "Sem sobredispersão nem análise de desvio; 0 e 1 exatos são comprimidos"
    }
   ],
   "checks": [
@@ -430,7 +479,9 @@
    "deviance_glm",
    "phi_glm",
    "odds_ratio",
-   "P"
+   "P",
+   "V_mu",
+   "p_tweedie"
   ]
  }
 }

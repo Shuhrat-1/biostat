@@ -235,11 +235,11 @@ BIOSTAT_RULES = [
           "resposta."),
     _rule(['@rule("R2.7"'],
           "Асимметрия отклика (R2.7): g₁ > 1 при всех значениях > 0 (от 8 наблюдений) — кандидат на "
-          "log-преобразование.",
+          "log-преобразование, а у непрерывной величины (не счётов) — и на гамма-GLM.",
           "Skewed response (R2.7): g₁ > 1 with all values > 0 (from 8 observations) — a candidate for a "
-          "log transformation.",
+          "log transformation and, for a continuous quantity (not counts), for a gamma GLM.",
           "Resposta assimétrica (R2.7): g₁ > 1 com todos os valores > 0 (a partir de 8 observações) — "
-          "candidata a transformação log."),
+          "candidata a transformação log e, numa grandeza contínua (não contagens), a GLM gama."),
     _rule(["Условие «минимум ≤ 10» [BioStat]", '@rule("R2.2"'],
           "Похоже на счёты (R2.2): неотрицательные целые, не только 0 и 1, минимум ≤ 10 (иначе это скорее "
           "целочисленные измерения, например граммы).",
@@ -252,6 +252,23 @@ BIOSTAT_RULES = [
           "Many zeros in the response (R2.6): a hint from a 30 % share of zeros, a firm pointer from 50 %.",
           "Muitos zeros na resposta (R2.6): sugestão a partir de 30 % de zeros, indicação firme a partir "
           "de 50 %."),
+    _rule(["_TWEEDIE_ZEROS = 0.1"],
+          "Непрерывный отклик с нулями (R2.14): от 10 % точных нулей (не меньше трёх) при дробных "
+          "положительных значениях — подсказка о GLM Твиди.",
+          "Continuous response with zeros (R2.14): from 10 % exact zeros (at least three) among "
+          "fractional positive values — a hint towards a Tweedie GLM.",
+          "Resposta contínua com zeros (R2.14): a partir de 10 % de zeros exatos (pelo menos três) entre "
+          "valores positivos fracionários — sugestão de GLM de Tweedie."),
+    _rule(["_TAYLOR_RANGE = np.log10(1.5)", '@rule("R2.13"'],
+          "Закон Тейлора (R2.13): от 4 ячеек по 3 наблюдения, средние ячеек различаются хотя бы в 1.5 "
+          "раза, наклон lg s² по lg ȳ ≥ 1.5 и значим (односторонний P < 0.05); наклон до 2.5 — гамма, "
+          "больше — обратное гауссовское.",
+          "Taylor's power law (R2.13): from 4 cells of 3 observations, cell means differing at least "
+          "1.5-fold, slope of log s² on log ȳ ≥ 1.5 and significant (one-sided P < 0.05); slope below "
+          "2.5 — gamma, above — inverse Gaussian.",
+          "Lei de Taylor (R2.13): a partir de 4 células com 3 observações, médias das células a diferir "
+          "pelo menos 1.5 vezes, declive de log s² em log ȳ ≥ 1.5 e significativo (P unilateral < 0.05); "
+          "declive abaixo de 2.5 — gama, acima — gaussiana inversa."),
     _rule(["MEASUREMENT_DISTINCT = 0.5"],
           "Совпадающие строки файла: заметка, только если есть числовая колонка-измерение — разных "
           "значений не меньше половины; в файле из меток и мелких счётов повторы — норма.",
