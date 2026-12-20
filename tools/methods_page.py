@@ -43,7 +43,8 @@ PAGE_REF = re.compile(r"стр\.\s(\d+(?:[–-]\d+)?)")
 WITTE = re.compile(r"Witte|Progress Check|Review")
 WELHAM = re.compile(r"Welham|Книга|кн\.|книг")
 EXTERNAL = re.compile(r"\b(lme4|GenStat|glmmML|glmmADMB|SAS|SPSS|Minitab|agricolae|betareg|statmod|tweedie|"
-                      r"coin|emmeans|investr|PropCIs|metan|boot::cv\.glm|splines::bs|stats::[a-z][\w.]*[a-z])\b")
+                      r"coin|emmeans|investr|PropCIs|metan|leaps|boot::cv\.glm|splines::bs|"
+                      r"(?:stats|base)::[a-z][\w.]*[a-z0-9])\b")
 PROPOSED = re.compile(r"\[предл\.:[^\]]*\]")  # [предл.: Автор …] — ссылки внутри относятся к Автору
 BRIDGE_CALLS = {"run", "plots", "summary_plots"}  # tests/bridge_runner.py: запуск метода через мост
 REF_NAMES = {"Tables": "Table", "Exercises": "Exercise", "Progress Checks": "Progress Check",
