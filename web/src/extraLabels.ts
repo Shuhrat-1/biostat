@@ -471,7 +471,7 @@ interface StatDict {
 const STATS: Record<Lang, StatDict> = {
   ru: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", b_min: "Наименьший b", b_max: "Наибольший b", ms_error: "MS ошибки опыта", df_error: "df ошибки опыта", replicates: "Повторностей в ячейке", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", b_min: "Наименьший b", b_max: "Наибольший b", ms_error: "MS ошибки опыта", df_error: "df ошибки опыта", replicates: "Повторностей в ячейке", sigma2_g: "σ²g (сорта)", sigma2_ge: "σ²ge (сорт × среда)", sigma2_e: "σ²e (остаток)", h2_standard: "H² стандартная", h2_cullis: "H² по Каллису", pev_diff: "Средняя PEV разностей BLUP", lrt: "LRT σ²g = 0", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Компонент в модели AMMI", n_ipca_gollob: "Значимых IPCA (Голлоб)", n_ipca_cornelius: "Значимых IPCA (Корнелиус)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Филлер)", n: "n", n_total: "n, всего", n_groups: "Число групп",
@@ -572,7 +572,7 @@ const STATS: Record<Lang, StatDict> = {
   },
   en: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", b_min: "Smallest b", b_max: "Largest b", ms_error: "Trial error MS", df_error: "Trial error df", replicates: "Replicates per cell", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", b_min: "Smallest b", b_max: "Largest b", ms_error: "Trial error MS", df_error: "Trial error df", replicates: "Replicates per cell", sigma2_g: "σ²g (genotypes)", sigma2_ge: "σ²ge (genotype × environment)", sigma2_e: "σ²e (residual)", h2_standard: "Standard H²", h2_cullis: "Cullis H²", pev_diff: "Mean PEV of BLUP differences", lrt: "LRT σ²g = 0", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Components in the AMMI model", n_ipca_gollob: "Significant IPCA (Gollob)", n_ipca_cornelius: "Significant IPCA (Cornelius)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Number of groups",
@@ -670,7 +670,7 @@ const STATS: Record<Lang, StatDict> = {
   },
   pt: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", b_min: "Menor b", b_max: "Maior b", ms_error: "QM do erro do ensaio", df_error: "gl do erro do ensaio", replicates: "Repetições por célula", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", b_min: "Menor b", b_max: "Maior b", ms_error: "QM do erro do ensaio", df_error: "gl do erro do ensaio", replicates: "Repetições por célula", sigma2_g: "σ²g (genótipos)", sigma2_ge: "σ²ge (genótipo × ambiente)", sigma2_e: "σ²e (resíduo)", h2_standard: "H² padrão", h2_cullis: "H² de Cullis", pev_diff: "PEV médio das diferenças de BLUP", lrt: "LRT σ²g = 0", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Componentes no modelo AMMI", n_ipca_gollob: "IPCA significativas (Gollob)", n_ipca_cornelius: "IPCA significativas (Cornelius)",
       df: "gl", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Número de grupos",

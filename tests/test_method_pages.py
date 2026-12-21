@@ -408,7 +408,7 @@ CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd",
                   "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
                   "scheffe_test", "replication_power", "batch_group_comparison",
                   "principal_components", "manova", "discriminant_analysis", "cluster_analysis", "strip_plot_anova",
-                  "stability_regression"}
+                  "stability_regression", "heritability"}
 
 # Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
 # нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).

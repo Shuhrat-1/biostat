@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Herdabilidade H² (REML) — BioStat</title>
+    <meta name="description" content="Herdabilidade em sentido amplo H² a partir dos componentes de variância REML: padrão e de Cullis, BLUP dos genótipos com posições, teste de σ²g = 0; um ensaio ou vários ambientes; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/heritability/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/heritability/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/heritability/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/heritability/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/heritability/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/heritability/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/heritability/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/heritability/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Herdabilidade H² (REML)</nav>
+  <h1>Herdabilidade H² (REML)</h1>
+  <p class="lead">Os genótipos diferem na produção — mas quanto disso é genética e quanto é acaso? A herdabilidade responde a esta pergunta, e os BLUP dos genótipos dão as estimativas usadas na seleção.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>O genótipo entra no modelo como efeito aleatório: a sua variância σ²g é a variação genotípica. Em vários ambientes junta-se a interação genótipo × ambiente σ²ge; ambientes e blocos são fixos. Os componentes estimam-se por REML [proposta: Patterson &amp; Thompson 1971].</p>
+    <p>As medidas separam-se por finalidade: <b>H² padrão</b> — descrição das variâncias, <b>H² de Cullis</b> — precisão da comparação de genótipos, <b>BLUP e posições</b> — seleção, <b>LRT</b> — se há de todo variação genotípica [BioStat].</p>
+    <p>Num plano equilibrado as duas H² coincidem; com dados em falta e repetição desigual a padrão torna-se aproximada, enquanto a de Cullis se mantém exata [proposta: Cullis et al. 2006; Piepho &amp; Möhring 2007].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>observação do genótipo <i>i</i> no ambiente <i>j</i>, bloco <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">g_i,\ (ge)_{ij}</annotation></semantics></math></span></td><td>efeitos aleatórios do genótipo e de genótipo × ambiente</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mrow><mi>g</mi><mi>e</mi></mrow><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>ε</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_g^2,\ \sigma_{ge}^2,\ \sigma_\varepsilon^2</annotation></semantics></math></span></td><td>componentes de variância: genótipos, genótipo × ambiente, resíduo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">e,\ r</annotation></semantics></math></span></td><td>número de ambientes e de repetições por ambiente (médias harmónicas se desiguais)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">\mathrm{PEV}</annotation></semantics></math></span></td><td>variância do erro de predição do BLUP: Var(ĝ − g)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mtext>REML</mtext></msub></mrow><annotation encoding="application/x-tex">\ell_{\text{REML}}</annotation></semantics></math></span></td><td>log-verosimilhança residual (REML) do modelo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>erro padrão da média</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Modelo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>e</mi><mi>j</mi></msub><mo>+</mo><msub><mi>b</mi><mrow><mi>k</mi><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow></msub><mo>+</mo><msub><mi>g</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mi>g</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mrow><mi>g</mi><mi>e</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + e_j + b_{k(j)} + g_i + (ge)_{ij} + \varepsilon_{ijk},\quad g_i \sim N(0, \sigma_g^2),\ (ge)_{ij} \sim N(0, \sigma_{ge}^2)</annotation></semantics></math></span></div>
+    <p>Para um ensaio — sem o ambiente e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">(ge)_{ij}</annotation></semantics></math></span>. O mesmo que <span class="sig">lme4::lmer(y ~ env + env:block + (1 | gen) + (1 | gen:env))</span> no R.</p>
+    <h3>H² padrão — descrição das variâncias</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>H</mi><mtext>std</mtext><mn>2</mn></msubsup><mo>=</mo><mfrac><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mrow><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mrow><mi>g</mi><mi>e</mi></mrow><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mi>e</mi><mo>+</mo><msubsup><mi>σ</mi><mi>ε</mi><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>r</mi><mi>e</mi><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">H^2_{\text{std}} = \frac{\sigma_g^2}{\sigma_g^2 + \sigma_{ge}^2/e + \sigma_\varepsilon^2/(re)}</annotation></semantics></math></span></div>
+    <p>A fração da variância genotípica na variância da média do genótipo em <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span> ambientes e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> repetições. Com <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span> ou <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> desiguais usam-se médias harmónicas e a estimativa é marcada como aproximada [BioStat].</p>
+    <h3>H² de Cullis — precisão da ordenação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>H</mi><mtext>Cullis</mtext><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mover accent="true"><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="true">‾</mo></mover><mo stretchy="false">(</mo><msub><mover accent="true"><mi>g</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mover accent="true"><mi>g</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mn>2</mn><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">H^2_{\text{Cullis}} = 1 - \frac{\overline{\mathrm{PEV}}(\hat g_i - \hat g_j)}{2\sigma_g^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\overline{\mathrm{PEV}}</annotation></semantics></math></span> é a variância média do erro de predição da diferença entre os BLUP de dois genótipos. Mostra com que fiabilidade os genótipos se distinguem na seleção; é válida também com dados em falta [proposta: Cullis et al. 2006].</p>
+    <h3>Teste de σ²g = 0</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">T</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mtext>REML</mtext></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mrow><mtext>REML</mtext><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo>=</mo><mn>0</mn></mrow></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>P</mi><mo stretchy="false">(</mo><msubsup><mi>χ</mi><mn>1</mn><mn>2</mn></msubsup><mo>&gt;</mo><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">T</mi></mrow><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{LRT} = 2(\ell_{\text{REML}} - \ell_{\text{REML},\,\sigma_g^2 = 0}),\qquad P = \tfrac12 P(\chi^2_1 &gt; \mathrm{LRT})</annotation></semantics></math></span></div>
+    <p>Os dois modelos REML têm os mesmos termos fixos. O valor nulo fica na fronteira do espaço das variâncias, por isso o P vem da mistura ½χ²₀ + ½χ²₁ [proposta: Self &amp; Liang 1987]. O teste diz se há variação genotípica, mas não substitui H².</p>
+    <h3>No exemplo</h3>
+    <p class="note">agricolae::plrv: 28 clones de batata × 6 ambientes × 3 repetições = 504 parcelas. Componentes: σ²g = 26.3 (EP 9.9), σ²ge = 46.3, σ²e = 37.0 — a interação excede a variância genotípica. H² padrão = 0.729, de Cullis = 0.729 (o plano é equilibrado — coincidem). LRT = 24.7, P &lt; 0.001: há variação genotípica. Primeiros pelo BLUP: 141.28 (+6.62 face à média, nos dados 39.8) e Unica (+6.15); o EP de predição é 2.80 — a diferença entre eles é menor, por isso as posições dos dois primeiros não são fiáveis.</p>
+    <p class="src">[proposta: Patterson &amp; Thompson 1971; Cullis et al. 2006; Piepho &amp; Möhring 2007; Self &amp; Liang 1987]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Medidas por finalidade:</b> descrição, precisão da seleção, seleção e teste — não são números intercambiáveis [BioStat].</li>
+      <li><b>A H² de Cullis é válida com dados em falta</b> e repetição desigual, onde a fórmula com números médios de ambientes e repetições é só uma aproximação [proposta: Piepho &amp; Möhring 2007].</li>
+      <li><b>Os BLUP são encolhidos para a média:</b> genótipos com poucas observações não recebem estimativas extremas por acaso [proposta: Henderson 1975].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>A H² refere-se a este conjunto de genótipos e ambientes:</b> noutro conjunto σ²g e σ²ge serão outros [BioStat].</li>
+      <li><b>Poucos genótipos — σ²g imprecisa:</b> com 5–10 genótipos o EP do componente é comparável ao próprio componente; a H² é então uma estimativa grosseira.</li>
+      <li><b>Sentido amplo:</b> a H² inclui toda a variância genotípica, não só a aditiva; prever a resposta à seleção em culturas alogâmicas exige h² em sentido restrito [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Henderson 1975; Piepho &amp; Möhring 2007]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Os genótipos são uma amostra</td><td>O genótipo é aleatório: a H² descreve a população de onde vêm os genótipos.</td><td>Assumido pelo modelo.</td></tr>
+<tr><td>Efeitos e resíduos normais</td><td>g, ge e o resíduo são normais com variâncias constantes.</td><td>Não é verificado em separado; veja os resíduos no modelo misto.</td></tr>
+<tr><td>Repetições</td><td>São precisas para separar σ²g de σ²e (ou σ²ge do resíduo).</td><td>Sem repetições num só ensaio — recusa.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Piepho &amp; Möhring 2007]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Cultivares num ensaio ou ambientes</span></div>
+    <p>A folha «Cultivares num ensaio ou ambientes: herdabilidade H² e BLUP para seleção» é escolhida pelo <b>utilizador</b> na bifurcação «Estrutura das unidades» (B1), ao lado da regressão de estabilidade, AMMI e GGE; a partir dos seus resultados pode vir para aqui com o botão «Herdabilidade H² nos mesmos dados».</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> o genótipo é efeito fixo: interessam estes genótipos concretos, não uma população</td><td>Testes F e médias com SED</td><td>A H² não fica definida</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/stability_regression/" title="Abrir a descrição do método">Regressão de estabilidade (Eberhart–Russell)</a></td><td>a questão principal é como os genótipos respondem ao ambiente</td><td>Declive b e desvios S²d por genótipo</td><td>Não dá a fração de variância genética</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/ammi_analysis/" title="Abrir a descrição do método">AMMI: genótipo × ambiente</a></td><td>a interação genótipo × ambiente é grande e interessa a sua estrutura</td><td>Eixos da interação, estabilidade ASV</td><td>O genótipo é fixo, sem BLUP</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li> Se σ²ge for muito maior do que σ²g, a seleção pelas médias de um ou dois ambientes não é fiável — são precisos mais ambientes, não mais repetições.</li>
+      <li> Compare as posições do BLUP com o EP de predição: genótipos cujos BLUP diferem menos de 2·EP não se distinguem com estes dados.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Como os genótipos respondem ao ambiente — <b><a class="mlink" href="/pt/methods/stability_regression/" title="Abrir a descrição do método">regressão de estabilidade</a></b>; o modelo completo com termos fixos — o <b><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">modelo misto</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Cullis et al. 2006; Piepho &amp; Möhring 2007</li>
+      <li>Testes que chamam o método: 5</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R, lme4 (lmer, REML), 21.12.2026): σ²g, σ²ge, σ²e, BLUP (ranef), LRT REML — lme4::lmer; H² padrão por fórmula; H² de Cullis — PEV das equações do modelo misto com os componentes do lmer</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=heritability&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/stability_regression/"><small>← Anterior</small>Regressão de estabilidade (Eberhart–Russell)</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=heritability&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#heritability">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#heritability" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

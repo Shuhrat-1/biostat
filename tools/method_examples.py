@@ -1167,6 +1167,28 @@ def _latin(cfg: dict) -> dict:
 
 
 
+def _heritability(cfg: dict) -> dict:
+    """heritability: компоненты (sg, sge, se и их SE), H² стандартная и по Каллису, LRT и P (p_lrt),
+    e, r; лучший и второй по BLUP сорт (g1, blup1, mean1, g2 …), N, число сортов."""
+    from core.stats.heritability import heritability
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    env = column(example, cfg["factor_b"]) if cfg.get("factor_b") else None
+    block = column(example, cfg["block"]) if cfg.get("block") else None
+    res = heritability(y, column(example, cfg["factor_a"]), env, block)
+    st, par = res.statistics, res.parameters
+    comp = {c["component"]: c for c in par["components"]}
+    out = {"N": len(y), "n_g": st["n_genotypes"], "sg": st["sigma2_g"], "se": st["sigma2_e"],
+           "sg_se": comp["genotype"]["se"], "h2s": st["h2_standard"], "h2c": st["h2_cullis"],
+           "lrt": st["lrt"], "p_lrt": st["p_value"], "e": par["h2_standard"]["e"], "r": par["h2_standard"]["r"]}
+    if "ge" in comp:
+        out |= {"sge": comp["ge"]["variance"], "n_e": st["n_environments"]}
+    for i, row in enumerate(par["blups"][:2], start=1):
+        out |= {f"g{i}": row["genotype"], f"blup{i}": row["blup"], f"mean{i}": row["mean"], f"sep{i}": row["se_pred"]}
+    return out
+
+
 def _stability(cfg: dict) -> dict:
     """stability_regression: N, сорта, среды, повторности; F и P строк ANOVA (Genotype, GxE_lin, dev);
     сорта с наименьшим и наибольшим b (b_lo, g_lo, b_hi, g_hi); число сортов с b ≠ 1 и S²d > 0 при α."""
@@ -1868,7 +1890,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
-           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "bibd_anova": _bibd, "ancova": _ancova,
+           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "heritability": _heritability, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,

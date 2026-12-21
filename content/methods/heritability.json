@@ -1,0 +1,362 @@
+{
+ "id": "heritability",
+ "leaf": "B1.h2",
+ "example": {
+  "data": "agricolae_plrv",
+  "response": "Yield",
+  "factor_a": "Genotype",
+  "factor_b": "Locality",
+  "block": "Rep"
+ },
+ "ru": {
+  "description": "Наследуемость в широком смысле H² из компонент дисперсии REML: стандартная и по Каллису, BLUP сортов с рангами, тест σ²g = 0; один опыт или несколько сред; место на карте BioStat.",
+  "summary": "оценивает, какая доля различий между сортами — генетическая, и насколько надёжно можно их ранжировать для отбора",
+  "lead": "Сорта различаются по урожаю — но сколько в этих различиях генетики, а сколько случая? Наследуемость отвечает на этот вопрос, а BLUP сортов дают оценки, по которым отбирают.",
+  "idea": [
+   "Сорт входит в модель как случайный эффект: его дисперсия σ²g — генотипическая изменчивость. В нескольких средах добавляется взаимодействие сорт × среда σ²ge; среды и блоки — фиксированные. Компоненты оцениваются REML [предл.: Patterson & Thompson 1971].",
+   "Показатели разделены по назначению: **H² стандартная** — описание дисперсий, **H² по Каллису** — точность сравнения сортов, **BLUP и ранги** — отбор, **LRT** — есть ли генотипическая изменчивость вообще [BioStat].",
+   "В сбалансированном плане обе H² совпадают; при пропусках и неравных повторностях стандартная становится приближённой, а Каллис остаётся точным [предл.: Cullis et al. 2006; Piepho & Möhring 2007]."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "y_{ijk} = \\mu + e_j + b_{k(j)} + g_i + (ge)_{ij} + \\varepsilon_{ijk},\\quad g_i \\sim N(0, \\sigma_g^2),\\ (ge)_{ij} \\sim N(0, \\sigma_{ge}^2)",
+    "text_after": "Для одного опыта — без среды и $(ge)_{ij}$. То же, что `lme4::lmer(y ~ env + env:block + (1 | gen) + (1 | gen:env))` в R."
+   },
+   {
+    "title": "H² стандартная — описание дисперсий",
+    "tex": "H^2_{\\text{std}} = \\frac{\\sigma_g^2}{\\sigma_g^2 + \\sigma_{ge}^2/e + \\sigma_\\varepsilon^2/(re)}",
+    "text_after": "Доля генотипической дисперсии в дисперсии среднего сорта по $e$ средам и $r$ повторностям. При неравных $e$ или $r$ берутся гармонические средние, и оценка помечается как приближённая [BioStat]."
+   },
+   {
+    "title": "H² по Каллису — точность ранжирования",
+    "tex": "H^2_{\\text{Cullis}} = 1 - \\frac{\\overline{\\mathrm{PEV}}(\\hat g_i - \\hat g_j)}{2\\sigma_g^2}",
+    "text_after": "$\\overline{\\mathrm{PEV}}$ — средняя дисперсия ошибки предсказания разности BLUP двух сортов. Показывает, насколько надёжно различаются сорта при отборе; верна и при пропусках [предл.: Cullis et al. 2006]."
+   },
+   {
+    "title": "Тест σ²g = 0",
+    "tex": "\\mathrm{LRT} = 2(\\ell_{\\text{REML}} - \\ell_{\\text{REML},\\,\\sigma_g^2 = 0}),\\qquad P = \\tfrac12 P(\\chi^2_1 > \\mathrm{LRT})",
+    "text_after": "Обе модели REML — с теми же фиксированными членами. Нулевое значение — на границе области дисперсий, поэтому P по смеси ½χ²₀ + ½χ²₁ [предл.: Self & Liang 1987]. Тест говорит, есть ли генотипическая изменчивость, но не заменяет H²."
+   }
+  ],
+  "example_table": {
+   "note": "agricolae::plrv: ⟦n_g⟧ клонов картофеля × ⟦n_e⟧ сред × ⟦r:.0f⟧ повторности = ⟦N⟧ делянок. Компоненты: σ²g = ⟦sg:.1f⟧ (SE ⟦sg_se:.1f⟧), σ²ge = ⟦sge:.1f⟧, σ²e = ⟦se:.1f⟧ — взаимодействие больше генотипической дисперсии. H² стандартная = ⟦h2s:.3f⟧, по Каллису = ⟦h2c:.3f⟧ (план сбалансирован — они совпадают). LRT = ⟦lrt:.1f⟧, P ⟦p_lrt:p⟧: генотипическая изменчивость есть. Первые по BLUP: ⟦g1⟧ (⟦blup1:+.2f⟧ к среднему, по данным ⟦mean1:.1f⟧) и ⟦g2⟧ (⟦blup2:+.2f⟧); SE предсказания ⟦sep1:.2f⟧ — разница между ними меньше её, ранги первых двух ненадёжны."
+  },
+  "pros": [
+   "**Показатели по назначению:** описание, точность отбора, отбор и проверка — не взаимозаменяемые числа [BioStat].",
+   "**H² по Каллису верна при пропусках** и неравной повторности, где формула со средними числами сред и повторностей лишь приближение [предл.: Piepho & Möhring 2007].",
+   "**BLUP сжаты к среднему:** сорта с малым числом наблюдений не получают крайних оценок случайно [предл.: Henderson 1975]."
+  ],
+  "cons": [
+   "**H² относится к этому набору сортов и сред:** в другом наборе σ²g и σ²ge будут другими [BioStat].",
+   "**Мало сортов — неточная σ²g:** при 5–10 сортах SE компоненты сравнима с ней самой; H² тогда — грубая оценка.",
+   "**Широкий смысл:** H² включает всю генотипическую дисперсию, не только аддитивную; для прогноза ответа на отбор у перекрёстноопыляемых нужна узкая h² [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Сорта — выборка",
+    "meaning": "Сорт случайный: H² описывает популяцию, из которой взяты сорта.",
+    "biostat": "Принимается моделью."
+   },
+   {
+    "name": "Нормальность эффектов и остатков",
+    "meaning": "g, ge и остаток нормальны с постоянными дисперсиями.",
+    "biostat": "Не проверяется отдельно; смотрите остатки в смешанной модели."
+   },
+   {
+    "name": "Повторности",
+    "meaning": "Нужны, чтобы отделить σ²g от σ²e (или σ²ge от остатка).",
+    "biostat": "Без повторностей в одном опыте — отказ."
+   }
+  ],
+  "map_intro": [
+   "Лист «Сорта в опыте или средах: наследуемость H² и BLUP для отбора» выбирает **пользователь** на развилке «Структура единиц» (B1), рядом с регрессией стабильности, AMMI и GGE; с их результатов можно перейти сюда кнопкой «Наследуемость H² на тех же данных»."
+  ],
+  "neighbours": [
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "сорт — фиксированный эффект: интересны именно эти сорта, а не популяция",
+    "advantage": "F-тесты и средние с SED",
+    "cost": "H² не определяется"
+   },
+   {
+    "method": "stability_regression",
+    "signals": [],
+    "when": "главный вопрос — как сорта откликаются на среду",
+    "advantage": "Наклон b и отклонения S²d по сортам",
+    "cost": "Не даёт долю генетической дисперсии"
+   },
+   {
+    "method": "ammi_analysis",
+    "signals": [],
+    "when": "взаимодействие сорт × среда велико и нужно понять его структуру",
+    "advantage": "Оси взаимодействия, стабильность ASV",
+    "cost": "Сорт — фиксированный, без BLUP"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "Если σ²ge много больше σ²g, отбор по средним одной-двух сред ненадёжен — нужно больше сред, а не повторностей."
+   },
+   {
+    "signals": [],
+    "text": "Ранги BLUP сравнивайте с SE предсказания: сорта, чьи BLUP различаются меньше чем на 2·SE, по этим данным не разделить."
+   }
+  ],
+  "next": "Как сорта откликаются на среду — **[регрессия стабильности](method:stability_regression)**; полная модель с фиксированными членами — **[смешанная модель](method:mixed_model)**.",
+  "sources": {
+   "model": "[предл.: Patterson & Thompson 1971; Cullis et al. 2006; Piepho & Möhring 2007; Self & Liang 1987]; [BioStat].",
+   "pros_cons": "[предл.: Henderson 1975; Piepho & Möhring 2007]; [BioStat].",
+   "assumptions": "[предл.: Piepho & Möhring 2007]; [BioStat]."
+  },
+  "symbols": [
+   "y_h2",
+   "mu",
+   "g_i_h2",
+   "sigma2_comp",
+   "e_r_h2",
+   "PEV",
+   "lrt_h2",
+   "SE",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Broad-sense heritability H² from REML variance components: standard and Cullis, genotype BLUPs with ranks, test of σ²g = 0; one trial or several environments; the place on the BioStat map.",
+  "summary": "estimates what share of the differences between genotypes is genetic and how reliably they can be ranked for selection",
+  "lead": "Genotypes differ in yield — but how much of that is genetics and how much is chance? Heritability answers this question, and genotype BLUPs give the estimates used for selection.",
+  "idea": [
+   "The genotype enters the model as a random effect: its variance σ²g is the genotypic variation. In several environments the genotype × environment interaction σ²ge is added; environments and blocks are fixed. The components are estimated by REML [proposed: Patterson & Thompson 1971].",
+   "The measures are separated by purpose: **standard H²** — describing variances, **Cullis H²** — precision of comparing genotypes, **BLUPs and ranks** — selection, **LRT** — whether there is genotypic variation at all [BioStat].",
+   "In a balanced design both H² coincide; with missing data and unequal replication the standard one becomes approximate, while Cullis stays exact [proposed: Cullis et al. 2006; Piepho & Möhring 2007]."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "y_{ijk} = \\mu + e_j + b_{k(j)} + g_i + (ge)_{ij} + \\varepsilon_{ijk},\\quad g_i \\sim N(0, \\sigma_g^2),\\ (ge)_{ij} \\sim N(0, \\sigma_{ge}^2)",
+    "text_after": "For one trial — without the environment and $(ge)_{ij}$. The same as `lme4::lmer(y ~ env + env:block + (1 | gen) + (1 | gen:env))` in R."
+   },
+   {
+    "title": "Standard H² — describing variances",
+    "tex": "H^2_{\\text{std}} = \\frac{\\sigma_g^2}{\\sigma_g^2 + \\sigma_{ge}^2/e + \\sigma_\\varepsilon^2/(re)}",
+    "text_after": "The share of genotypic variance in the variance of a genotype mean over $e$ environments and $r$ replicates. With unequal $e$ or $r$ harmonic means are used and the estimate is marked as approximate [BioStat]."
+   },
+   {
+    "title": "Cullis H² — precision of ranking",
+    "tex": "H^2_{\\text{Cullis}} = 1 - \\frac{\\overline{\\mathrm{PEV}}(\\hat g_i - \\hat g_j)}{2\\sigma_g^2}",
+    "text_after": "$\\overline{\\mathrm{PEV}}$ is the mean prediction error variance of the difference between the BLUPs of two genotypes. It shows how reliably genotypes differ in selection; it is valid with missing data too [proposed: Cullis et al. 2006]."
+   },
+   {
+    "title": "Test of σ²g = 0",
+    "tex": "\\mathrm{LRT} = 2(\\ell_{\\text{REML}} - \\ell_{\\text{REML},\\,\\sigma_g^2 = 0}),\\qquad P = \\tfrac12 P(\\chi^2_1 > \\mathrm{LRT})",
+    "text_after": "Both REML models have the same fixed terms. The null value lies on the boundary of the variance space, so P comes from the ½χ²₀ + ½χ²₁ mixture [proposed: Self & Liang 1987]. The test says whether there is genotypic variation, but does not replace H²."
+   }
+  ],
+  "example_table": {
+   "note": "agricolae::plrv: ⟦n_g⟧ potato clones × ⟦n_e⟧ environments × ⟦r:.0f⟧ replicates = ⟦N⟧ plots. Components: σ²g = ⟦sg:.1f⟧ (SE ⟦sg_se:.1f⟧), σ²ge = ⟦sge:.1f⟧, σ²e = ⟦se:.1f⟧ — the interaction exceeds the genotypic variance. Standard H² = ⟦h2s:.3f⟧, Cullis = ⟦h2c:.3f⟧ (the design is balanced — they coincide). LRT = ⟦lrt:.1f⟧, P ⟦p_lrt:p⟧: there is genotypic variation. Top by BLUP: ⟦g1⟧ (⟦blup1:+.2f⟧ to the mean, raw ⟦mean1:.1f⟧) and ⟦g2⟧ (⟦blup2:+.2f⟧); the prediction SE is ⟦sep1:.2f⟧ — the difference between them is smaller, so the ranks of the top two are unreliable."
+  },
+  "pros": [
+   "**Measures by purpose:** description, selection precision, selection and testing — not interchangeable numbers [BioStat].",
+   "**Cullis H² is valid with missing data** and unequal replication, where the formula with mean numbers of environments and replicates is only an approximation [proposed: Piepho & Möhring 2007].",
+   "**BLUPs are shrunk toward the mean:** genotypes with few observations do not get extreme estimates by chance [proposed: Henderson 1975]."
+  ],
+  "cons": [
+   "**H² refers to this set of genotypes and environments:** in another set σ²g and σ²ge will differ [BioStat].",
+   "**Few genotypes — an imprecise σ²g:** with 5–10 genotypes the SE of the component is comparable to the component itself; H² is then a rough estimate.",
+   "**Broad sense:** H² includes all genotypic variance, not only additive; predicting the response to selection in outcrossing crops needs narrow-sense h² [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Genotypes are a sample",
+    "meaning": "The genotype is random: H² describes the population the genotypes come from.",
+    "biostat": "Assumed by the model."
+   },
+   {
+    "name": "Normal effects and residuals",
+    "meaning": "g, ge and the residual are normal with constant variances.",
+    "biostat": "Not checked separately; look at the residuals in the mixed model."
+   },
+   {
+    "name": "Replicates",
+    "meaning": "Needed to separate σ²g from σ²e (or σ²ge from the residual).",
+    "biostat": "Without replicates in one trial — refused."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Varieties in a trial or environments: heritability H² and BLUPs for selection” is chosen by the **user** at the fork “Structure of units” (B1), next to stability regression, AMMI and GGE; from their results you can come here with the button “Heritability H² on the same data”."
+  ],
+  "neighbours": [
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "the genotype is a fixed effect: these particular genotypes matter, not a population",
+    "advantage": "F tests and means with SEDs",
+    "cost": "H² is not defined"
+   },
+   {
+    "method": "stability_regression",
+    "signals": [],
+    "when": "the main question is how genotypes respond to the environment",
+    "advantage": "Slope b and deviations S²d per genotype",
+    "cost": "Gives no share of genetic variance"
+   },
+   {
+    "method": "ammi_analysis",
+    "signals": [],
+    "when": "the genotype × environment interaction is large and its structure matters",
+    "advantage": "Interaction axes, ASV stability",
+    "cost": "The genotype is fixed, no BLUPs"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "If σ²ge is much larger than σ²g, selection on the means of one or two environments is unreliable — more environments are needed, not more replicates."
+   },
+   {
+    "signals": [],
+    "text": "Compare BLUP ranks with the prediction SE: genotypes whose BLUPs differ by less than 2·SE cannot be separated by these data."
+   }
+  ],
+  "next": "How genotypes respond to the environment — **[stability regression](method:stability_regression)**; the full model with fixed terms — the **[mixed model](method:mixed_model)**.",
+  "sources": {
+   "model": "[proposed: Patterson & Thompson 1971; Cullis et al. 2006; Piepho & Möhring 2007; Self & Liang 1987]; [BioStat].",
+   "pros_cons": "[proposed: Henderson 1975; Piepho & Möhring 2007]; [BioStat].",
+   "assumptions": "[proposed: Piepho & Möhring 2007]; [BioStat]."
+  },
+  "symbols": [
+   "y_h2",
+   "mu",
+   "g_i_h2",
+   "sigma2_comp",
+   "e_r_h2",
+   "PEV",
+   "lrt_h2",
+   "SE",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Herdabilidade em sentido amplo H² a partir dos componentes de variância REML: padrão e de Cullis, BLUP dos genótipos com posições, teste de σ²g = 0; um ensaio ou vários ambientes; o lugar no mapa do BioStat.",
+  "summary": "estima que parte das diferenças entre genótipos é genética e com que fiabilidade se podem ordenar para seleção",
+  "lead": "Os genótipos diferem na produção — mas quanto disso é genética e quanto é acaso? A herdabilidade responde a esta pergunta, e os BLUP dos genótipos dão as estimativas usadas na seleção.",
+  "idea": [
+   "O genótipo entra no modelo como efeito aleatório: a sua variância σ²g é a variação genotípica. Em vários ambientes junta-se a interação genótipo × ambiente σ²ge; ambientes e blocos são fixos. Os componentes estimam-se por REML [proposta: Patterson & Thompson 1971].",
+   "As medidas separam-se por finalidade: **H² padrão** — descrição das variâncias, **H² de Cullis** — precisão da comparação de genótipos, **BLUP e posições** — seleção, **LRT** — se há de todo variação genotípica [BioStat].",
+   "Num plano equilibrado as duas H² coincidem; com dados em falta e repetição desigual a padrão torna-se aproximada, enquanto a de Cullis se mantém exata [proposta: Cullis et al. 2006; Piepho & Möhring 2007]."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "y_{ijk} = \\mu + e_j + b_{k(j)} + g_i + (ge)_{ij} + \\varepsilon_{ijk},\\quad g_i \\sim N(0, \\sigma_g^2),\\ (ge)_{ij} \\sim N(0, \\sigma_{ge}^2)",
+    "text_after": "Para um ensaio — sem o ambiente e $(ge)_{ij}$. O mesmo que `lme4::lmer(y ~ env + env:block + (1 | gen) + (1 | gen:env))` no R."
+   },
+   {
+    "title": "H² padrão — descrição das variâncias",
+    "tex": "H^2_{\\text{std}} = \\frac{\\sigma_g^2}{\\sigma_g^2 + \\sigma_{ge}^2/e + \\sigma_\\varepsilon^2/(re)}",
+    "text_after": "A fração da variância genotípica na variância da média do genótipo em $e$ ambientes e $r$ repetições. Com $e$ ou $r$ desiguais usam-se médias harmónicas e a estimativa é marcada como aproximada [BioStat]."
+   },
+   {
+    "title": "H² de Cullis — precisão da ordenação",
+    "tex": "H^2_{\\text{Cullis}} = 1 - \\frac{\\overline{\\mathrm{PEV}}(\\hat g_i - \\hat g_j)}{2\\sigma_g^2}",
+    "text_after": "$\\overline{\\mathrm{PEV}}$ é a variância média do erro de predição da diferença entre os BLUP de dois genótipos. Mostra com que fiabilidade os genótipos se distinguem na seleção; é válida também com dados em falta [proposta: Cullis et al. 2006]."
+   },
+   {
+    "title": "Teste de σ²g = 0",
+    "tex": "\\mathrm{LRT} = 2(\\ell_{\\text{REML}} - \\ell_{\\text{REML},\\,\\sigma_g^2 = 0}),\\qquad P = \\tfrac12 P(\\chi^2_1 > \\mathrm{LRT})",
+    "text_after": "Os dois modelos REML têm os mesmos termos fixos. O valor nulo fica na fronteira do espaço das variâncias, por isso o P vem da mistura ½χ²₀ + ½χ²₁ [proposta: Self & Liang 1987]. O teste diz se há variação genotípica, mas não substitui H²."
+   }
+  ],
+  "example_table": {
+   "note": "agricolae::plrv: ⟦n_g⟧ clones de batata × ⟦n_e⟧ ambientes × ⟦r:.0f⟧ repetições = ⟦N⟧ parcelas. Componentes: σ²g = ⟦sg:.1f⟧ (EP ⟦sg_se:.1f⟧), σ²ge = ⟦sge:.1f⟧, σ²e = ⟦se:.1f⟧ — a interação excede a variância genotípica. H² padrão = ⟦h2s:.3f⟧, de Cullis = ⟦h2c:.3f⟧ (o plano é equilibrado — coincidem). LRT = ⟦lrt:.1f⟧, P ⟦p_lrt:p⟧: há variação genotípica. Primeiros pelo BLUP: ⟦g1⟧ (⟦blup1:+.2f⟧ face à média, nos dados ⟦mean1:.1f⟧) e ⟦g2⟧ (⟦blup2:+.2f⟧); o EP de predição é ⟦sep1:.2f⟧ — a diferença entre eles é menor, por isso as posições dos dois primeiros não são fiáveis."
+  },
+  "pros": [
+   "**Medidas por finalidade:** descrição, precisão da seleção, seleção e teste — não são números intercambiáveis [BioStat].",
+   "**A H² de Cullis é válida com dados em falta** e repetição desigual, onde a fórmula com números médios de ambientes e repetições é só uma aproximação [proposta: Piepho & Möhring 2007].",
+   "**Os BLUP são encolhidos para a média:** genótipos com poucas observações não recebem estimativas extremas por acaso [proposta: Henderson 1975]."
+  ],
+  "cons": [
+   "**A H² refere-se a este conjunto de genótipos e ambientes:** noutro conjunto σ²g e σ²ge serão outros [BioStat].",
+   "**Poucos genótipos — σ²g imprecisa:** com 5–10 genótipos o EP do componente é comparável ao próprio componente; a H² é então uma estimativa grosseira.",
+   "**Sentido amplo:** a H² inclui toda a variância genotípica, não só a aditiva; prever a resposta à seleção em culturas alogâmicas exige h² em sentido restrito [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Os genótipos são uma amostra",
+    "meaning": "O genótipo é aleatório: a H² descreve a população de onde vêm os genótipos.",
+    "biostat": "Assumido pelo modelo."
+   },
+   {
+    "name": "Efeitos e resíduos normais",
+    "meaning": "g, ge e o resíduo são normais com variâncias constantes.",
+    "biostat": "Não é verificado em separado; veja os resíduos no modelo misto."
+   },
+   {
+    "name": "Repetições",
+    "meaning": "São precisas para separar σ²g de σ²e (ou σ²ge do resíduo).",
+    "biostat": "Sem repetições num só ensaio — recusa."
+   }
+  ],
+  "map_intro": [
+   "A folha «Cultivares num ensaio ou ambientes: herdabilidade H² e BLUP para seleção» é escolhida pelo **utilizador** na bifurcação «Estrutura das unidades» (B1), ao lado da regressão de estabilidade, AMMI e GGE; a partir dos seus resultados pode vir para aqui com o botão «Herdabilidade H² nos mesmos dados»."
+  ],
+  "neighbours": [
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "o genótipo é efeito fixo: interessam estes genótipos concretos, não uma população",
+    "advantage": "Testes F e médias com SED",
+    "cost": "A H² não fica definida"
+   },
+   {
+    "method": "stability_regression",
+    "signals": [],
+    "when": "a questão principal é como os genótipos respondem ao ambiente",
+    "advantage": "Declive b e desvios S²d por genótipo",
+    "cost": "Não dá a fração de variância genética"
+   },
+   {
+    "method": "ammi_analysis",
+    "signals": [],
+    "when": "a interação genótipo × ambiente é grande e interessa a sua estrutura",
+    "advantage": "Eixos da interação, estabilidade ASV",
+    "cost": "O genótipo é fixo, sem BLUP"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "Se σ²ge for muito maior do que σ²g, a seleção pelas médias de um ou dois ambientes não é fiável — são precisos mais ambientes, não mais repetições."
+   },
+   {
+    "signals": [],
+    "text": "Compare as posições do BLUP com o EP de predição: genótipos cujos BLUP diferem menos de 2·EP não se distinguem com estes dados."
+   }
+  ],
+  "next": "Como os genótipos respondem ao ambiente — **[regressão de estabilidade](method:stability_regression)**; o modelo completo com termos fixos — o **[modelo misto](method:mixed_model)**.",
+  "sources": {
+   "model": "[proposta: Patterson & Thompson 1971; Cullis et al. 2006; Piepho & Möhring 2007; Self & Liang 1987]; [BioStat].",
+   "pros_cons": "[proposta: Henderson 1975; Piepho & Möhring 2007]; [BioStat].",
+   "assumptions": "[proposta: Piepho & Möhring 2007]; [BioStat]."
+  },
+  "symbols": [
+   "y_h2",
+   "mu",
+   "g_i_h2",
+   "sigma2_comp",
+   "e_r_h2",
+   "PEV",
+   "lrt_h2",
+   "SE",
+   "P"
+  ]
+ }
+}

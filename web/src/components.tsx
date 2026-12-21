@@ -10,6 +10,7 @@ import { LDA_METHOD, LdaTables } from "./LdaTables";
 import { CLUSTER_METHOD, ClusterTables } from "./ClusterTables";
 import { SkTables } from "./SkTables";
 import { StabilityTable } from "./StabilityTable";
+import { HeritabilityTables } from "./HeritabilityTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -1399,6 +1400,9 @@ function anovaRows(result: StatResult): AnovaRow[] | null {
 }
 
 /** Таблица ANOVA с группировкой по стратам и отступом для разбиений. */
+/** Многосредовые методы: из результата одного — ссылки на регрессию стабильности и наследуемость. */
+const MET_METHODS = ["ammi_analysis", "gge_biplot", "stability_regression", "heritability"];
+
 /** Полосы: SED и df пяти видов сравнения (core/stats/strip_plot.py). */
 function StripSed({ rows }: { rows: Raw[] }) {
   const t = useT();
@@ -1833,7 +1837,7 @@ function PredictionsBlock({ params }: { params: Raw }) {
 const SHOWN_ELSEWHERE = new Set([
   "anova_table", "tables", "comparisons", "ratios", "intercept_differences", "letters", "letters_adjusted",
   "letters_kind", "sk_steps", "sk_groups", "sk_r", "strip_sed", "stability_rows", "environment_index",
-  "cell_means", "pooled_error",
+  "cell_means", "pooled_error", "components", "blups", "lrt", "h2_standard", "h2_cullis", "multi_environment",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
   "column_names", "summary",
 ]);
@@ -2200,11 +2204,16 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       {anova && <AnovaTable rows={anova} />}
       {Array.isArray(result.parameters?.strip_sed) && <StripSed rows={result.parameters.strip_sed as Raw[]} />}
       {Array.isArray(result.parameters?.stability_rows) && <StabilityTable params={result.parameters} />}
-      {(result.method === "ammi_analysis" || result.method === "gge_biplot") && onOpenMethod && (
-        <p style={{ margin: "0.4rem 0 0.8rem", fontSize: "0.88rem" }}>
-          <button type="button" onClick={() => onOpenMethod("stability_regression", {})}
-            style={{ border: "none", background: "transparent", color: c.accent, textDecoration: "underline",
-              cursor: "pointer", padding: 0, font: "inherit" }}>{t("stab.fromMet")}</button>
+      {result.method === "heritability" && (
+        <HeritabilityTables params={result.parameters ?? {}} statistics={result.statistics ?? {}} />
+      )}
+      {MET_METHODS.includes(result.method) && onOpenMethod && (
+        <p style={{ margin: "0.4rem 0 0.8rem", fontSize: "0.88rem", display: "flex", gap: "1.2rem", flexWrap: "wrap" }}>
+          {MET_METHODS.filter((m) => m !== result.method && m !== "ammi_analysis" && m !== "gge_biplot").map((m) => (
+            <button key={m} type="button" onClick={() => onOpenMethod(m, {})}
+              style={{ border: "none", background: "transparent", color: c.accent, textDecoration: "underline",
+                cursor: "pointer", padding: 0, font: "inherit" }}>{t(`met.to.${m}`)}</button>
+          ))}
         </p>
       )}
       <ComparisonsBlock params={result.parameters ?? {}} />

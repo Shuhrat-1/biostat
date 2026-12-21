@@ -1536,6 +1536,21 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("block",),
     ),
     MethodSpec(
+        method="heritability",
+        label="Наследуемость H² (REML)",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "factor_a": _FACTOR, "factor_b": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка (урожай, признак)",
+            "factor_a": "Сорт (генотип)",
+            "factor_b": "Среда (необязательно)",
+            "block": "Блок, повторность (необязательно)",
+        },
+        params=[Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2)],
+        description="Компоненты дисперсии, H² стандартная и по Каллису, BLUP сортов, тест σ²g = 0.",
+        optional_slots=("factor_b", "block"),
+    ),
+    MethodSpec(
         method="contingency_test",
         label="Таблица сопряжённости: χ² и точный тест Фишера",
         group="Связь переменных",

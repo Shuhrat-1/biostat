@@ -246,6 +246,7 @@ const METHOD_MODULES: Record<string, string> = {
   gge_biplot: "core.stats.gge",
   ammi_analysis: "core.stats.ammi",
   stability_regression: "core.stats.stability",
+  heritability: "core.stats.heritability",
   frequency_table: "core.stats.frequency",
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
@@ -337,6 +338,7 @@ const STRUCTURED_METHODS = new Set([
   "gge_biplot",
   "ammi_analysis",
   "stability_regression",
+  "heritability",
 ]);
 
 /** Методы, где все слоты — метки строк (категории, частоты как текст): гл. 18.4. */
@@ -680,6 +682,7 @@ export const R_METHODS = new Set([
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
+  "heritability",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -901,6 +904,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
+  if (method === "heritability") return ["value", "factor_a"];
   if (method === "gge_biplot" || method === "ammi_analysis" || method === "stability_regression") {
     return ["value", "factor_a", "factor_b"];
   }

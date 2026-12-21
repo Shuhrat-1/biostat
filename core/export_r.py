@@ -256,6 +256,50 @@ def _stability(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _heritability(run: dict, ctx: Ctx) -> list[str] | None:
+    """lme4::lmer (REML) с теми же членами: компоненты, BLUP (ranef) пяти лучших сортов, H² стандартная
+    по формуле; PEV разностей BLUP — из уравнений смешанной модели с компонентами lmer; LRT без сорта."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("blups") or st.get("h2_cullis") is None:
+        return None
+    ctx.packages.add("lme4")
+    y, g = _col(c["value"]), _col(c["factor_a"])
+    met = bool(par.get("multi_environment"))
+    e = _col(c["factor_b"]) if met else None
+    fixed = (f"{e}" if met else "1") + (f" + {e}:{_col(c['block'])}" if met and c.get("block")
+                                        else f" + {_col(c['block'])}" if c.get("block") else "")
+    rand = f"(1 | {g})" + (f" + (1 | {g}:{e})" if met else "")
+    gname, gename = c["factor_a"], f"{c['factor_a']}:{c['factor_b']}" if met else None
+    lines = [f"m <- lme4::lmer({y} ~ {fixed} + {rand}, data = d, REML = TRUE)", "print(summary(m))",
+             "vc <- as.data.frame(lme4::VarCorr(m))",
+             f"sg <- vc$vcov[vc$grp == {_str(gname)}]; se2 <- vc$vcov[vc$grp == \"Residual\"]",
+             ctx.check("σ²g", st["sigma2_g"], "sg", tol=1e-4), ctx.check("σ²e", st["sigma2_e"], "se2", tol=1e-4)]
+    std = par["h2_standard"]
+    if met:
+        lines += [f"sge <- vc$vcov[vc$grp == {_str(gename)}]", ctx.check("σ²ge", st["sigma2_ge"], "sge", tol=1e-4),
+                  ctx.check(ctx.t["h2_std"], st["h2_standard"], f"sg / (sg + sge / {std['e']!r} + se2 / ({std['r']!r} * {std['e']!r}))", tol=1e-4)]
+    else:
+        lines.append(ctx.check(ctx.t["h2_std"], st["h2_standard"], f"sg / (sg + se2 / {std['r']!r})", tol=1e-4))
+    lines += [f"u <- lme4::ranef(m)[[{_str(gname)}]]"]
+    lines += [ctx.check(f"BLUP {r['genotype']}", r["blup"], f"u[{_str(r['genotype'])}, 1]", tol=1e-4)
+              for r in par["blups"][:5]]
+    zge = f"Zge <- model.matrix(~ 0 + interaction(d[[{_str(c['factor_a'])}]], d[[{_str(c['factor_b'])}]], drop = TRUE))" if met else ""
+    lines += [f"Zg <- model.matrix(~ 0 + d[[{_str(c['factor_a'])}]])", *( [zge] if met else [] ),
+              "X <- lme4::getME(m, \"X\")",
+              "V <- sg * Zg %*% t(Zg) + " + ("sge * Zge %*% t(Zge) + " if met else "") + "se2 * diag(nrow(d))",
+              "Vi <- solve(V); P <- Vi - Vi %*% X %*% solve(t(X) %*% Vi %*% X) %*% t(X) %*% Vi",
+              "C <- sg * diag(ncol(Zg)) - sg^2 * t(Zg) %*% P %*% Zg",
+              "pd <- outer(diag(C), diag(C), \"+\") - 2 * C",
+              ctx.check(ctx.t["h2_cullis"], st["h2_cullis"], "1 - mean(pd[upper.tri(pd)]) / (2 * sg)", tol=1e-4)]
+    reduced = (f"m0 <- lme4::lmer({y} ~ {fixed} + (1 | {g}:{e}), data = d, REML = TRUE)" if met
+               else f"m0 <- lm({y} ~ {fixed}, data = d)")
+    lines += [reduced, "lrt <- 2 * (as.numeric(logLik(m)) - as.numeric(logLik(m0, REML = TRUE)))",
+              ctx.check("LRT", st["lrt"], "lrt", tol=1e-4),
+              ctx.check_p("P (½χ²₀ + ½χ²₁)", st["p_value"], "0.5 * pchisq(lrt, 1, lower.tail = FALSE)", tol=1e-3)]
+    return lines
+
+
 def _regression(run: dict, ctx: Ctx) -> list[str] | None:
     res, c = run["result"], run["columns"]
     st, est = res["statistics"], {e["name"]: e for e in res.get("estimates") or []}
@@ -679,7 +723,7 @@ TEMPLATES: dict[str, Template] = {
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
-    "stability_regression": _stability,
+    "stability_regression": _stability, "heritability": _heritability,
 }
 
 

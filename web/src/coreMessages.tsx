@@ -306,6 +306,26 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Not a standard split-plot: each whole plot must have one level of A and every level of B exactly once; all levels of A need the same number of whole plots.`,
     pt: `Não é um split-plot padrão: cada parcela principal deve ter um nível de A e cada nível de B exatamente uma vez; todos os níveis de A precisam do mesmo número de parcelas principais.`,
   },
+  h2_no_genetic_variance: {
+    ru: `Оценка σ²g не больше нуля: генотипической изменчивости по этим данным не видно, H² не определена.`,
+    en: `The σ²g estimate is not above zero: these data show no genotypic variation, and H² is undefined.`,
+    pt: `A estimativa de σ²g não é maior do que zero: estes dados não mostram variação genotípica e H² fica indefinida.`,
+  },
+  h2_few_genotypes: {
+    ru: `Нужно не меньше трёх сортов.`,
+    en: `At least three genotypes are needed.`,
+    pt: `São precisos pelo menos três genótipos.`,
+  },
+  h2_no_reps: {
+    ru: `Нужны повторности: у каждого сорта одно наблюдение — σ²g и σ²e не разделить.`,
+    en: `Replicates are needed: each genotype has one observation, so σ²g and σ²e cannot be separated.`,
+    pt: `São precisas repetições: cada genótipo tem uma observação, por isso σ²g e σ²e não se separam.`,
+  },
+  h2_unbalanced: {
+    ru: `План несбалансирован: в H²станд e = {e} и r = {r} — гармонические средние, оценка приближённая; точнее H² по Каллису.`,
+    en: `The design is unbalanced: in standard H² e = {e} and r = {r} are harmonic means, so the estimate is approximate; Cullis H² is more accurate.`,
+    pt: `O plano é desequilibrado: na H² padrão e = {e} e r = {r} são médias harmónicas, a estimativa é aproximada; a H² de Cullis é mais exata.`,
+  },
   stab_no_reps: {
     ru: `Повторностей нет: bᵢ и отклонения от линии считаются, а F для S²d не строится — нужна ошибка повторностей.`,
     en: `There are no replicates: bᵢ and deviations from the line are computed, but no F test for S²d — it needs the replicate error.`,

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Heritability H² (REML) — BioStat</title>
+    <meta name="description" content="Broad-sense heritability H² from REML variance components: standard and Cullis, genotype BLUPs with ranks, test of σ²g = 0; one trial or several environments; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/heritability/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/heritability/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/heritability/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/heritability/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/heritability/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/heritability/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/heritability/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/heritability/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Heritability H² (REML)</nav>
+  <h1>Heritability H² (REML)</h1>
+  <p class="lead">Genotypes differ in yield — but how much of that is genetics and how much is chance? Heritability answers this question, and genotype BLUPs give the estimates used for selection.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The genotype enters the model as a random effect: its variance σ²g is the genotypic variation. In several environments the genotype × environment interaction σ²ge is added; environments and blocks are fixed. The components are estimated by REML [proposed: Patterson &amp; Thompson 1971].</p>
+    <p>The measures are separated by purpose: <b>standard H²</b> — describing variances, <b>Cullis H²</b> — precision of comparing genotypes, <b>BLUPs and ranks</b> — selection, <b>LRT</b> — whether there is genotypic variation at all [BioStat].</p>
+    <p>In a balanced design both H² coincide; with missing data and unequal replication the standard one becomes approximate, while Cullis stays exact [proposed: Cullis et al. 2006; Piepho &amp; Möhring 2007].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>observation of genotype <i>i</i> in environment <i>j</i>, block <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">g_i,\ (ge)_{ij}</annotation></semantics></math></span></td><td>random effects of genotype and genotype × environment</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mrow><mi>g</mi><mi>e</mi></mrow><mn>2</mn></msubsup><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>ε</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_g^2,\ \sigma_{ge}^2,\ \sigma_\varepsilon^2</annotation></semantics></math></span></td><td>variance components: genotypes, genotype × environment, residual</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">e,\ r</annotation></semantics></math></span></td><td>number of environments and replicates per environment (harmonic means if unequal)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><annotation encoding="application/x-tex">\mathrm{PEV}</annotation></semantics></math></span></td><td>prediction error variance of a BLUP: Var(ĝ − g)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mtext>REML</mtext></msub></mrow><annotation encoding="application/x-tex">\ell_{\text{REML}}</annotation></semantics></math></span></td><td>residual (REML) log-likelihood of the model</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Model</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>e</mi><mi>j</mi></msub><mo>+</mo><msub><mi>b</mi><mrow><mi>k</mi><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow></msub><mo>+</mo><msub><mi>g</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>ε</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mi>g</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mrow><mi>g</mi><mi>e</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + e_j + b_{k(j)} + g_i + (ge)_{ij} + \varepsilon_{ijk},\quad g_i \sim N(0, \sigma_g^2),\ (ge)_{ij} \sim N(0, \sigma_{ge}^2)</annotation></semantics></math></span></div>
+    <p>For one trial — without the environment and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>g</mi><mi>e</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">(ge)_{ij}</annotation></semantics></math></span>. The same as <span class="sig">lme4::lmer(y ~ env + env:block + (1 | gen) + (1 | gen:env))</span> in R.</p>
+    <h3>Standard H² — describing variances</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>H</mi><mtext>std</mtext><mn>2</mn></msubsup><mo>=</mo><mfrac><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mrow><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mrow><mi>g</mi><mi>e</mi></mrow><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mi>e</mi><mo>+</mo><msubsup><mi>σ</mi><mi>ε</mi><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>r</mi><mi>e</mi><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">H^2_{\text{std}} = \frac{\sigma_g^2}{\sigma_g^2 + \sigma_{ge}^2/e + \sigma_\varepsilon^2/(re)}</annotation></semantics></math></span></div>
+    <p>The share of genotypic variance in the variance of a genotype mean over <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span> environments and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> replicates. With unequal <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> harmonic means are used and the estimate is marked as approximate [BioStat].</p>
+    <h3>Cullis H² — precision of ranking</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>H</mi><mtext>Cullis</mtext><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mover accent="true"><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="true">‾</mo></mover><mo stretchy="false">(</mo><msub><mover accent="true"><mi>g</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mover accent="true"><mi>g</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mn>2</mn><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">H^2_{\text{Cullis}} = 1 - \frac{\overline{\mathrm{PEV}}(\hat g_i - \hat g_j)}{2\sigma_g^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">V</mi></mrow><mo stretchy="true">‾</mo></mover></mrow><annotation encoding="application/x-tex">\overline{\mathrm{PEV}}</annotation></semantics></math></span> is the mean prediction error variance of the difference between the BLUPs of two genotypes. It shows how reliably genotypes differ in selection; it is valid with missing data too [proposed: Cullis et al. 2006].</p>
+    <h3>Test of σ²g = 0</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">T</mi></mrow><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mtext>REML</mtext></msub><mo>−</mo><msub><mi mathvariant="normal">ℓ</mi><mrow><mtext>REML</mtext><mo separator="true">,</mo><mtext> </mtext><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo>=</mo><mn>0</mn></mrow></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>P</mi><mo>=</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>P</mi><mo stretchy="false">(</mo><msubsup><mi>χ</mi><mn>1</mn><mn>2</mn></msubsup><mo>&gt;</mo><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">T</mi></mrow><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{LRT} = 2(\ell_{\text{REML}} - \ell_{\text{REML},\,\sigma_g^2 = 0}),\qquad P = \tfrac12 P(\chi^2_1 &gt; \mathrm{LRT})</annotation></semantics></math></span></div>
+    <p>Both REML models have the same fixed terms. The null value lies on the boundary of the variance space, so P comes from the ½χ²₀ + ½χ²₁ mixture [proposed: Self &amp; Liang 1987]. The test says whether there is genotypic variation, but does not replace H².</p>
+    <h3>On the example</h3>
+    <p class="note">agricolae::plrv: 28 potato clones × 6 environments × 3 replicates = 504 plots. Components: σ²g = 26.3 (SE 9.9), σ²ge = 46.3, σ²e = 37.0 — the interaction exceeds the genotypic variance. Standard H² = 0.729, Cullis = 0.729 (the design is balanced — they coincide). LRT = 24.7, P &lt; 0.001: there is genotypic variation. Top by BLUP: 141.28 (+6.62 to the mean, raw 39.8) and Unica (+6.15); the prediction SE is 2.80 — the difference between them is smaller, so the ranks of the top two are unreliable.</p>
+    <p class="src">[proposed: Patterson &amp; Thompson 1971; Cullis et al. 2006; Piepho &amp; Möhring 2007; Self &amp; Liang 1987]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Measures by purpose:</b> description, selection precision, selection and testing — not interchangeable numbers [BioStat].</li>
+      <li><b>Cullis H² is valid with missing data</b> and unequal replication, where the formula with mean numbers of environments and replicates is only an approximation [proposed: Piepho &amp; Möhring 2007].</li>
+      <li><b>BLUPs are shrunk toward the mean:</b> genotypes with few observations do not get extreme estimates by chance [proposed: Henderson 1975].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>H² refers to this set of genotypes and environments:</b> in another set σ²g and σ²ge will differ [BioStat].</li>
+      <li><b>Few genotypes — an imprecise σ²g:</b> with 5–10 genotypes the SE of the component is comparable to the component itself; H² is then a rough estimate.</li>
+      <li><b>Broad sense:</b> H² includes all genotypic variance, not only additive; predicting the response to selection in outcrossing crops needs narrow-sense h² [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Henderson 1975; Piepho &amp; Möhring 2007]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Genotypes are a sample</td><td>The genotype is random: H² describes the population the genotypes come from.</td><td>Assumed by the model.</td></tr>
+<tr><td>Normal effects and residuals</td><td>g, ge and the residual are normal with constant variances.</td><td>Not checked separately; look at the residuals in the mixed model.</td></tr>
+<tr><td>Replicates</td><td>Needed to separate σ²g from σ²e (or σ²ge from the residual).</td><td>Without replicates in one trial — refused.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Piepho &amp; Möhring 2007]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Varieties in a trial or environments</span></div>
+    <p>The leaf “Varieties in a trial or environments: heritability H² and BLUPs for selection” is chosen by the <b>user</b> at the fork “Structure of units” (B1), next to stability regression, AMMI and GGE; from their results you can come here with the button “Heritability H² on the same data”.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B1.9</span> the genotype is a fixed effect: these particular genotypes matter, not a population</td><td>F tests and means with SEDs</td><td>H² is not defined</td></tr>
+<tr><td><a class="mlink" href="/methods/stability_regression/" title="Open the method description">Stability regression (Eberhart–Russell)</a></td><td>the main question is how genotypes respond to the environment</td><td>Slope b and deviations S²d per genotype</td><td>Gives no share of genetic variance</td></tr>
+<tr><td><a class="mlink" href="/methods/ammi_analysis/" title="Open the method description">AMMI: genotype × environment</a></td><td>the genotype × environment interaction is large and its structure matters</td><td>Interaction axes, ASV stability</td><td>The genotype is fixed, no BLUPs</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li> If σ²ge is much larger than σ²g, selection on the means of one or two environments is unreliable — more environments are needed, not more replicates.</li>
+      <li> Compare BLUP ranks with the prediction SE: genotypes whose BLUPs differ by less than 2·SE cannot be separated by these data.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>How genotypes respond to the environment — <b><a class="mlink" href="/methods/stability_regression/" title="Open the method description">stability regression</a></b>; the full model with fixed terms — the <b><a class="mlink" href="/methods/mixed_model/" title="Open the method description">mixed model</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Cullis et al. 2006; Piepho &amp; Möhring 2007</li>
+      <li>Tests that call the method: 5</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R, lme4 (lmer, REML), 2026-12-21): σ²g, σ²ge, σ²e, BLUPs (ranef), REML LRT — lme4::lmer; standard H² by formula; Cullis H² — PEV from the mixed-model equations with lmer&#x27;s components</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=heritability&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/stability_regression/"><small>← Previous</small>Stability regression (Eberhart–Russell)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=heritability&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#heritability">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#heritability" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>
