@@ -9,13 +9,14 @@ import type { ColumnSelection, ColumnType, ParsedTable } from "./pyodide/bridge"
 import { useT } from "./i18n";
 import { c, s } from "./styles";
 
-export type Goal = "describe" | "compare" | "relate" | "response" | "plan";
+export type Goal = "describe" | "compare" | "relate" | "mcompare" | "structure" | "response" | "plan";
 
-const GOALS: Goal[] = ["describe", "compare", "relate", "response", "plan"];
+const GOALS: Goal[] = ["describe", "compare", "relate", "mcompare", "structure", "response", "plan"];
 
 /** Узел карты, который открывает цель. */
 export const GOAL_NODE: Record<Goal, string> = {
-  describe: "D", compare: "B0", relate: "A0", response: "R2", plan: "P",
+  describe: "D", compare: "B0", relate: "A0", mcompare: "R2.multivariate", structure: "R2.multivariate",
+  response: "R2", plan: "P",
 };
 
 type Slot = "value" | "group" | "y" | "x" | "response";
@@ -25,6 +26,8 @@ const GOAL_SLOTS: Record<Goal, Array<[Slot, ColumnType[]]>> = {
   describe: [],
   compare: [["value", ["numeric"]], ["group", ["categorical"]]],
   relate: [["y", ["numeric"]], ["x", ["numeric"]]],
+  mcompare: [["group", ["categorical"]]],
+  structure: [],
   response: [["response", ["numeric", "categorical"]]],
   plan: [],
 };
@@ -44,6 +47,8 @@ export function goalMethod(goal: Goal, roles: ColumnSelection, table: ParsedTabl
   if (goal === "describe") return pick("describe_all");
   if (goal === "plan") return pick("replication_power");
   if (goal === "relate") return pick("simple_linear_regression");
+  if (goal === "mcompare") return pick("manova");
+  if (goal === "structure") return pick("principal_components");
   if (goal === "compare") return pick(levels(table, roles.group) === 2 ? "two_sample_t" : "one_way_anova");
   return null;
 }

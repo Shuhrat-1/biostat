@@ -23,15 +23,15 @@ def test_goal_nodes_exist_in_the_tree() -> None:
     block = re.search(r"GOAL_NODE[^{]*\{([^}]*)\}", GOAL).group(1)
     nodes = re.findall(r'\w+: "([\w.]+)"', block)
     ids = {n["id"] for n in TREE["nodes"]}
-    assert len(nodes) == 5 and set(nodes) <= ids
+    assert len(nodes) == 7 and set(nodes) <= ids
 
 
 def test_goal_methods_are_in_the_catalog() -> None:
     body = GOAL[GOAL.index("export function goalMethod"):GOAL.index("function levels")]
-    methods = set(re.findall(r'"([a-z_]+)"', body)) - {"describe", "plan", "relate", "compare"}
+    methods = set(re.findall(r'"([a-z_]+)"', body)) - {"describe", "plan", "relate", "compare", "mcompare", "structure"}
     known = {spec.method for spec in CATALOG}
     assert methods == {"describe_all", "replication_power", "simple_linear_regression",
-                       "two_sample_t", "one_way_anova"}
+                       "two_sample_t", "one_way_anova", "manova", "principal_components"}
     assert methods <= known
 
 

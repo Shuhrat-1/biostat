@@ -597,8 +597,8 @@ export interface ApStep {
 
 /** Отчёт автопилота (core/autopilot.py, run). */
 export interface AutopilotReport {
-  goal: "compare" | "relate";
-  /** responses — отклики сводной таблицы, если их выбрано больше одного. */
+  goal: "compare" | "relate" | "mcompare" | "structure";
+  /** responses — отклики сводной таблицы (их больше одного) или колонки многомерной цели. */
   options: { use_block: boolean; comparisons: string; alpha: number; context: string; responses?: string[] };
   steps: ApStep[];
   decisions: ApNote[];

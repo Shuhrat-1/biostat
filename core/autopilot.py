@@ -8,7 +8,8 @@
 - есть блок (роль или найден картой, B1.8 / B1.1): ANOVA с блоками и сравнения по модели
   с блоками — все пары (Тьюки), с контролем — Даннет, если так задано в плане;
 - связь: простая регрессия, диагностика остатков и влияния; при повторах x (A2.1) —
-  проверка неадекватности прямой.
+  проверка неадекватности прямой;
+- многомерные цели («сравнить по многим откликам», «найти структуру») — core/autopilot_mv.py.
 
 Тексты не собираются здесь: шаги, развилки, проверки, выводы и ограничения — коды с
 параметрами, сайт переводит их на язык интерфейса. Поэтому текст не расходится с числами.
@@ -36,14 +37,19 @@ METHODS: dict[str, tuple[str, str]] = {
     "regression_details": ("core.stats.linear_regression", "xy"),
     "regression_diagnostics": ("core.stats.regression_checks", "xy"),
     "batch_group_comparison": ("core.stats.batch", "batch"),
+    "manova": ("core.stats.manova", "batch"),
+    "discriminant_analysis": ("core.stats.lda", "batch"),
+    "principal_components": ("core.stats.pca", "multivariate"),
+    "cluster_analysis": ("core.stats.cluster", "clusters"),
 }
 # Лист карты метода (decisionTree.json): сайт рисует путь от корня до него.
 LEAVES = {"two_sample_t": "B4a.t", "welch_anova": "B4b.welch", "rcbd_anova": "B4b.rcbd",
           "simple_linear_regression": "A3.slr", "regression_details": "A3.details",
-          "regression_diagnostics": "A4.diag", "batch_group_comparison": "R2.batch"}
+          "regression_diagnostics": "A4.diag", "batch_group_comparison": "R2.batch", "manova": "R2.manova",
+          "discriminant_analysis": "R2.lda", "principal_components": "R2.pca", "cluster_analysis": "R2.cluster"}
 MIN_DF, GOOD_DF = 10, 20  # правило 10–20 остаточных df (Welham, стр. 245, 521)
 OUTLIER_Z = 3.0  # много откликов и строк: |ст. остаток| > 2 ждём у ~5 % — считаем только > 3
-GOALS = ("compare", "relate")
+GOALS = ("compare", "relate", "mcompare", "structure")  # многомерные — core/autopilot_mv.py
 
 
 @dataclass
@@ -66,6 +72,10 @@ def _note(code: str, **params: Any) -> dict:
 
 def prepare(table: Any, goal: str, roles: dict[str, str]) -> dict:
     """Блок, найденный картой, контроль среди групп и число уровней — для строки ролей."""
+    if goal == "mcompare":
+        from core.autopilot_mv import prepare_mv
+
+        return prepare_mv(table, roles)
     if goal != "compare" or not (roles.get("value") and roles.get("group")):
         return {"block": None, "block_source": None, "control": None, "levels": None}
     fired = _fired(table, {"value": roles["value"], "group": roles["group"]})
@@ -190,6 +200,10 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
     if goal not in GOALS:
         raise ValueError(f"Цель автопилота: {GOALS}")
     opts = {"use_block": True, "comparisons": "all", "alpha": 0.05, "context": "unknown"} | (options or {})
+    if goal in ("mcompare", "structure"):
+        from core.autopilot_mv import run_mv
+
+        return run_mv(table, goal, roles, opts, keep)
     if goal == "compare" and len(responses_of(roles, opts)) > 1:
         return _run_batch(table, roles, opts, keep)
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)

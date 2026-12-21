@@ -153,6 +153,8 @@ def _exec(code: str, scope: dict):
     ("welham_calcium", "compare", CALCIUM, {"welch_anova": "bar_means", "one_way_anova": "bar_means"}),
     ("scenario_s13", "compare", {"value": "yield", "group": "treatment"}, {"rcbd_anova": "residual_vs_fitted"}),
     ("welham_triticum", "relate", {"y": "масса", "x": "длина"}, {"simple_linear_regression": "scatter"}),
+    ("field_trial", "mcompare", {"group": "сорт"}, {"discriminant_analysis": "lda"}),
+    ("welham_triticum_traits", "structure", {}, {"principal_components": "pca", "cluster_analysis": "cluster"}),
 ])
 def test_report_plots_come_from_the_manual_plot_code(name: str, goal: str, roles: dict, kinds: dict) -> None:
     """Шаблоны моста: runAutopilot хранит объекты шагов; графики шага — код getPlotData,
@@ -173,6 +175,7 @@ def test_report_plots_come_from_the_manual_plot_code(name: str, goal: str, roles
         _exec(restore, {})
         if step["method"] in kinds:
             assert any(kinds[step["method"]] in key for key in bundle), (step["method"], list(bundle))
+    assert set(kinds) <= {s["method"] for s in report["steps"]}
     assert (builtins.__biostat_last, builtins.__biostat_rows) == ("manual", "rows")
 
 
