@@ -236,8 +236,8 @@ DESCRIPTIONS: dict[str, dict[str, str]] = {
         "Все попарные сравнения групп после значимого ANOVA.": (
             "All pairwise group comparisons after a significant ANOVA."
         ),
-        "Сравнение нескольких групп без предположения о нормальности.": (
-            "Compares several groups without assuming normality."
+        "Сравнение нескольких групп без предположения о нормальности; пары — тест Данна.": (
+            "Compares several groups without assuming normality; pairs by Dunn's test."
         ),
         "Средние с ДИ по общей дисперсии ANOVA, SED, LSD и ДИ разностей.": (
             "Means with CIs from the pooled ANOVA variance, SED, LSD and CIs of differences."
@@ -361,8 +361,8 @@ DESCRIPTIONS: dict[str, dict[str, str]] = {
         "Все попарные сравнения групп после значимого ANOVA.": (
             "Todas as comparações par a par após uma ANOVA significativa."
         ),
-        "Сравнение нескольких групп без предположения о нормальности.": (
-            "Compara vários grupos sem assumir normalidade."
+        "Сравнение нескольких групп без предположения о нормальности; пары — тест Данна.": (
+            "Compara vários grupos sem assumir normalidade; pares pelo teste de Dunn."
         ),
         "Средние с ДИ по общей дисперсии ANOVA, SED, LSD и ДИ разностей.": (
             "Médias com IC da variância conjunta da ANOVA, SED, LSD e IC das diferenças."
@@ -476,6 +476,7 @@ LABELS_MISC: dict[str, dict[str, str]] = {
         "Контрасты (A + C vs B; A vs C)": "Contrasts (A + C vs B; A vs C)",
         "Поправка на множественность": "Multiplicity adjustment",
         "Степень полинома": "Polynomial degree",
+        "Поправка для пар (тест Данна)": "Correction for pairs (Dunn's test)",
         "Процедура": "Procedure",
         "Отклики через запятую (пусто — все числовые)": "Responses, comma-separated (empty — all numeric)",
         "Тест": "Test",
@@ -667,6 +668,7 @@ LABELS_MISC: dict[str, dict[str, str]] = {
         "Контрасты (A + C vs B; A vs C)": "Contrastes (A + C vs B; A vs C)",
         "Поправка на множественность": "Correção para multiplicidade",
         "Степень полинома": "Grau do polinómio",
+        "Поправка для пар (тест Данна)": "Correção para os pares (teste de Dunn)",
         "Процедура": "Procedimento",
         "Отклики через запятую (пусто — все числовые)": "Respostas separadas por vírgulas (vazio — todas as numéricas)",
         "Тест": "Teste",

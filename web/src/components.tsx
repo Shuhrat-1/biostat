@@ -1493,9 +1493,9 @@ function normComparison(x: Raw): CompRow {
   const pair = x.pair ?? x.contrast ?? `${x.group2} − ${x.group1}`;
   return {
     pair: x.factor ? `${x.factor}: ${pair}` : pair,
-    diff: x.mean_diff ?? x.difference,
+    diff: x.mean_diff ?? x.difference ?? x.rank_diff,
     se: x.sed ?? x.se,
-    stat: x.t ?? x.statistic,
+    stat: x.t ?? x.statistic ?? x.z,
     p: x.p_adjusted ?? x.p_adj ?? x.p ?? x.p_unadjusted,
     lo: x.ci_lower ?? x.lower,
     hi: x.ci_upper ?? x.upper,
@@ -1650,12 +1650,13 @@ function ComparisonsBlock({ params }: { params: Raw }) {
   if (!tables.length && !comps.length && !ratios.length && !intercepts.length) return null;
 
   const odds = comps.some((x) => x.ratio_kind === "odds_ratio");
+  const ranks = comps.some((x) => x.rank_diff != null); // тест Данна: буквы по средним рангам
   return (
     <div>
       {tables.map((tb, i) => <MeansTable key={i} table={tb} />)}
       {letters.length > 0 && (
         <div style={{ marginBottom: "0.8rem" }}>
-          <h3 style={{ fontSize: "0.95rem", margin: "0.4rem 0" }}>{t("cmp.lettersTitle")}</h3>
+          <h3 style={{ fontSize: "0.95rem", margin: "0.4rem 0" }}>{t(ranks ? "cmp.lettersTitleRanks" : "cmp.lettersTitle")}</h3>
           <table style={s.table}>
             <tbody>
               {letters.map(([lab, v]) => (
@@ -1664,7 +1665,7 @@ function ComparisonsBlock({ params }: { params: Raw }) {
             </tbody>
           </table>
           <p style={{ fontSize: "0.8rem", color: c.muted, margin: "0.3rem 0 0" }}>
-            {t(params.letters_adjusted ? "plots.note.cldAdjusted" : "plots.note.cldLsd")}
+            {t(ranks ? "plots.note.cldRanks" : params.letters_adjusted ? "plots.note.cldAdjusted" : "plots.note.cldLsd")}
           </p>
         </div>
       )}

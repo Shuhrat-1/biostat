@@ -426,7 +426,12 @@ CATALOG: list[MethodSpec] = [
         group="Сравнение нескольких групп",
         slots={"value": _NUM, "group": _CAT},
         slot_labels={"value": "Числовая колонка", "group": "Колонка групп"},
-        description="Сравнение нескольких групп без предположения о нормальности.",
+        params=[
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+            Param("procedure", "Поправка для пар (тест Данна)", "select", "holm",
+                  options=["holm", "bonferroni"]),
+        ],
+        description="Сравнение нескольких групп без предположения о нормальности; пары — тест Данна.",
     ),
     MethodSpec(
         method="treatment_means",

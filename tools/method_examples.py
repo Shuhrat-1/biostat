@@ -144,8 +144,13 @@ def _kruskal(cfg: dict) -> dict:
 
     groups = _levels(cfg)
     result = kruskal_wallis(*[y for _, y in groups], labels=[g for g, _ in groups])
+    dunn = {}  # тест Данна: rd_/z_/p_/padj_<g1>_<g2> и se_dunn (у равных n один на все пары)
+    for c in result.parameters.get("comparisons", []):
+        pair = f"{c['group1']}_{c['group2']}"
+        dunn |= {f"rd_{pair}": c["rank_diff"], f"z_{pair}": c["z"], f"p_{pair}": c["p"],
+                 f"padj_{pair}": c["p_adj"], "se_dunn": c["se"]}
     return (_scalars(result.statistics) | _estimates(result) | {"p": result.p_value, "groups": groups}
-            | _sizes([y for _, y in groups]))
+            | _sizes([y for _, y in groups]) | dunn)
 
 
 # Предупреждения о дисперсиях one_way_anova (_check_variances, _warn_two_groups) — их же

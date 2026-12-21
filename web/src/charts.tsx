@@ -1660,6 +1660,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key.startsWith("gge_") || key.startsWith("ammi")) notes.push(t(`plots.note.${key}`));
   if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));
   if (key === "differences" && bundle.differences?.kind === "ratio") notes.push(t("plots.note.ratioLog"));
+  if (key === "differences" && bundle.differences?.axis === "axis.rankDiff") notes.push(t("plots.note.rankDiff"));
   if (key === "estimation") notes.push(t(bundle.differences?.center === "median" ? "plots.note.estimationMedian" : "plots.note.estimation"));
   if (key === "boxplot" && bundle.boxplot?.density) notes.push(t("plots.note.cloud"));
   if (key.startsWith("caterpillar")) notes.push(t("plots.note.caterpillar"));

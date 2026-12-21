@@ -247,10 +247,33 @@ CLD_MISMATCH = """cld_mismatch <- function(p_of, lets, alpha) {
 }"""
 
 
-def _batch_pairs(test: str, y: str, g: str, block: str | None) -> str:
-    """R-функция P пары (a, b) для букв строки: Геймс–Хауэлл или Тьюки (с блоками — по модели)."""
+DUNN_R = """dunn_pair <- function(d, y, g, a, b) {
+  ok <- !is.na(d[[y]]) & !is.na(d[[g]]); x <- d[[y]][ok]; gr <- as.character(d[[g]][ok])
+  r <- rank(x); N <- length(x); tt <- table(x)
+  s2 <- N * (N + 1) / 12 - sum(tt^3 - tt) / (12 * (N - 1))
+  dr <- mean(r[gr == b]) - mean(r[gr == a])
+  z <- dr / sqrt(s2 * (1 / sum(gr == a) + 1 / sum(gr == b)))
+  c(diff = dr, z = z, p = 2 * pnorm(-abs(z)))
+}
+dunn_all <- function(d, y, g, prs, method) {
+  dn <- t(sapply(prs, function(p) dunn_pair(d, y, g, p[1], p[2])))
+  cbind(dn, p_adj = p.adjust(dn[, "p"], method = method))
+}
+p_pair <- function(prs, padj) function(a, b) padj[sapply(prs, function(p) setequal(p, c(a, b)))]"""
+
+
+def _pairs_vec(pairs: list[tuple[str, str]]) -> str:
+    return "list(" + ", ".join(f"c({_str(a)}, {_str(b)})" for a, b in pairs) + ")"
+
+
+def _batch_pairs(test: str, y: str, g: str, block: str | None, levels: list[str] | None = None) -> str:
+    """R-функция P пары (a, b) для букв строки: Геймс–Хауэлл, Тьюки (с блоками — по модели) или Данн."""
     if test == "welch":
         return "p_of <- function(a, b) gh_p(d, Y, G, a, b)"
+    if test == "kw":
+        prs = _pairs_vec([(a, b) for i, a in enumerate(levels or []) for b in (levels or [])[i + 1:]])
+        return (f"prs <- {prs}; dn <- dunn_all(d, Y, G, prs, \"holm\")\n"
+                "p_of <- p_pair(prs, dn[, \"p_adj\"])")
     model = f"{y} ~ {block} + {g}" if test == "rcbd" else f"{y} ~ {g}"
     return (f"tk <- TukeyHSD(aov({model}, data = d), which = G)[[G]]\n"
             "p_of <- function(a, b) { r <- c(paste0(b, \"-\", a), paste0(a, \"-\", b)); "
@@ -259,10 +282,10 @@ def _batch_pairs(test: str, y: str, g: str, block: str | None) -> str:
 
 def _letters_check(r: dict, test: str, ctx: Ctx, cols: tuple[str, str, str | None], alpha: float) -> list[str]:
     """Буквы BioStat против попарных P из R: общая буква ⇔ P ≥ α; ждём 0 пар с расхождением."""
-    if not r.get("letters") or test == "kw":
+    if not r.get("letters"):
         return []
     lets = "list(" + ", ".join(f"{_str(k)} = {_str(v)}" for k, v in r["letters"].items()) + ")"
-    return [_batch_pairs(test, *cols),
+    return [_batch_pairs(test, *cols, levels=list(r["letters"])),
             ctx.check(f"{r['response']}: {ctx.t['batch_letters']}", 0, f"cld_mismatch(p_of, {lets}, {alpha:g})")]
 
 
@@ -275,8 +298,9 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     test, g, block = par.get("test"), _col(c["group"]), _col(c["block"]) if c.get("block") else None
     lines, stat = ["ps <- c()"], {"kw": "H", "rcbd": "F", "f": "F", "welch": ctx.t["welch_f"]}[test]
     alpha = float(par.get("alpha", 0.05))
-    if test != "kw" and any(r.get("letters") for r in rows):
-        lines += [f"# {ctx.t['batch_letters_how']}", CLD_MISMATCH] + ([GH_P] if test == "welch" else [])
+    if any(r.get("letters") for r in rows):
+        lines += [f"# {ctx.t['batch_letters_how']}", CLD_MISMATCH] + (
+            [GH_P] if test == "welch" else [DUNN_R] if test == "kw" else [])
     for r in rows:
         name = r["response"]
         lines += [f"# {name}", f"Y <- {_str(name)}; G <- {_str(c['group'])}",
@@ -293,10 +317,44 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _kruskal(run: dict, ctx: Ctx) -> list[str] | None:
+    """Краскел–Уоллис: H, df, P (kruskal.test); пары Данна — по формуле на rank() и p.adjust; буквы."""
+    res, c = run["result"], run["columns"]
+    st, par = res["statistics"], res["parameters"]
+    if "H" not in st:
+        return None
+    y, g = _col(c["value"]), _col(c["group"])
+    lines = [f"k <- kruskal.test({y} ~ {g}, data = d)", "print(k)",
+             ctx.check("H", st["H"], "k$statistic"), ctx.check("df", st["df"], "k$parameter"),
+             ctx.check_p("P", res.get("p_value"), "k$p.value")]
+    comps = par.get("comparisons") or []
+    if not comps:
+        return lines
+    method = {"holm": "holm", "bonferroni": "bonferroni"}[par.get("procedure", "holm")]
+    prs = _pairs_vec([(x["group1"], x["group2"]) for x in comps])
+    lines += [f"# {ctx.t['dunn_how']}", DUNN_R, f"Y <- {_str(c['value'])}; G <- {_str(c['group'])}",
+              f"prs <- {prs}", f"dn <- dunn_all(d, Y, G, prs, {_str(method)})", "print(dn)"]
+    for i, x in enumerate(comps, start=1):
+        pair = f"{x['group1']}–{x['group2']}"
+        lines += [ctx.check(f"{pair}: {ctx.t['rank_diff']}", x["rank_diff"], f"dn[{i}, \"diff\"]"),
+                  ctx.check(f"{pair}: z", x["z"], f"dn[{i}, \"z\"]"),
+                  ctx.check_p(f"{pair}: P", x["p"], f"dn[{i}, \"p\"]"),
+                  ctx.check_p(f"{pair}: P {ctx.t['adjusted']}", x["p_adj"], f"dn[{i}, \"p_adj\"]")]
+    if letters := par.get("letters"):
+        lets = "list(" + ", ".join(f"{_str(k)} = {_str(v)}" for k, v in letters.items()) + ")"
+        alpha = float(par.get("alpha", 0.05))
+        lines += [CLD_MISMATCH, "p_of <- p_pair(prs, dn[, \"p_adj\"])",
+                  ctx.check(ctx.t["batch_letters"], 0, f"cld_mismatch(p_of, {lets}, {alpha:g})")]
+    lines += [f"# {ctx.t['dunn_fsa']}", "if (requireNamespace(\"FSA\", quietly = TRUE)) "
+              f"print(FSA::dunnTest({y} ~ factor({g}), data = d, method = {_str(method)})$res)"]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
+    "kruskal_wallis": _kruskal,
 }
 
 

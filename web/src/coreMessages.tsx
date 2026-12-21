@@ -141,6 +141,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Group SDs differ {sd_ratio}-fold, but the smaller group has only {n_min} observations: samples this small say little about the variances.`,
     pt: `Os DP dos grupos diferem {sd_ratio} vezes, mas o grupo menor tem apenas {n_min} observações: amostras tão pequenas dizem pouco sobre as variâncias.`,
   },
+  dunn_pairs: {
+    ru: `Попарные сравнения — тест Данна: разность средних рангов (вторая − первая), z и P с поправкой на число пар (как выбрано в форме); буквы — по поправленным P.`,
+    en: `Pairwise comparisons use Dunn's test: difference of mean ranks (second − first), z and P adjusted for the number of pairs (as chosen in the form); letters follow the adjusted P.`,
+    pt: `As comparações par a par usam o teste de Dunn: diferença das ordens médias (segunda − primeira), z e P corrigido para o número de pares (como escolhido no formulário); as letras seguem os P corrigidos.`,
+  },
   games_howell_pairs: {
     ru: `Попарные сравнения — по Геймсу–Хауэллу: у каждой пары свои дисперсии и df (общей MS_within нет), P поправлены на число пар.`,
     en: `Pairwise comparisons use the Games–Howell procedure: each pair has its own variances and df (no common MS_within); P values are adjusted for the number of pairs.`,
@@ -606,10 +611,10 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `{m} separate tests do not replace a joint analysis of the responses: correlations between responses are ignored (MANOVA).`,
     pt: `{m} testes separados não substituem uma análise conjunta das respostas: as correlações entre respostas são ignoradas (MANOVA).`,
   },
-  batch_kw_no_letters: {
-    ru: `Попарных сравнений после Краскела–Уоллиса на сайте нет: буквы не ставятся, размер эффекта — ε².`,
-    en: `The site has no pairwise comparisons after Kruskal–Wallis: no letters are shown, the effect size is ε².`,
-    pt: `O site não tem comparações par a par após Kruskal–Wallis: não há letras, o tamanho do efeito é ε².`,
+  batch_kw_dunn: {
+    ru: `После Краскела–Уоллиса буквы — по тесту Данна (поправка Холма на число пар), размер эффекта — ε².`,
+    en: `After Kruskal–Wallis the letters come from Dunn's test (Holm correction for the number of pairs), the effect size is ε².`,
+    pt: `Após Kruskal–Wallis as letras vêm do teste de Dunn (correção de Holm para o número de pares), o tamanho do efeito é ε².`,
   },
   batch_no_responses: {
     ru: `Нет числовых откликов для сравнения.`,

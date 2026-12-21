@@ -97,6 +97,16 @@ def differences_from(comparisons: list[dict]) -> dict | None:
     return {"items": items, "reference": 0.0, "kind": "diff"}
 
 
+def rank_differences(comparisons: list[dict]) -> dict | None:
+    """Тест Данна: разности средних рангов group2 − group1 с интервалами Бонферрони."""
+    items = [{"label": f"{c['group2']} − {c['group1']}", "diff": c["rank_diff"],
+              "lower": c["rank_ci_lower"], "upper": c["rank_ci_upper"]}
+             for c in comparisons if _ok(c.get("rank_diff"), c.get("rank_ci_lower"), c.get("rank_ci_upper"))]
+    if not items or len(items) > MAX_PAIRS:
+        return None
+    return {"items": items, "reference": 0.0, "kind": "diff", "axis": "axis.rankDiff"}
+
+
 def two_group_difference(result: dict, labels: list[str]) -> dict | None:
     """Разность двух групп с ДИ: t — средних, Манна–Уитни — сдвиг Ходжеса–Лемана.
 
@@ -511,6 +521,8 @@ def _comparison_plots(method: str, result: dict) -> dict[str, Any]:
     params = result.get("parameters", {})
     out: dict[str, Any] = {}
     if method in _COMPARISONS and (diff := differences_from(params.get("comparisons", []))):
+        out["differences"] = diff
+    if method == "kruskal_wallis" and (diff := rank_differences(params.get("comparisons", []))):
         out["differences"] = diff
     if method in _TABLES:
         out.update(_model_tables(params))

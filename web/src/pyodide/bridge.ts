@@ -659,6 +659,7 @@ builtins.__biostat_last, builtins.__biostat_rows = builtins.__biostat_saved
 export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
+  "kruskal_wallis",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */

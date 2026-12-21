@@ -21,7 +21,8 @@ BRIDGE = (ROOT / "web" / "src" / "pyodide" / "bridge.ts").read_text(encoding="ut
 TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encoding="utf-8"))["nodes"]
 KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
-        "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch"}
+        "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
+        "kruskal_wallis": "many_groups"}
 
 
 def _example(name: str):
@@ -93,8 +94,8 @@ def test_unsupported_settings_and_methods_are_skipped_with_a_comment() -> None:
     raw, table = _example("welham_beetles")
     runs = _runs(table, [("factorial_anova", {"value": "яйца", "factor_a": "вид", "factor_b": "скрещивание"},
                           {"transform_kind": "log10"})])
-    runs.append({"method": "kruskal_wallis", "columns": {}, "params": {}, "result": {"statistics": {}},
-                 "label": "KW"})
+    runs.append({"method": "mann_whitney", "columns": {}, "params": {}, "result": {"statistics": {}},
+                 "label": "MW"})
     text = r_script(table, raw, runs, {}, "en")
     assert RT["en"]["unsupported"] in text and RT["en"]["no_template"] in text
     assert "aov(" not in text
@@ -151,8 +152,26 @@ def test_batch_with_blocks_uses_the_rcbd_model_and_fdr_is_bh() -> None:
 
 @pytest.mark.parametrize("test, pairs", [("welch", "gh_p(d, Y, G, a, b)"), ("f", "TukeyHSD(aov(")])
 def test_batch_checks_letters_against_pairwise_p(test: str, pairs: str) -> None:
-    """Буквы каждой строки сверяются с попарными P из R; у Краскела–Уоллиса букв нет — и сверки нет."""
+    """Буквы каждой строки сверяются с попарными P из R."""
     text = _script("field_trial", [("batch_group_comparison", {"group": "сорт"}, {"test": test})])
     assert "cld_mismatch <- function" in text and text.count("cld_mismatch(p_of,") == 3 and pairs in text
-    kw = _script("field_trial", [("batch_group_comparison", {"group": "сорт"}, {"test": "kw"})])
-    assert "cld_mismatch" not in kw
+
+
+@pytest.mark.parametrize("procedure", ["holm", "bonferroni"])
+def test_kruskal_checks_h_dunn_pairs_and_letters(procedure: str) -> None:
+    """Краскел–Уоллис: H, df, P; каждая пара Данна — разность рангов, z, P, P с поправкой; буквы."""
+    cols = {"value": "урожай", "group": "сорт"}
+    text = _script("field_trial", [("kruskal_wallis", cols, {"procedure": procedure})])
+    assert "kruskal.test(`урожай` ~ `сорт`" in text and f'dunn_all(d, Y, G, prs, "{procedure}")' in text
+    assert text.count('dn[') >= 12 and "cld_mismatch(p_of," in text and "FSA::dunnTest" in text
+
+
+def test_kruskal_with_two_groups_has_no_dunn_block() -> None:
+    cols = {"value": "яйца", "group": "вид"}
+    text = _script("welham_beetles", [("kruskal_wallis", cols, {})])
+    assert "kruskal.test(" in text and "dunn_pair" not in text
+
+
+def test_batch_kruskal_letters_come_from_dunn() -> None:
+    text = _script("field_trial", [("batch_group_comparison", {"group": "сорт"}, {"test": "kw"})])
+    assert "dunn_pair <- function" in text and text.count("cld_mismatch(p_of,") == 3

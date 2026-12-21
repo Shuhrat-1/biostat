@@ -75,7 +75,8 @@ def test_f_uses_tukey_letters_and_kw_uses_epsilon_squared() -> None:
     row = next(r for r in res["parameters"]["rows"] if r["response"] == "урожай")
     h, n = _single(table, "kruskal_wallis", "урожай", "сорт")["statistics"]["H"], 18
     assert row["effect_kind"] == "epsilon2" and row["effect"] == pytest.approx(h * (n + 1) / (n * n - 1))
-    assert row["letters"] is None and "batch_kw_no_letters" in [w["code"] for w in res["warnings"]]
+    kw = _single(table, "kruskal_wallis", "урожай", "сорт")
+    assert row["letters"] == kw["parameters"]["letters"] and "batch_kw_dunn" in [w["code"] for w in res["warnings"]]
 
 
 def test_block_switches_to_rcbd_with_tukey_letters() -> None:

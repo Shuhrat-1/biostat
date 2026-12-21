@@ -309,12 +309,15 @@ def _pairs(items: list[str]) -> list[tuple[str, str]]:
 def kruskal_wallis(
     *groups: np.ndarray | list[float],
     labels: list[str] | None = None,
+    alpha: float = 0.05,
+    procedure: str = "holm",
 ) -> StatResult:
     """Краскел-Уоллис — непараметрический аналог однофакторного ANOVA.
 
     Не требует нормальности и гомогенности дисперсий; сравнивает
     распределения по рангам. Новые ключи (Witte, гл. 20.5): суммы рангов,
-    H без поправки на совпадения (как в книге) и поправка C.
+    H без поправки на совпадения (как в книге) и поправка C. При трёх и более
+    группах — попарные сравнения Данна (core.stats.dunn) с поправкой Холма или Бонферрони.
     """
     clean = [_clean_group(g) for g in groups]
     k = len(clean)
@@ -342,7 +345,25 @@ def kruskal_wallis(
             Estimate(name=f"median_{lab}", value=float(np.median(g)))
         )
     result.statistics.update(kruskal_rank_sums(clean, labels))
+    if k >= 3:
+        _dunn(result, clean, labels, alpha, procedure)
     return result
+
+
+def _dunn(result: StatResult, clean: list[np.ndarray], labels: list[str], alpha: float,
+          procedure: str) -> None:
+    """Попарные сравнения Данна в parameters.comparisons; буквы добавит runner (CLD)."""
+    from core.stats.dunn import PROCEDURES, dunn_pairs
+
+    if procedure not in PROCEDURES:
+        raise ValueError(f"Поправка для пар: {', '.join(PROCEDURES)}")
+    comparisons = dunn_pairs(clean, labels, alpha, procedure)
+    result.parameters.update(comparisons=comparisons, alpha=alpha, procedure=procedure)
+    result.statistics["n_comparisons"] = len(comparisons)
+    result.statistics["n_significant"] = sum(c["reject"] for c in comparisons)
+    result.add_warning(
+        "dunn_pairs", "Попарные сравнения — тест Данна: разность средних рангов (вторая − первая), z и P"
+        " с поправкой на число пар (как выбрано в форме); буквы — по поправленным P.", Severity.INFO)
 
 
 # Witte, стр. 398: критические значения H по χ² достаточно точны, когда в каждой

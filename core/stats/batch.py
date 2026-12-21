@@ -81,7 +81,7 @@ def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: 
     """Строка таблицы для одного отклика; отказ метода — пустые числа и заметка."""
     method, module, kind, letters_by = TESTS[key]
     cols = {"value": name, "group": group, **({"block": block} if block else {})}
-    params = {"alpha": alpha} if key == "rcbd" else {}
+    params = {} if key == "f" else {"alpha": alpha}  # буквы Уэлча и Данна — на том же α
     res = _run(table, method, module, kind, cols, params)
     means = {lv: float(np.mean(v)) for lv, v in table.groups_by(name, group).items()}
     row = {"response": name, "means": means, "letters": None, "p_adj": None,
@@ -145,5 +145,5 @@ def _notes(result: StatResult, key: str, m: int) -> None:
                        f"{m} отдельных тестов не заменяют совместного анализа откликов: корреляции"
                        " между откликами не учтены (MANOVA).", Severity.INFO, params={"m": m})
     if key == "kw":
-        result.add_warning("batch_kw_no_letters", "Попарных сравнений после Краскела–Уоллиса на сайте нет:"
-                           " буквы не ставятся, размер эффекта — ε².", Severity.INFO)
+        result.add_warning("batch_kw_dunn", "После Краскела–Уоллиса буквы — по тесту Данна (поправка Холма"
+                           " на число пар), размер эффекта — ε².", Severity.INFO)

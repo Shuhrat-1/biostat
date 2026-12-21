@@ -76,7 +76,7 @@ def compact_letters(labels: list[str], means: list[float],
 # Методы со всеми попарными сравнениями средних одного фактора.
 CLD_METHODS = frozenset({
     "tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "rcbd_anova",
-    "rcbd_subsampling_anova", "bibd_anova", "mean_comparisons", "rm_anova",
+    "rcbd_subsampling_anova", "bibd_anova", "mean_comparisons", "rm_anova", "kruskal_wallis",
 })
 
 
@@ -86,7 +86,8 @@ def _relative_means(labels: list[str], comparisons: list[dict[str, Any]]) -> lis
     known = {labels[0]: 0.0} if labels else {}
     for _ in labels:
         for c in comparisons:
-            a, b, d = str(c.get("group1")), str(c.get("group2")), c.get("mean_diff")
+            a, b = str(c.get("group1")), str(c.get("group2"))
+            d = c.get("mean_diff", c.get("rank_diff"))  # Данн: порядок по средним рангам
             if not isinstance(d, (int, float)) or not math.isfinite(d):
                 continue
             if a in known and b not in known:
