@@ -1,0 +1,120 @@
+"""R-скрипт журнала (core/export_r.py): независимая перепроверка средствами R.
+
+Числа сверены прогоном в R 21.12.2026 (biofolder/r-check4: calcium, beetles, rcbd_s13, triticum,
+wine). Здесь — то, что можно проверить без R: состав шаблонов, данные, вызовы и ошибки, найденные
+тем прогоном (имя группы в emmeans, «two.sided» в t.test, P Геймса–Хауэлла без округления rstatix).
+"""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from core.export_r import DEAD_ENDS, TEMPLATES, data_block, dead_end_script, r_script
+from core.export_r_texts import RT
+from core.runner import run_method
+from core.validation.parser import parse_file
+
+ROOT = Path(__file__).resolve().parents[1]
+BRIDGE = (ROOT / "web" / "src" / "pyodide" / "bridge.ts").read_text(encoding="utf-8")
+TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encoding="utf-8"))["nodes"]
+KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
+        "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
+        "mean_comparisons": "structured", "simple_linear_regression": "xy"}
+
+
+def _example(name: str):
+    d = json.loads((ROOT / "content" / "examples" / f"{name}.json").read_text(encoding="utf-8"))
+    raw = "\n".join(["\t".join(d["columns"])] + ["\t".join(r) for r in d["rows"]]).encode()
+    return raw, parse_file(raw)
+
+
+def _runs(table, specs) -> list[dict]:
+    out = []
+    for method, cols, params in specs:
+        module = re.search(rf'\n  {method}: "([\w.]+)"', BRIDGE).group(1)
+        res = run_method(table, method, cols, params, module=module, kind=KIND[method]).to_dict()
+        out.append({"method": method, "columns": cols, "params": params, "result": res, "label": method})
+    return out
+
+
+def _script(name: str, specs, lang: str = "ru") -> str:
+    raw, table = _example(name)
+    return r_script(table, raw, _runs(table, specs), {"file": name, "rows": table.n_rows}, lang)
+
+
+def _set(name: str) -> set[str]:
+    block = re.search(rf"export const {name} = new Set\(\[([^\]]*)\]", BRIDGE).group(1)
+    return set(re.findall(r'"([\w.]+)"', block))
+
+
+def test_front_lists_match_the_core() -> None:
+    assert _set("R_METHODS") == set(TEMPLATES)
+    assert _set("R_DEAD_ENDS") == set(DEAD_ENDS)
+    assert set(DEAD_ENDS) == {n["id"] for n in TREE if n.get("status") == "missing"}
+
+
+def test_texts_have_the_same_keys_in_every_language() -> None:
+    assert set(RT["ru"]) == set(RT["en"]) == set(RT["pt"])
+
+
+CALCIUM = {"value": "длина", "group": "кальций"}
+
+
+def test_one_way_and_welch_embed_biostat_numbers() -> None:
+    raw, table = _example("welham_calcium")
+    runs = _runs(table, [("one_way_anova", CALCIUM, {}), ("welch_anova", CALCIUM, {})])
+    text = r_script(table, raw, runs, {"file": "calcium", "rows": 20}, "ru")
+    assert f'check(1, "F", {runs[0]["result"]["statistics"]["F"]!r}' in text
+    assert "oneway.test(`длина` ~ `кальций`, data = d, var.equal = FALSE)" in text
+    # P Геймса–Хауэлла — по формуле в R, а не округлённый rstatix (прогон 21.12: C–D 0.0227 и 0.023)
+    assert "gh_p <- function" in text and 'gh_p(d, "длина", "кальций", "C", "D")' in text
+    assert "gh$p.adj" not in text
+
+
+def test_emmeans_gets_the_group_name_as_a_string() -> None:
+    """Прогон в R 21.12: emmeans(fit, `кальций`) искал объект кальций — нужно имя строкой."""
+    text = _script("welham_calcium", [("mean_comparisons", CALCIUM, {"procedure": "holm"})])
+    assert 'emmeans::emmeans(fit, "кальций")' in text and 'adjust = "holm"' in text
+
+
+def test_t_test_uses_r_spelling_of_two_sided() -> None:
+    """Прогон в R 21.12: t.test(alternative = "two-sided") — ошибка match.arg; в R «two.sided»."""
+    b = {"value": "яйца", "group": "вид"}
+    text = _script("welham_beetles", [("two_sample_t", b, {"variant": "welch"}),
+                                      ("two_sample_t", b, {"alternative": "less"})])
+    assert 'var.equal = FALSE, alternative = "two.sided"' in text and 'alternative = "less"' in text
+    assert "two-sided" not in text.split("## 1.")[1]
+    assert text.count("tt$conf.int[1]") == 1  # односторонний ДИ не сверяется
+
+
+def test_unsupported_settings_and_methods_are_skipped_with_a_comment() -> None:
+    raw, table = _example("welham_beetles")
+    runs = _runs(table, [("factorial_anova", {"value": "яйца", "factor_a": "вид", "factor_b": "скрещивание"},
+                          {"transform_kind": "log10"})])
+    runs.append({"method": "kruskal_wallis", "columns": {}, "params": {}, "result": {"statistics": {}},
+                 "label": "KW"})
+    text = r_script(table, raw, runs, {}, "en")
+    assert RT["en"]["unsupported"] in text and RT["en"]["no_template"] in text
+    assert "aov(" not in text
+
+
+def test_data_block_keeps_labels_and_natural_level_order() -> None:
+    raw = "доза\tу\nN120\t1,5\nN40\t2,0\nN0\t\nN40\t3,25\n".encode()
+    table = parse_file(raw)
+    text, classes, levels = data_block(table, [{"columns": {"group": "доза", "value": "у"}}])
+    assert classes == {"доза": "character", "у": "numeric"}
+    assert levels == {"доза": ["N0", "N40", "N120"]}
+    assert text.splitlines()[1:] == ["N120\t1.5", "N40\t2.0", "N0\tNA", "N40\t3.25"]
+
+
+@pytest.mark.parametrize("leaf", DEAD_ENDS)
+def test_dead_end_scripts_name_the_map_columns(leaf: str) -> None:
+    raw, table = _example("welham_calcium")
+    text = dead_end_script(table, raw, leaf, CALCIUM, {"file": "calcium", "rows": 20}, "ru")
+    assert RT["ru"]["dead_about"][0] in text and "sessionInfo()" in text
+    if leaf == "R2.multivariate":
+        assert 'GROUP <- "кальций"' in text and "manova(" in text
+    else:
+        assert 'RESPONSE <- "длина"' in text

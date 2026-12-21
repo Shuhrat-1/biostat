@@ -566,6 +566,41 @@ export interface JournalRun {
   stat: string | null; time: string; notes: string[];
 }
 
+/** Методы с R-шаблоном (core/export_r.py, TEMPLATES): у их результата активна кнопка «R-скрипт». */
+export const R_METHODS = new Set([
+  "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
+  "simple_linear_regression", "tukey_hsd", "mean_comparisons",
+]);
+
+/** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
+export const R_DEAD_ENDS = new Set(["R2.multivariate", "R2.censored", "DIAG.serial"]);
+
+/** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */
+export async function exportR(
+  runs: JournalRun[], meta: { file: string | null; rows: number | null; lang: string },
+): Promise<string> {
+  return runJson<string>(`
+import builtins, json
+from core.export_r import r_script
+_runs = [r for r in json.loads(__runs_json) if r["kind"] != "planning"]
+_meta = json.loads(__meta_json)
+json.dumps(r_script(builtins.__biostat_table, getattr(builtins, "__biostat_raw", None), _runs, _meta, _meta["lang"]))
+`, { __runs_json: JSON.stringify(runs), __meta_json: JSON.stringify(meta) });
+}
+
+/** Текст .R для тупикового листа карты: данные, колонки по ролям карты, расчёт в R. */
+export async function deadEndR(
+  leaf: string, roles: ColumnSelection, meta: { file: string | null; rows: number | null; lang: string },
+): Promise<string> {
+  return runJson<string>(`
+import builtins, json
+from core.export_r import dead_end_script
+_meta = json.loads(__meta_json)
+json.dumps(dead_end_script(builtins.__biostat_table, getattr(builtins, "__biostat_raw", None), __leaf,
+                           json.loads(__roles_json), _meta, _meta["lang"]))
+`, { __leaf: leaf, __roles_json: JSON.stringify(roles), __meta_json: JSON.stringify(meta) });
+}
+
 /** Архив «ноутбук журнала» (core/export_journal.py): прогоны повторяются, вывод — в ячейках. */
 export async function exportJournal(
   runs: JournalRun[], meta: { file: string | null; rows: number | null; lang: string },

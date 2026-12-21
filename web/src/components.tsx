@@ -12,7 +12,7 @@ import type {
   ParsedTable,
   StatResult,
 } from "./pyodide/bridge";
-import { exportScript } from "./pyodide/bridge";
+import { exportScript, R_METHODS } from "./pyodide/bridge";
 import { useLang, useT } from "./i18n";
 import { fillBlock, fillColumns } from "./columnFill";
 import { alphaOf, conclusionLine, pText } from "./conclusion";
@@ -1974,8 +1974,11 @@ function ExtraTables({ params, method }: { params: Raw; method: string }) {
 
 const P_METHODS = new Set(["exact", "normal"]);
 
-export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [], plan = null }: {
+export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [], plan = null,
+  onRScript }: {
   result: StatResult;
+  /** R-скрипт журнала (независимая перепроверка); активен для методов с R-шаблоном. */
+  onRScript?: () => Promise<void>;
   context: Context;
   /** План анализа: разности сравниваются с наименьшей важной d; план — в выгрузке. */
   plan?: Plan | null;
@@ -2147,7 +2150,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       )}
 
       <ExportButtons result={result} context={context} caveat={caveat} methodLabel={methodLabel}
-        provenance={provenance} journal={journal} plan={plan} />
+        provenance={provenance} journal={journal} plan={plan} onRScript={onRScript} />
       {provenance && (
         <div style={{ fontSize: "0.75rem", color: c.muted, marginTop: "0.4rem", overflowWrap: "anywhere" }}>
           {provenanceLine(provenance, t)}
@@ -2588,7 +2591,9 @@ function ExportButtons({
   provenance,
   journal,
   plan,
+  onRScript,
 }: {
+  onRScript?: () => Promise<void>;
   result: StatResult;
   context: Context;
   caveat: string | null;
@@ -2656,7 +2661,35 @@ function ExportButtons({
       {scriptState === "failed" && (
         <span role="alert" style={{ fontSize: "0.8rem", color: c.muted }}>{t("export.scriptFailed")}</span>
       )}
+      {onRScript && <RScriptButton ready={R_METHODS.has(result.method)} onRScript={onRScript} style={btn} />}
     </div>
+  );
+}
+
+/** «R-скрипт (.R)»: без R-шаблона для метода — видна, но неактивна, с подсказкой. */
+function RScriptButton({ ready, onRScript, style }: {
+  ready: boolean; onRScript: () => Promise<void>; style: React.CSSProperties;
+}) {
+  const t = useT();
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const run = async () => {
+    setState("busy");
+    try {
+      await onRScript();
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <>
+      <button onClick={run} disabled={!ready || state === "busy"} title={t(ready ? "export.rHint" : "export.rNone")}
+        style={{ ...style, ...(ready ? {} : { color: c.muted, cursor: "not-allowed" }) }}>
+        {t(state === "busy" ? "export.rBusy" : "export.r")}
+      </button>
+      {!ready && <span style={{ fontSize: "0.8rem", color: c.muted }}>{t("export.rNone")}</span>}
+      {state === "failed" && <span role="alert" style={{ fontSize: "0.8rem", color: c.muted }}>{t("export.rFailed")}</span>}
+    </>
   );
 }
 

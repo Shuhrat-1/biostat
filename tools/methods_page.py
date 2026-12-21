@@ -416,7 +416,8 @@ BIOSTAT_RULES = [
 
 
 # Выгрузка в скрипт: «BioStat» там — название программы в тексте файлов, а не порог.
-NOT_RULES = ("core/export.py", "core/export_texts.py", "core/export_journal.py")
+NOT_RULES = ("core/export.py", "core/export_texts.py", "core/export_journal.py", "core/export_r.py",
+             "core/export_r_texts.py")
 
 
 def biostat_marked_lines() -> list[tuple[str, str]]:

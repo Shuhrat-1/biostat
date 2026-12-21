@@ -1,0 +1,437 @@
+"""Журнал анализа как R-скрипт: независимая перепроверка средствами R (не ядром BioStat).
+
+Скрипт несёт данные в виде, в каком их прочитал BioStat (числа уже разобраны, метки — как в
+файле), повторяет прогоны журнала вызовами R и сверяет числа с сайтом: таблица «прогон ·
+величина · BioStat · R · совпадает · примечание». Известные законные расхождения (P ниже
+1e-15, округление p.adj в rstatix) помечаются примечанием, а не ошибкой.
+
+Шаблоны есть не для всех методов: прогон без шаблона (или с настройками, которых шаблон не
+повторяет) остаётся в скрипте строкой-комментарием.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from core.export import sha256
+from core.export_r_texts import RT
+from core.stats.levels import natural_key
+from core.validation.parser import is_missing, parse_number
+
+FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b")
+Template = Callable[[dict, "Ctx"], list[str] | None]
+
+
+class Ctx:
+    """Номер прогона, тексты языка и пакеты R, которые понадобились шаблонам."""
+
+    def __init__(self, k: int, lang: str) -> None:
+        self.k, self.t, self.packages = k, RT[lang], set()
+
+    def check(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
+        note_arg = f", note = {_str(note)}" if note else ""
+        return f"check({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
+
+    def check_p(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
+        note_arg = f", note = {_str(note)}" if note else ""
+        return f"check_p({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
+
+
+def _str(text: str) -> str:
+    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _num(value: Any) -> str:
+    return "NA" if value is None else repr(float(value))
+
+
+def _col(name: str) -> str:
+    """Имя колонки в формуле R: в обратных кавычках."""
+    return "`" + name.replace("`", "\\`") + "`"
+
+
+def _vec(items: list[str]) -> str:
+    return "c(" + ", ".join(_str(x) for x in items) + ")"
+
+
+# --- Шаблоны методов -----------------------------------------------------------------------------
+
+
+def _one_way(run: dict, ctx: Ctx) -> list[str] | None:
+    st, c = run["result"]["statistics"], run["columns"]
+    if "F" not in st:
+        return None
+    return [f"fit <- aov({_col(c['value'])} ~ {_col(c['group'])}, data = d)",
+            "tab <- summary(fit)[[1]]", "print(tab)",
+            ctx.check("F", st["F"], "tab$`F value`[1]"),
+            ctx.check(ctx.t["df_between"], st["df_between"], "tab$Df[1]"),
+            ctx.check(ctx.t["df_within"], st["df_within"], "tab$Df[2]"),
+            ctx.check_p("P", run["result"].get("p_value"), "tab$`Pr(>F)`[1]"),
+            ctx.check("η²", st["eta_squared"], "tab$`Sum Sq`[1] / sum(tab$`Sum Sq`)")]
+
+
+def _welch(run: dict, ctx: Ctx) -> list[str] | None:
+    res, c = run["result"], run["columns"]
+    st = res["statistics"]
+    if "F" not in st:
+        return None
+    ctx.packages.add("rstatix")
+    lines = [f"w <- oneway.test({_col(c['value'])} ~ {_col(c['group'])}, data = d, var.equal = FALSE)",
+             "print(w)",
+             ctx.check(ctx.t["welch_f"], st["F"], "w$statistic"),
+             ctx.check(ctx.t["df_den"], st["df_within"], "w$parameter[2]"),
+             ctx.check_p("P", res.get("p_value"), "w$p.value"),
+             f"gh <- as.data.frame(rstatix::games_howell_test(d, {_col(c['value'])} ~ {_col(c['group'])}))",
+             f"# {ctx.t['gh_sign']}", "print(gh)", f"# {ctx.t['gh_p']}", GH_P]
+    for row in res["parameters"].get("comparisons") or []:
+        pick = f'gh$group1 == {_str(row["group1"])} & gh$group2 == {_str(row["group2"])}'
+        pair = f"{row['group1']}–{row['group2']}"
+        exact = f"gh_p(d, {_str(c['value'])}, {_str(c['group'])}, {_str(row['group1'])}, {_str(row['group2'])})"
+        lines += [ctx.check(f"{pair}: {ctx.t['diff']}", row["mean_diff"], f"gh$estimate[{pick}]"),
+                  ctx.check_p(f"{pair}: P", row["p_adj"], exact, tol=1e-4, note=ctx.t["gh_exact"])]
+    return lines
+
+
+GH_P = """gh_p <- function(d, y, g, a, b) {
+  xa <- d[[y]][d[[g]] == a & !is.na(d[[y]])]; xb <- d[[y]][d[[g]] == b & !is.na(d[[y]])]
+  va <- var(xa) / length(xa); vb <- var(xb) / length(xb)
+  df <- (va + vb)^2 / (va^2 / (length(xa) - 1) + vb^2 / (length(xb) - 1))
+  k <- length(unique(na.omit(d[[g]][!is.na(d[[y]])])))
+  ptukey(abs(mean(xb) - mean(xa)) / sqrt(va + vb) * sqrt(2), k, df, lower.tail = FALSE)
+}"""
+
+
+def _t_test(run: dict, ctx: Ctx) -> list[str] | None:
+    res, c, p = run["result"], run["columns"], run.get("params") or {}
+    st = res["statistics"]
+    if "t" not in st:
+        return None
+    alt = p.get("alternative", "two-sided")
+    r_alt = {"two-sided": "two.sided"}.get(alt, alt)
+    equal = "TRUE" if p.get("variant", "student") == "student" else "FALSE"
+    lines = [f"tt <- t.test({_col(c['value'])} ~ {_col(c['group'])}, data = d, var.equal = {equal},"
+             f" alternative = {_str(r_alt)}, conf.level = {float(st.get('ci_level', 0.95)):g})", "print(tt)",
+             ctx.check("t", st["t"], "tt$statistic"), ctx.check("df", st["df"], "tt$parameter"),
+             ctx.check_p("P", res.get("p_value"), "tt$p.value"),
+             ctx.check(ctx.t["diff"], st["mean_diff"], "unname(tt$estimate[1] - tt$estimate[2])")]
+    if alt == "two-sided":
+        lines += [ctx.check(ctx.t["ci_lower"], st["ci_lower"], "tt$conf.int[1]"),
+                  ctx.check(ctx.t["ci_upper"], st["ci_upper"], "tt$conf.int[2]")]
+    return lines
+
+
+def _anova_rows(res: dict) -> dict[str, dict]:
+    return {r["term"]: r for r in res["parameters"].get("anova_table") or [] if "F" in r}
+
+
+def _aov_terms(run: dict, ctx: Ctx, formula: str, terms: dict[str, str]) -> list[str] | None:
+    """aov по формуле; terms: член BioStat → член R (имя строки summary)."""
+    rows = _anova_rows(run["result"])
+    if not rows or any(t not in rows for t in terms):
+        return None
+    lines = [f"fit <- aov({formula}, data = d)", "tab <- summary(fit)[[1]]",
+             "rownames(tab) <- trimws(rownames(tab))", "print(tab)"]
+    for term, r_term in terms.items():
+        row, pick = rows[term], f"[{_str(r_term)}, ]"
+        lines += [ctx.check(f"{term}: F", row["F"], f"tab{pick}$`F value`"),
+                  ctx.check(f"{term}: df", row["df"], f"tab{pick}$Df"),
+                  ctx.check_p(f"{term}: P", row["p"], f"tab{pick}$`Pr(>F)`")]
+    return lines
+
+
+def _plain(run: dict) -> bool:
+    """Шаблоны повторяют расчёт без трансформации отклика и без заданных контрастов."""
+    p = run.get("params") or {}
+    return p.get("transform_kind", "none") == "none" and not p.get("contrasts")
+
+
+def _rcbd(run: dict, ctx: Ctx) -> list[str] | None:
+    c = run["columns"]
+    if not _plain(run):
+        return None
+    formula = f"{_col(c['value'])} ~ {_col(c['block'])} + {_col(c['group'])}"
+    return _aov_terms(run, ctx, formula, {"Treatment": c["group"], "Block": c["block"]})
+
+
+def _factorial(run: dict, ctx: Ctx) -> list[str] | None:
+    c = run["columns"]
+    if not _plain(run) or c.get("factor_c") or not run.get("balanced"):
+        return None
+    a, b = c["factor_a"], c["factor_b"]
+    block = f"{_col(c['block'])} + " if c.get("block") else ""
+    terms = {a: a, b: b, f"{a}.{b}": f"{a}:{b}"}
+    return _aov_terms(run, ctx, f"{_col(c['value'])} ~ {block}{_col(a)} * {_col(b)}", terms)
+
+
+def _regression(run: dict, ctx: Ctx) -> list[str] | None:
+    res, c = run["result"], run["columns"]
+    st, est = res["statistics"], {e["name"]: e for e in res.get("estimates") or []}
+    if "slope" not in est:
+        return None
+    level = float(est["slope"].get("ci_level") or 0.95)
+    lines = [f"fit <- lm({_col(c['y'])} ~ {_col(c['x'])}, data = d)", "s <- summary(fit)", "print(s)",
+             f"ci <- confint(fit, level = {level:g})"]
+    for name, i in (("intercept", 1), ("slope", 2)):
+        e = est[name]
+        lines += [ctx.check(f"{ctx.t[name]}", e["value"], f"coef(fit)[{i}]"),
+                  ctx.check(f"{ctx.t[name]}: SE", e["std_error"], f"s$coefficients[{i}, 2]"),
+                  ctx.check(f"{ctx.t[name]}: {ctx.t['ci_lower']}", e["ci_lower"], f"ci[{i}, 1]"),
+                  ctx.check(f"{ctx.t[name]}: {ctx.t['ci_upper']}", e["ci_upper"], f"ci[{i}, 2]")]
+    return lines + [ctx.check("R²", st["r_squared"], "s$r.squared"),
+                    ctx.check_p("P", st["f_p_value"], "anova(fit)$`Pr(>F)`[1]")]
+
+
+def _tukey(run: dict, ctx: Ctx) -> list[str] | None:
+    res, c = run["result"], run["columns"]
+    alpha = float((run.get("params") or {}).get("alpha", 0.05))
+    lines = [f"fit <- aov({_col(c['value'])} ~ {_col(c['group'])}, data = d)",
+             f"tk <- TukeyHSD(fit, conf.level = {1 - alpha:g})[[1]]", f"# {ctx.t['tukey_rows']}", "print(tk)"]
+    for row in res["parameters"].get("comparisons") or []:
+        name, pair = f'{row["group2"]}-{row["group1"]}', f"{row['group1']}–{row['group2']}"
+        lines += [ctx.check(f"{pair}: {ctx.t['diff']}", row["mean_diff"], f"tk[{_str(name)}, \"diff\"]"),
+                  ctx.check_p(f"{pair}: P", row["p_adj"], f"tk[{_str(name)}, \"p adj\"]", tol=1e-4,
+                              note=ctx.t["ptukey"])]
+    return lines if len(lines) > 4 else None
+
+
+_ADJUST = {"tukey": "tukey", "holm": "holm", "bonferroni": "bonferroni", "fdr": "BH", "lsd": "none"}
+
+
+def _comparisons(run: dict, ctx: Ctx) -> list[str] | None:
+    res, c, p = run["result"], run["columns"], run.get("params") or {}
+    adjust = _ADJUST.get(p.get("procedure", "tukey"))
+    if adjust is None or p.get("alternative", "two-sided") != "two-sided" or not _plain(run):
+        return None
+    ctx.packages.add("emmeans")
+    block = f"{_col(c['block'])} + " if c.get("block") else ""
+    lines = [f"fit <- aov({_col(c['value'])} ~ {block}{_col(c['group'])}, data = d)",
+             f"em <- emmeans::emmeans(fit, {_str(c['group'])})",
+             f"pr <- as.data.frame(pairs(em, adjust = {_str(adjust)}))", f"# {ctx.t['emm_sign']}", "print(pr)"]
+    for row in res["parameters"].get("comparisons") or []:
+        pick = f'pr$contrast == {_str(row["group1"] + " - " + row["group2"])}'
+        pair = f"{row['group1']}–{row['group2']}"
+        lines += [ctx.check(f"{pair}: {ctx.t['diff']}", row["mean_diff"], f"-pr$estimate[{pick}]"),
+                  ctx.check(f"{pair}: SED", row["sed"], f"pr$SE[{pick}]"),
+                  ctx.check_p(f"{pair}: P", row["p_adjusted"], f"pr$p.value[{pick}]", tol=1e-4,
+                              note=ctx.t["ptukey"] if adjust == "tukey" else "")]
+    return lines if len(lines) > 5 else None
+
+
+TEMPLATES: dict[str, Template] = {
+    "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
+    "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
+    "tukey_hsd": _tukey, "mean_comparisons": _comparisons,
+}
+
+
+# --- Данные ---------------------------------------------------------------------------------------
+
+
+def _factor_columns(runs: list[dict]) -> set[str]:
+    return {v for run in runs for k, v in (run.get("columns") or {}).items() if k in FACTOR_SLOTS and v}
+
+
+def _cell(raw: str, numeric: bool, decimal: str) -> str:
+    if is_missing(raw):
+        return "NA"
+    if numeric:
+        number = parse_number(raw, decimal)
+        return "NA" if number is None else repr(float(number))
+    return " ".join(raw.replace("\t", " ").split())
+
+
+def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[str, list[str]]]:
+    """Текст TSV, классы колонок для read.delim и уровни факторов в естественном порядке."""
+    factors = _factor_columns(runs)
+    types = {p.name: p.detected_type.value for p in table.profiles}
+    numeric = {n: types.get(n) == "numeric" and n not in factors for n in table.header}
+    columns = {n: table.column_values(n) for n in table.header}
+    lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
+    for i in range(table.n_rows):
+        lines.append("\t".join(_cell(columns[n][i], numeric[n], table.dialect.decimal) for n in table.header))
+    levels = {n: sorted({v.strip() for v in columns[n] if not is_missing(v)}, key=natural_key) for n in factors}
+    classes = {n: "numeric" if numeric[n] else "character" for n in table.header}
+    return "\n".join(lines), classes, levels
+
+
+def _balanced(table: Any, columns: dict) -> bool:
+    """Равная повторность всех ячеек A × B (× блок): тогда последовательные SS aov совпадают."""
+    keys = [columns[k] for k in ("factor_a", "factor_b", "block") if columns.get(k)]
+    values = table.column_values(columns["value"])
+    cells: dict[tuple, int] = {}
+    for i, raw in enumerate(values):
+        labels = tuple(table.column_values(k)[i].strip() for k in keys)
+        if is_missing(raw) or any(is_missing(x) for x in labels):
+            return False
+        cells[labels] = cells.get(labels, 0) + 1
+    return len(set(cells.values())) == 1
+
+
+# --- Сборка скрипта --------------------------------------------------------------------------------
+
+PRELUDE = '''CHECKS <- list()
+check <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
+  r <- as.numeric(r)[1]
+  ok <- !is.na(r) && isTRUE(all.equal(as.numeric(biostat), r, tolerance = tol))
+  CHECKS[[length(CHECKS) + 1]] <<- data.frame(
+    {run} = run, {what} = what, BioStat = signif(as.numeric(biostat), 7), R = signif(r, 7),
+    {ok} = ok, {note} = note, check.names = FALSE)
+}}
+# {tiny}
+check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
+  r <- as.numeric(r)[1]
+  if (!is.na(r) && biostat < 1e-15 && r < 1e-15) {{
+    check(run, what, 0, 0, note = "{tiny_note}")
+  }} else check(run, what, biostat, r, tol = tol, note = note)
+}}'''
+
+SUMMARY = '''res <- do.call(rbind, CHECKS)
+print(res, row.names = FALSE)
+cat(if (all(res[[5]])) "\\n{all_ok}\\n" else "\\n{not_ok}\\n")
+sessionInfo()'''
+
+
+def _header(t: dict, meta: dict, raw: bytes | None, n_runs: int) -> list[str]:
+    head = [f"# BioStat — {t['title']}",
+            f"# {t['file']}: {meta.get('file') or '—'} · SHA-256 {sha256(raw) if raw else '—'}"
+            f" · {meta.get('rows') or 0} {t['rows']} · {t['runs']}: {n_runs}",
+            *[f"# {line}" for line in t["about"]]]
+    return head
+
+
+def _packages(t: dict, packages: set[str]) -> list[str]:
+    if not packages:
+        return []
+    return [f"## 0. {t['packages']} " + "-" * 40,
+            f"need <- {_vec(sorted(packages))}",
+            "miss <- need[!vapply(need, requireNamespace, logical(1), quietly = TRUE)]",
+            "if (length(miss)) install.packages(miss)", ""]
+
+
+def _data_lines(t: dict, text: str, classes: dict, levels: dict) -> list[str]:
+    cls = ", ".join(f"{_str(k)} = {_str(v)}" for k, v in classes.items())
+    lines = [f"## 1. {t['data']} " + "-" * 40, f'DATA <- r"---({text})---"',
+             f"d <- read.delim(text = DATA, colClasses = c({cls}), na.strings = \"NA\",",
+             "                check.names = FALSE, quote = \"\", comment.char = \"\")"]
+    for col, lv in levels.items():
+        lines.append(f"d[[{_str(col)}]] <- factor(d[[{_str(col)}]], levels = {_vec(lv)})  # {t['factor_note']}")
+    return lines
+
+
+def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: str) -> str:
+    """Текст .R: пакеты, данные, прогоны с проверками, таблица сверки и sessionInfo()."""
+    t = RT[lang]
+    blocks, packages = [], set()
+    for k, run in enumerate(runs, start=1):
+        run = _prepared(run, table)
+        ctx = Ctx(k, lang)
+        template = TEMPLATES.get(run["method"])
+        body = template(run, ctx) if template else None
+        title = f"## {t['run']} {k} — {run.get('label') or run['method']}" + (f". {t['on_site']}: {run['stat']}"
+                                                                                if run.get("stat") else "")
+        blocks += [title, *(body or [f"# {t['no_template'] if template is None else t['unsupported']}"]), ""]
+        packages |= ctx.packages if body else set()
+    text, classes, levels = data_block(table, runs)
+    prelude = PRELUDE.format(run=t["col_run"], what=t["col_what"], ok=t["col_ok"], note=t["col_note"],
+                             tiny=t["tiny"], tiny_note=t["tiny_note"])
+    out = [*_header(t, meta, raw, len(runs)), "", *_packages(t, packages), *_data_lines(t, text, classes, levels),
+           "", f"## {t['checks']} " + "-" * 40, prelude, "", *blocks,
+           f"## {t['summary']} " + "-" * 40, SUMMARY.format(all_ok=t["all_ok"], not_ok=t["not_ok"])]
+    return "\n".join(out) + "\n"
+
+
+def _prepared(run: dict, table: Any) -> dict:
+    """Прогон с удобными полями: коды предупреждений результата, сбалансированность ячеек."""
+    result = dict(run["result"])
+    result["warnings_codes"] = {w.get("code") for w in result.get("warnings") or []}
+    out = dict(run, result=result)
+    if run["method"] == "factorial_anova":
+        out["balanced"] = _balanced(table, run["columns"])
+    return out
+
+
+# --- Тупики карты: расчёт в R без сверки -------------------------------------------------------------
+
+DEAD_ENDS = ("R2.multivariate", "R2.censored", "DIAG.serial")
+_RESPONSE = ("value", "y", "response", "count")
+
+
+def _role(roles: dict, *slots: str) -> str | None:
+    return next((roles[s] for s in slots if roles.get(s)), None)
+
+
+def _r_name(value: str | None) -> str:
+    return "NULL" if value is None else _str(value)
+
+
+def _multivariate(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
+    group = _role(roles, "group", "factor_a")
+    numeric = [p.name for p in table.profiles if p.detected_type.value == "numeric" and p.name != group]
+    settings = [f"RESPONSES <- {_vec(numeric)}  # {t['responses']}", f"GROUP <- {_r_name(group)}  # {t['group']}"]
+    code = ["Y <- as.matrix(d[RESPONSES])",
+            "if (!is.null(GROUP)) {",
+            "  fit <- manova(Y ~ d[[GROUP]])",
+            "  print(summary(fit, test = \"Pillai\"))",
+            "  print(summary(fit, test = \"Wilks\"))",
+            "  print(summary.aov(fit))",
+            "}",
+            f"pc <- prcomp(na.omit(d[RESPONSES]), scale. = TRUE)  # {t['pca_note']}",
+            "print(summary(pc))",
+            "print(round(pc$rotation[, seq_len(min(3, ncol(pc$rotation)))], 3))"]
+    return settings, set(), code
+
+
+def _censored(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
+    response = _role(roles, *_RESPONSE)
+    predictor = _role(roles, "group", "factor_a", "x")
+    settings = [f"RESPONSE <- {_r_name(response)}  # {t['response']}",
+                f"LOD <- NA  # {t['lod']}", f"PREDICTOR <- {_r_name(predictor)}  # {t['predictor']}"]
+    code = [f"if (is.na(LOD)) stop({_str(t['lod_set'])})",
+            "y <- d[[RESPONSE]]",
+            "seen <- !is.na(y) & y >= LOD",
+            "time <- ifelse(seen, y, LOD)",
+            "x <- if (is.null(PREDICTOR)) rep(1, nrow(d)) else d[[PREDICTOR]]",
+            "fit <- if (is.null(PREDICTOR)) {",
+            "  survival::survreg(survival::Surv(time, seen, type = \"left\") ~ 1, dist = \"gaussian\")",
+            "} else survival::survreg(survival::Surv(time, seen, type = \"left\") ~ x, dist = \"gaussian\")",
+            "print(summary(fit))"]
+    return settings, {"survival"}, code
+
+
+def _serial(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
+    response = _role(roles, *_RESPONSE)
+    predictor = _role(roles, "x", "group", "factor_a")
+    order = next((p.name for p in table.profiles if p.detected_type.value == "date"), None)
+    subject = _role(roles, "stratum_1", "unit", "member")
+    settings = [f"RESPONSE <- {_r_name(response)}  # {t['response']}",
+                f"PREDICTOR <- {_r_name(predictor)}  # {t['predictor']}",
+                f"ORDER <- {_r_name(order)}  # {t['order']}",
+                f"SUBJECT <- {_r_name(subject)}  # {t['subject']}"]
+    code = ["dd <- data.frame(y = d[[RESPONSE]])",
+            "dd$x <- if (is.null(PREDICTOR)) 0 else d[[PREDICTOR]]",
+            "dd$s <- if (is.null(SUBJECT)) factor(1) else factor(d[[SUBJECT]])",
+            "if (!is.null(ORDER)) dd <- dd[order(dd$s, d[[ORDER]]), ]",
+            "dd <- na.omit(dd)",
+            "form <- if (is.null(PREDICTOR)) y ~ 1 else y ~ x",
+            "plain <- nlme::gls(form, data = dd, method = \"REML\")",
+            "ar1 <- nlme::gls(form, data = dd, correlation = nlme::corAR1(form = ~ 1 | s), method = \"REML\")",
+            "print(summary(ar1))",
+            "print(anova(plain, ar1))"]
+    return settings, {"nlme"}, code
+
+
+DEAD_BUILDERS = {"R2.multivariate": _multivariate, "R2.censored": _censored, "DIAG.serial": _serial}
+
+
+def dead_end_script(table: Any, raw: bytes | None, leaf: str, roles: dict, meta: dict, lang: str) -> str:
+    """R-скрипт для тупикового листа карты: данные, настройки по ролям карты, расчёт в R."""
+    t = RT[lang]
+    settings, packages, code = DEAD_BUILDERS[leaf](table, roles, t)
+    text, classes, levels = data_block(table, [{"columns": {k: v for k, v in roles.items() if k in FACTOR_SLOTS}}])
+    head = [f"# BioStat — {t['dead_title']} ({leaf})",
+            f"# {t['file']}: {meta.get('file') or '—'} · SHA-256 {sha256(raw) if raw else '—'}"
+            f" · {meta.get('rows') or 0} {t['rows']}", *[f"# {line}" for line in t["dead_about"]]]
+    return "\n".join([*head, "", *_packages(t, packages), *_data_lines(t, text, classes, levels), "",
+                      f"## 2. {t['settings']} " + "-" * 40, *settings, "",
+                      f"## 3. {t['analysis']} " + "-" * 40, *code, "", "sessionInfo()"]) + "\n"

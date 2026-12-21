@@ -27,7 +27,9 @@ import {
 } from "./provenance";
 import {
   currentCall,
+  deadEndR,
   exportJournal,
+  exportR,
   getPlotData,
   getRows,
   parseFile,
@@ -379,17 +381,30 @@ function AppInner({
     }
   };
 
+  // R-скрипт журнала: те же снимки прогонов, расчёт средствами R со сверкой (core/export_r.py).
+  const journalRuns = (): JournalRun[] => journal.flatMap((e) => {
+    const snap = snapshots.current.get(e.seq);
+    return snap ? [{ ...snap, label: e.label, stat: e.stat, time: clock(e.at), notes: entryNotes(e, t) }] : [];
+  });
   // Планирование опыта (гл. 19): методы без колонок, файл не нужен.
   // Ноутбук журнала: снимки прогонов + заметки журнала; прогоны без снимка (до обновления) пропускаются.
   const exportJournalNotebook = async () => {
-    const runs: JournalRun[] = journal.flatMap((e) => {
-      const snap = snapshots.current.get(e.seq);
-      return snap ? [{ ...snap, label: e.label, stat: e.stat, time: clock(e.at), notes: entryNotes(e, t) }] : [];
-    });
+    const runs = journalRuns();
     if (!runs.length) throw new Error("empty journal");
     const zip = await exportJournal(runs, { file: inputFile?.name ?? null, rows: table?.n_rows ?? null, lang });
     downloadBlob(new Blob([zip], { type: "application/zip" }), `biostat-journal-${journal[0].at.slice(0, 10)}.zip`);
   };
+
+  const rMeta = () => ({ file: inputFile?.name ?? null, rows: table?.n_rows ?? null, lang });
+  const saveR = (text: string, name: string) =>
+    downloadBlob(new Blob([text], { type: "text/plain;charset=utf-8" }), name);
+  const exportRScript = async () => {
+    const runs = journalRuns();
+    if (!runs.length) throw new Error("empty journal");
+    saveR(await exportR(runs, rMeta()), `biostat-journal-${journal[0].at.slice(0, 10)}.R`);
+  };
+  const exportDeadEnd = async (leaf: string) =>
+    saveR(await deadEndR(leaf, map.roles, rMeta()), `biostat-${leaf}.R`);
 
   // Из плана без файла: сначала режим планирования (методы без данных), затем форма метода.
   const openFromPlan = async (method: string) => {
@@ -454,6 +469,7 @@ function AppInner({
             provenance={provenance}
             journal={journal}
             plan={plan}
+            onRScript={table ? exportRScript : undefined}
           />
         )}
       </div>
@@ -602,6 +618,7 @@ function AppInner({
                 <SensoryMap
                   suggestions={table.suggestions}
                   goalNode={goal ? GOAL_NODE[goal] : undefined}
+                  onDeadEndScript={exportDeadEnd}
                   selection={map.selection}
                   recognition={map.recognition}
                   computing={map.computing}

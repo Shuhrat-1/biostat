@@ -16,7 +16,7 @@ import {
   owners, resolveTargets, type Context, type Marks, type NodeState,
 } from "./mapState";
 import type { Stage } from "./useMapSync";
-import type { FiredSignal, MethodSuggestion, Recognition } from "./pyodide/bridge";
+import { R_DEAD_ENDS, type FiredSignal, type MethodSuggestion, type Recognition } from "./pyodide/bridge";
 import { c, mapEdge, s } from "./styles";
 
 const VISIBLE_COLUMNS = 3;
@@ -50,6 +50,8 @@ interface Props {
   planned?: boolean;
   /** Узел цели из карточки «Что вы хотите узнать?»: карта переходит к нему. */
   goalNode?: string;
+  /** R-скрипт с данными для тупикового листа (core/export_r.py, DEAD_ENDS). */
+  onDeadEndScript?: (leaf: string) => Promise<void>;
 }
 
 /**
@@ -168,7 +170,7 @@ export function SensoryMap(props: Props) {
             blockless={blockless}
             selected={selection?.method} methodLeaf={methodLeaf?.id}
             registry={recognition?.registry ?? []} computing={props.computing}
-            context={props.context} hasRoles={props.hasRoles}
+            context={props.context} hasRoles={props.hasRoles} onDeadEndScript={props.onDeadEndScript}
           />
           <Legend />
         </>
@@ -455,6 +457,7 @@ interface DetailsProps {
   computing: boolean;
   context: Context;
   hasRoles: boolean;
+  onDeadEndScript?: (leaf: string) => Promise<void>;
 }
 
 /** Узел, под которым лежат все планы с независимыми единицами (линейные модели). */
@@ -538,8 +541,31 @@ function Details(props: DetailsProps) {
           {l.text}
         </div>
       ))}
+      {node?.status === "missing" && R_DEAD_ENDS.has(node.id) && props.onDeadEndScript && (
+        <DeadEndButton leaf={node.id} onScript={props.onDeadEndScript} />
+      )}
       {signals.length > 0 && <SignalList signals={signals} />}
     </div>
+  );
+}
+
+/** Тупик: R-скрипт с данными файла и колонками по ролям карты (без сверки — результата нет). */
+function DeadEndButton({ leaf, onScript }: { leaf: string; onScript: (leaf: string) => Promise<void> }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      await onScript(leaf);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={run} disabled={busy} title={t("map.deadRHint")}
+      style={{ ...s.button, padding: "0.3rem 0.7rem", fontSize: "0.82rem", margin: "0.2rem 0 0.5rem" }}>
+      {t("map.deadR")}
+    </button>
   );
 }
 

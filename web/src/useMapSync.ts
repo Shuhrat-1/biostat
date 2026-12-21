@@ -211,7 +211,7 @@ export function useMapSync(table: ParsedTable | null, result: StatResult | null 
 
   return {
     context, setContext, selection, recognition: withOutcome, computing, request, onSelection,
-    onPickLeaf, requestMethod, giveRoles,
+    onPickLeaf, requestMethod, giveRoles, roles,
     stage: stageOf(hasRoles, executed),
     hasRoles,
     hasBlock: Boolean(roles.block),
