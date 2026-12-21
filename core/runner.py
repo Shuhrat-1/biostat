@@ -87,6 +87,11 @@ def _summary(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> Sta
     return fn(table.numeric_columns_all(), **kw)
 
 
+def _batch(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
+    # Одна группировка × много откликов: метод сам берёт колонки откликов из таблицы.
+    return fn(table, cols["group"], cols.get("block"), **kw)
+
+
 def _planning(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
     # Планирование без данных: только параметры (гл. 19).
     return fn(**kw)
@@ -96,7 +101,7 @@ CALLS: dict[str, Callable[..., StatResult]] = {
     "many_groups": _many_groups, "two_groups": _two_groups, "blocked": _blocked,
     "structured": _structured, "categorical": _categorical, "multi": _multi,
     "multi_group": _multi_group, "xy": _xy, "paired": _paired, "single": _single,
-    "summary": _summary, "planning": _planning,
+    "summary": _summary, "planning": _planning, "batch": _batch,
 }
 
 

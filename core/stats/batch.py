@@ -1,0 +1,145 @@
+"""Одна группировка × много откликов: сводная таблица с поправкой на число откликов.
+
+Каждый отклик считается уже сверенным методом сайта (ANOVA Уэлча, классический ANOVA,
+Краскел–Уоллис, ANOVA с блоками); пакетный режим только собирает строки и поправляет P на
+число откликов (Холм по умолчанию; Бонферрони; FDR Бенджамини–Хохберга).
+
+Это не совместный анализ откликов: корреляции между откликами не учитываются (MANOVA —
+отдельный метод).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+from statsmodels.stats.multitest import multipletests
+
+from core.report.schema import Severity, StatResult
+
+TESTS = {  # тест → (метод, модуль, вид вызова, метод букв или None)
+    "welch": ("welch_anova", "core.stats.oneway", "many_groups", None),
+    "f": ("one_way_anova", "core.stats.anova", "many_groups", "tukey_hsd"),
+    "kw": ("kruskal_wallis", "core.stats.anova", "many_groups", None),
+    "rcbd": ("rcbd_anova", "core.stats.blocking", "blocked", "mean_comparisons"),
+}
+CORRECTIONS = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "fdr_bh"}
+
+
+def batch_group_comparison(table: Any, group: str, block: str | None = None, responses: str = "",
+                           test: str = "welch", correction: str = "holm",
+                           alpha: float = 0.05) -> StatResult:
+    """Сравнение групп по каждому отклику; P с поправкой, η² (ε² у Краскела–Уоллиса), буквы."""
+    result = StatResult(method="batch_group_comparison")
+    if test not in ("welch", "f", "kw") or correction not in CORRECTIONS:
+        raise ValueError("test ∈ welch, f, kw; correction ∈ holm, bonferroni, fdr")
+    names = _responses(table, responses, {group, block})
+    if not names:
+        result.add_warning("batch_no_responses", "Нет числовых откликов для сравнения.", Severity.ERROR)
+        return result
+    key = "rcbd" if block else test
+    rows = [_row(table, name, group, block, key, alpha, result) for name in names]
+    _adjust(rows, correction)
+    rows.sort(key=lambda r: -(r["effect"] if r["effect"] is not None else -1))
+    result.parameters.update({"rows": rows, "levels": _levels(table, names[0], group),
+                              "test": key, "correction": correction, "alpha": alpha})
+    result.statistics.update({"n_responses": len(rows),
+                              "n_significant": sum(1 for r in rows if r["p_adj"] is not None
+                                                   and r["p_adj"] < alpha)})
+    _notes(result, key, len(rows))
+    return result
+
+
+def _responses(table: Any, text: str, skip: set) -> list[str]:
+    """Отклики из списка через запятую или «;»; пусто — все числовые, кроме групп и блоков."""
+    numeric = [p.name for p in table.profiles if p.detected_type.value == "numeric"]
+    if not text.strip():
+        return [n for n in numeric if n not in skip]
+    asked = [x.strip() for x in text.replace(";", ",").split(",") if x.strip()]
+    unknown = [x for x in asked if x not in numeric]
+    if unknown:
+        raise ValueError(f"Не числовые колонки: {', '.join(unknown)}")
+    return [x for x in dict.fromkeys(asked) if x not in skip]
+
+
+def _levels(table: Any, value: str, group: str) -> list[str]:
+    return list(table.groups_by(value, group))
+
+
+def _run(table: Any, method: str, module: str, kind: str, cols: dict, params: dict) -> dict:
+    from core.runner import run_method
+
+    return run_method(table, method, cols, params, module=module, kind=kind).to_dict()
+
+
+def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: float,
+         result: StatResult) -> dict:
+    """Строка таблицы для одного отклика; отказ метода — пустые числа и заметка."""
+    method, module, kind, letters_by = TESTS[key]
+    cols = {"value": name, "group": group, **({"block": block} if block else {})}
+    params = {"alpha": alpha} if key == "rcbd" else {}
+    res = _run(table, method, module, kind, cols, params)
+    means = {lv: float(np.mean(v)) for lv, v in table.groups_by(name, group).items()}
+    row = {"response": name, "means": means, "letters": None, "p_adj": None,
+           **_numbers(key, res), "effect": None, "effect_kind": "epsilon2" if key == "kw" else "eta2"}
+    if row["p"] is None:
+        result.add_warning("batch_response_failed", f"«{name}»: метод не посчитал — строка пустая.",
+                           Severity.WARNING, params={"response": name})
+        return row
+    row["effect"] = _effect(table, name, group, block, key, res)
+    if letters_by:
+        sub = _run(table, letters_by, "core.stats.multcomp" if key == "rcbd" else "core.stats.anova",
+                   "structured" if key == "rcbd" else "many_groups", cols,
+                   {"procedure": "tukey", "alpha": alpha} if key == "rcbd" else {"alpha": alpha})
+        row["letters"] = sub["parameters"].get("letters")
+    else:
+        row["letters"] = res["parameters"].get("letters")
+    return row
+
+
+def _numbers(key: str, res: dict) -> dict:
+    """Статистика, df и P основного теста отклика."""
+    st, p = res.get("statistics") or {}, res.get("p_value")
+    if key == "kw":
+        return {"stat": st.get("H"), "df1": st.get("df"), "df2": None, "p": p, "n": res.get("n")}
+    if key == "rcbd":
+        row = next((r for r in res["parameters"].get("anova_table") or [] if r.get("term") == "Treatment"), {})
+        return {"stat": row.get("F"), "df1": row.get("df"), "df2": st.get("df_resid"), "p": row.get("p"),
+                "n": res.get("n")}
+    return {"stat": st.get("F"), "df1": st.get("df_between"), "df2": st.get("df_within"), "p": p,
+            "n": res.get("n")}
+
+
+def _effect(table: Any, name: str, group: str, block: str | None, key: str, res: dict) -> float | None:
+    """η² = SS групп / SS общая (классический ANOVA; с блоками — из таблицы RCBD);
+    у Краскела–Уоллиса ε² = H(n + 1)/(n² − 1) (Tomczak & Tomczak 2014)."""
+    if key == "kw":
+        n, h = res.get("n"), (res.get("statistics") or {}).get("H")
+        return None if not n or h is None else float(h * (n + 1) / (n * n - 1))
+    if key == "rcbd":
+        rows = {r.get("term"): r for r in res["parameters"].get("anova_table") or []}
+        total = sum(r.get("ss", 0.0) for t, r in rows.items() if t in ("Treatment", "Block", "Residual"))
+        return float(rows["Treatment"]["ss"] / total) if total and "Treatment" in rows else None
+    if key == "f":
+        return res["statistics"].get("eta_squared")
+    one_way = _run(table, "one_way_anova", "core.stats.anova", "many_groups", {"value": name, "group": group}, {})
+    return one_way["statistics"].get("eta_squared")
+
+
+def _adjust(rows: list[dict], correction: str) -> None:
+    """P с поправкой на число откликов (только по посчитанным строкам)."""
+    done = [r for r in rows if r["p"] is not None]
+    if not done:
+        return
+    adjusted = multipletests([r["p"] for r in done], method=CORRECTIONS[correction])[1]
+    for r, p in zip(done, adjusted):
+        r["p_adj"] = float(p)
+
+
+def _notes(result: StatResult, key: str, m: int) -> None:
+    result.add_warning("batch_not_multivariate",
+                       f"{m} отдельных тестов не заменяют совместного анализа откликов: корреляции"
+                       " между откликами не учтены (MANOVA).", Severity.INFO, params={"m": m})
+    if key == "kw":
+        result.add_warning("batch_kw_no_letters", "Попарных сравнений после Краскела–Уоллиса на сайте нет:"
+                           " буквы не ставятся, размер эффекта — ε².", Severity.INFO)
