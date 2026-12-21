@@ -306,6 +306,16 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Not a standard split-plot: each whole plot must have one level of A and every level of B exactly once; all levels of A need the same number of whole plots.`,
     pt: `Não é um split-plot padrão: cada parcela principal deve ter um nível de A e cada nível de B exatamente uma vez; todos os níveis de A precisam do mesmo número de parcelas principais.`,
   },
+  strip_plot_blocks: {
+    ru: `Для полос нужно хотя бы два блока: ошибки полос — это взаимодействия блоков с A и с B.`,
+    en: `A strip-plot needs at least two blocks: the strip errors are the interactions of blocks with A and with B.`,
+    pt: `As faixas precisam de pelo menos dois blocos: os erros das faixas são as interações dos blocos com A e com B.`,
+  },
+  strip_plot_invalid: {
+    ru: `Не полный план полос: в каждом блоке каждое сочетание A × B должно встречаться ровно один раз.`,
+    en: `Not a complete strip-plot: every A × B combination must occur exactly once in each block.`,
+    pt: `Não é um plano de faixas completo: cada combinação A × B deve ocorrer exatamente uma vez em cada bloco.`,
+  },
   bibd_invalid: {
     ru: `Не BIBD: вариант не должен повторяться в блоке, блоки одного размера, повторность равная и каждая пара вариантов встречается в блоках одинаковое число раз (λ). Для других неполных блоков нужен общий анализ (гл. 11, 16).`,
     en: `Not a BIBD: no treatment may repeat within a block, blocks must be the same size, replication equal and every pair of treatments must share blocks equally often (λ). Other incomplete-block designs need a general analysis (ch. 11, 16).`,

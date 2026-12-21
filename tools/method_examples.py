@@ -1167,6 +1167,27 @@ def _latin(cfg: dict) -> dict:
 
 
 
+def _strip(cfg: dict) -> dict:
+    """strip_plot_anova: таблица ANOVA (anova_table), F и P по члену (a<i>_*), SED и df пяти видов
+    сравнения (sed_<вид>, sdf_<вид>), r, a, b, N; средние сочетаний m_<A>_<B> по уровням."""
+    from core.stats.strip_plot import strip_plot_anova
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    a, b, blk = (column(example, cfg[k]) for k in ("factor_a", "factor_b", "block"))
+    names = {"value": cfg["response"], "factor_a": cfg["factor_a"], "factor_b": cfg["factor_b"], "block": cfg["block"]}
+    res = strip_plot_anova(y, a, b, blk, column_names=names)
+    out = {"N": len(y), "r": len(set(blk)), "tA": len(set(a)), "tB": len(set(b))}
+    out |= _rows_by_term(res.parameters["anova_table"], "a")
+    out |= {f"sed_{s['comparison']}": s["sed"] for s in res.parameters["strip_sed"]}
+    out |= {f"sdf_{s['comparison']}": s["df"] for s in res.parameters["strip_sed"]}
+    for t in res.parameters["tables"]:
+        for row in t["rows"]:
+            key = "_".join(part.split("=", 1)[1] for part in row["label"].split(" × "))
+            out[f"m_{key}"] = round(row["mean"], 4)
+    return out | {"anova_table": res.parameters["anova_table"]}
+
+
 def _split(cfg: dict) -> dict:
     """split_plot_anova (Example 9.5, Tables 9.12, 9.14): средние сочетаний m<i>_<j>_* по порядку уровней
     cfg["order_a"] × cfg["order_b"]; SED внутри и между уровнями A; разности A по уровням B (d<j>); LSD с
@@ -1825,7 +1846,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
-           "split_plot_anova": _split, "bibd_anova": _bibd, "ancova": _ancova,
+           "split_plot_anova": _split, "strip_plot_anova": _strip, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,

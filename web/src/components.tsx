@@ -1398,6 +1398,27 @@ function anovaRows(result: StatResult): AnovaRow[] | null {
 }
 
 /** Таблица ANOVA с группировкой по стратам и отступом для разбиений. */
+/** Полосы: SED и df пяти видов сравнения (core/stats/strip_plot.py). */
+function StripSed({ rows }: { rows: Raw[] }) {
+  const t = useT();
+  return (
+    <div style={{ overflowX: "auto", marginTop: "0.6rem" }}>
+      <h3 style={{ fontSize: "0.95rem", margin: "0.3rem 0" }}>{t("strip.sed")}</h3>
+      <table style={s.table}>
+        <thead><tr>{[t("strip.kind"), "SED", "df"].map((h) => <th key={h} style={s.th}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={String(r.comparison)}>
+            <td style={s.td}>{t(`strip.kind.${r.comparison}`)}</td>
+            <td style={{ ...s.td, ...s.mono }}>{formatNumber(Number(r.sed))}</td>
+            <td style={{ ...s.td, ...s.mono }}>{formatNumber(Number(r.df))}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <p style={{ fontSize: "0.8rem", color: c.muted, margin: "0.3rem 0 0" }}>{t("strip.sedNote")}</p>
+    </div>
+  );
+}
+
 function AnovaTable({ rows }: { rows: AnovaRow[] }) {
   const t = useT();
   const lang = useLang();
@@ -1810,7 +1831,7 @@ function PredictionsBlock({ params }: { params: Raw }) {
 /** Ключи, показанные другими блоками, и служебные (эхо входа, сводка). */
 const SHOWN_ELSEWHERE = new Set([
   "anova_table", "tables", "comparisons", "ratios", "intercept_differences", "letters", "letters_adjusted",
-  "letters_kind", "sk_steps", "sk_groups", "sk_r",
+  "letters_kind", "sk_steps", "sk_groups", "sk_r", "strip_sed",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
   "column_names", "summary",
 ]);
@@ -2175,6 +2196,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       )}
 
       {anova && <AnovaTable rows={anova} />}
+      {Array.isArray(result.parameters?.strip_sed) && <StripSed rows={result.parameters.strip_sed as Raw[]} />}
       <ComparisonsBlock params={result.parameters ?? {}} />
       <PredictionsBlock params={result.parameters ?? {}} />
       {batch ? <BatchTable result={result} onOpenMethod={onOpenMethod} />

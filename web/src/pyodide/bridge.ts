@@ -214,6 +214,7 @@ const METHOD_MODULES: Record<string, string> = {
   principal_components: "core.stats.pca",
   latin_square_anova: "core.stats.designs",
   split_plot_anova: "core.stats.designs",
+  strip_plot_anova: "core.stats.strip_plot",
   bibd_anova: "core.stats.designs",
   replication_power: "core.stats.power",
   equivalence_test: "core.stats.power",
@@ -317,6 +318,7 @@ const STRUCTURED_METHODS = new Set([
   "mean_comparisons",
   "latin_square_anova",
   "split_plot_anova",
+  "strip_plot_anova",
   "bibd_anova",
   "replication_power",
   "equivalence_test",
@@ -675,7 +677,7 @@ export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
-  "cluster_analysis",
+  "cluster_analysis", "strip_plot_anova",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -886,6 +888,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "nested_anova") return ["value", "group", "member"];
   if (method === "latin_square_anova") return ["value", "factor_a", "row", "column"];
   if (method === "split_plot_anova") return ["value", "factor_a", "factor_b"];
+  if (method === "strip_plot_anova") return ["value", "factor_a", "factor_b", "block"];
   if (method === "bibd_anova") return ["value", "group", "block"];
   if (method === "unbalanced_anova") return ["value", "factor_a"];
   if (method === "blocked_regression") return ["value", "x", "block"];
@@ -1206,7 +1209,7 @@ elif _method in ("rcbd_anova", "rcbd_subsampling_anova") and "plots" in _res.par
 elif _method in (
     "factorial_anova", "nested_anova", "treatment_contrasts",
     "polynomial_contrasts", "mean_comparisons", "latin_square_anova",
-    "split_plot_anova", "bibd_anova", "replication_power", "equivalence_test",
+    "split_plot_anova", "strip_plot_anova", "bibd_anova", "replication_power", "equivalence_test",
     "unbalanced_anova", "blocked_regression", "ancova", "mixed_model",
 ) and "plots" in _res.parameters:
     # Графики остатков модели со всеми членами (гл. 5, 8).

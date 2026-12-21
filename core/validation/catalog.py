@@ -109,7 +109,7 @@ _FIELD_LABELS = {"field_row": "Ряд поля", "field_col": "Колонка п
 
 
 FIELD_METHODS = ("rcbd_anova", "rcbd_subsampling_anova", "factorial_anova", "split_plot_anova",
-                 "bibd_anova")
+                 "strip_plot_anova", "bibd_anova")
 
 
 def _with_field(spec: "MethodSpec") -> "MethodSpec":
@@ -732,6 +732,24 @@ CATALOG: list[MethodSpec] = [
         ],
         description="A на крупных делянках, B на их частях: у A и B разные ошибки.",
         optional_slots=("block", "whole_plot"),
+    ),
+    MethodSpec(
+        method="strip_plot_anova",
+        label="Полосы (strip-plot)",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "factor_a": _FACTOR, "factor_b": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка",
+            "factor_a": "Фактор горизонтальных полос (A)",
+            "factor_b": "Фактор вертикальных полос (B)",
+            "block": "Колонка блоков",
+        },
+        params=[
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+            _TRANSFORM_NONE,
+            Param("offset", "Сдвиг c", "float", 0.0, min=0.0, max=1000.0),
+        ],
+        description="A и B — полосами поперёк друг друга: три ошибки, у A, B и A × B свои.",
     ),
     MethodSpec(
         method="bibd_anova",

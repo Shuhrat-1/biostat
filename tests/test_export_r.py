@@ -23,7 +23,7 @@ KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
         "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
         "kruskal_wallis": "many_groups", "principal_components": "multivariate", "manova": "batch",
-        "discriminant_analysis": "batch", "cluster_analysis": "clusters"}
+        "discriminant_analysis": "batch", "cluster_analysis": "clusters", "strip_plot_anova": "structured"}
 
 
 def _example(name: str):

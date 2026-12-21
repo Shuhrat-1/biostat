@@ -164,6 +164,54 @@ def _factorial(run: dict, ctx: Ctx) -> list[str] | None:
     return _aov_terms(run, ctx, f"{_col(c['value'])} ~ {block}{_col(a)} * {_col(b)}", terms)
 
 
+def _strip(run: dict, ctx: Ctx) -> list[str] | None:
+    """Полосы: SS трёх страт по lm (члены упорядочены R: K, A, B, K:A, K:B, A:B, остаток),
+    F и P против своих ошибок; печать aov(… + Error(K/(A*B))); SED и df Саттертуэйта —
+    по lmerTest + emmeans (блок × A и блок × B случайные), если пакеты установлены."""
+    res, c = run["result"], run["columns"]
+    rows = {r["term"]: r for r in res["parameters"].get("anova_table") or []}
+    if not rows or not _plain(run):
+        return None
+    y, a, b, k = (_col(c[s]) for s in ("value", "factor_a", "factor_b", "block"))
+    an, bn = c["factor_a"], c["factor_b"]
+    lines = [f"print(summary(aov({y} ~ {a} * {b} + Error({k} / ({a} * {b})), data = d)))",
+             f"tab <- anova(lm({y} ~ {k} + {a} + {k}:{a} + {b} + {k}:{b} + {a}:{b}, data = d))", "print(tab)",
+             "ms <- tab$`Mean Sq`; dfs <- tab$Df"]
+    pos = {"Block": 1, an: 2, bn: 3, "StripA residual": 4, "StripB residual": 5, f"{an}.{bn}": 6, "Residual": 7}
+    for term, i in pos.items():
+        lines.append(ctx.check(f"{term}: SS", rows[term]["ss"], f"tab$`Sum Sq`[{i}]"))
+    for term, (i, e) in {an: (2, 4), bn: (3, 5), f"{an}.{bn}": (6, 7)}.items():
+        lines += [ctx.check(f"{term}: F", rows[term]["F"], f"ms[{i}] / ms[{e}]"),
+                  ctx.check_p(f"{term}: P", rows[term]["p"], f"pf(ms[{i}] / ms[{e}], dfs[{i}], dfs[{e}], lower.tail = FALSE)")]
+    return lines + _strip_sed(res, c, ctx)
+
+
+def _strip_sed(res: dict, c: dict, ctx: Ctx) -> list[str]:
+    """SED пар первых двух уровней A и B через emmeans: при одном A, при одном B, разные оба."""
+    sed = {s["comparison"]: s for s in res["parameters"].get("strip_sed") or []}
+    levels = {s: [] for s in ("factor_a", "factor_b")}
+    for row in next((t["rows"] for t in res["parameters"].get("tables") or [] if " × " in t["rows"][0]["label"]), []):
+        for part, slot in zip(row["label"].split(" × "), levels):
+            lv = part.split("=", 1)[1]
+            if lv not in levels[slot]:
+                levels[slot].append(lv)
+    if not sed or any(len(v) < 2 for v in levels.values()):
+        return []
+    (a1, a2), (b1, b2) = levels["factor_a"][:2], levels["factor_b"][:2]
+    pairs = {"b_same_a": f"{a1} {b1} - {a1} {b2}", "a_same_b": f"{a1} {b1} - {a2} {b1}",
+             "both": f"{a1} {b1} - {a2} {b2}"}
+    y, a, b, k = (_col(c[s]) for s in ("value", "factor_a", "factor_b", "block"))
+    out = ['if (requireNamespace("lmerTest", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {',
+           f"  m <- lmerTest::lmer({y} ~ {k} + {a} * {b} + (1 | {k}:{a}) + (1 | {k}:{b}), data = d)",
+           f"  pr <- as.data.frame(pairs(emmeans::emmeans(m, ~ {a} * {b}, lmer.df = \"satterthwaite\"), adjust = \"none\"))",
+           "  print(pr[1:6, ])"]
+    for kind, contrast in pairs.items():
+        row = f"pr$contrast == {_str(contrast)}"
+        out += [f"  {ctx.check(f'SED, {ctx.t[f'strip_{kind}']}', sed[kind]['sed'], f'pr$SE[{row}]')}",
+                f"  {ctx.check(f'df, {ctx.t[f'strip_{kind}']}', sed[kind]['df'], f'pr$df[{row}]', tol=1e-3)}"]
+    return out + [f"}} else cat({_str(ctx.t['strip_no_lmer'])}, \"\\n\")"]
+
+
 def _regression(run: dict, ctx: Ctx) -> list[str] | None:
     res, c = run["result"], run["columns"]
     st, est = res["statistics"], {e["name"]: e for e in res.get("estimates") or []}
@@ -586,7 +634,7 @@ TEMPLATES: dict[str, Template] = {
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
-    "discriminant_analysis": _lda, "cluster_analysis": _cluster,
+    "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
 }
 
 

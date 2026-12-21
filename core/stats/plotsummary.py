@@ -227,7 +227,7 @@ _COMPARISONS = {"tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "
                 "simple_effects", "two_proportions", "mcnemar_test"}
 _BLOCKED = {"rcbd_anova", "rcbd_subsampling_anova"}
 _TABLES = {"factorial_anova", "latin_square_anova", "nested_anova", "unbalanced_anova",
-           "split_plot_anova"}
+           "split_plot_anova", "strip_plot_anova"}
 
 
 # --- Пакет 2: кривые по группам и графики против x -------------------------------------

@@ -1,0 +1,416 @@
+{
+ "id": "strip_plot_anova",
+ "leaf": "B1.strip",
+ "example": {
+  "data": "biostat_strip",
+  "response": "урожай",
+  "factor_a": "азот",
+  "factor_b": "сорт",
+  "block": "блок"
+ },
+ "ru": {
+  "description": "Полосы (strip-plot, split-block): два фактора полосами поперёк друг друга, три страты и три ошибки, SED каждого вида сравнения с df Саттертуэйта; место на карте BioStat.",
+  "summary": "анализирует опыт, где оба фактора заложены полосами поперёк друг друга: у A, B и их взаимодействия — свои ошибки",
+  "lead": "Дозы азота вносят широкими полосами вдоль поля, сорта сеют полосами поперёк — так удобно технике. Делянка — пересечение двух полос. Такой план нельзя анализировать как обычный факторный: у азота, сорта и взаимодействия разная точность.",
+  "idea": [
+   "В каждом блоке уровни A занимают полосы в одном направлении, уровни B — в другом, оба рандомизируются независимо. Получаются три страты: полосы A, полосы B и их пересечения [предл.: Gomez & Gomez 1984].",
+   "A проверяется против взаимодействия блоков с A (Ea), B — против взаимодействия блоков с B (Eb), а A × B — против остатка (Ec). Взаимодействие обычно измеряется точнее всего: Ec меньше Ea и Eb.",
+   "По данным полосы не отличить от факторного опыта в блоках или split-plot: разница только в том, как рандомизировали. Поэтому метод выбирает пользователь, зная план закладки."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "y_{ijk} = \\mu + b_k + \\alpha_i + (b\\alpha)_{ki} + \\beta_j + (b\\beta)_{kj} + (\\alpha\\beta)_{ij} + e_{ijk}",
+    "text_after": "$(b\\alpha)_{ki}$ и $(b\\beta)_{kj}$ — случайные ошибки полос, $e_{ijk}$ — ошибка пересечения. Это то же, что `aov(y ~ A * B + Error(block / (A * B)))` в R."
+   },
+   {
+    "title": "Три F-теста",
+    "tex": "F_A = \\frac{MS_A}{E_a},\\qquad F_B = \\frac{MS_B}{E_b},\\qquad F_{AB} = \\frac{MS_{AB}}{E_c}",
+    "text_after": "$E_a$, $E_b$, $E_c$ — средние квадраты блок × A, блок × B и остатка. Блоки не тестируются, как в R."
+   },
+   {
+    "title": "SED",
+    "tex": "\\mathrm{SED}^2_{A} = \\frac{2E_a}{rb},\\quad \\mathrm{SED}^2_{B} = \\frac{2E_b}{ra},\\quad \\mathrm{SED}^2_{A|B} = \\frac{2[E_a + (b-1)E_c]}{rb},\\quad \\mathrm{SED}^2_{B|A} = \\frac{2[E_b + (a-1)E_c]}{ra}",
+    "text_after": "Для разных A и B: $\\mathrm{SED}^2 = 2[aE_a + bE_b + (ab-a-b)E_c]/(rab)$. Смешанные ошибки получают df по Саттертуэйту [предл.: Gomez & Gomez 1984]; в таблицах сочетаний у каждой пары свой SED и df [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Блоки",
+    "азот": "Азот",
+    "StripA residual": "Остаток полос азота (Ea)",
+    "сорт": "Сорт",
+    "StripB residual": "Остаток полос сорта (Eb)",
+    "азот.сорт": "Азот × сорт",
+    "Residual": "Остаток (Ec)"
+   },
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "Учебный набор BioStat (имитация): ⟦tA⟧ дозы азота × ⟦tB⟧ сорта × ⟦r⟧ блока = ⟦N⟧ делянок. Азот проверяется против Ea = ⟦a2_ms:.2f⟧, сорт — против Eb = ⟦a4_ms:.2f⟧, взаимодействие — против Ec = ⟦a6_ms:.3f⟧: в ⟦a2_ms:.0f⟧ раз точнее, чем азот. Взаимодействие значимо (P ⟦a5_p:p⟧), поэтому сравнивают средние сочетаний. SED: сорта при одной дозе ⟦sed_b_same_a:.3f⟧ (df ⟦sdf_b_same_a:.1f⟧), дозы при одном сорте ⟦sed_a_same_b:.3f⟧ (df ⟦sdf_a_same_b:.1f⟧) — сорта внутри дозы сравниваются точнее."
+  },
+  "pros": [
+   "**Правильные ошибки:** каждый эффект против своей страты, а не против общего остатка, который завысил бы значимость A и B [предл.: Gomez & Gomez 1984].",
+   "**SED каждого вида сравнения** с df Саттертуэйта, в том числе для сочетаний при одном A или одном B [BioStat].",
+   "**Взаимодействие точнее всего:** план выгоден, когда главный вопрос — A × B [предл.: Gomez & Gomez 1984]."
+  ],
+  "cons": [
+   "**Главные эффекты неточны:** у Ea и Eb мало df — (r − 1)(a − 1) и (r − 1)(b − 1); при трёх блоках и двух уровнях это 2 df.",
+   "**Только полный сбалансированный план:** каждое сочетание раз в каждом блоке; с пропусками — [смешанная модель](method:mixed_model) [BioStat].",
+   "**Не распознаётся по данным:** выбирая метод, вы утверждаете, что полосы были заложены именно так [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "План полос",
+    "meaning": "Уровни A и B заложены полосами, рандомизированными независимо в каждом блоке.",
+    "biostat": "Не проверяется — это знание о закладке опыта."
+   },
+   {
+    "name": "Полнота",
+    "meaning": "В каждом блоке каждое сочетание A × B ровно раз.",
+    "biostat": "Проверяется; иначе отказ."
+   },
+   {
+    "name": "Нормальность и однородность ошибок",
+    "meaning": "Ошибки каждой страты нормальны с общей дисперсией.",
+    "biostat": "Графики остатков страты пересечений."
+   }
+  ],
+  "map_intro": [
+   "Лист «Два фактора полосами поперёк друг друга (strip-plot)» выбирает **пользователь** на развилке «Структура единиц» (B1): сигнала нет, потому что по данным полосы выглядят как факторный опыт в блоках."
+  ],
+  "neighbours": [
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "второй фактор — на частях крупных делянок, а не полосами поперёк",
+    "advantage": "Две ошибки: целых делянок и субделянок",
+    "cost": "Нужна колонка целых делянок или пара блок × A"
+   },
+   {
+    "method": "factorial_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "оба фактора рандомизированы по делянкам одного размера",
+    "advantage": "Одна ошибка с наибольшим df",
+    "cost": "Каждый фактор на каждой делянке — не всегда удобно технике"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "пропали делянки или повторность неравная",
+    "advantage": "REML при несбалансированных данных",
+    "cost": "Приближённые df, модель сложнее"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "Карта проведёт такие данные к факторному ANOVA (`B1.2`): если опыт заложен полосами, выберите этот лист вручную — иначе A и B проверятся против слишком малой ошибки."
+   },
+   {
+    "signals": [],
+    "text": "Если Ea или Eb меньше Ec, полосы почти не различаются — тогда SED сочетаний близки к SED факторного опыта."
+   }
+  ],
+  "next": "Посмотрите, как устроен родственный план — **[расщеплённые делянки](method:split_plot_anova)**. Если данные неполные — **[смешанная модель](method:mixed_model)** со случайными блок × A и блок × B.",
+  "sources": {
+   "model": "[предл.: Gomez & Gomez 1984]; [BioStat].",
+   "pros_cons": "[предл.: Gomez & Gomez 1984]; [BioStat].",
+   "assumptions": "[предл.: Gomez & Gomez 1984]; [BioStat]."
+  },
+  "symbols": [
+   "y_strip",
+   "mu",
+   "b_strip",
+   "ab_strip",
+   "ba_strip",
+   "e_strip",
+   "E_strip",
+   "r_a_b",
+   "MS",
+   "SED",
+   "nu_satt",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Strip-plot (split-block) design: two factors in strips across each other, three strata and three errors, the SED of each kind of comparison with Satterthwaite df; the place on the BioStat map.",
+  "summary": "analyses a trial where both factors are laid out in strips across each other: A, B and their interaction have their own errors",
+  "lead": "Nitrogen rates are applied in wide strips along the field, varieties are sown in strips across them — convenient for machinery. A plot is the intersection of two strips. Such a design cannot be analyzed as an ordinary factorial: nitrogen, variety and their interaction are estimated with different precision.",
+  "idea": [
+   "In each block the levels of A occupy strips in one direction and the levels of B in the other, both randomized independently. This gives three strata: strips of A, strips of B and their intersections [proposed: Gomez & Gomez 1984].",
+   "A is tested against the block × A interaction (Ea), B against the block × B interaction (Eb), and A × B against the residual (Ec). The interaction is usually measured most precisely: Ec is smaller than Ea and Eb.",
+   "From the data a strip-plot cannot be told from a factorial in blocks or a split-plot: the difference is only in how the trial was randomized. So the user chooses the method, knowing the layout."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "y_{ijk} = \\mu + b_k + \\alpha_i + (b\\alpha)_{ki} + \\beta_j + (b\\beta)_{kj} + (\\alpha\\beta)_{ij} + e_{ijk}",
+    "text_after": "$(b\\alpha)_{ki}$ and $(b\\beta)_{kj}$ are the random strip errors, $e_{ijk}$ is the intersection error. This is the same as `aov(y ~ A * B + Error(block / (A * B)))` in R."
+   },
+   {
+    "title": "Three F tests",
+    "tex": "F_A = \\frac{MS_A}{E_a},\\qquad F_B = \\frac{MS_B}{E_b},\\qquad F_{AB} = \\frac{MS_{AB}}{E_c}",
+    "text_after": "$E_a$, $E_b$, $E_c$ are the mean squares of block × A, block × B and the residual. Blocks are not tested, as in R."
+   },
+   {
+    "title": "SED",
+    "tex": "\\mathrm{SED}^2_{A} = \\frac{2E_a}{rb},\\quad \\mathrm{SED}^2_{B} = \\frac{2E_b}{ra},\\quad \\mathrm{SED}^2_{A|B} = \\frac{2[E_a + (b-1)E_c]}{rb},\\quad \\mathrm{SED}^2_{B|A} = \\frac{2[E_b + (a-1)E_c]}{ra}",
+    "text_after": "For different A and B: $\\mathrm{SED}^2 = 2[aE_a + bE_b + (ab-a-b)E_c]/(rab)$. Combined errors get Satterthwaite df [proposed: Gomez & Gomez 1984]; in tables of combinations each pair has its own SED and df [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Blocks",
+    "азот": "Nitrogen",
+    "StripA residual": "Nitrogen-strip residual (Ea)",
+    "сорт": "Variety",
+    "StripB residual": "Variety-strip residual (Eb)",
+    "азот.сорт": "Nitrogen × variety",
+    "Residual": "Residual (Ec)"
+   },
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "BioStat teaching set (simulated): ⟦tA⟧ nitrogen rates × ⟦tB⟧ varieties × ⟦r⟧ blocks = ⟦N⟧ plots. Nitrogen is tested against Ea = ⟦a2_ms:.2f⟧, variety against Eb = ⟦a4_ms:.2f⟧, the interaction against Ec = ⟦a6_ms:.3f⟧ — ⟦a2_ms:.0f⟧ times more precise than nitrogen. The interaction is significant (P ⟦a5_p:p⟧), so the means of combinations are compared. SED: varieties at one rate ⟦sed_b_same_a:.3f⟧ (df ⟦sdf_b_same_a:.1f⟧), rates at one variety ⟦sed_a_same_b:.3f⟧ (df ⟦sdf_a_same_b:.1f⟧) — varieties within a rate are compared more precisely."
+  },
+  "pros": [
+   "**The right errors:** each effect against its own stratum, not against the common residual, which would overstate the significance of A and B [proposed: Gomez & Gomez 1984].",
+   "**The SED of each kind of comparison** with Satterthwaite df, including combinations at one A or one B [BioStat].",
+   "**The interaction is the most precise:** the design pays off when the main question is A × B [proposed: Gomez & Gomez 1984]."
+  ],
+  "cons": [
+   "**Main effects are imprecise:** Ea and Eb have few df — (r − 1)(a − 1) and (r − 1)(b − 1); with three blocks and two levels that is 2 df.",
+   "**Only a complete balanced design:** each combination once in each block; with missing plots use the [mixed model](method:mixed_model) [BioStat].",
+   "**Not recognized from the data:** by choosing the method you state that the strips were laid out this way [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Strip layout",
+    "meaning": "The levels of A and B are laid out in strips randomized independently in each block.",
+    "biostat": "Not checked — this is knowledge about the trial layout."
+   },
+   {
+    "name": "Completeness",
+    "meaning": "Each A × B combination exactly once in each block.",
+    "biostat": "Checked; otherwise refused."
+   },
+   {
+    "name": "Normal, homogeneous errors",
+    "meaning": "The errors of each stratum are normal with a common variance.",
+    "biostat": "Residual plots of the intersection stratum."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Two factors in strips across each other (strip-plot)” is chosen by the **user** at the fork “Structure of units” (B1): there is no signal, because from the data strips look like a factorial in blocks."
+  ],
+  "neighbours": [
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "the second factor is on parts of large plots rather than in strips across them",
+    "advantage": "Two errors: whole plots and subplots",
+    "cost": "Needs a whole-plot column or the block × A pair"
+   },
+   {
+    "method": "factorial_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "both factors are randomized over plots of one size",
+    "advantage": "One error with the most df",
+    "cost": "Every factor on every plot — not always convenient for machinery"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "plots are missing or replication is unequal",
+    "advantage": "REML with unbalanced data",
+    "cost": "Approximate df, a more complex model"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "The map leads such data to the factorial ANOVA (`B1.2`): if the trial was laid out in strips, choose this leaf yourself — otherwise A and B are tested against too small an error."
+   },
+   {
+    "signals": [],
+    "text": "If Ea or Eb is smaller than Ec, the strips hardly differ — then the SEDs of combinations are close to those of a factorial."
+   }
+  ],
+  "next": "See the related design — **[split-plot](method:split_plot_anova)**. If the data are incomplete — the **[mixed model](method:mixed_model)** with random block × A and block × B.",
+  "sources": {
+   "model": "[proposed: Gomez & Gomez 1984]; [BioStat].",
+   "pros_cons": "[proposed: Gomez & Gomez 1984]; [BioStat].",
+   "assumptions": "[proposed: Gomez & Gomez 1984]; [BioStat]."
+  },
+  "symbols": [
+   "y_strip",
+   "mu",
+   "b_strip",
+   "ab_strip",
+   "ba_strip",
+   "e_strip",
+   "E_strip",
+   "r_a_b",
+   "MS",
+   "SED",
+   "nu_satt",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Faixas (strip-plot, split-block): dois fatores em faixas cruzadas, três estratos e três erros, o SED de cada tipo de comparação com gl de Satterthwaite; o lugar no mapa do BioStat.",
+  "summary": "analisa um ensaio em que os dois fatores estão dispostos em faixas cruzadas: A, B e a sua interação têm erros próprios",
+  "lead": "As doses de azoto aplicam-se em faixas largas ao longo do campo, as variedades semeiam-se em faixas transversais — é cómodo para as máquinas. A parcela é a interseção de duas faixas. Este plano não pode ser analisado como um fatorial comum: o azoto, a variedade e a interação têm precisões diferentes.",
+  "idea": [
+   "Em cada bloco os níveis de A ocupam faixas numa direção e os níveis de B na outra, ambos aleatorizados de forma independente. Resultam três estratos: faixas de A, faixas de B e as suas interseções [proposta: Gomez & Gomez 1984].",
+   "A é testado contra a interação bloco × A (Ea), B contra a interação bloco × B (Eb) e A × B contra o resíduo (Ec). A interação é geralmente a mais precisa: Ec é menor do que Ea e Eb.",
+   "Pelos dados, as faixas não se distinguem de um fatorial em blocos ou de um split-plot: a diferença está só na aleatorização. Por isso o método é escolhido pelo utilizador, que conhece a instalação do ensaio."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "y_{ijk} = \\mu + b_k + \\alpha_i + (b\\alpha)_{ki} + \\beta_j + (b\\beta)_{kj} + (\\alpha\\beta)_{ij} + e_{ijk}",
+    "text_after": "$(b\\alpha)_{ki}$ e $(b\\beta)_{kj}$ são os erros aleatórios das faixas, $e_{ijk}$ o erro da interseção. É o mesmo que `aov(y ~ A * B + Error(block / (A * B)))` no R."
+   },
+   {
+    "title": "Três testes F",
+    "tex": "F_A = \\frac{MS_A}{E_a},\\qquad F_B = \\frac{MS_B}{E_b},\\qquad F_{AB} = \\frac{MS_{AB}}{E_c}",
+    "text_after": "$E_a$, $E_b$, $E_c$ são os quadrados médios de bloco × A, bloco × B e do resíduo. Os blocos não são testados, como no R."
+   },
+   {
+    "title": "SED",
+    "tex": "\\mathrm{SED}^2_{A} = \\frac{2E_a}{rb},\\quad \\mathrm{SED}^2_{B} = \\frac{2E_b}{ra},\\quad \\mathrm{SED}^2_{A|B} = \\frac{2[E_a + (b-1)E_c]}{rb},\\quad \\mathrm{SED}^2_{B|A} = \\frac{2[E_b + (a-1)E_c]}{ra}",
+    "text_after": "Para A e B diferentes: $\\mathrm{SED}^2 = 2[aE_a + bE_b + (ab-a-b)E_c]/(rab)$. Os erros combinados recebem gl de Satterthwaite [proposta: Gomez & Gomez 1984]; nas tabelas de combinações cada par tem o seu SED e gl [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Block": "Blocos",
+    "азот": "Azoto",
+    "StripA residual": "Resíduo das faixas de azoto (Ea)",
+    "сорт": "Variedade",
+    "StripB residual": "Resíduo das faixas de variedade (Eb)",
+    "азот.сорт": "Azoto × variedade",
+    "Residual": "Resíduo (Ec)"
+   },
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "Conjunto didático do BioStat (simulado): ⟦tA⟧ doses de azoto × ⟦tB⟧ variedades × ⟦r⟧ blocos = ⟦N⟧ parcelas. O azoto é testado contra Ea = ⟦a2_ms:.2f⟧, a variedade contra Eb = ⟦a4_ms:.2f⟧ e a interação contra Ec = ⟦a6_ms:.3f⟧ — ⟦a2_ms:.0f⟧ vezes mais precisa do que o azoto. A interação é significativa (P ⟦a5_p:p⟧), por isso comparam-se as médias das combinações. SED: variedades numa dose ⟦sed_b_same_a:.3f⟧ (gl ⟦sdf_b_same_a:.1f⟧), doses numa variedade ⟦sed_a_same_b:.3f⟧ (gl ⟦sdf_a_same_b:.1f⟧) — as variedades dentro de uma dose comparam-se com mais precisão."
+  },
+  "pros": [
+   "**Os erros certos:** cada efeito contra o seu estrato e não contra o resíduo comum, que exageraria a significância de A e B [proposta: Gomez & Gomez 1984].",
+   "**O SED de cada tipo de comparação** com gl de Satterthwaite, incluindo combinações num A ou num B [BioStat].",
+   "**A interação é a mais precisa:** o plano compensa quando a questão principal é A × B [proposta: Gomez & Gomez 1984]."
+  ],
+  "cons": [
+   "**Os efeitos principais são pouco precisos:** Ea e Eb têm poucos gl — (r − 1)(a − 1) e (r − 1)(b − 1); com três blocos e dois níveis são 2 gl.",
+   "**Só um plano completo e equilibrado:** cada combinação uma vez em cada bloco; com parcelas em falta, o [modelo misto](method:mixed_model) [BioStat].",
+   "**Não se reconhece pelos dados:** ao escolher o método afirma que as faixas foram instaladas assim [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Plano de faixas",
+    "meaning": "Os níveis de A e B estão em faixas aleatorizadas de forma independente em cada bloco.",
+    "biostat": "Não é verificado — é conhecimento sobre a instalação do ensaio."
+   },
+   {
+    "name": "Completude",
+    "meaning": "Cada combinação A × B exatamente uma vez em cada bloco.",
+    "biostat": "Verificado; caso contrário, recusa."
+   },
+   {
+    "name": "Erros normais e homogéneos",
+    "meaning": "Os erros de cada estrato são normais com variância comum.",
+    "biostat": "Gráficos dos resíduos do estrato das interseções."
+   }
+  ],
+  "map_intro": [
+   "A folha «Dois fatores em faixas cruzadas (strip-plot)» é escolhida pelo **utilizador** na bifurcação «Estrutura das unidades» (B1): não há sinal, porque pelos dados as faixas parecem um fatorial em blocos."
+  ],
+  "neighbours": [
+   {
+    "method": "split_plot_anova",
+    "signals": [
+     "B1.6"
+    ],
+    "when": "o segundo fator está em partes de parcelas grandes e não em faixas transversais",
+    "advantage": "Dois erros: parcelas principais e subparcelas",
+    "cost": "Precisa de uma coluna de parcelas principais ou do par bloco × A"
+   },
+   {
+    "method": "factorial_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "os dois fatores são aleatorizados em parcelas do mesmo tamanho",
+    "advantage": "Um erro com mais gl",
+    "cost": "Cada fator em cada parcela — nem sempre cómodo para as máquinas"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "faltam parcelas ou a repetição é desigual",
+    "advantage": "REML com dados desequilibrados",
+    "cost": "gl aproximados, modelo mais complexo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2"
+    ],
+    "text": "O mapa leva estes dados à ANOVA fatorial (`B1.2`): se o ensaio foi instalado em faixas, escolha esta folha manualmente — caso contrário A e B são testados contra um erro demasiado pequeno."
+   },
+   {
+    "signals": [],
+    "text": "Se Ea ou Eb for menor do que Ec, as faixas quase não diferem — então os SED das combinações ficam próximos dos de um fatorial."
+   }
+  ],
+  "next": "Veja o plano aparentado — **[parcelas subdivididas](method:split_plot_anova)**. Se os dados estiverem incompletos — o **[modelo misto](method:mixed_model)** com bloco × A e bloco × B aleatórios.",
+  "sources": {
+   "model": "[proposta: Gomez & Gomez 1984]; [BioStat].",
+   "pros_cons": "[proposta: Gomez & Gomez 1984]; [BioStat].",
+   "assumptions": "[proposta: Gomez & Gomez 1984]; [BioStat]."
+  },
+  "symbols": [
+   "y_strip",
+   "mu",
+   "b_strip",
+   "ab_strip",
+   "ba_strip",
+   "e_strip",
+   "E_strip",
+   "r_a_b",
+   "MS",
+   "SED",
+   "nu_satt",
+   "P"
+  ]
+ }
+}

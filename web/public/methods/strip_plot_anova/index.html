@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strip-plot design — BioStat</title>
+    <meta name="description" content="Strip-plot (split-block) design: two factors in strips across each other, three strata and three errors, the SED of each kind of comparison with Satterthwaite df; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/strip_plot_anova/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/strip_plot_anova/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/strip_plot_anova/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/strip_plot_anova/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/strip_plot_anova/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/strip_plot_anova/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/strip_plot_anova/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/strip_plot_anova/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Strip-plot design</nav>
+  <h1>Strip-plot design</h1>
+  <p class="lead">Nitrogen rates are applied in wide strips along the field, varieties are sown in strips across them — convenient for machinery. A plot is the intersection of two strips. Such a design cannot be analyzed as an ordinary factorial: nitrogen, variety and their interaction are estimated with different precision.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>In each block the levels of A occupy strips in one direction and the levels of B in the other, both randomized independently. This gives three strata: strips of A, strips of B and their intersections [proposed: Gomez &amp; Gomez 1984].</p>
+    <p>A is tested against the block × A interaction (Ea), B against the block × B interaction (Eb), and A × B against the residual (Ec). The interaction is usually measured most precisely: Ec is smaller than Ea and Eb.</p>
+    <p>From the data a strip-plot cannot be told from a factorial in blocks or a split-plot: the difference is only in how the trial was randomized. So the user chooses the method, knowing the layout.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk}</annotation></semantics></math></span></td><td>response of the plot at the intersection of the strip of level <i>i</i> of A and the strip of level <i>j</i> of B in block <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>overall mean (in the population)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">b_k</annotation></semantics></math></span></td><td>effect of block <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\alpha_i,\ \beta_j,\ (\alpha\beta)_{ij}</annotation></semantics></math></span></td><td>main effects of A and B and their interaction</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>b</mi><mi>α</mi><msub><mo stretchy="false">)</mo><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>b</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>k</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">(b\alpha)_{ki},\ (b\beta)_{kj}</annotation></semantics></math></span></td><td>random deviations of the strip of A and the strip of B in block <i>k</i> — the errors of the strip strata</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span></td><td>plot deviation — the error of the intersection stratum</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>a</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>E</mi><mi>b</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>E</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E_a,\ E_b,\ E_c</annotation></semantics></math></span></td><td>mean squares of block × A, block × B and the residual — the errors of the three strata</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo separator="true">,</mo><mtext> </mtext><mi>a</mi><mo separator="true">,</mo><mtext> </mtext><mi>b</mi></mrow><annotation encoding="application/x-tex">r,\ a,\ b</annotation></semantics></math></span></td><td>number of blocks, levels of A and levels of B</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>S</mi><mo>=</mo><mi>S</mi><mi>S</mi><mi mathvariant="normal">/</mi><mi>d</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">MS = SS/df</annotation></semantics></math></span></td><td>mean square — a sum of squares divided by its degrees of freedom</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>standard error of the difference between two means (<i>i</i> and <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi></mrow><annotation encoding="application/x-tex">\nu</annotation></semantics></math></span></td><td>Satterthwaite degrees of freedom for an error combined from two strata; usually not whole numbers</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Model</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>k</mi></msub><mo>+</mo><msub><mi>α</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>b</mi><mi>α</mi><msub><mo stretchy="false">)</mo><mrow><mi>k</mi><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>β</mi><mi>j</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>b</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>k</mi><mi>j</mi></mrow></msub><mo>+</mo><mo stretchy="false">(</mo><mi>α</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ijk} = \mu + b_k + \alpha_i + (b\alpha)_{ki} + \beta_j + (b\beta)_{kj} + (\alpha\beta)_{ij} + e_{ijk}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>b</mi><mi>α</mi><msub><mo stretchy="false">)</mo><mrow><mi>k</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">(b\alpha)_{ki}</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>b</mi><mi>β</mi><msub><mo stretchy="false">)</mo><mrow><mi>k</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">(b\beta)_{kj}</annotation></semantics></math></span> are the random strip errors, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{ijk}</annotation></semantics></math></span> is the intersection error. This is the same as <span class="sig">aov(y ~ A * B + Error(block / (A * B)))</span> in R.</p>
+    <h3>Three F tests</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>F</mi><mi>A</mi></msub><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mi>A</mi></msub></mrow><msub><mi>E</mi><mi>a</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mi>B</mi></msub><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mi>B</mi></msub></mrow><msub><mi>E</mi><mi>b</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi>A</mi><mi>B</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi>A</mi><mi>B</mi></mrow></msub></mrow><msub><mi>E</mi><mi>c</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">F_A = \frac{MS_A}{E_a},\qquad F_B = \frac{MS_B}{E_b},\qquad F_{AB} = \frac{MS_{AB}}{E_c}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>a</mi></msub></mrow><annotation encoding="application/x-tex">E_a</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">E_b</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E_c</annotation></semantics></math></span> are the mean squares of block × A, block × B and the residual. Blocks are not tested, as in R.</p>
+    <h3>SED</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mi>A</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><msub><mi>E</mi><mi>a</mi></msub></mrow><mrow><mi>r</mi><mi>b</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mi>B</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><msub><mi>E</mi><mi>b</mi></msub></mrow><mrow><mi>r</mi><mi>a</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>A</mi><mi mathvariant="normal">∣</mi><mi>B</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><mo stretchy="false">[</mo><msub><mi>E</mi><mi>a</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>b</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><msub><mi>E</mi><mi>c</mi></msub><mo stretchy="false">]</mo></mrow><mrow><mi>r</mi><mi>b</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>B</mi><mi mathvariant="normal">∣</mi><mi>A</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><mo stretchy="false">[</mo><msub><mi>E</mi><mi>b</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>a</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><msub><mi>E</mi><mi>c</mi></msub><mo stretchy="false">]</mo></mrow><mrow><mi>r</mi><mi>a</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{SED}^2_{A} = \frac{2E_a}{rb},\quad \mathrm{SED}^2_{B} = \frac{2E_b}{ra},\quad \mathrm{SED}^2_{A|B} = \frac{2[E_a + (b-1)E_c]}{rb},\quad \mathrm{SED}^2_{B|A} = \frac{2[E_b + (a-1)E_c]}{ra}</annotation></semantics></math></span></div>
+    <p>For different A and B: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mn>2</mn></msup><mo>=</mo><mn>2</mn><mo stretchy="false">[</mo><mi>a</mi><msub><mi>E</mi><mi>a</mi></msub><mo>+</mo><mi>b</mi><msub><mi>E</mi><mi>b</mi></msub><mo>+</mo><mo stretchy="false">(</mo><mi>a</mi><mi>b</mi><mo>−</mo><mi>a</mi><mo>−</mo><mi>b</mi><mo stretchy="false">)</mo><msub><mi>E</mi><mi>c</mi></msub><mo stretchy="false">]</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>r</mi><mi>a</mi><mi>b</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SED}^2 = 2[aE_a + bE_b + (ab-a-b)E_c]/(rab)</annotation></semantics></math></span>. Combined errors get Satterthwaite df [proposed: Gomez &amp; Gomez 1984]; in tables of combinations each pair has its own SED and df [BioStat].</p>
+    <h3>On the example</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Source</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocks</td><td>3</td><td>37.163</td><td>12.388</td><td></td><td></td></tr>
+<tr><td>Nitrogen</td><td>2</td><td>375.774</td><td>187.887</td><td>53.69</td><td>&lt; 0.001</td></tr>
+<tr><td>Nitrogen-strip residual (Ea)</td><td>6</td><td>20.998</td><td>3.5</td><td></td><td></td></tr>
+<tr><td>Variety</td><td>3</td><td>247.066</td><td>82.355</td><td>48.39</td><td>&lt; 0.001</td></tr>
+<tr><td>Variety-strip residual (Eb)</td><td>9</td><td>15.318</td><td>1.702</td><td></td><td></td></tr>
+<tr><td>Nitrogen × variety</td><td>6</td><td>8.641</td><td>1.44</td><td>5.6</td><td>0.002</td></tr>
+<tr><td>Residual (Ec)</td><td>18</td><td>4.627</td><td>0.257</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">BioStat teaching set (simulated): 3 nitrogen rates × 4 varieties × 4 blocks = 48 plots. Nitrogen is tested against Ea = 3.50, variety against Eb = 1.70, the interaction against Ec = 0.257 — 3 times more precise than nitrogen. The interaction is significant (P 0.002), so the means of combinations are compared. SED: varieties at one rate 0.608 (df 14.6), rates at one variety 0.731 (df 8.8) — varieties within a rate are compared more precisely.</p>
+    <p class="src">[proposed: Gomez &amp; Gomez 1984]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>The right errors:</b> each effect against its own stratum, not against the common residual, which would overstate the significance of A and B [proposed: Gomez &amp; Gomez 1984].</li>
+      <li><b>The SED of each kind of comparison</b> with Satterthwaite df, including combinations at one A or one B [BioStat].</li>
+      <li><b>The interaction is the most precise:</b> the design pays off when the main question is A × B [proposed: Gomez &amp; Gomez 1984].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Main effects are imprecise:</b> Ea and Eb have few df — (r − 1)(a − 1) and (r − 1)(b − 1); with three blocks and two levels that is 2 df.</li>
+      <li><b>Only a complete balanced design:</b> each combination once in each block; with missing plots use the <a class="mlink" href="/methods/mixed_model/" title="Open the method description">mixed model</a> [BioStat].</li>
+      <li><b>Not recognized from the data:</b> by choosing the method you state that the strips were laid out this way [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Gomez &amp; Gomez 1984]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Strip layout</td><td>The levels of A and B are laid out in strips randomized independently in each block.</td><td>Not checked — this is knowledge about the trial layout.</td></tr>
+<tr><td>Completeness</td><td>Each A × B combination exactly once in each block.</td><td>Checked; otherwise refused.</td></tr>
+<tr><td>Normal, homogeneous errors</td><td>The errors of each stratum are normal with a common variance.</td><td>Residual plots of the intersection stratum.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Gomez &amp; Gomez 1984]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Two factors in strips across each other (strip-plot)</span></div>
+    <p>The leaf “Two factors in strips across each other (strip-plot)” is chosen by the <b>user</b> at the fork “Structure of units” (B1): there is no signal, because from the data strips look like a factorial in blocks.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/split_plot_anova/" title="Open the method description">Split-plot design</a></td><td><span class="sig">B1.6</span> the second factor is on parts of large plots rather than in strips across them</td><td>Two errors: whole plots and subplots</td><td>Needs a whole-plot column or the block × A pair</td></tr>
+<tr><td><a class="mlink" href="/methods/factorial_anova/" title="Open the method description">Factorial ANOVA (A×B, A×B×C)</a></td><td><span class="sig">B1.2</span> both factors are randomized over plots of one size</td><td>One error with the most df</td><td>Every factor on every plot — not always convenient for machinery</td></tr>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B1.9</span> plots are missing or replication is unequal</td><td>REML with unbalanced data</td><td>Approximate df, a more complex model</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B1.2</span> The map leads such data to the factorial ANOVA (<span class="sig">B1.2</span>): if the trial was laid out in strips, choose this leaf yourself — otherwise A and B are tested against too small an error.</li>
+      <li> If Ea or Eb is smaller than Ec, the strips hardly differ — then the SEDs of combinations are close to those of a factorial.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>See the related design — <b><a class="mlink" href="/methods/split_plot_anova/" title="Open the method description">split-plot</a></b>. If the data are incomplete — the <b><a class="mlink" href="/methods/mixed_model/" title="Open the method description">mixed model</a></b> with random block × A and block × B.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Gomez &amp; Gomez 1984</li>
+      <li>Tests that call the method: 4</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R stats (lm, aov with Error); lmerTest + emmeans, 2026-12-21): SS of the three strata, F and P against Ea, Eb, Ec — lm and aov(… + Error(block/(A*B))); SED and Satterthwaite df of combinations — lmerTest + emmeans</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=strip_plot_anova&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/split_plot_anova/"><small>← Previous</small>Split-plot design</a><a class="next" href="/methods/bibd_anova/"><small>Next →</small>Incomplete blocks (BIBD)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=strip_plot_anova&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#strip_plot_anova">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#strip_plot_anova" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

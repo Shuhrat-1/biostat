@@ -407,7 +407,7 @@ CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd",
                   "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
                   "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
                   "scheffe_test", "replication_power", "batch_group_comparison",
-                  "principal_components", "manova", "discriminant_analysis", "cluster_analysis"}
+                  "principal_components", "manova", "discriminant_analysis", "cluster_analysis", "strip_plot_anova"}
 
 # Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
 # нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).
@@ -614,7 +614,10 @@ def test_example_data_lead_the_map_to_the_method(mid: str) -> None:
         assert all(not ms or mid in ms for ms in picks.values()), picks
         return
     if mid in CHOICE_METHODS:
-        neighbours = {n["method"] for n in CONTENTS[mid]["ru"]["neighbours"]}
+        # Полосы по данным не отличить от факторного опыта в блоках: карта честно ведёт туда,
+        # и страница говорит об этом в «Проверках» (сигнал B1.2).
+        same_data = {"strip_plot_anova": {"factorial_anova"}}.get(mid, set())
+        neighbours = {n["method"] for n in CONTENTS[mid]["ru"]["neighbours"]} - same_data
         assert not any(ms & neighbours for ms in picks.values()), picks
         return
     need_strong = _strong_route(mid)
@@ -712,6 +715,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
     ("welham_ladybird", {c: ("tests.book_ch18_data", "ladybird_columns")
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
+    ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
     ("biostat_leafspot", {c: ("tests.test_beta_regression", "leafspot_columns")
                           for c in ("блок", "фунгицид", "сорт", "поражение %")}),
     ("lme4_cbpp", {c: ("tests.test_glmm", "cbpp_columns") for c in ("стадо", "период", "случаи", "голов")}),
