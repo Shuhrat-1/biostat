@@ -472,12 +472,58 @@ def _lda(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+ARI_R = """ari <- function(a, b) {
+  tab <- table(a, b); ch <- function(x) sum(choose(x, 2))
+  pairs <- ch(tab); rows <- ch(rowSums(tab)); cols <- ch(colSums(tab)); e <- rows * cols / choose(sum(tab), 2)
+  (pairs - e) / ((rows + cols) / 2 - e)
+}"""
+_HCLUST = {"ward": "ward.D2", "average": "average", "complete": "complete"}
+
+
+def _cluster(run: dict, ctx: Ctx) -> list[str] | None:
+    """hclust: высоты слияний, размеры кластеров (cutree), силуэт по k, кофенетическая r, Рэнд."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("heights"):
+        return None
+    ctx.packages.add("cluster")
+    label, group = c.get("label"), c.get("group")
+    keep = " & ".join(["complete.cases(X)"] + [f"!is.na(d[[{_str(col)}]])" for col in (label, group) if col])
+    lines = [f"X <- d[{_vec(par['variables'])}]", f"keep <- {keep}", "X <- X[keep, , drop = FALSE]"]
+    if label:
+        lines += [f"lab <- as.character(d[[{_str(label)}]][keep])",
+                  "if (anyDuplicated(lab)) { u <- unique(lab)",
+                  "  X <- do.call(rbind, lapply(u, function(l) colMeans(X[lab == l, , drop = FALSE])))",
+                  "  grp_of <- function(v) sapply(u, function(l) unique(v[lab == l])[1]) } else grp_of <- function(v) v"]
+    else:
+        lines.append("grp_of <- function(v) v")
+    lines += [f"Z <- {'scale(X)' if par['scale'] == 'correlation' else 'as.matrix(X)'}", "D <- dist(Z)",
+              f"h <- hclust(D, method = {_str(_HCLUST[par['method']])})", "print(h)",
+              ctx.check("n", st["n_objects"], "nrow(Z)")]
+    heights = par["heights"]
+    for i in sorted({0, len(heights) // 2, len(heights) - 2, len(heights) - 1}):
+        lines.append(ctx.check(f"{ctx.t['cl_height']} {i + 1}", heights[i], f"sort(h$height)[{i + 1}]"))
+    lines.append(ctx.check(ctx.t["cl_coph"], st["cophenetic"], "cor(cophenetic(h), D)"))
+    for row in par["silhouette"]:
+        lines.append(ctx.check(f"{ctx.t['cl_sil']} k = {row['k']}", row["width"],
+                               f"summary(cluster::silhouette(cutree(h, {row['k']}), D))$avg.width"))
+    lines += [f"cl <- cutree(h, {par['k']})", "print(table(cl))"]
+    lines += [ctx.check(f"{ctx.t['cl_size']} {cl}", n, f"sum(cl == {cl})") for cl, n in par["sizes"].items()]
+    if cross := par.get("crosstab"):
+        lines += [f"g <- grp_of(as.character(d[[{_str(group)}]][keep]))", "print(table(g, cl))", ARI_R,
+                  ctx.check(ctx.t["cl_ari"], st["ari"], "ari(g, cl)")]
+        for lv, row in zip(cross["levels"], cross["counts"]):
+            lines += [ctx.check(f"{lv} × {cl}", v, f"sum(g == {_str(lv)} & cl == {cl})")
+                      for cl, v in zip(cross["clusters"], row) if v]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
-    "discriminant_analysis": _lda,
+    "discriminant_analysis": _lda, "cluster_analysis": _cluster,
 }
 
 

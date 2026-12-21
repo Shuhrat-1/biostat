@@ -7,6 +7,7 @@ import { BatchTable } from "./BatchTable";
 import { PCA_METHOD, PcaTables } from "./PcaTables";
 import { MANOVA_METHOD, ManovaTables } from "./ManovaTables";
 import { LDA_METHOD, LdaTables } from "./LdaTables";
+import { CLUSTER_METHOD, ClusterTables } from "./ClusterTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -2068,7 +2069,8 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
   const pca = result.method === PCA_METHOD; // числа PCA и MANOVA — в строке вывода и таблицах
   const manova = result.method === MANOVA_METHOD;
   const lda = result.method === LDA_METHOD;
-  const stats = batch || pca || manova || lda ? [] : Object.entries(result.statistics).filter(
+  const clusters = result.method === CLUSTER_METHOD;
+  const stats = batch || pca || manova || lda || clusters ? [] : Object.entries(result.statistics).filter(
     ([k, v]) => !(anova && duplicatesAnova(k, v, anova)) && !effectKeys.has(k),
   );
   const alpha = alphaOf(result);
@@ -2175,6 +2177,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : pca ? <PcaTables result={result} />
         : manova ? <ManovaTables result={result} onOpenMethod={onOpenMethod} />
         : lda ? <LdaTables result={result} />
+        : clusters ? <ClusterTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

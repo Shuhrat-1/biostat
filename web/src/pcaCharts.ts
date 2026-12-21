@@ -6,7 +6,7 @@
 import type * as echarts from "echarts/core";
 import { escapeHtml as esc } from "./escape";
 import type { PlotBundle } from "./pyodide/bridge";
-import { chart, seriesStyle } from "./styles";
+import { c, chart, seriesStyle } from "./styles";
 
 type T = (key: string) => string;
 type Option = echarts.EChartsCoreOption;
@@ -170,4 +170,51 @@ export function ldaSummary(key: string, l: Lda): string | null {
   const pct = `LD1 = ${fmt(l.pct[0] ?? 0)}%` + (l.dims >= 2 ? `, LD2 = ${fmt(l.pct[1] ?? 0)}%` : "");
   const cents = l.centroids.map((c, i) => `${l.levels[i]} (${c.map(fmt).join("; ")})`).join(", ");
   return key.startsWith("lda_") ? `${pct}. ${cents}` : null;
+}
+
+/* --------------------------------- Кластеры --------------------------------- */
+
+export type Cluster = NonNullable<PlotBundle["cluster"]>;
+const LABEL_LEAVES = 60;
+
+/** Дендрограмма горизонтально: листья по вертикали, высота слияния — по горизонтали. */
+function dendro(cl: Cluster, t: T): Option {
+  const n = cl.leaves.length;
+  const pos = (v: number) => (v - 5) / 10; // scipy: лист i — на 10·i + 5
+  const segs = cl.icoord.map((xs, i) => ({ type: "line", symbol: "none", silent: true, animation: false,
+    lineStyle: { color: chart.fit, width: 1 }, data: xs.map((x, j) => [cl.dcoord[i][j], pos(x)]) }));
+  const cut = cl.cut == null ? [] : [{ type: "line", data: [], silent: true, markLine: { silent: true, symbol: "none",
+    label: { formatter: `k = ${cl.k}`, color: c.accent, position: "start" }, lineStyle: { color: c.accent, type: "dashed" },
+    data: [{ xAxis: cl.cut }] } }];
+  return { animation: false, grid: { left: n <= LABEL_LEAVES ? 90 : 20, right: 40, top: 16, bottom: 40 },
+    xAxis: { type: "value", name: t("plots.cluster.height"), nameLocation: "middle", nameGap: 26, ...AXIS },
+    yAxis: { type: "value", min: -0.5, max: n - 0.5, inverse: true, interval: 1, ...AXIS, splitLine: { show: false },
+      axisLabel: n <= LABEL_LEAVES ? { color: chart.axis, fontSize: 10, formatter: (v: number) => cl.leaves[v] ?? "" }
+        : { show: false }, axisTick: { show: false } },
+    series: [...segs, ...cut] };
+}
+
+function silhouette(cl: Cluster, t: T): Option {
+  return { animation: false, grid: { left: 52, right: 20, top: 20, bottom: 40 }, tooltip: { trigger: "axis" },
+    xAxis: { type: "category", data: cl.silhouette.map((s) => `k = ${s[0]}`), ...AXIS },
+    yAxis: { type: "value", name: t("plots.cluster.width"), nameLocation: "middle", nameGap: 36, ...AXIS },
+    series: [{ type: "bar", data: cl.silhouette.map((s) => ({ value: s[1],
+      itemStyle: { color: s[0] === cl.k ? c.accent : chart.grid } })) }] };
+}
+
+export function clusterItems(cl: Cluster, t: T): PcaItem[] {
+  const items: PcaItem[] = [];
+  if (cl.leaves.length) {
+    items.push({ key: "cluster_dendro", title: t("plots.cluster_dendro"), option: dendro(cl, t),
+      height: Math.max(260, Math.min(1400, cl.leaves.length * (cl.leaves.length <= LABEL_LEAVES ? 16 : 3) + 80)) });
+  }
+  if (cl.silhouette.length) {
+    items.push({ key: "cluster_silhouette", title: t("plots.cluster_silhouette"), option: silhouette(cl, t), height: 260 });
+  }
+  return items;
+}
+
+export function clusterSummary(key: string, cl: Cluster): string | null {
+  const best = cl.silhouette.find((s) => s[0] === cl.k);
+  return key.startsWith("cluster_") ? `k = ${cl.k}${best ? `, ${fmt(best[1])}` : ""}` : null;
 }

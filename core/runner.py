@@ -97,6 +97,11 @@ def _multivariate(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -
     return fn(table, cols.get("group"), **kw)
 
 
+def _clusters(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
+    # Кластеры: метки объектов и группы для сравнения — по желанию.
+    return fn(table, cols.get("label"), cols.get("group"), **kw)
+
+
 def _planning(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
     # Планирование без данных: только параметры (гл. 19).
     return fn(**kw)
@@ -107,6 +112,7 @@ CALLS: dict[str, Callable[..., StatResult]] = {
     "structured": _structured, "categorical": _categorical, "multi": _multi,
     "multi_group": _multi_group, "xy": _xy, "paired": _paired, "single": _single,
     "summary": _summary, "planning": _planning, "batch": _batch, "multivariate": _multivariate,
+    "clusters": _clusters,
 }
 
 

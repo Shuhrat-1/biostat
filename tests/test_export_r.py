@@ -23,7 +23,7 @@ KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
         "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
         "kruskal_wallis": "many_groups", "principal_components": "multivariate", "manova": "batch",
-        "discriminant_analysis": "batch"}
+        "discriminant_analysis": "batch", "cluster_analysis": "clusters"}
 
 
 def _example(name: str):
@@ -193,3 +193,15 @@ def test_lda_checks_functions_coefficients_centroids_and_loo() -> None:
     text = _script("field_trial", [("discriminant_analysis", {"group": "сорт"}, {"responses": "урожай, высота"})])
     assert "MASS::lda(Ym, grouping = g)" in text and "lda(Ym, grouping = g, CV = TRUE)" in text
     assert text.count("fit$svd[") == 2 and text.count("sgn(2) * cor(Ym") == 2 and "sum(cv$class == g)" in text
+
+
+def test_cluster_checks_heights_silhouette_sizes_and_rand() -> None:
+    text = _script("field_trial", [("cluster_analysis", {"group": "сорт"}, {"variables": "урожай, высота"})])
+    assert 'h <- hclust(D, method = "ward.D2")' in text and "cor(cophenetic(h), D)" in text
+    assert "cluster::silhouette(cutree(h, 2), D)" in text and "ari(g, cl)" in text
+    assert 'need <- c("cluster")' in text
+
+
+def test_cluster_with_label_averages_in_r() -> None:
+    text = _script("welham_triticum_traits", [("cluster_analysis", {}, {"linkage": "average"})])
+    assert 'method = "average"' in text and "grp_of <- function(v) v" in text and "ari(" not in text

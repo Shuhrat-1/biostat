@@ -738,6 +738,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["pca"] = _pca(params)
     if method == "discriminant_analysis" and params.get("functions"):
         out["lda"] = _lda(params)
+    if method == "cluster_analysis" and params.get("dendrogram"):
+        out["cluster"] = _cluster(params)
     if method == "ammi_analysis" and "scores" in params:
         out["ammi"] = {k: params[k] for k in ("genotypes", "environments", "genotype_means",
                                                "environment_means", "grand_mean", "scores")}
@@ -779,6 +781,19 @@ def _lda(params: dict) -> dict:
             "groups": [s["group"] for s in params["scores"]], "levels": params["levels"],
             "centroids": [[c[k] for k in lds] for c in params["centroids"]],
             "structure": [[r[k] for k in lds] for r in params["structure"]], "variables": params["variables"]}
+
+
+MAX_DENDRO = 500  # больше листьев — дендрограмма нечитаема, остаётся силуэт
+
+
+def _cluster(params: dict) -> dict:
+    """Дендрограмма (отрезки, листья, линия отсечения k) и средняя ширина силуэта по k."""
+    h, k = params["heights"], params["k"]
+    dn = params["dendrogram"]
+    draw = len(dn["leaves"]) <= MAX_DENDRO
+    return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
+            "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
+            "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
 
 
 def _gge(params: dict) -> dict:

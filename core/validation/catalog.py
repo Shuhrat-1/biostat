@@ -1556,6 +1556,22 @@ CATALOG: list[MethodSpec] = [
         description="Сила и направление линейной связи двух переменных (r) и тест ρ = 0.",
     ),
     MethodSpec(
+        method="cluster_analysis",
+        label="Иерархический кластерный анализ (Уорд)",
+        group="Связь переменных",
+        slots={"label": _FACTOR, "group": _FACTOR},
+        slot_labels={"label": "Метки объектов (необязательно; при повторах — средние по метке)",
+                     "group": "Известные группы для сравнения (необязательно)"},
+        optional_slots=("label", "group"),
+        params=[
+            Param("variables", "Колонки (пусто — все числовые)", "text", ""),
+            Param("scale", "Шкала", "select", "correlation", options=["correlation", "covariance"]),
+            Param("linkage", "Способ связи", "select", "ward", options=["ward", "average", "complete"]),
+            Param("k", "Число кластеров", "select", "0", options=["0", *map(str, range(2, 11))]),
+        ],
+        description="Дендрограмма, число кластеров по силуэту, портреты кластеров, сравнение с группами.",
+    ),
+    MethodSpec(
         method="principal_components",
         label="Главные компоненты (PCA)",
         group="Связь переменных",

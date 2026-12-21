@@ -1,0 +1,368 @@
+{
+ "id": "cluster_analysis",
+ "leaf": "R2.cluster",
+ "example": {
+  "data": "welham_triticum_traits",
+  "variables": ""
+ },
+ "ru": {
+  "description": "Иерархический кластерный анализ: Уорд (ward.D2), средняя и полная связь, дендрограмма, число кластеров по силуэту, кофенетическая корреляция, сравнение с известными группами; место на карте BioStat.",
+  "summary": "объединяет похожие объекты в группы по многим колонкам сразу и рисует дерево сходства — дендрограмму",
+  "lead": "Двадцать сортов описаны десятью признаками. Какие из них похожи между собой? Кластерный анализ шаг за шагом объединяет самые похожие объекты и рисует дерево, а силуэт подсказывает, на сколько групп его разумно разрезать.",
+  "idea": [
+   "Сначала каждый объект — свой кластер. На каждом шаге сливаются два ближайших кластера; высота слияния — насколько они непохожи. Получается дерево (дендрограмма); разрез на нужной высоте даёт k кластеров [предл.: Ward 1963].",
+   "Объекты — строки; если колонка меток повторяется (сорт × повторности), объект — средние колонок по метке. Колонки по умолчанию стандартизуют, иначе колонка с большим разбросом задаёт всё.",
+   "Это **описание, а не тест**: кластеры найдутся и в однородных данных, и в плавном градиенте. Поэтому рядом — силуэт (насколько кластеры отделены) и кофенетическая корреляция (насколько дерево верно передаёт расстояния)."
+  ],
+  "formulas": [
+   {
+    "title": "Расстояние",
+    "tex": "d_{ab} = \\sqrt{\\sum_j (z_{aj} - z_{bj})^2},\\qquad z_{aj} = \\frac{x_{aj} - \\bar x_j}{s_j}",
+    "text_after": "Евклидово расстояние на стандартизованных колонках; при выборе «как есть» — на исходных."
+   },
+   {
+    "title": "Связь Уорда (ward.D2)",
+    "tex": "d(A \\cup B, C) = \\sqrt{\\frac{(n_A+n_C)\\,d_{AC}^2 + (n_B+n_C)\\,d_{BC}^2 - n_C\\,d_{AB}^2}{n_A+n_B+n_C}}",
+    "text_after": "Формула Ланса–Уильямса: сливаются кластеры с наименьшим ростом внутригрупповой суммы квадратов; кластеры получаются компактными и близкими по размеру [предл.: Ward 1963; Murtagh & Legendre 2014]. Средняя связь (UPGMA) — среднее расстояние между объектами двух кластеров; полная — наибольшее. То же, что `hclust(method = \"ward.D2\")` в R."
+   },
+   {
+    "title": "Сколько кластеров: силуэт",
+    "tex": "s_a = \\frac{b_a - a_a}{\\max(a_a, b_a)},\\qquad \\bar s(k) \\to \\max;\\qquad \\bar s(2) = ⟦sil_2:.3f⟧,\\ \\bar s(3) = ⟦sil_3:.3f⟧,\\ \\bar s(4) = ⟦sil_4:.3f⟧",
+    "text_after": "$a_a$ — среднее расстояние от объекта до своих, $b_a$ — до ближайшего чужого кластера. Средняя ширина > 0.5 — чёткая структура, 0.25–0.5 — умеренная, < 0.25 — слабая [предл.: Rousseeuw 1987]."
+   },
+   {
+    "title": "Верность дерева",
+    "tex": "r_{\\text{coph}} = \\operatorname{cor}\\bigl(d_{ab},\\ h_{ab}\\bigr) = ⟦coph:.3f⟧",
+    "text_after": "$h_{ab}$ — высота, на которой $a$ и $b$ впервые оказываются в одном кластере. Близко к 1 — дерево хорошо передаёт расстояния."
+   }
+  ],
+  "example_table": {
+   "note": "Пример сайта: ⟦N⟧ семян, ⟦n_cols⟧ колонок, Уорд на стандартизованных. Силуэт лучше всего при k = ⟦k⟧ (⟦w:.3f⟧ — умеренная структура). Кластеры размера ⟦size_1⟧ и ⟦size_2⟧: у первого масса, длина и диаметр ниже среднего (z = ⟦mz_1_1:.2f⟧, ⟦mz_1_2:.2f⟧, ⟦mz_1_3:.2f⟧), у второго выше (⟦mz_2_1:.2f⟧, ⟦mz_2_2:.2f⟧, ⟦mz_2_3:.2f⟧), влажность и твёрдость почти не различаются. Кофенетическая корреляция ⟦coph:.2f⟧ невысока: размер семян меняется плавно (это PC1 в главных компонентах), и деление на «мелкие» и «крупные» — разрез градиента, а не две естественные группы."
+  },
+  "pros": [
+   "**Дерево сходства** без заданных заранее групп: видно, какие объекты ближе друг к другу [предл.: Ward 1963].",
+   "**Средние по метке:** сорта с повторностями кластеризуются как сорта, как принято в селекции [BioStat].",
+   "**Число кластеров по силуэту** с таблицей ширины для всех k = 2…10, а не на глаз [предл.: Rousseeuw 1987].",
+   "**Сравнение с известными группами:** таблица кластер × группа и скорректированный индекс Рэнда [предл.: Hubert & Arabie 1985]."
+  ],
+  "cons": [
+   "**Кластеры найдутся всегда** — даже в однородных данных; без силуэта и смысла колонок вывод «есть k групп» не обоснован.",
+   "**Зависит от выбора:** шкалы, способа связи и набора колонок — разные выборы дают разные деревья.",
+   "**Иерархия жёсткая:** однажды слитые объекты не разделяются; выброс может образовать отдельный кластер.",
+   "**Квадратичная память:** до 3000 объектов; дендрограмма рисуется до 500 листьев [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Смысл расстояния",
+    "meaning": "Евклидово расстояние на выбранной шкале должно отражать «непохожесть» объектов.",
+    "biostat": "Не проверяется; по умолчанию колонки стандартизованы."
+   },
+   {
+    "name": "Колонки без лишних дублей",
+    "meaning": "Несколько почти одинаковых колонок усиливают одно свойство в расстоянии.",
+    "biostat": "Не проверяется; дубли видны в нагрузках главных компонент."
+   },
+   {
+    "name": "Без пропусков",
+    "meaning": "Расстояние требует всех колонок.",
+    "biostat": "Строки с пропусками выпадают; при средних по метке — до усреднения."
+   }
+  ],
+  "map_intro": [
+   "Лист «Сгруппировать похожие объекты (кластерный анализ)» выбирает **пользователь** на развилке «Несколько откликов» (R2): сигнала нет, потому что карта рассматривает один отклик за раз. Рядом — главные компоненты: они показывают ту же структуру как непрерывные оси."
+  ],
+  "neighbours": [
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "структура скорее плавная, чем групповая",
+    "advantage": "Оси вместо групп; какие колонки идут вместе",
+    "cost": "Не делит объекты на группы"
+   },
+   {
+    "method": "discriminant_analysis",
+    "signals": [],
+    "when": "группы известны заранее и нужно, что их разделяет",
+    "advantage": "Функции, их значимость, классификация",
+    "cost": "Требует заданных групп"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "нужна только сводка каждой колонки",
+    "advantage": "Средние, SD, квантили",
+    "cost": "Без структуры"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "Колонка с числовыми кодами групп (1, 2, 3) попадёт в расстояние как число: сделайте её категорией и уберите из колонок."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Выброс может стать отдельным кластером из одного объекта: проверьте размеры кластеров."
+   }
+  ],
+  "next": "Посмотрите ту же структуру как непрерывные оси — **[главные компоненты](method:principal_components)**. Если кластеры осмысленны и надо проверить, чем они различаются, — **[дискриминантный анализ](method:discriminant_analysis)** с кластером как группой (но P тогда завышены: группы найдены по тем же данным).",
+  "sources": {
+   "model": "[предл.: Ward 1963; Murtagh & Legendre 2014; Rousseeuw 1987; Hubert & Arabie 1985]; Welham et al. (2015), стр. 538.",
+   "pros_cons": "[предл.: Ward 1963; Rousseeuw 1987; Hubert & Arabie 1985]; [BioStat].",
+   "assumptions": "[предл.: Murtagh & Legendre 2014]; [BioStat]."
+  },
+  "symbols": [
+   "cl_d",
+   "pca_Z",
+   "cl_n",
+   "cl_s",
+   "cl_a",
+   "cl_b",
+   "cl_h",
+   "N"
+  ]
+ },
+ "en": {
+  "description": "Hierarchical cluster analysis: Ward (ward.D2), average and complete linkage, dendrogram, number of clusters by silhouette, cophenetic correlation, comparison with known groups; the place on the BioStat map.",
+  "summary": "joins similar objects into groups on many columns at once and draws a tree of similarity — the dendrogram",
+  "lead": "Twenty varieties are described by ten traits. Which of them are similar to each other? Cluster analysis joins the most similar objects step by step and draws a tree, and the silhouette suggests how many groups it is reasonable to cut it into.",
+  "idea": [
+   "At first each object is its own cluster. At each step the two closest clusters merge; the merge height is how dissimilar they are. The result is a tree (dendrogram); a cut at the right height gives k clusters [proposed: Ward 1963].",
+   "Objects are rows; if a label column repeats (variety × replicates), an object is the column means by label. Columns are standardized by default, otherwise the column with the largest spread decides everything.",
+   "This is a **description, not a test**: clusters will be found in homogeneous data and in a smooth gradient alike. Hence the silhouette (how separated the clusters are) and the cophenetic correlation (how faithfully the tree conveys the distances)."
+  ],
+  "formulas": [
+   {
+    "title": "Distance",
+    "tex": "d_{ab} = \\sqrt{\\sum_j (z_{aj} - z_{bj})^2},\\qquad z_{aj} = \\frac{x_{aj} - \\bar x_j}{s_j}",
+    "text_after": "Euclidean distance on standardized columns; with “as is” — on the original ones."
+   },
+   {
+    "title": "Ward linkage (ward.D2)",
+    "tex": "d(A \\cup B, C) = \\sqrt{\\frac{(n_A+n_C)\\,d_{AC}^2 + (n_B+n_C)\\,d_{BC}^2 - n_C\\,d_{AB}^2}{n_A+n_B+n_C}}",
+    "text_after": "The Lance–Williams formula: the clusters with the smallest increase of the within-group sum of squares merge; clusters come out compact and similar in size [proposed: Ward 1963; Murtagh & Legendre 2014]. Average linkage (UPGMA) is the mean distance between the objects of two clusters; complete linkage is the largest one. The same as `hclust(method = \"ward.D2\")` in R."
+   },
+   {
+    "title": "How many clusters: silhouette",
+    "tex": "s_a = \\frac{b_a - a_a}{\\max(a_a, b_a)},\\qquad \\bar s(k) \\to \\max;\\qquad \\bar s(2) = ⟦sil_2:.3f⟧,\\ \\bar s(3) = ⟦sil_3:.3f⟧,\\ \\bar s(4) = ⟦sil_4:.3f⟧",
+    "text_after": "$a_a$ is the mean distance from an object to its own cluster, $b_a$ to the nearest other cluster. Average width > 0.5 — clear structure, 0.25–0.5 — moderate, < 0.25 — weak [proposed: Rousseeuw 1987]."
+   },
+   {
+    "title": "Faithfulness of the tree",
+    "tex": "r_{\\text{coph}} = \\operatorname{cor}\\bigl(d_{ab},\\ h_{ab}\\bigr) = ⟦coph:.3f⟧",
+    "text_after": "$h_{ab}$ is the height at which $a$ and $b$ first end up in the same cluster. Close to 1 — the tree conveys the distances well."
+   }
+  ],
+  "example_table": {
+   "note": "Site example: ⟦N⟧ seeds, ⟦n_cols⟧ columns, Ward on standardized columns. The silhouette is best at k = ⟦k⟧ (⟦w:.3f⟧ — moderate structure). Clusters of size ⟦size_1⟧ and ⟦size_2⟧: the first has weight, length and diameter below average (z = ⟦mz_1_1:.2f⟧, ⟦mz_1_2:.2f⟧, ⟦mz_1_3:.2f⟧), the second above (⟦mz_2_1:.2f⟧, ⟦mz_2_2:.2f⟧, ⟦mz_2_3:.2f⟧), moisture and hardness hardly differ. The cophenetic correlation of ⟦coph:.2f⟧ is low: seed size changes smoothly (it is PC1 in principal components), and the split into “small” and “large” is a cut of a gradient, not two natural groups."
+  },
+  "pros": [
+   "**A tree of similarity** without groups set in advance: you see which objects are closer to each other [proposed: Ward 1963].",
+   "**Means by label:** varieties with replicates are clustered as varieties, as is usual in breeding [BioStat].",
+   "**The number of clusters by silhouette** with a table of widths for all k = 2…10, not by eye [proposed: Rousseeuw 1987].",
+   "**Comparison with known groups:** a cluster × group table and the adjusted Rand index [proposed: Hubert & Arabie 1985]."
+  ],
+  "cons": [
+   "**Clusters will always be found** — even in homogeneous data; without the silhouette and the meaning of the columns the conclusion “there are k groups” is unfounded.",
+   "**Depends on choices:** the scale, the linkage and the set of columns — different choices give different trees.",
+   "**The hierarchy is rigid:** objects once merged are not split; an outlier may form a cluster of its own.",
+   "**Quadratic memory:** up to 3000 objects; the dendrogram is drawn up to 500 leaves [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Meaning of the distance",
+    "meaning": "The Euclidean distance on the chosen scale must reflect the “dissimilarity” of objects.",
+    "biostat": "Not checked; columns are standardized by default."
+   },
+   {
+    "name": "Columns without needless duplicates",
+    "meaning": "Several nearly identical columns amplify one property in the distance.",
+    "biostat": "Not checked; duplicates show in the loadings of principal components."
+   },
+   {
+    "name": "No missing values",
+    "meaning": "The distance needs all columns.",
+    "biostat": "Rows with missing values drop out; with means by label — before averaging."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Group similar objects (cluster analysis)” is chosen by the **user** at the fork “Several responses” (R2): there is no signal, because the map considers one response at a time. Next to it are principal components: they show the same structure as continuous axes."
+  ],
+  "neighbours": [
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "the structure is smooth rather than grouped",
+    "advantage": "Axes instead of groups; which columns go together",
+    "cost": "Does not split objects into groups"
+   },
+   {
+    "method": "discriminant_analysis",
+    "signals": [],
+    "when": "groups are known in advance and you need what separates them",
+    "advantage": "Functions, their significance, classification",
+    "cost": "Needs given groups"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "only a summary of each column is needed",
+    "advantage": "Means, SDs, quantiles",
+    "cost": "No structure"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "A column with numeric group codes (1, 2, 3) would enter the distance as a number: make it a category and remove it from the columns."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "An outlier may become a cluster of one object: check the cluster sizes."
+   }
+  ],
+  "next": "Look at the same structure as continuous axes — **[principal components](method:principal_components)**. If the clusters make sense and you need to see what separates them — **[discriminant analysis](method:discriminant_analysis)** with the cluster as the group (but then P values are too small: the groups were found from the same data).",
+  "sources": {
+   "model": "[proposed: Ward 1963; Murtagh & Legendre 2014; Rousseeuw 1987; Hubert & Arabie 1985]; Welham et al. (2015), p. 538.",
+   "pros_cons": "[proposed: Ward 1963; Rousseeuw 1987; Hubert & Arabie 1985]; [BioStat].",
+   "assumptions": "[proposed: Murtagh & Legendre 2014]; [BioStat]."
+  },
+  "symbols": [
+   "cl_d",
+   "pca_Z",
+   "cl_n",
+   "cl_s",
+   "cl_a",
+   "cl_b",
+   "cl_h",
+   "N"
+  ]
+ },
+ "pt": {
+  "description": "Análise de agrupamentos hierárquica: Ward (ward.D2), ligação média e completa, dendrograma, número de agrupamentos pela silhueta, correlação cofenética, comparação com grupos conhecidos; o lugar no mapa do BioStat.",
+  "summary": "junta objetos parecidos em grupos com base em muitas colunas ao mesmo tempo e desenha uma árvore de semelhança — o dendrograma",
+  "lead": "Vinte variedades descritas por dez características. Quais são parecidas entre si? A análise de agrupamentos junta passo a passo os objetos mais parecidos e desenha uma árvore, e a silhueta sugere em quantos grupos é razoável cortá-la.",
+  "idea": [
+   "No início cada objeto é o seu próprio agrupamento. Em cada passo fundem-se os dois agrupamentos mais próximos; a altura de fusão é quão diferentes são. O resultado é uma árvore (dendrograma); um corte à altura certa dá k agrupamentos [proposta: Ward 1963].",
+   "Os objetos são as linhas; se uma coluna de rótulos se repete (variedade × repetições), um objeto são as médias das colunas por rótulo. As colunas são padronizadas por omissão, senão a coluna com maior dispersão decide tudo.",
+   "É uma **descrição, não um teste**: encontram-se agrupamentos tanto em dados homogéneos como num gradiente suave. Por isso, ao lado — a silhueta (quão separados estão os agrupamentos) e a correlação cofenética (quão fielmente a árvore transmite as distâncias)."
+  ],
+  "formulas": [
+   {
+    "title": "Distância",
+    "tex": "d_{ab} = \\sqrt{\\sum_j (z_{aj} - z_{bj})^2},\\qquad z_{aj} = \\frac{x_{aj} - \\bar x_j}{s_j}",
+    "text_after": "Distância euclidiana nas colunas padronizadas; com «tal como estão» — nas originais."
+   },
+   {
+    "title": "Ligação de Ward (ward.D2)",
+    "tex": "d(A \\cup B, C) = \\sqrt{\\frac{(n_A+n_C)\\,d_{AC}^2 + (n_B+n_C)\\,d_{BC}^2 - n_C\\,d_{AB}^2}{n_A+n_B+n_C}}",
+    "text_after": "A fórmula de Lance–Williams: fundem-se os agrupamentos com o menor aumento da soma de quadrados dentro dos grupos; os agrupamentos saem compactos e de tamanho parecido [proposta: Ward 1963; Murtagh & Legendre 2014]. A ligação média (UPGMA) é a distância média entre os objetos de dois agrupamentos; a completa é a maior. O mesmo que `hclust(method = \"ward.D2\")` no R."
+   },
+   {
+    "title": "Quantos agrupamentos: silhueta",
+    "tex": "s_a = \\frac{b_a - a_a}{\\max(a_a, b_a)},\\qquad \\bar s(k) \\to \\max;\\qquad \\bar s(2) = ⟦sil_2:.3f⟧,\\ \\bar s(3) = ⟦sil_3:.3f⟧,\\ \\bar s(4) = ⟦sil_4:.3f⟧",
+    "text_after": "$a_a$ é a distância média de um objeto ao seu agrupamento, $b_a$ ao agrupamento alheio mais próximo. Largura média > 0.5 — estrutura clara, 0.25–0.5 — moderada, < 0.25 — fraca [proposta: Rousseeuw 1987]."
+   },
+   {
+    "title": "Fidelidade da árvore",
+    "tex": "r_{\\text{coph}} = \\operatorname{cor}\\bigl(d_{ab},\\ h_{ab}\\bigr) = ⟦coph:.3f⟧",
+    "text_after": "$h_{ab}$ é a altura a que $a$ e $b$ ficam pela primeira vez no mesmo agrupamento. Perto de 1 — a árvore transmite bem as distâncias."
+   }
+  ],
+  "example_table": {
+   "note": "Exemplo do site: ⟦N⟧ sementes, ⟦n_cols⟧ colunas, Ward nas colunas padronizadas. A silhueta é melhor com k = ⟦k⟧ (⟦w:.3f⟧ — estrutura moderada). Agrupamentos de tamanho ⟦size_1⟧ e ⟦size_2⟧: o primeiro tem peso, comprimento e diâmetro abaixo da média (z = ⟦mz_1_1:.2f⟧, ⟦mz_1_2:.2f⟧, ⟦mz_1_3:.2f⟧), o segundo acima (⟦mz_2_1:.2f⟧, ⟦mz_2_2:.2f⟧, ⟦mz_2_3:.2f⟧), a humidade e a dureza quase não diferem. A correlação cofenética de ⟦coph:.2f⟧ é baixa: o tamanho das sementes varia de forma contínua (é a PC1 nas componentes principais), e a divisão em «pequenas» e «grandes» é um corte de um gradiente, não dois grupos naturais."
+  },
+  "pros": [
+   "**Uma árvore de semelhança** sem grupos definidos de antemão: vê-se que objetos estão mais próximos [proposta: Ward 1963].",
+   "**Médias por rótulo:** as variedades com repetições agrupam-se como variedades, como é habitual no melhoramento [BioStat].",
+   "**O número de agrupamentos pela silhueta** com uma tabela de larguras para todos os k = 2…10, não a olho [proposta: Rousseeuw 1987].",
+   "**Comparação com grupos conhecidos:** uma tabela agrupamento × grupo e o índice de Rand ajustado [proposta: Hubert & Arabie 1985]."
+  ],
+  "cons": [
+   "**Encontram-se sempre agrupamentos** — mesmo em dados homogéneos; sem a silhueta e o significado das colunas a conclusão «há k grupos» não tem fundamento.",
+   "**Depende das escolhas:** a escala, a ligação e o conjunto de colunas — escolhas diferentes dão árvores diferentes.",
+   "**A hierarquia é rígida:** objetos fundidos não se separam; um valor atípico pode formar um agrupamento próprio.",
+   "**Memória quadrática:** até 3000 objetos; o dendrograma desenha-se até 500 folhas [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Significado da distância",
+    "meaning": "A distância euclidiana na escala escolhida deve refletir a «diferença» entre objetos.",
+    "biostat": "Não é verificado; as colunas são padronizadas por omissão."
+   },
+   {
+    "name": "Colunas sem duplicados desnecessários",
+    "meaning": "Várias colunas quase iguais reforçam uma propriedade na distância.",
+    "biostat": "Não é verificado; os duplicados veem-se nas cargas das componentes principais."
+   },
+   {
+    "name": "Sem valores em falta",
+    "meaning": "A distância precisa de todas as colunas.",
+    "biostat": "As linhas com valores em falta saem; com médias por rótulo — antes da média."
+   }
+  ],
+  "map_intro": [
+   "A folha «Agrupar objetos parecidos (análise de agrupamentos)» é escolhida pelo **utilizador** na bifurcação «Várias respostas» (R2): não há sinal, porque o mapa considera uma resposta de cada vez. Ao lado estão as componentes principais: mostram a mesma estrutura como eixos contínuos."
+  ],
+  "neighbours": [
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "a estrutura é mais contínua do que em grupos",
+    "advantage": "Eixos em vez de grupos; que colunas andam juntas",
+    "cost": "Não divide os objetos em grupos"
+   },
+   {
+    "method": "discriminant_analysis",
+    "signals": [],
+    "when": "os grupos são conhecidos de antemão e é preciso o que os separa",
+    "advantage": "Funções, a sua significância, classificação",
+    "cost": "Precisa de grupos dados"
+   },
+   {
+    "method": "describe_all",
+    "signals": [],
+    "when": "só é preciso um resumo de cada coluna",
+    "advantage": "Médias, DP, quantis",
+    "cost": "Sem estrutura"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "Uma coluna com códigos numéricos de grupos (1, 2, 3) entraria na distância como número: torne-a categoria e retire-a das colunas."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Um valor atípico pode tornar-se um agrupamento de um só objeto: verifique os tamanhos dos agrupamentos."
+   }
+  ],
+  "next": "Veja a mesma estrutura como eixos contínuos — **[as componentes principais](method:principal_components)**. Se os agrupamentos fazem sentido e é preciso ver o que os separa — **[a análise discriminante](method:discriminant_analysis)** com o agrupamento como grupo (mas então os P são demasiado pequenos: os grupos foram encontrados nos mesmos dados).",
+  "sources": {
+   "model": "[proposta: Ward 1963; Murtagh & Legendre 2014; Rousseeuw 1987; Hubert & Arabie 1985]; Welham et al. (2015), p. 538.",
+   "pros_cons": "[proposta: Ward 1963; Rousseeuw 1987; Hubert & Arabie 1985]; [BioStat].",
+   "assumptions": "[proposta: Murtagh & Legendre 2014]; [BioStat]."
+  },
+  "symbols": [
+   "cl_d",
+   "pca_Z",
+   "cl_n",
+   "cl_s",
+   "cl_a",
+   "cl_b",
+   "cl_h",
+   "N"
+  ]
+ }
+}

@@ -1784,6 +1784,25 @@ def _lda(cfg: dict) -> dict:
     return out
 
 
+def _cluster(cfg: dict) -> dict:
+    """cluster_analysis: k, силуэт по k (sil_<k>), кофенетическая r, размеры (size_<c>), средние z
+    (mz_<c>_<j>) по колонкам."""
+    from core.stats.cluster import cluster_analysis
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    text = "\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n"
+    res = cluster_analysis(parse_file(text.encode("utf-8")), variables=cfg.get("variables", ""))
+    par = res.parameters
+    out = {"N": res.n, "n_cols": len(par["variables"]), "k": par["k"], "w": res.statistics["silhouette"],
+           "coph": res.statistics["cophenetic"]}
+    out |= {f"sil_{r['k']}": r["width"] for r in par["silhouette"]}
+    out |= {f"size_{c}": n for c, n in par["sizes"].items()}
+    for row in par["means"]:
+        out |= {f"mz_{row['cluster']}_{j}": row[nm] for j, nm in enumerate(par["variables"], start=1)}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1815,7 +1834,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
            "principal_components": _pca, "manova": _manova,
-           "discriminant_analysis": _lda}
+           "discriminant_analysis": _lda, "cluster_analysis": _cluster}
 
 
 def example_values(method: str, cfg: dict) -> dict:

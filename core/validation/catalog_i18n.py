@@ -115,6 +115,7 @@ LABELS: dict[str, dict[str, str]] = {
         "Регрессия: сравнение моделей кросс-валидацией": "Regression: model comparison by cross-validation",
         "Корреляция Пирсона": "Pearson correlation",
         "Главные компоненты (PCA)": "Principal components (PCA)",
+        "Иерархический кластерный анализ (Уорд)": "Hierarchical cluster analysis (Ward)",
         "Корреляция Спирмена (ранговая)": "Spearman correlation (rank)",
     },
     "pt": {
@@ -199,6 +200,7 @@ LABELS: dict[str, dict[str, str]] = {
         "Регрессия: сравнение моделей кросс-валидацией": "Regressão: comparação de modelos por validação cruzada",
         "Корреляция Пирсона": "Correlação de Pearson",
         "Главные компоненты (PCA)": "Componentes principais (PCA)",
+        "Иерархический кластерный анализ (Уорд)": "Análise de agrupamentos hierárquica (Ward)",
         "Корреляция Спирмена (ранговая)": "Correlação de Spearman (postos)",
     },
 }
@@ -332,6 +334,7 @@ DESCRIPTIONS: dict[str, dict[str, str]] = {
             "Strength and direction of the linear relationship between two variables (r) and a test of ρ = 0."
         ),
         "Структура многих числовых колонок: собственные значения, нагрузки, биплот.": "Structure of many numeric columns: eigenvalues, loadings, biplot.",
+        "Дендрограмма, число кластеров по силуэту, портреты кластеров, сравнение с группами.": "Dendrogram, number of clusters by silhouette, cluster profiles, comparison with groups.",
     },
     "pt": {
         "Сравнивает центр выборки с эталоном μ₀ без допущения нормальности: R⁺, R⁻, псевдомедиана Ходжеса–Лемана с ДИ.": "Compara o centro de uma amostra com uma referência μ₀ sem pressupor normalidade: R⁺, R⁻ e a pseudomediana de Hodges–Lehmann com IC.",
@@ -460,6 +463,7 @@ DESCRIPTIONS: dict[str, dict[str, str]] = {
             "Força e direção da relação linear entre duas variáveis (r) e teste de ρ = 0."
         ),
         "Структура многих числовых колонок: собственные значения, нагрузки, биплот.": "Estrutura de muitas colunas numéricas: valores próprios, cargas, biplot.",
+        "Дендрограмма, число кластеров по силуэту, портреты кластеров, сравнение с группами.": "Dendrograma, número de agrupamentos pela silhueta, perfis dos agrupamentos, comparação com grupos.",
     },
 }
 
@@ -491,6 +495,10 @@ LABELS_MISC: dict[str, dict[str, str]] = {
         "Поправка для пар (тест Данна)": "Correction for pairs (Dunn's test)",
         "Процедура": "Procedure",
         "Колонки (пусто — все числовые)": "Columns (empty — all numeric)",
+        "Способ связи": "Linkage method",
+        "Число кластеров": "Number of clusters",
+        "Метки объектов (необязательно; при повторах — средние по метке)": "Object labels (optional; with repeats — means by label)",
+        "Известные группы для сравнения (необязательно)": "Known groups for comparison (optional)",
         "Шкала": "Scale",
         "Колонка групп (необязательно, только цвет точек)": "Group column (optional, point color only)",
         "Отклики через запятую (пусто — все числовые)": "Responses, comma-separated (empty — all numeric)",
@@ -686,6 +694,10 @@ LABELS_MISC: dict[str, dict[str, str]] = {
         "Поправка для пар (тест Данна)": "Correção para os pares (teste de Dunn)",
         "Процедура": "Procedimento",
         "Колонки (пусто — все числовые)": "Colunas (vazio — todas as numéricas)",
+        "Способ связи": "Método de ligação",
+        "Число кластеров": "Número de agrupamentos",
+        "Метки объектов (необязательно; при повторах — средние по метке)": "Rótulos dos objetos (opcional; com repetições — médias por rótulo)",
+        "Известные группы для сравнения (необязательно)": "Grupos conhecidos para comparação (opcional)",
         "Шкала": "Escala",
         "Колонка групп (необязательно, только цвет точек)": "Coluna de grupos (opcional, só a cor dos pontos)",
         "Отклики через запятую (пусто — все числовые)": "Respostas separadas por vírgulas (vazio — todas as numéricas)",

@@ -166,6 +166,8 @@ export interface ColumnSelection {
   exposure?: string;
   count?: string;
   response?: string;
+  /** Метки объектов кластерного анализа (сорт, образец). */
+  label?: string;
   /** Расположение делянки на поле — только для карты остатков. */
   field_row?: string;
   field_col?: string;
@@ -208,6 +210,7 @@ const METHOD_MODULES: Record<string, string> = {
   batch_group_comparison: "core.stats.batch",
   manova: "core.stats.manova",
   discriminant_analysis: "core.stats.lda",
+  cluster_analysis: "core.stats.cluster",
   principal_components: "core.stats.pca",
   latin_square_anova: "core.stats.designs",
   split_plot_anova: "core.stats.designs",
@@ -358,6 +361,8 @@ const MULTI_GROUP_METHODS = new Set(["regression_with_groups"]);
 const BATCH_METHODS = new Set(["batch_group_comparison", "manova", "discriminant_analysis"]);
 /** Много числовых колонок без отклика (PCA): метод берёт их из таблицы, группа — по желанию. */
 const MULTIVARIATE_METHODS = new Set(["principal_components"]);
+/** Кластеры: метки и группы — по желанию. */
+const CLUSTER_METHODS = new Set(["cluster_analysis"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -513,6 +518,8 @@ export function methodKind(method: string): string {
         ? "batch"
       : MULTIVARIATE_METHODS.has(method)
         ? "multivariate"
+      : CLUSTER_METHODS.has(method)
+        ? "clusters"
       : GROUPED_METHODS.has(method)
         ? method === "two_sample_t" || method === "mann_whitney"
           ? "two_groups"
@@ -668,6 +675,7 @@ export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
+  "cluster_analysis",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -872,7 +880,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (MULTI_METHODS.has(method)) return ["y"];
   if (MULTI_GROUP_METHODS.has(method)) return ["y", "group"];
   if (BATCH_METHODS.has(method)) return ["group"];
-  if (MULTIVARIATE_METHODS.has(method)) return [];
+  if (MULTIVARIATE_METHODS.has(method) || CLUSTER_METHODS.has(method)) return [];
   if (method === "rcbd_subsampling_anova") return ["value", "group", "block", "unit"];
   if (method === "factorial_anova") return ["value", "factor_a", "factor_b"];
   if (method === "nested_anova") return ["value", "group", "member"];
@@ -959,6 +967,11 @@ export interface PlotBundle {
   lda?: {
     pct: number[]; dims: number; scores: number[][]; groups: string[]; levels: string[];
     centroids: number[][]; structure: number[][]; variables: string[];
+  };
+  /** Кластеры: отрезки дендрограммы, листья, высота отсечения, силуэт по k. */
+  cluster?: {
+    icoord: number[][]; dcoord: number[][]; leaves: string[]; cut: number | null;
+    silhouette: number[][]; k: number;
   };
   gge?: {
     genotypes: string[]; environments: string[]; pct: number[];

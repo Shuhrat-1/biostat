@@ -681,6 +681,31 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The within-group matrix is singular: {n} rows, {p} responses (or the responses are linearly related).`,
     pt: `A matriz dentro dos grupos é singular: {n} linhas, {p} respostas (ou as respostas estão linearmente relacionadas).`,
   },
+  cluster_no_columns: {
+    ru: `Нет числовых колонок.`,
+    en: `No numeric columns.`,
+    pt: `Não há colunas numéricas.`,
+  },
+  cluster_size: {
+    ru: `Объектов {n}: нужно от 3 до {max}.`,
+    en: `{n} objects: from 3 to {max} are needed.`,
+    pt: `{n} objetos: são precisos de 3 a {max}.`,
+  },
+  cluster_constant: {
+    ru: `Постоянная колонка: стандартизовать нельзя.`,
+    en: `A constant column: it cannot be standardized.`,
+    pt: `Uma coluna constante: não pode ser padronizada.`,
+  },
+  cluster_means_by_label: {
+    ru: `Метки повторяются: кластеризуются средние по метке ({objects} объектов из {rows} строк).`,
+    en: `Labels repeat: the means by label are clustered ({objects} objects from {rows} rows).`,
+    pt: `Os rótulos repetem-se: agrupam-se as médias por rótulo ({objects} objetos de {rows} linhas).`,
+  },
+  cluster_group_varies: {
+    ru: `Группа меняется внутри метки: сравнение с группами не делается.`,
+    en: `The group changes within a label: no comparison with groups is made.`,
+    pt: `O grupo muda dentro de um rótulo: não se faz a comparação com grupos.`,
+  },
   split_power_not_reached: {
     ru: `Целевая мощность не достигнута до m = {n_max} для сравнений: {which}.`,
     en: `The target power is not reached up to m = {n_max} for the comparisons: {which}.`,
