@@ -589,7 +589,9 @@ check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
 }}'''
 
 SUMMARY = '''res <- do.call(rbind, CHECKS)
+op <- options(width = max(getOption("width"), 250L))
 print(res, row.names = FALSE, max = length(res) * nrow(res) + 1L)
+options(op)
 cat(if (all(res[[5]])) "\\n{all_ok}\\n" else "\\n{not_ok}\\n")
 sessionInfo()'''
 

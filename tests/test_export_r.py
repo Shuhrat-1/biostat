@@ -178,6 +178,7 @@ def test_batch_kruskal_letters_come_from_dunn() -> None:
 def test_pca_checks_spectrum_vectors_loadings_and_scores_with_sign_alignment() -> None:
     text = _script("welham_triticum_traits", [("principal_components", {}, {})])
     assert "prcomp(X, scale. = TRUE)" in text and "sgn <- function(k)" in text
+    assert 'op <- options(width = max(getOption("width"), 250L))' in text and "options(op)" in text
     assert "sum(ev > sum(ev) / ncol(X))" in text and "100 * ev[1] / sum(ev)" in text and "apply(X" not in text
     assert text.count("sgn(1) * pc$rotation[") == 5 and text.count("sgn(3) * pc$x[") == 3
     cov = _script("welham_triticum_traits", [("principal_components", {}, {"scale": "covariance"})])
