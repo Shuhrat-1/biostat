@@ -154,13 +154,17 @@ def plan_relate(table: Any, roles: dict) -> tuple[list[Step], list[dict]]:
 # --- Запуск и отчёт ----------------------------------------------------------------------------
 
 
-def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = None) -> dict:
-    """Отчёт автопилота: шаги с результатами, развилки, данные, проверка, выводы, ограничения."""
+def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = None,
+        keep: list | None = None) -> dict:
+    """Отчёт автопилота: шаги с результатами, развилки, данные, проверка, выводы, ограничения.
+
+    ``keep`` — список, куда складываются объекты StatResult шагов (для графиков сайта).
+    """
     if goal not in GOALS:
         raise ValueError(f"Цель автопилота: {GOALS}")
     opts = {"use_block": True, "comparisons": "all", "alpha": 0.05, "context": "unknown"} | (options or {})
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)
-    done = [_execute(table, step, opts["alpha"]) for step in steps]
+    done = [_execute(table, step, opts["alpha"], keep) for step in steps]
     fired = _fired(table, steps[0].columns)
     return {"goal": goal, "options": opts, "steps": done, "decisions": decisions,
             "data": _data(table, steps[0].columns), "means": _means(table, steps[0].columns, done),
@@ -168,14 +172,16 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
             "limitations": _limitations(goal, done, fired, opts)}
 
 
-def _execute(table: Any, step: Step, alpha: float) -> dict:
+def _execute(table: Any, step: Step, alpha: float, keep: list | None) -> dict:
     module, kind = METHODS[step.method]
     params = dict(step.params)
     if step.method in ("rcbd_anova", "mean_comparisons"):
         params.setdefault("alpha", alpha)
-    result = run_method(table, step.method, step.columns, params, module=module, kind=kind).to_dict()
+    stat = run_method(table, step.method, step.columns, params, module=module, kind=kind)
+    if keep is not None:
+        keep.append(stat)
     return {"method": step.method, "module": module, "kind": kind, "columns": step.columns,
-            "params": params, "role": step.role, "leaf": step.leaf, "result": result}
+            "params": params, "role": step.role, "leaf": step.leaf, "result": stat.to_dict()}
 
 
 def _data(table: Any, columns: dict[str, str]) -> dict:

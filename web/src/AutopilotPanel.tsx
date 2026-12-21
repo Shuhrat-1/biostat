@@ -5,9 +5,9 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type {
-  ApNote, ApStep, AutopilotPrep, AutopilotReport, ColumnSelection, ParsedTable,
+  ApNote, ApStep, AutopilotPrep, AutopilotReport, ColumnSelection, ParsedTable, PlotBundle,
 } from "./pyodide/bridge";
-import { prepareAutopilot, runAutopilot } from "./pyodide/bridge";
+import { autopilotPlots, prepareAutopilot, runAutopilot } from "./pyodide/bridge";
 import { GoalCard, goalReady, type Goal } from "./GoalCard";
 import { ResultPanel } from "./components";
 import { pText } from "./conclusion";
@@ -50,6 +50,8 @@ export interface AutopilotProps {
   methodLabel: (method: string) => string;
   toManual: ToManual;
   onRScript?: () => Promise<void>;
+  /** Графики — тем же компонентом, что в ручном режиме (ленивая загрузка в App). */
+  renderPlots?: (bundle: PlotBundle) => ReactNode;
 }
 
 export function AutopilotPanel(props: AutopilotProps) {
@@ -143,10 +145,12 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
         action={<button style={link} onClick={edit}>{t("ap.edit")}</button>}>
         <Notes notes={report.decisions} prefix="ap.d." ordered />
         <Means report={report} />
+        <StepPlots {...props} roles={["main"]} />
       </Section>
       <Section n={4} title={t("ap.s.check")}><Notes notes={report.checks} prefix="ap.c." />
         {main.method.startsWith("welch") || main.method === "two_sample_t"
           ? <p style={{ margin: "0.3rem 0 0", color: c.muted }}>{t("ap.c.welchNote")}</p> : null}
+        <StepPlots {...props} roles={["diagnostics", "companion"]} />
       </Section>
       <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns }} /></Section>
       <Section n={6} title={t("ap.s.limits")}>
@@ -156,6 +160,35 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
       <Details {...props} />
     </>
   );
+}
+
+/** Графики шагов с этими ролями; отчёт перезапущен — графики строятся заново. */
+function StepPlots(props: AutopilotProps & { report: AutopilotReport; roles: ApStep["role"][] }) {
+  const t = useT();
+  const [bundles, setBundles] = useState<PlotBundle[] | null>(null);
+  const { report, roles, renderPlots } = props;
+  useEffect(() => {
+    if (!renderPlots) return;
+    let live = true;
+    setBundles(null);
+    const picked = report.steps.map((st, i) => [st, i] as const).filter(([st]) => roles.includes(st.role));
+    (async () => {
+      const out: PlotBundle[] = [];
+      for (const [st, i] of picked) {
+        try {
+          out.push(await autopilotPlots(i, st));
+        } catch {
+          /* график не вышел — отчёт остаётся без него */
+        }
+      }
+      if (live) setBundles(out);
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report]);
+  if (!renderPlots) return null;
+  if (bundles === null) return <p style={{ color: c.muted, margin: "0.4rem 0 0" }}>{t("plots.loading")}</p>;
+  return <>{bundles.map((b, i) => <div key={i} style={{ marginTop: "0.5rem" }}>{renderPlots(b)}</div>)}</>;
 }
 
 function stringParams(params: Record<string, unknown>): Record<string, string> {

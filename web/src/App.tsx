@@ -657,7 +657,12 @@ function AppInner({
                       onRoles={setGoalRoles} report={apReport} onReport={onAutopilot}
                       comparisons={plan?.comparisons === "control" ? "control" : "all"} context={map.context}
                       methodLabel={(m) => methodLabel(m) ?? m} toManual={toManual}
-                      onRScript={table ? exportRScript : undefined} />
+                      onRScript={table ? exportRScript : undefined}
+                      renderPlots={(bundle) => (
+                        <Suspense fallback={<div style={{ color: c.muted }}>{t("plots.loading")}</div>}>
+                          <Plots bundle={bundle} />
+                        </Suspense>
+                      )} />
                     {journalPanel}
                   </>
                 ) : (

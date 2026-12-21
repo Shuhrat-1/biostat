@@ -134,3 +134,43 @@ def test_every_core_code_has_text_in_every_language() -> None:
     assert len(keys) > 50
     for key in sorted(keys):
         assert I18N.count(f'"{key}":') == 3, key
+
+
+def _bridge_code(fn_marker: str) -> str:
+    """Первый Python-шаблон (между обратными кавычками) после маркера в bridge.ts."""
+    body = BRIDGE[BRIDGE.index(fn_marker):]
+    start = body.index("`") + 1
+    return body[start:body.index("`", start)]
+
+
+def _exec(code: str, scope: dict):
+    lines = code.strip().splitlines()
+    exec("\n".join(lines[:-1]), scope)  # noqa: S102 — шаблон моста из репозитория
+    return eval(lines[-1], scope)  # noqa: S307
+
+
+@pytest.mark.parametrize(("name", "goal", "roles", "kinds"), [
+    ("welham_calcium", "compare", CALCIUM, {"welch_anova": "bar_means", "one_way_anova": "bar_means"}),
+    ("scenario_s13", "compare", {"value": "yield", "group": "treatment"}, {"rcbd_anova": "residual_vs_fitted"}),
+    ("welham_triticum", "relate", {"y": "масса", "x": "длина"}, {"simple_linear_regression": "scatter"}),
+])
+def test_report_plots_come_from_the_manual_plot_code(name: str, goal: str, roles: dict, kinds: dict) -> None:
+    """Шаблоны моста: runAutopilot хранит объекты шагов; графики шага — код getPlotData,
+    «последний результат» ручного режима после графиков возвращается на место."""
+    import builtins
+
+    from tests.bridge_runner import bench_methods
+    builtins.__biostat_table = _example(name)
+    builtins.__biostat_last, builtins.__biostat_rows = "manual", "rows"
+    report = json.loads(_exec(bench_methods.template("runAutopilot"), {
+        "__goal": goal, "__roles_json": json.dumps(roles), "__opts_json": "{}"}))
+    prep, restore = (_bridge_code(m) for m in ("async function plotsOfStep", "} finally {"))
+    plot = bench_methods.template("getPlotData")
+    for i, step in enumerate(report["steps"]):
+        _exec(prep, {"__i": str(i), "__cols": json.dumps(step["columns"]), "__kind": step["kind"]})
+        bundle = json.loads(_exec(plot.replace("${JSON.stringify(method)}", json.dumps(step["method"])),
+                                  {"__columns_json": json.dumps(step["columns"])}))
+        _exec(restore, {})
+        if step["method"] in kinds:
+            assert any(kinds[step["method"]] in key for key in bundle), (step["method"], list(bundle))
+    assert (builtins.__biostat_last, builtins.__biostat_rows) == ("manual", "rows")

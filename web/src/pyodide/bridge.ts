@@ -609,9 +609,45 @@ export async function runAutopilot(
   return runJson<AutopilotReport>(`
 import builtins, json
 from core.autopilot import run
-json.dumps(run(builtins.__biostat_table, __goal, json.loads(__roles_json), json.loads(__opts_json)),
-           default=str, ensure_ascii=False)
+_keep = []
+_report = run(builtins.__biostat_table, __goal, json.loads(__roles_json), json.loads(__opts_json), keep=_keep)
+builtins.__biostat_ap_results = _keep  # объекты шагов: графики отчёта (autopilotPlots)
+json.dumps(_report, default=str, ensure_ascii=False)
 `, { __goal: goal, __roles_json: JSON.stringify(roles), __opts_json: JSON.stringify(options) });
+}
+
+/**
+ * Графики шага автопилота: тот же код, что у ручного результата (getPlotData), на объекте
+ * шага; «последний результат» ручного режима сохраняется и возвращается.
+ */
+export function autopilotPlots(index: number, step: ApStep): Promise<PlotBundle> {
+  // По одному: подмена «последнего результата» не должна перемешаться у двух вызовов.
+  const next = apPlotQueue.then(() => plotsOfStep(index, step));
+  apPlotQueue = next.catch(() => undefined);
+  return next;
+}
+
+let apPlotQueue: Promise<unknown> = Promise.resolve();
+
+async function plotsOfStep(index: number, step: ApStep): Promise<PlotBundle> {
+  await runPython<string>(`
+import builtins, json
+from core.runner import rows_used
+builtins.__biostat_saved = (getattr(builtins, "__biostat_last", None), getattr(builtins, "__biostat_rows", None))
+_r = builtins.__biostat_ap_results[int(__i)]
+builtins.__biostat_last = _r
+builtins.__biostat_rows = rows_used(builtins.__biostat_table, json.loads(__cols), _r, __kind)
+"ok"
+`, { __i: String(index), __cols: JSON.stringify(step.columns), __kind: step.kind });
+  try {
+    return await getPlotData(step.method, step.columns);
+  } finally {
+    await runPython<string>(`
+import builtins
+builtins.__biostat_last, builtins.__biostat_rows = builtins.__biostat_saved
+"ok"
+`, {});
+  }
 }
 
 /** Методы с R-шаблоном (core/export_r.py, TEMPLATES): у их результата активна кнопка «R-скрипт». */
