@@ -45,13 +45,31 @@ def cluster_analysis(table: Any, label: str | None = None, group: str | None = N
         result.add_warning("cluster_size", f"Объектов {n}: нужно от 3 до {MAX_OBJECTS}.", Severity.ERROR,
                            params={"n": n, "max": MAX_OBJECTS})
         return result
-    sd = x.std(axis=0, ddof=1)
-    if scale == "correlation" and np.any(sd == 0):
-        result.add_warning("cluster_constant", "Постоянная колонка: стандартизовать нельзя.", Severity.ERROR)
+    x, names, sd = _drop_constant(x, names, result)
+    if not names:
         return result
     z = (x - x.mean(axis=0)) / sd if scale == "correlation" else x
     _fill(result, x, z, names, objects, groups, linkage, scale, int(k))
     return result
+
+
+def _drop_constant(x: np.ndarray, names: list[str], result: StatResult):
+    """Убирает постоянные колонки (часто — после усреднения по метке): в расстояние они ничего
+    не вносят, а стандартизовать их нельзя. Все постоянные — отказ."""
+    from core.stats.pca import constant_columns
+
+    sd = x.std(axis=0, ddof=1)
+    flat = constant_columns(x, sd)
+    if flat.all():
+        result.add_warning("cluster_constant", "Все колонки постоянны: различать объекты не по чему.",
+                           Severity.ERROR)
+        return x, [], sd
+    if flat.any():
+        const = [nm for nm, f in zip(names, flat) if f]
+        result.add_warning("cluster_constant_dropped", f"Постоянные колонки исключены: {', '.join(const)}.",
+                           Severity.WARNING, params={"columns": ", ".join(const)})
+    keep = ~flat
+    return x[:, keep], [nm for nm, k in zip(names, keep) if k], sd[keep]
 
 
 def _objects(table: Any, names: list[str], label: str | None, group: str | None, result: StatResult):

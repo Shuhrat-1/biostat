@@ -122,11 +122,25 @@ def test_group_varying_within_label_drops_comparison() -> None:
 @pytest.mark.parametrize(("header", "rows", "code"), [
     (["g", "t"], [["A", "x"], ["B", "y"], ["C", "z"]], "cluster_no_columns"),
     (["y1", "y2"], [[1, 2], [3, 4]], "cluster_size"),
-    (["y1", "y2"], [[1, 2], [1, 4], [1, 5], [1, 7]], "cluster_constant"),
+    (["y1", "y2"], [[1, 2], [1, 2], [1, 2], [1, 2]], "cluster_constant"),
 ])
 def test_refusals(header: list[str], rows: list[list], code: str) -> None:
     res = cluster_analysis(parse_file(_text(header, rows))).to_dict()
     assert code in [w["code"] for w in res["warnings"]] and not res["parameters"].get("heights")
+
+
+def test_column_constant_after_label_means_is_dropped() -> None:
+    """Как в welham_brassica: число проростков постоянно в повторности, поэтому средние по изоляту
+    равны (SD ~1e-15, не 0). Колонка исключается, а не портит стандартизацию."""
+    rows = [[f"s{i}", r, round(float(RNG.normal()), 3), (23, 22, 23)[r], round(float(RNG.normal()), 3)]
+            for r in range(3) for i in range(13)]
+    table = parse_file(_text(["sort", "rep", "y1", "n", "y2"], rows))
+    res = cluster_analysis(table, label="sort", variables="y1, n, y2").to_dict()
+    drop = [w for w in res["warnings"] if w["code"] == "cluster_constant_dropped"]
+    assert drop and drop[0]["params"]["columns"] == "n" and res["parameters"]["variables"] == ["y1", "y2"]
+    x = np.array([[r[2], r[4]] for r in rows], dtype=float).reshape(3, 13, 2).mean(axis=0)
+    z = (x - x.mean(axis=0)) / x.std(axis=0, ddof=1)
+    assert res["parameters"]["heights"][0] == pytest.approx(pdist(z).min())
 
 
 def test_bad_linkage_raises() -> None:

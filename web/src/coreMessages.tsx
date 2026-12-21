@@ -692,9 +692,14 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `{n} objetos: são precisos de 3 a {max}.`,
   },
   cluster_constant: {
-    ru: `Постоянная колонка: стандартизовать нельзя.`,
-    en: `A constant column: it cannot be standardized.`,
-    pt: `Uma coluna constante: não pode ser padronizada.`,
+    ru: `Все колонки постоянны: различать объекты не по чему.`,
+    en: `All columns are constant: there is nothing to tell the objects apart by.`,
+    pt: `Todas as colunas são constantes: não há nada para distinguir os objetos.`,
+  },
+  cluster_constant_dropped: {
+    ru: `Постоянные колонки исключены из расстояния: {columns}.`,
+    en: `Constant columns are left out of the distance: {columns}.`,
+    pt: `As colunas constantes ficam fora da distância: {columns}.`,
   },
   cluster_means_by_label: {
     ru: `Метки повторяются: кластеризуются средние по метке ({objects} объектов из {rows} строк).`,
