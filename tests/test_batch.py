@@ -135,3 +135,28 @@ def test_front_texts_messages_and_methods_exist() -> None:
     single = dict(re.findall(r'(\w+): "(\w+)"', src[src.index("BATCH_SINGLE"):src.index("};", src.index("BATCH_SINGLE"))]))
     from core.stats.batch import TESTS
     assert single == {k: v[0] for k, v in TESTS.items()} and set(single.values()) <= {m.method for m in CATALOG}
+
+
+@pytest.mark.parametrize("test, method, module", [("welch", "welch_anova", "core.stats.oneway"),
+                                                  ("f", "tukey_hsd", "core.stats.anova")])
+def test_letters_agree_with_the_pairwise_p_of_their_method(test: str, method: str, module: str) -> None:
+    """Общая буква ⇔ P пары ≥ α — то же правило сверяет R-шаблон (cld_mismatch)."""
+    import numpy as np
+
+    from core.runner import run_method
+
+    rng = np.random.default_rng(7)
+    lines = ["g;y1;y2"] + [f"{g};{rng.normal(m1, 1):.3f};{rng.normal(m2, 2):.3f}"
+                           for g, m1, m2 in [("A", 10, 5), ("B", 10.6, 5), ("C", 11.4, 7), ("D", 12, 7.5)]
+                           for _ in range(8)]
+    table = parse_file(("\n".join(lines) + "\n").encode())
+    res = _batch(table, {"group": "g"}, test=test)
+    shared = 0
+    for row in res["parameters"]["rows"]:
+        single = run_method(table, method, {"value": row["response"], "group": "g"}, {}, module=module,
+                            kind="many_groups").to_dict()
+        for c in single["parameters"]["comparisons"]:
+            share = bool(set(row["letters"][c["group1"]]) & set(row["letters"][c["group2"]]))
+            shared += share
+            assert share == (c["p_adj"] >= 0.05), (row["response"], c)
+    assert shared  # в данных есть и неразличимые пары, не только «все разные»

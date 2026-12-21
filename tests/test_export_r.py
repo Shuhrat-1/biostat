@@ -145,4 +145,14 @@ def test_batch_with_blocks_uses_the_rcbd_model_and_fdr_is_bh() -> None:
            "params": {}, "result": res, "label": "batch"}
     text = r_script(table, raw, [run], {"file": "f", "rows": 18}, "en")
     assert "aov(`урожай` ~ `блок` + `сорт`" in text and 'method = "BH"' in text
-    assert res["parameters"]["test"] == "rcbd" and text.count("aov(") == 2
+    assert res["parameters"]["test"] == "rcbd" and text.count("summary(aov(") == 2
+    assert "TukeyHSD(aov(`урожай` ~ `блок` + `сорт`, data = d), which = G)" in text
+
+
+@pytest.mark.parametrize("test, pairs", [("welch", "gh_p(d, Y, G, a, b)"), ("f", "TukeyHSD(aov(")])
+def test_batch_checks_letters_against_pairwise_p(test: str, pairs: str) -> None:
+    """Буквы каждой строки сверяются с попарными P из R; у Краскела–Уоллиса букв нет — и сверки нет."""
+    text = _script("field_trial", [("batch_group_comparison", {"group": "сорт"}, {"test": test})])
+    assert "cld_mismatch <- function" in text and text.count("cld_mismatch(p_of,") == 3 and pairs in text
+    kw = _script("field_trial", [("batch_group_comparison", {"group": "сорт"}, {"test": "kw"})])
+    assert "cld_mismatch" not in kw

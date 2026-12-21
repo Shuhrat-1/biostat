@@ -237,6 +237,35 @@ def _batch_test(test: str, y: str, g: str, block: str | None) -> list[str]:
                         "s <- w$statistic; df2 <- w$parameter[2]; p <- w$p.value"]
 
 
+CLD_MISMATCH = """cld_mismatch <- function(p_of, lets, alpha) {
+  lv <- names(lets); bad <- 0
+  for (i in seq_along(lv)) for (j in seq_along(lv)) if (i < j) {
+    share <- length(intersect(strsplit(lets[[lv[i]]], "")[[1]], strsplit(lets[[lv[j]]], "")[[1]])) > 0
+    if (share == (p_of(lv[i], lv[j]) < alpha)) bad <- bad + 1
+  }
+  bad
+}"""
+
+
+def _batch_pairs(test: str, y: str, g: str, block: str | None) -> str:
+    """R-функция P пары (a, b) для букв строки: Геймс–Хауэлл или Тьюки (с блоками — по модели)."""
+    if test == "welch":
+        return "p_of <- function(a, b) gh_p(d, Y, G, a, b)"
+    model = f"{y} ~ {block} + {g}" if test == "rcbd" else f"{y} ~ {g}"
+    return (f"tk <- TukeyHSD(aov({model}, data = d), which = G)[[G]]\n"
+            "p_of <- function(a, b) { r <- c(paste0(b, \"-\", a), paste0(a, \"-\", b)); "
+            "tk[r[r %in% rownames(tk)][1], \"p adj\"] }")
+
+
+def _letters_check(r: dict, test: str, ctx: Ctx, cols: tuple[str, str, str | None], alpha: float) -> list[str]:
+    """Буквы BioStat против попарных P из R: общая буква ⇔ P ≥ α; ждём 0 пар с расхождением."""
+    if not r.get("letters") or test == "kw":
+        return []
+    lets = "list(" + ", ".join(f"{_str(k)} = {_str(v)}" for k, v in r["letters"].items()) + ")"
+    return [_batch_pairs(test, *cols),
+            ctx.check(f"{r['response']}: {ctx.t['batch_letters']}", 0, f"cld_mismatch(p_of, {lets}, {alpha:g})")]
+
+
 def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     """Пакетный режим: тест каждого отклика, η² (ε²) и P с поправкой p.adjust на число откликов."""
     par, c = run["result"]["parameters"], run["columns"]
@@ -245,6 +274,9 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
         return None
     test, g, block = par.get("test"), _col(c["group"]), _col(c["block"]) if c.get("block") else None
     lines, stat = ["ps <- c()"], {"kw": "H", "rcbd": "F", "f": "F", "welch": ctx.t["welch_f"]}[test]
+    alpha = float(par.get("alpha", 0.05))
+    if test != "kw" and any(r.get("letters") for r in rows):
+        lines += [f"# {ctx.t['batch_letters_how']}", CLD_MISMATCH] + ([GH_P] if test == "welch" else [])
     for r in rows:
         name = r["response"]
         lines += [f"# {name}", f"Y <- {_str(name)}; G <- {_str(c['group'])}",
@@ -253,7 +285,8 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
         if r.get("df2") is not None:
             lines.append(ctx.check(f"{name}: {ctx.t['df_den']}", r["df2"], "df2"))
         lines += [ctx.check_p(f"{name}: P", r["p"], "p"),
-                  ctx.check(f"{name}: {'ε²' if test == 'kw' else 'η²'}", r["effect"], "e")]
+                  ctx.check(f"{name}: {'ε²' if test == 'kw' else 'η²'}", r["effect"], "e"),
+                  *_letters_check(r, test, ctx, (_col(name), g, block), alpha)]
     lines += [f"padj <- p.adjust(ps, method = {_str(_P_ADJUST[par['correction']])})", f"# {ctx.t['batch_adj']}"]
     lines += [ctx.check_p(f"{r['response']}: P {ctx.t['adjusted']}", r["p_adj"], f"padj[{_str(r['response'])}]")
               for r in rows]
