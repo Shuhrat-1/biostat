@@ -365,10 +365,10 @@ def _pca(run: dict, ctx: Ctx) -> list[str] | None:
              f"# {ctx.t['pca_sign']}",
              "sgn <- function(k) sign(pc$rotation[which.max(abs(pc$rotation[, k])), k])",
              ctx.check("n", res["n"], "nrow(X)"),
-             ctx.check(ctx.t["pca_kaiser"], res["statistics"]["n_kaiser"], "sum(ev > sum(apply(X, 2, var)) / ncol(X))")]
+             ctx.check(ctx.t["pca_kaiser"], res["statistics"]["n_kaiser"], "sum(ev > sum(ev) / ncol(X))")]
     for k, e in enumerate(par["eigen"][:3], start=1):
         lines += [ctx.check(f"λ{k}", e["eigenvalue"], f"ev[{k}]"),
-                  ctx.check(f"PC{k} %", e["percent"], f"100 * ev[{k}] / sum(apply(X, 2, var))"),
+                  ctx.check(f"PC{k} %", e["percent"], f"100 * ev[{k}] / sum(ev)"),
                   ctx.check(f"PC{k} {ctx.t['pca_stick']}", e["broken_stick"],
                             f"100 * sum(1 / ({k}:ncol(X))) / ncol(X)")]
         for row, vec in zip(par["loadings"], par["eigenvectors"]):
@@ -589,7 +589,7 @@ check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
 }}'''
 
 SUMMARY = '''res <- do.call(rbind, CHECKS)
-print(res, row.names = FALSE)
+print(res, row.names = FALSE, max = length(res) * nrow(res) + 1L)
 cat(if (all(res[[5]])) "\\n{all_ok}\\n" else "\\n{not_ok}\\n")
 sessionInfo()'''
 

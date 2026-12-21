@@ -80,5 +80,9 @@ def test_missing_rows_drop_and_refusals() -> None:
     assert "missing_dropped" in [w.code for w in run.warnings]
     wide = principal_components(parse_file(b"a;b;c;d\n1;2;3;1\n2;3;5;4\n3;5;4;2\n")).to_dict()
     assert "pca_wide" in [w["code"] for w in wide["warnings"]] and len(wide["parameters"]["eigen"]) == 2
+    # 0.7 трижды: SD в двойной точности ~1e-16, а не 0 — колонка всё равно постоянная
+    flat = principal_components(parse_file(b"a;b;c\n0.7;2;3\n0.7;3;5\n0.7;5;4\n")).to_dict()
+    const = [w for w in flat["warnings"] if w["code"] == "pca_constant"]
+    assert const and const[0]["params"]["columns"] == "a" and not flat["parameters"].get("eigen")
     one = principal_components(parse_file(b"a;b\n1;2\n2;3\n")).to_dict()
     assert one["warnings"][0]["severity"] == "error"

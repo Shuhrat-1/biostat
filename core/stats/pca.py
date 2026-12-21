@@ -23,6 +23,11 @@ SCALES = ("correlation", "covariance")
 MAX_SCORES = 6  # счета наблюдений в результате (выгрузка) — первые компоненты
 
 
+
+def constant_columns(x: np.ndarray, sd: np.ndarray) -> np.ndarray:
+    """Постоянные колонки с допуском на округление: среднее одинаковых чисел даёт SD ~1e-15, не 0."""
+    return sd <= 1e-12 * np.maximum(1.0, np.abs(x).max(axis=0))
+
 def principal_components(table: Any, group: str | None = None, variables: str = "",
                          scale: str = "correlation") -> StatResult:
     """PCA выбранных числовых колонок (пусто — все числовые, кроме группы)."""
@@ -45,8 +50,9 @@ def principal_components(table: Any, group: str | None = None, variables: str = 
         result.add_warning("pca_wide", f"Строк ({n}) не больше, чем колонок ({p}): компонент не больше"
                            f" {n - 1}, оценки нагрузок неустойчивы.", Severity.WARNING, params={"n": n, "p": p})
     sd = x.std(axis=0, ddof=1)
-    if np.any(sd == 0):
-        const = [nm for nm, s in zip(names, sd) if s == 0]
+    flat = constant_columns(x, sd)
+    if flat.any():
+        const = [nm for nm, f in zip(names, flat) if f]
         result.add_warning("pca_constant", f"Постоянные колонки: {', '.join(const)}.", Severity.ERROR,
                            params={"columns": ", ".join(const)})
         return result
