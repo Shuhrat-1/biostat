@@ -206,6 +206,7 @@ const METHOD_MODULES: Record<string, string> = {
   polynomial_contrasts: "core.stats.contrasts",
   mean_comparisons: "core.stats.multcomp",
   batch_group_comparison: "core.stats.batch",
+  manova: "core.stats.manova",
   principal_components: "core.stats.pca",
   latin_square_anova: "core.stats.designs",
   split_plot_anova: "core.stats.designs",
@@ -353,7 +354,7 @@ const MULTI_METHODS = new Set([
 /** Регрессия с группами (гл. 15): как multi, плюс колонка групп по строкам. */
 const MULTI_GROUP_METHODS = new Set(["regression_with_groups"]);
 /** Одна группировка × много откликов: метод берёт колонки откликов из таблицы сам. */
-const BATCH_METHODS = new Set(["batch_group_comparison"]);
+const BATCH_METHODS = new Set(["batch_group_comparison", "manova"]);
 /** Много числовых колонок без отклика (PCA): метод берёт их из таблицы, группа — по желанию. */
 const MULTIVARIATE_METHODS = new Set(["principal_components"]);
 
@@ -665,11 +666,11 @@ builtins.__biostat_last, builtins.__biostat_rows = builtins.__biostat_saved
 export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
-  "kruskal_wallis", "principal_components",
+  "kruskal_wallis", "principal_components", "manova",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
-export const R_DEAD_ENDS = new Set(["R2.multivariate", "R2.censored", "DIAG.serial"]);
+export const R_DEAD_ENDS = new Set(["R2.censored", "DIAG.serial"]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */
 export async function exportR(

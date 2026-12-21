@@ -22,7 +22,7 @@ TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encodin
 KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
         "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
-        "kruskal_wallis": "many_groups", "principal_components": "multivariate"}
+        "kruskal_wallis": "many_groups", "principal_components": "multivariate", "manova": "batch"}
 
 
 def _example(name: str):
@@ -115,10 +115,7 @@ def test_dead_end_scripts_name_the_map_columns(leaf: str) -> None:
     raw, table = _example("welham_calcium")
     text = dead_end_script(table, raw, leaf, CALCIUM, {"file": "calcium", "rows": 20}, "ru")
     assert RT["ru"]["dead_about"][0] in text and "sessionInfo()" in text
-    if leaf == "R2.multivariate":
-        assert 'GROUP <- "кальций"' in text and "manova(" in text
-    else:
-        assert 'RESPONSE <- "длина"' in text
+    assert 'RESPONSE <- "длина"' in text
 
 
 @pytest.mark.parametrize("test, call", [("welch", "oneway.test("), ("f", "summary(aov("),
@@ -183,3 +180,9 @@ def test_pca_checks_spectrum_vectors_loadings_and_scores_with_sign_alignment() -
     assert text.count("sgn(1) * pc$rotation[") == 5 and text.count("sgn(3) * pc$x[") == 3
     cov = _script("welham_triticum_traits", [("principal_components", {}, {"scale": "covariance"})])
     assert "prcomp(X, scale. = FALSE)" in cov
+
+
+def test_manova_checks_four_statistics_and_box_with_optional_block() -> None:
+    text = _script("field_trial", [("manova", {"group": "сорт"}, {"responses": "урожай, высота"})])
+    assert "fit <- manova(Ym ~ `сорт`, data = dd)" in text and text.count("summary(fit, test =") == 4
+    assert "box_m <- function" in text and 'bx["chi2"]' in text and "heplots::boxM" in text

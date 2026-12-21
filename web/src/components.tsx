@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { NumberField } from "./NumberField";
 import { BatchTable } from "./BatchTable";
 import { PCA_METHOD, PcaTables } from "./PcaTables";
+import { MANOVA_METHOD, ManovaTables } from "./ManovaTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -2029,8 +2030,8 @@ const P_METHODS = new Set(["exact", "normal"]);
 export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [], plan = null,
   onRScript, onOpenMethod }: {
   result: StatResult;
-  /** Пакетный режим: имя отклика открывает форму метода для него (те же группы и блоки). */
-  onOpenMethod?: (method: string, columns: ColumnSelection) => void;
+  /** Переход к другому методу с колонками (и пресетом параметров): из сводной таблицы, MANOVA. */
+  onOpenMethod?: (method: string, columns: ColumnSelection, preset?: Record<string, string>) => void;
   /** R-скрипт журнала (независимая перепроверка); активен для методов с R-шаблоном. */
   onRScript?: () => Promise<void>;
   context: Context;
@@ -2063,8 +2064,9 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
   const effectKeys = new Set(effectRows(result.statistics).map((r) => r.key));
   // Пакетный режим: число откликов и значимых — в строке вывода под сводной таблицей.
   const batch = result.method === "batch_group_comparison";
-  const pca = result.method === PCA_METHOD; // числа PCA — в строке вывода и таблицах
-  const stats = batch || pca ? [] : Object.entries(result.statistics).filter(
+  const pca = result.method === PCA_METHOD; // числа PCA и MANOVA — в строке вывода и таблицах
+  const manova = result.method === MANOVA_METHOD;
+  const stats = batch || pca || manova ? [] : Object.entries(result.statistics).filter(
     ([k, v]) => !(anova && duplicatesAnova(k, v, anova)) && !effectKeys.has(k),
   );
   const alpha = alphaOf(result);
@@ -2169,6 +2171,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       <PredictionsBlock params={result.parameters ?? {}} />
       {batch ? <BatchTable result={result} onOpenMethod={onOpenMethod} />
         : pca ? <PcaTables result={result} />
+        : manova ? <ManovaTables result={result} onOpenMethod={onOpenMethod} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MANOVA: группы по набору откликов совместно — BioStat</title>
+    <meta name="description" content="MANOVA: различаются ли группы по набору откликов совместно — след Пиллаи, Λ Уилкса, Хотеллинг–Лоули, Рой, тест Бокса; идея, формулы, допущения и место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/manova/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/manova/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/manova/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/manova/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/manova/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/manova/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/manova/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/manova/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › MANOVA: группы по набору откликов совместно</nav>
+  <h1>MANOVA: группы по набору откликов совместно</h1>
+  <p class="lead">Сорта сравнивают сразу по урожаю и высоте. Можно сделать два ANOVA, но отклики связаны, а два теста — две возможности ошибиться. MANOVA задаёт один вопрос: различаются ли группы по набору откликов как целому?</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Каждое наблюдение — точка в пространстве откликов. MANOVA сравнивает разброс средних групп (матрица <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span>) с разбросом внутри групп (матрица <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span>) с учётом корреляций откликов. Одномерный аналог — F = MS групп / MS ошибки; здесь отношение матриц, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> [предл.: Johnson &amp; Wichern 2007].</p>
+    <p>Различие может быть заметно только в комбинации откликов: по урожаю и высоте поодиночке сорта похожи, а по «урожаю при данной высоте» — нет. Такое различие ловит MANOVA и пропускают отдельные ANOVA.</p>
+    <p>Значимая MANOVA говорит, что группы различаются <b>хоть где-то</b> в наборе откликов. Где именно — следующие шаги: <a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">каждый отклик отдельно</a> и дискриминантный анализ (в плане этапа).</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf y_{ij}</annotation></semantics></math></span></td><td>вектор откликов наблюдения <i>j</i> группы <i>i</i> (все отклики сразу)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span></td><td>матрица гипотезы: разброс средних групп (многомерный аналог SS групп)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span></td><td>матрица ошибки: разброс внутри групп (многомерный аналог SS ошибки)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell_i</annotation></semantics></math></span></td><td>собственные значения матрицы <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> — из них собираются все четыре статистики</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span></td><td>число ненулевых собственных значений: меньшее из числа откликов и df групп</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span></td><td>след Пиллаи — основная статистика MANOVA в BioStat</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Λ</mi></mrow><annotation encoding="application/x-tex">\Lambda</annotation></semantics></math></span></td><td>Λ Уилкса: доля обобщённой дисперсии, не связанная с группами (меньше — сильнее различие)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span></td><td>статистика Бокса для равенства ковариационных матриц групп</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>всего наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Матрицы гипотезы и ошибки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>H</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><mi>E</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mi>j</mi></munder><mo stretchy="false">(</mo><msub><mi mathvariant="bold">y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi mathvariant="bold">y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>≥</mo><mo>⋯</mo><mo>≥</mo><msub><mi mathvariant="normal">ℓ</mi><mi>s</mi></msub><mo>:</mo><mtext> собственные значения </mtext><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">H = \sum_i n_i(\bar{\mathbf y}_i - \bar{\mathbf y})(\bar{\mathbf y}_i - \bar{\mathbf y})^\top,\qquad E = \sum_i\sum_j(\mathbf y_{ij} - \bar{\mathbf y}_i)(\mathbf y_{ij} - \bar{\mathbf y}_i)^\top,\qquad \ell_1 \ge \dots \ge \ell_s:\ \text{собственные значения } E^{-1}H</annotation></semantics></math></span></div>
+    <p>С блоками <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> — для групп после блоков, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span> — остаток модели «блок + группа», как <span class="sig">manova()</span> в R. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>p</mi><mo separator="true">,</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s = \min(p, t-1)</annotation></semantics></math></span> — число ненулевых <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell_i</annotation></semantics></math></span>.</p>
+    <h3>Четыре статистики</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi mathvariant="normal">Λ</mi><mo>=</mo><munder><mo>∏</mo><mi>i</mi></munder><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi>T</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><mi>θ</mi><mo>=</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">V = \sum_i \frac{\ell_i}{1+\ell_i},\quad \Lambda = \prod_i \frac{1}{1+\ell_i},\quad T = \sum_i \ell_i,\quad \theta = \ell_1</annotation></semantics></math></span></div>
+    <p>Пиллаи (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span>), Уилкс (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Λ</mi></mrow><annotation encoding="application/x-tex">\Lambda</annotation></semantics></math></span>), Хотеллинг–Лоули (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span>), Рой (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span>). Их F-приближения — формулы <span class="sig">summary.manova</span> в R; у Роя F — верхняя граница, его P занижен. Основная в BioStat — Пиллаи: устойчивее других, когда ковариации групп неравны или n разные [предл.: Olson 1974].</p>
+    <h3>На примере: три сорта, два отклика</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo>=</mo><mn>1.570</mn><mo separator="true">,</mo><mspace width="1em"/><mi>F</mi><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>30</mn><mo stretchy="false">)</mo><mo>=</mo><mn>27.41</mn><mo separator="true">,</mo><mspace width="1em"/><msubsup><mi>η</mi><mtext>mv</mtext><mn>2</mn></msubsup><mo>=</mo><mfrac><mi>V</mi><mi>s</mi></mfrac><mo>=</mo><mn>0.785</mn></mrow><annotation encoding="application/x-tex">V = 1.570,\quad F(4;\ 30) = 27.41,\quad \eta^2_{\text{mv}} = \frac{V}{s} = 0.785</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mtext>mv</mtext><mn>2</mn></msubsup><mo>=</mo><mi>V</mi><mi mathvariant="normal">/</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">\eta^2_{\text{mv}} = V/s</annotation></semantics></math></span> — доля обобщённой дисперсии, связанная с группами (0–1).</p>
+    <h3>Тест Бокса</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>M</mi><mo>=</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>S</mi><mi>p</mi></msub><mi mathvariant="normal">∣</mi><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>S</mi><mi>i</mi></msub><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mspace width="2em"/><mi>M</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>c</mi><mo stretchy="false">)</mo><mo>∼</mo><msubsup><mi>χ</mi><mrow><mi>p</mi><mo stretchy="false">(</mo><mi>p</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>2</mn></msubsup><mo separator="true">;</mo><mspace width="2em"/><mi>M</mi><mo>=</mo><mn>23.13</mn><mo separator="true">,</mo><mtext> </mtext><msup><mi>χ</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mn>6</mn><mo stretchy="false">)</mo><mo>=</mo><mn>18.67</mn></mrow><annotation encoding="application/x-tex">M = (N-t)\ln|S_p| - \sum_i (n_i - 1)\ln|S_i|,\qquad M(1-c) \sim \chi^2_{p(p+1)(t-1)/2};\qquad M = 23.13,\ \chi^2(6) = 18.67</annotation></semantics></math></span></div>
+    <p>Равны ли ковариационные матрицы групп <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">S_i</annotation></semantics></math></span> (с общей <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">S_p</annotation></semantics></math></span>) [предл.: Box 1949]. Тест очень чувствителен при большом n и к ненормальности, поэтому порог 0.001 и только диагностика: метод не меняется.</p>
+    <h3>На примере</h3>
+    <p class="note">Пример сайта: 3 сорта по 6 делянок, отклики — урожай и высота. След Пиллаи V = 1.570, F(4; 30) = 27.4, P &lt; 0.001; Λ Уилкса = 0.0032. Сорта различаются по паре откликов; η²mv = 0.79. Тест Бокса: χ²(6) = 18.67, P = 0.0048 — меньше 0.05, но больше порога 0.001: при шести делянках в сорте Бокс неустойчив, и Пиллаи здесь — правильный выбор.</p>
+    <p class="src">[предл.: Johnson &amp; Wichern 2007; Olson 1974; Box 1949]; Welham et al. (2015), стр. 538; формулы F — <span class="sig">summary.manova</span> в R.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Один тест на набор откликов:</b> вероятность ложной находки контролируется сразу для всего набора, без поправки на число откликов [предл.: Johnson &amp; Wichern 2007].</li>
+      <li><b>Учитывает корреляции откликов</b> и находит различия, видимые только в их комбинации.</li>
+      <li><b>Все четыре статистики и тест Бокса</b> — как в R и SPSS; основная — Пиллаи, самая устойчивая [предл.: Olson 1974].</li>
+      <li><b>Блоки по желанию:</b> группы проверяются после блоков, как <span class="sig">manova()</span> в R.</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Не говорит, какие отклики и какие группы различаются:</b> для этого <a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">каждый отклик отдельно</a> и дискриминантный анализ [BioStat].</li>
+      <li><b>Нужно больше строк, чем откликов:</b> остаточных df должно быть не меньше числа откликов, а для теста Бокса в каждой группе строк больше, чем откликов.</li>
+      <li><b>Чувствительна к выбросам и сильной ненормальности</b> — многомерный выброс может не выделяться ни в одном отклике.</li>
+      <li><b>Слабеет, если откликов много, а различие — в одном:</b> лишние отклики добавляют df без сигнала.</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Johnson &amp; Wichern 2007; Olson 1974]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимые наблюдения</td><td>Каждая строка — отдельная единица (с блоками — по одной в ячейке блок × группа).</td><td>Не проверяется расчётом — это свойство плана.</td></tr>
+<tr><td>Многомерная нормальность внутри групп</td><td>Отклики в группе — многомерно нормальны; при равных и не малых n MANOVA к этому устойчива.</td><td>Не проверяется; нормальность каждого отклика — в его форме.</td></tr>
+<tr><td>Равные ковариационные матрицы групп</td><td>Разброс и корреляции откликов одинаковы в группах.</td><td>Тест Бокса с порогом 0.001 — диагностика; при нарушении основная статистика Пиллаи остаётся устойчивой.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Johnson &amp; Wichern 2007; Box 1949].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Несколько откликов</span>›<span class="here">Сравнить группы по откликам совместно (MANOVA)</span></div>
+    <p>Лист «Сравнить группы по откликам совместно (MANOVA)» выбирает <b>пользователь</b> на развилке «Несколько откликов» (R2): сигнала нет, потому что карта рассматривает один отклик за раз. Соседние листы — каждый отклик отдельно (сводная таблица) и главные компоненты (структура без групп).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">Сравнение групп по многим откликам (сводная таблица)</a></td><td>нужно знать, какие отклики различают группы</td><td>Тест на каждый отклик, P с поправкой Холма, буквы</td><td>Корреляции откликов не учитываются</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/principal_components/" title="Открыть описание метода">Главные компоненты (PCA)</a></td><td>групп нет или нужен взгляд на структуру откликов</td><td>Какие отклики идут вместе, биплот</td><td>Описание, без теста</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></td><td>нужна только сводка по группам</td><td>Средние и SD каждого отклика по группам</td><td>Без теста</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B2.6</span> (подсказка) Колонка с числовыми кодами групп (1, 2, 3): сделайте её категорией — иначе она попадёт в отклики.</li>
+      <li><span class="sig">B1.2</span> / <span class="sig">B1.8</span> (подсказка) Структура с блоками: задайте колонку блоков — группы проверяются после блоков.</li>
+      <li><span class="sig">DIAG.1</span> Выбросы в откликах влияют на матрицы <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span>: проверьте крайние значения в форме отклика.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>Значимая MANOVA — сигнал искать, где различие: <b><a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">каждый отклик отдельно</a></b> покажет отклики, <b><a class="mlink" href="/ru/methods/principal_components/" title="Открыть описание метода">главные компоненты</a></b> — как отклики связаны. Комбинации откликов, лучше всего разделяющие группы, даст дискриминантный анализ — следующий шаг плана.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: Welham et al. (2015), стр. 538; предл.: Olson 1974</li>
+      <li>Тестов, вызывающих метод: 3</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R stats (manova, summary.manova); тест Бокса — формула (heplots::boxM), 21.12.2026): четыре статистики, их F, df и P — собственные значения E⁻¹H и формулы summary.manova; сверка с manova() в R-шаблоне; Бокс M — χ²-приближение</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=manova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/batch_group_comparison/"><small>← Предыдущий</small>Сравнение групп по многим откликам (сводная таблица)</a><a class="next" href="/ru/methods/mean_comparisons/"><small>Следующий →</small>Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=manova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#manova">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#manova" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

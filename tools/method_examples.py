@@ -1742,6 +1742,26 @@ def _pca(cfg: dict) -> dict:
     return out
 
 
+def _manova(cfg: dict) -> dict:
+    """manova: четыре статистики (<test>, <test>_F, _df1, _df2, _p), η², Бокс (box_*)."""
+    from core.stats.manova import manova
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    text = "\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n"
+    res = manova(parse_file(text.encode("utf-8")), cfg["factor"], responses=cfg["responses"])
+    out = {"N": res.n, "m": len(res.parameters["variables"]), "t": len(res.parameters["levels"]),
+           "eta2_mult": res.statistics["eta2_mult"], "s": res.statistics["s"],
+           "df_error": res.statistics["df_error"]}
+    for row in res.parameters["tests"]:
+        k = row["test"]
+        out |= {k: row["value"], f"{k}_F": row["F"], f"{k}_df1": row["df1"], f"{k}_df2": row["df2"],
+                f"p_{k}": row["p"]}
+    if box := res.parameters["box"]:
+        out |= {"box_M": box["M"], "box_chi2": box["chi2"], "box_df": box["df"], "p_box": box["p"]}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1772,7 +1792,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "replication_power": _replication, "sampling_scheme_power": _sampling,
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
-           "principal_components": _pca}
+           "principal_components": _pca, "manova": _manova}
 
 
 def example_values(method: str, cfg: dict) -> dict:

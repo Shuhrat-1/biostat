@@ -398,7 +398,7 @@ function Details(props: AutopilotProps & { report: AutopilotReport }) {
       {props.report.steps.map((st, i) => (
         <ResultPanel key={i} result={st.result} context={props.context as any}
           methodLabel={props.methodLabel(st.method)}
-          onOpenMethod={(method, columns) => props.toManual(method, {}, columns)} />
+          onOpenMethod={(method, columns, preset) => props.toManual(method, preset ?? {}, columns)} />
       ))}
     </details>
   );

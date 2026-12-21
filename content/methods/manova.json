@@ -1,0 +1,396 @@
+{
+ "id": "manova",
+ "leaf": "R2.manova",
+ "example": {
+  "data": "field_trial",
+  "factor": "сорт",
+  "responses": "урожай, высота"
+ },
+ "ru": {
+  "description": "MANOVA: различаются ли группы по набору откликов совместно — след Пиллаи, Λ Уилкса, Хотеллинг–Лоули, Рой, тест Бокса; идея, формулы, допущения и место на карте BioStat.",
+  "summary": "одним тестом проверяет, различаются ли группы по нескольким откликам сразу, с учётом их корреляций",
+  "lead": "Сорта сравнивают сразу по урожаю и высоте. Можно сделать два ANOVA, но отклики связаны, а два теста — две возможности ошибиться. MANOVA задаёт один вопрос: различаются ли группы по набору откликов как целому?",
+  "idea": [
+   "Каждое наблюдение — точка в пространстве откликов. MANOVA сравнивает разброс средних групп (матрица $H$) с разбросом внутри групп (матрица $E$) с учётом корреляций откликов. Одномерный аналог — F = MS групп / MS ошибки; здесь отношение матриц, $E^{-1}H$ [предл.: Johnson & Wichern 2007].",
+   "Различие может быть заметно только в комбинации откликов: по урожаю и высоте поодиночке сорта похожи, а по «урожаю при данной высоте» — нет. Такое различие ловит MANOVA и пропускают отдельные ANOVA.",
+   "Значимая MANOVA говорит, что группы различаются **хоть где-то** в наборе откликов. Где именно — следующие шаги: [каждый отклик отдельно](method:batch_group_comparison) и дискриминантный анализ (в плане этапа)."
+  ],
+  "formulas": [
+   {
+    "title": "Матрицы гипотезы и ошибки",
+    "tex": "H = \\sum_i n_i(\\bar{\\mathbf y}_i - \\bar{\\mathbf y})(\\bar{\\mathbf y}_i - \\bar{\\mathbf y})^\\top,\\qquad E = \\sum_i\\sum_j(\\mathbf y_{ij} - \\bar{\\mathbf y}_i)(\\mathbf y_{ij} - \\bar{\\mathbf y}_i)^\\top,\\qquad \\ell_1 \\ge \\dots \\ge \\ell_s:\\ \\text{собственные значения } E^{-1}H",
+    "text_after": "С блоками $H$ — для групп после блоков, $E$ — остаток модели «блок + группа», как `manova()` в R. $s = \\min(p, t-1)$ — число ненулевых $\\ell_i$."
+   },
+   {
+    "title": "Четыре статистики",
+    "tex": "V = \\sum_i \\frac{\\ell_i}{1+\\ell_i},\\quad \\Lambda = \\prod_i \\frac{1}{1+\\ell_i},\\quad T = \\sum_i \\ell_i,\\quad \\theta = \\ell_1",
+    "text_after": "Пиллаи ($V$), Уилкс ($\\Lambda$), Хотеллинг–Лоули ($T$), Рой ($\\theta$). Их F-приближения — формулы `summary.manova` в R; у Роя F — верхняя граница, его P занижен. Основная в BioStat — Пиллаи: устойчивее других, когда ковариации групп неравны или n разные [предл.: Olson 1974]."
+   },
+   {
+    "title": "На примере: три сорта, два отклика",
+    "tex": "V = ⟦pillai:.3f⟧,\\quad F(⟦pillai_df1:.0f⟧;\\ ⟦pillai_df2:.0f⟧) = ⟦pillai_F:.2f⟧,\\quad \\eta^2_{\\text{mv}} = \\frac{V}{s} = ⟦eta2_mult:.3f⟧",
+    "text_after": "$\\eta^2_{\\text{mv}} = V/s$ — доля обобщённой дисперсии, связанная с группами (0–1)."
+   },
+   {
+    "title": "Тест Бокса",
+    "tex": "M = (N-t)\\ln|S_p| - \\sum_i (n_i - 1)\\ln|S_i|,\\qquad M(1-c) \\sim \\chi^2_{p(p+1)(t-1)/2};\\qquad M = ⟦box_M:.2f⟧,\\ \\chi^2(⟦box_df:.0f⟧) = ⟦box_chi2:.2f⟧",
+    "text_after": "Равны ли ковариационные матрицы групп $S_i$ (с общей $S_p$) [предл.: Box 1949]. Тест очень чувствителен при большом n и к ненормальности, поэтому порог 0.001 и только диагностика: метод не меняется."
+   }
+  ],
+  "example_table": {
+   "note": "Пример сайта: ⟦t⟧ сорта по 6 делянок, отклики — урожай и высота. След Пиллаи V = ⟦pillai:.3f⟧, F(⟦pillai_df1:.0f⟧; ⟦pillai_df2:.0f⟧) = ⟦pillai_F:.1f⟧, P ⟦p_pillai:rel⟧; Λ Уилкса = ⟦wilks:.4f⟧. Сорта различаются по паре откликов; η²mv = ⟦eta2_mult:.2f⟧. Тест Бокса: χ²(⟦box_df:.0f⟧) = ⟦box_chi2:.2f⟧, P = ⟦p_box:.4f⟧ — меньше 0.05, но больше порога 0.001: при шести делянках в сорте Бокс неустойчив, и Пиллаи здесь — правильный выбор."
+  },
+  "pros": [
+   "**Один тест на набор откликов:** вероятность ложной находки контролируется сразу для всего набора, без поправки на число откликов [предл.: Johnson & Wichern 2007].",
+   "**Учитывает корреляции откликов** и находит различия, видимые только в их комбинации.",
+   "**Все четыре статистики и тест Бокса** — как в R и SPSS; основная — Пиллаи, самая устойчивая [предл.: Olson 1974].",
+   "**Блоки по желанию:** группы проверяются после блоков, как `manova()` в R."
+  ],
+  "cons": [
+   "**Не говорит, какие отклики и какие группы различаются:** для этого [каждый отклик отдельно](method:batch_group_comparison) и дискриминантный анализ [BioStat].",
+   "**Нужно больше строк, чем откликов:** остаточных df должно быть не меньше числа откликов, а для теста Бокса в каждой группе строк больше, чем откликов.",
+   "**Чувствительна к выбросам и сильной ненормальности** — многомерный выброс может не выделяться ни в одном отклике.",
+   "**Слабеет, если откликов много, а различие — в одном:** лишние отклики добавляют df без сигнала."
+  ],
+  "assumptions": [
+   {
+    "name": "Независимые наблюдения",
+    "meaning": "Каждая строка — отдельная единица (с блоками — по одной в ячейке блок × группа).",
+    "biostat": "Не проверяется расчётом — это свойство плана."
+   },
+   {
+    "name": "Многомерная нормальность внутри групп",
+    "meaning": "Отклики в группе — многомерно нормальны; при равных и не малых n MANOVA к этому устойчива.",
+    "biostat": "Не проверяется; нормальность каждого отклика — в его форме."
+   },
+   {
+    "name": "Равные ковариационные матрицы групп",
+    "meaning": "Разброс и корреляции откликов одинаковы в группах.",
+    "biostat": "Тест Бокса с порогом 0.001 — диагностика; при нарушении основная статистика Пиллаи остаётся устойчивой."
+   }
+  ],
+  "map_intro": [
+   "Лист «Сравнить группы по откликам совместно (MANOVA)» выбирает **пользователь** на развилке «Несколько откликов» (R2): сигнала нет, потому что карта рассматривает один отклик за раз. Соседние листы — каждый отклик отдельно (сводная таблица) и главные компоненты (структура без групп)."
+  ],
+  "neighbours": [
+   {
+    "method": "batch_group_comparison",
+    "signals": [],
+    "when": "нужно знать, какие отклики различают группы",
+    "advantage": "Тест на каждый отклик, P с поправкой Холма, буквы",
+    "cost": "Корреляции откликов не учитываются"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "групп нет или нужен взгляд на структуру откликов",
+    "advantage": "Какие отклики идут вместе, биплот",
+    "cost": "Описание, без теста"
+   },
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "нужна только сводка по группам",
+    "advantage": "Средние и SD каждого отклика по группам",
+    "cost": "Без теста"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "Колонка с числовыми кодами групп (1, 2, 3): сделайте её категорией — иначе она попадёт в отклики."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "text": "Структура с блоками: задайте колонку блоков — группы проверяются после блоков."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Выбросы в откликах влияют на матрицы $H$ и $E$: проверьте крайние значения в форме отклика."
+   }
+  ],
+  "next": "Значимая MANOVA — сигнал искать, где различие: **[каждый отклик отдельно](method:batch_group_comparison)** покажет отклики, **[главные компоненты](method:principal_components)** — как отклики связаны. Комбинации откликов, лучше всего разделяющие группы, даст дискриминантный анализ — следующий шаг плана.",
+  "sources": {
+   "model": "[предл.: Johnson & Wichern 2007; Olson 1974; Box 1949]; Welham et al. (2015), стр. 538; формулы F — `summary.manova` в R.",
+   "pros_cons": "[предл.: Johnson & Wichern 2007; Olson 1974]; [BioStat].",
+   "assumptions": "[предл.: Johnson & Wichern 2007; Box 1949]."
+  },
+  "symbols": [
+   "mv_y",
+   "mv_H",
+   "mv_E",
+   "mv_l",
+   "mv_s",
+   "mv_V",
+   "mv_W",
+   "mv_M",
+   "N",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "MANOVA: do groups differ on a set of responses jointly — Pillai's trace, Wilks' Λ, Hotelling–Lawley, Roy, Box's test; idea, formulas, assumptions and the place on the BioStat map.",
+  "summary": "tests with one test whether groups differ on several responses at once, taking their correlations into account",
+  "lead": "Varieties are compared on yield and height at once. Two ANOVAs are possible, but the responses are related and two tests mean two chances to err. MANOVA asks one question: do the groups differ on the set of responses as a whole?",
+  "idea": [
+   "Each observation is a point in the space of responses. MANOVA compares the spread of the group means (matrix $H$) with the spread within groups (matrix $E$), taking the correlations of the responses into account. The univariate analog is F = group MS / error MS; here it is a ratio of matrices, $E^{-1}H$ [proposed: Johnson & Wichern 2007].",
+   "A difference may be visible only in a combination of responses: on yield and on height alone the varieties look alike, but on “yield for a given height” they do not. MANOVA catches such a difference and separate ANOVAs miss it.",
+   "A significant MANOVA says that the groups differ **somewhere** in the set of responses. Where exactly is the next step: [each response separately](method:batch_group_comparison) and discriminant analysis (planned for this stage)."
+  ],
+  "formulas": [
+   {
+    "title": "Hypothesis and error matrices",
+    "tex": "H = \\sum_i n_i(\\bar{\\mathbf y}_i - \\bar{\\mathbf y})(\\bar{\\mathbf y}_i - \\bar{\\mathbf y})^\\top,\\qquad E = \\sum_i\\sum_j(\\mathbf y_{ij} - \\bar{\\mathbf y}_i)(\\mathbf y_{ij} - \\bar{\\mathbf y}_i)^\\top,\\qquad \\ell_1 \\ge \\dots \\ge \\ell_s:\\ \\text{eigenvalues of } E^{-1}H",
+    "text_after": "With blocks $H$ is for groups after blocks and $E$ is the residual of the “block + group” model, as `manova()` in R. $s = \\min(p, t-1)$ is the number of nonzero $\\ell_i$."
+   },
+   {
+    "title": "Four statistics",
+    "tex": "V = \\sum_i \\frac{\\ell_i}{1+\\ell_i},\\quad \\Lambda = \\prod_i \\frac{1}{1+\\ell_i},\\quad T = \\sum_i \\ell_i,\\quad \\theta = \\ell_1",
+    "text_after": "Pillai ($V$), Wilks ($\\Lambda$), Hotelling–Lawley ($T$), Roy ($\\theta$). Their F approximations are the `summary.manova` formulas in R; for Roy, F is an upper bound and its P is too small. The primary one in BioStat is Pillai: it is more robust than the others when the group covariances are unequal or the n differ [proposed: Olson 1974]."
+   },
+   {
+    "title": "In the example: three varieties, two responses",
+    "tex": "V = ⟦pillai:.3f⟧,\\quad F(⟦pillai_df1:.0f⟧;\\ ⟦pillai_df2:.0f⟧) = ⟦pillai_F:.2f⟧,\\quad \\eta^2_{\\text{mv}} = \\frac{V}{s} = ⟦eta2_mult:.3f⟧",
+    "text_after": "$\\eta^2_{\\text{mv}} = V/s$ is the share of the generalized variance related to the groups (0–1)."
+   },
+   {
+    "title": "Box's test",
+    "tex": "M = (N-t)\\ln|S_p| - \\sum_i (n_i - 1)\\ln|S_i|,\\qquad M(1-c) \\sim \\chi^2_{p(p+1)(t-1)/2};\\qquad M = ⟦box_M:.2f⟧,\\ \\chi^2(⟦box_df:.0f⟧) = ⟦box_chi2:.2f⟧",
+    "text_after": "Whether the covariance matrices of the groups $S_i$ (with the pooled $S_p$) are equal [proposed: Box 1949]. The test is very sensitive with large n and to non-normality, hence the 0.001 threshold and diagnostics only: the method does not change."
+   }
+  ],
+  "example_table": {
+   "note": "Site example: ⟦t⟧ varieties with 6 plots each, responses — yield and height. Pillai's trace V = ⟦pillai:.3f⟧, F(⟦pillai_df1:.0f⟧; ⟦pillai_df2:.0f⟧) = ⟦pillai_F:.1f⟧, P ⟦p_pillai:rel⟧; Wilks' Λ = ⟦wilks:.4f⟧. The varieties differ on the pair of responses; η²mv = ⟦eta2_mult:.2f⟧. Box's test: χ²(⟦box_df:.0f⟧) = ⟦box_chi2:.2f⟧, P = ⟦p_box:.4f⟧ — below 0.05 but above the 0.001 threshold: with six plots per variety Box's test is unstable, and Pillai is the right choice here."
+  },
+  "pros": [
+   "**One test for a set of responses:** the probability of a false finding is controlled for the whole set at once, without a correction for the number of responses [proposed: Johnson & Wichern 2007].",
+   "**Takes the correlations of the responses into account** and finds differences visible only in their combination.",
+   "**All four statistics and Box's test** — as in R and SPSS; the primary one is Pillai, the most robust [proposed: Olson 1974].",
+   "**Optional blocks:** groups are tested after blocks, as `manova()` in R."
+  ],
+  "cons": [
+   "**Does not say which responses and which groups differ:** for that use [each response separately](method:batch_group_comparison) and discriminant analysis [BioStat].",
+   "**Needs more rows than responses:** the residual df must be at least the number of responses, and for Box's test each group needs more rows than responses.",
+   "**Sensitive to outliers and strong non-normality** — a multivariate outlier may not stand out in any single response.",
+   "**Weakens when there are many responses but the difference is in one:** extra responses add df without signal."
+  ],
+  "assumptions": [
+   {
+    "name": "Independent observations",
+    "meaning": "Each row is a separate unit (with blocks — one per block × group cell).",
+    "biostat": "Not checked by calculation — it is a property of the design."
+   },
+   {
+    "name": "Multivariate normality within groups",
+    "meaning": "The responses in a group are multivariate normal; with equal and not small n MANOVA is robust to this.",
+    "biostat": "Not checked; the normality of each response is in its form."
+   },
+   {
+    "name": "Equal covariance matrices of the groups",
+    "meaning": "The spread and correlations of the responses are the same in the groups.",
+    "biostat": "Box's test with the 0.001 threshold — diagnostics; when it is violated the primary Pillai statistic stays robust."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Compare groups on the responses jointly (MANOVA)” is chosen by the **user** at the fork “Several responses” (R2): there is no signal, because the map considers one response at a time. The neighboring leaves are each response separately (summary table) and principal components (structure without groups)."
+  ],
+  "neighbours": [
+   {
+    "method": "batch_group_comparison",
+    "signals": [],
+    "when": "you need to know which responses separate the groups",
+    "advantage": "A test for each response, Holm-adjusted P, letters",
+    "cost": "Correlations of the responses are ignored"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "there are no groups or a look at the structure of the responses is needed",
+    "advantage": "Which responses go together, biplot",
+    "cost": "A description, no test"
+   },
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "only a summary by group is needed",
+    "advantage": "Means and SDs of each response by group",
+    "cost": "No test"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "A column with numeric group codes (1, 2, 3): make it a category — otherwise it ends up among the responses."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "text": "Structure with blocks: set the block column — groups are tested after blocks."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Outliers in the responses affect the matrices $H$ and $E$: check the extreme values in the response's form."
+   }
+  ],
+  "next": "A significant MANOVA is a signal to look for where the difference is: **[each response separately](method:batch_group_comparison)** shows the responses, **[principal components](method:principal_components)** show how the responses are related. The combinations of responses that best separate the groups will come from discriminant analysis — the next step of the plan.",
+  "sources": {
+   "model": "[proposed: Johnson & Wichern 2007; Olson 1974; Box 1949]; Welham et al. (2015), p. 538; F formulas — `summary.manova` in R.",
+   "pros_cons": "[proposed: Johnson & Wichern 2007; Olson 1974]; [BioStat].",
+   "assumptions": "[proposed: Johnson & Wichern 2007; Box 1949]."
+  },
+  "symbols": [
+   "mv_y",
+   "mv_H",
+   "mv_E",
+   "mv_l",
+   "mv_s",
+   "mv_V",
+   "mv_W",
+   "mv_M",
+   "N",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "MANOVA: os grupos diferem num conjunto de respostas em conjunto — traço de Pillai, Λ de Wilks, Hotelling–Lawley, Roy, teste de Box; ideia, fórmulas, pressupostos e o lugar no mapa do BioStat.",
+  "summary": "testa com um só teste se os grupos diferem em várias respostas ao mesmo tempo, tendo em conta as suas correlações",
+  "lead": "As variedades comparam-se na produção e na altura ao mesmo tempo. Podem fazer-se duas ANOVA, mas as respostas estão relacionadas e dois testes são duas ocasiões de errar. A MANOVA faz uma pergunta: os grupos diferem no conjunto de respostas como um todo?",
+  "idea": [
+   "Cada observação é um ponto no espaço das respostas. A MANOVA compara a dispersão das médias dos grupos (matriz $H$) com a dispersão dentro dos grupos (matriz $E$), tendo em conta as correlações das respostas. O análogo univariado é F = QM dos grupos / QM do erro; aqui é uma razão de matrizes, $E^{-1}H$ [proposta: Johnson & Wichern 2007].",
+   "Uma diferença pode ver-se só numa combinação de respostas: na produção e na altura isoladas as variedades parecem iguais, mas na «produção para uma dada altura» não. A MANOVA apanha essa diferença e as ANOVA separadas perdem-na.",
+   "Uma MANOVA significativa diz que os grupos diferem **em algum lugar** do conjunto de respostas. Onde exatamente é o passo seguinte: [cada resposta em separado](method:batch_group_comparison) e a análise discriminante (prevista nesta etapa)."
+  ],
+  "formulas": [
+   {
+    "title": "Matrizes da hipótese e do erro",
+    "tex": "H = \\sum_i n_i(\\bar{\\mathbf y}_i - \\bar{\\mathbf y})(\\bar{\\mathbf y}_i - \\bar{\\mathbf y})^\\top,\\qquad E = \\sum_i\\sum_j(\\mathbf y_{ij} - \\bar{\\mathbf y}_i)(\\mathbf y_{ij} - \\bar{\\mathbf y}_i)^\\top,\\qquad \\ell_1 \\ge \\dots \\ge \\ell_s:\\ \\text{valores próprios de } E^{-1}H",
+    "text_after": "Com blocos, $H$ é dos grupos após os blocos e $E$ é o resíduo do modelo «bloco + grupo», como `manova()` no R. $s = \\min(p, t-1)$ é o número de $\\ell_i$ não nulos."
+   },
+   {
+    "title": "Quatro estatísticas",
+    "tex": "V = \\sum_i \\frac{\\ell_i}{1+\\ell_i},\\quad \\Lambda = \\prod_i \\frac{1}{1+\\ell_i},\\quad T = \\sum_i \\ell_i,\\quad \\theta = \\ell_1",
+    "text_after": "Pillai ($V$), Wilks ($\\Lambda$), Hotelling–Lawley ($T$), Roy ($\\theta$). As suas aproximações F são as fórmulas de `summary.manova` no R; para Roy, F é um limite superior e o seu P é demasiado pequeno. A principal no BioStat é Pillai: mais robusta do que as outras quando as covariâncias dos grupos são desiguais ou os n diferem [proposta: Olson 1974]."
+   },
+   {
+    "title": "No exemplo: três variedades, duas respostas",
+    "tex": "V = ⟦pillai:.3f⟧,\\quad F(⟦pillai_df1:.0f⟧;\\ ⟦pillai_df2:.0f⟧) = ⟦pillai_F:.2f⟧,\\quad \\eta^2_{\\text{mv}} = \\frac{V}{s} = ⟦eta2_mult:.3f⟧",
+    "text_after": "$\\eta^2_{\\text{mv}} = V/s$ é a parte da variância generalizada ligada aos grupos (0–1)."
+   },
+   {
+    "title": "Teste de Box",
+    "tex": "M = (N-t)\\ln|S_p| - \\sum_i (n_i - 1)\\ln|S_i|,\\qquad M(1-c) \\sim \\chi^2_{p(p+1)(t-1)/2};\\qquad M = ⟦box_M:.2f⟧,\\ \\chi^2(⟦box_df:.0f⟧) = ⟦box_chi2:.2f⟧",
+    "text_after": "Se as matrizes de covariância dos grupos $S_i$ (com a comum $S_p$) são iguais [proposta: Box 1949]. O teste é muito sensível com n grande e à não normalidade, por isso o limiar 0.001 e só diagnóstico: o método não muda."
+   }
+  ],
+  "example_table": {
+   "note": "Exemplo do site: ⟦t⟧ variedades com 6 parcelas cada, respostas — produção e altura. Traço de Pillai V = ⟦pillai:.3f⟧, F(⟦pillai_df1:.0f⟧; ⟦pillai_df2:.0f⟧) = ⟦pillai_F:.1f⟧, P ⟦p_pillai:rel⟧; Λ de Wilks = ⟦wilks:.4f⟧. As variedades diferem no par de respostas; η²mv = ⟦eta2_mult:.2f⟧. Teste de Box: χ²(⟦box_df:.0f⟧) = ⟦box_chi2:.2f⟧, P = ⟦p_box:.4f⟧ — abaixo de 0.05, mas acima do limiar 0.001: com seis parcelas por variedade o teste de Box é instável, e Pillai é aqui a escolha certa."
+  },
+  "pros": [
+   "**Um teste para um conjunto de respostas:** a probabilidade de uma falsa descoberta controla-se de uma vez para todo o conjunto, sem correção para o número de respostas [proposta: Johnson & Wichern 2007].",
+   "**Tem em conta as correlações das respostas** e encontra diferenças visíveis só na sua combinação.",
+   "**As quatro estatísticas e o teste de Box** — como no R e no SPSS; a principal é Pillai, a mais robusta [proposta: Olson 1974].",
+   "**Blocos opcionais:** os grupos testam-se após os blocos, como `manova()` no R."
+  ],
+  "cons": [
+   "**Não diz que respostas e que grupos diferem:** para isso use [cada resposta em separado](method:batch_group_comparison) e a análise discriminante [BioStat].",
+   "**Precisa de mais linhas do que respostas:** os gl residuais devem ser pelo menos o número de respostas e, para o teste de Box, cada grupo precisa de mais linhas do que respostas.",
+   "**Sensível a valores atípicos e a forte não normalidade** — um atípico multivariado pode não se destacar em nenhuma resposta isolada.",
+   "**Enfraquece quando há muitas respostas e a diferença está numa só:** as respostas a mais acrescentam gl sem sinal."
+  ],
+  "assumptions": [
+   {
+    "name": "Observações independentes",
+    "meaning": "Cada linha é uma unidade separada (com blocos — uma por célula bloco × grupo).",
+    "biostat": "Não é verificado por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Normalidade multivariada dentro dos grupos",
+    "meaning": "As respostas num grupo são normais multivariadas; com n iguais e não pequenos a MANOVA é robusta a isto.",
+    "biostat": "Não é verificado; a normalidade de cada resposta está no seu formulário."
+   },
+   {
+    "name": "Matrizes de covariância iguais nos grupos",
+    "meaning": "A dispersão e as correlações das respostas são as mesmas nos grupos.",
+    "biostat": "Teste de Box com limiar 0.001 — diagnóstico; quando é violado, a estatística principal Pillai mantém-se robusta."
+   }
+  ],
+  "map_intro": [
+   "A folha «Comparar grupos nas respostas em conjunto (MANOVA)» é escolhida pelo **utilizador** na bifurcação «Várias respostas» (R2): não há sinal, porque o mapa considera uma resposta de cada vez. As folhas vizinhas são cada resposta em separado (tabela resumo) e as componentes principais (estrutura sem grupos)."
+  ],
+  "neighbours": [
+   {
+    "method": "batch_group_comparison",
+    "signals": [],
+    "when": "é preciso saber que respostas separam os grupos",
+    "advantage": "Um teste por resposta, P corrigido por Holm, letras",
+    "cost": "As correlações das respostas são ignoradas"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "não há grupos ou é preciso ver a estrutura das respostas",
+    "advantage": "Que respostas andam juntas, biplot",
+    "cost": "Uma descrição, sem teste"
+   },
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "só é preciso um resumo por grupo",
+    "advantage": "Médias e DP de cada resposta por grupo",
+    "cost": "Sem teste"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "Uma coluna com códigos numéricos de grupos (1, 2, 3): torne-a categoria — senão acaba entre as respostas."
+   },
+   {
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "text": "Estrutura com blocos: indique a coluna de blocos — os grupos testam-se após os blocos."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Valores atípicos nas respostas afetam as matrizes $H$ e $E$: verifique os valores extremos no formulário da resposta."
+   }
+  ],
+  "next": "Uma MANOVA significativa é sinal para procurar onde está a diferença: **[cada resposta em separado](method:batch_group_comparison)** mostra as respostas, **[as componentes principais](method:principal_components)** mostram como as respostas se relacionam. As combinações de respostas que melhor separam os grupos virão da análise discriminante — o passo seguinte do plano.",
+  "sources": {
+   "model": "[proposta: Johnson & Wichern 2007; Olson 1974; Box 1949]; Welham et al. (2015), p. 538; fórmulas F — `summary.manova` no R.",
+   "pros_cons": "[proposta: Johnson & Wichern 2007; Olson 1974]; [BioStat].",
+   "assumptions": "[proposta: Johnson & Wichern 2007; Box 1949]."
+  },
+  "symbols": [
+   "mv_y",
+   "mv_H",
+   "mv_E",
+   "mv_l",
+   "mv_s",
+   "mv_V",
+   "mv_W",
+   "mv_M",
+   "N",
+   "P"
+  ]
+ }
+}

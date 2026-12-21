@@ -641,6 +641,31 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Constant columns: {columns}.`,
     pt: `Colunas constantes: {columns}.`,
   },
+  manova_few_responses: {
+    ru: `Нужно хотя бы 2 отклика.`,
+    en: `At least 2 responses are needed.`,
+    pt: `São precisas pelo menos 2 respostas.`,
+  },
+  manova_one_group: {
+    ru: `Нужно хотя бы 2 группы.`,
+    en: `At least 2 groups are needed.`,
+    pt: `São precisos pelo menos 2 grupos.`,
+  },
+  manova_few_df: {
+    ru: `Остаточных df ({df}) меньше числа откликов ({p}): матрица ошибок вырождена.`,
+    en: `Residual df ({df}) are fewer than responses ({p}): the error matrix is singular.`,
+    pt: `Os gl residuais ({df}) são menos do que as respostas ({p}): a matriz de erro é singular.`,
+  },
+  manova_box_skipped: {
+    ru: `Тест Бокса не считается: в группе {n} строк при {p} откликах (нужно больше строк, чем откликов).`,
+    en: `Box's test is not computed: a group has {n} rows for {p} responses (more rows than responses are needed).`,
+    pt: `O teste de Box não é calculado: um grupo tem {n} linhas para {p} respostas (são precisas mais linhas do que respostas).`,
+  },
+  manova_box_unequal: {
+    ru: `Тест Бокса: ковариационные матрицы групп различаются (P < {alpha}). Поэтому основная статистика — Пиллаи: она устойчивее остальных; Бокс очень чувствителен при большом n и к ненормальности.`,
+    en: `Box's test: the covariance matrices of the groups differ (P < {alpha}). This is why Pillai is the primary statistic: it is more robust than the others; Box's test is very sensitive with large n and to non-normality.`,
+    pt: `Teste de Box: as matrizes de covariância dos grupos diferem (P < {alpha}). Por isso a estatística principal é Pillai: é mais robusta do que as outras; o teste de Box é muito sensível com n grande e à não normalidade.`,
+  },
   split_power_not_reached: {
     ru: `Целевая мощность не достигнута до m = {n_max} для сравнений: {which}.`,
     en: `The target power is not reached up to m = {n_max} for the comparisons: {which}.`,

@@ -171,7 +171,6 @@ export function SensoryMap(props: Props) {
             selected={selection?.method} methodLeaf={methodLeaf?.id}
             registry={recognition?.registry ?? []} computing={props.computing}
             context={props.context} hasRoles={props.hasRoles} onDeadEndScript={props.onDeadEndScript}
-            onPick={pick}
           />
           <Legend />
         </>
@@ -459,14 +458,7 @@ interface DetailsProps {
   context: Context;
   hasRoles: boolean;
   onDeadEndScript?: (leaf: string) => Promise<void>;
-  /** Переход на другой лист карты (тупик «совместно» → «по отдельности»). */
-  onPick: (node: TreeNode) => void;
 }
-
-/** Тупик → лист, который отвечает на часть вопроса средствами сайта. */
-const DEAD_END_FALLBACK: Record<string, { leaf: string; label: string }> = {
-  "R2.multivariate": { leaf: "R2.batch", label: "map.eachResponse" },
-};
 
 /** Узел, под которым лежат все планы с независимыми единицами (линейные модели). */
 const DESIGNS_ROOT = "B1";
@@ -551,13 +543,6 @@ function Details(props: DetailsProps) {
       ))}
       {node?.status === "missing" && R_DEAD_ENDS.has(node.id) && props.onDeadEndScript && (
         <DeadEndButton leaf={node.id} onScript={props.onDeadEndScript} />
-      )}
-      {node && DEAD_END_FALLBACK[node.id] && (
-        <button type="button" title={t("map.eachResponseHint")}
-          onClick={() => props.onPick(getNode(DEAD_END_FALLBACK[node.id].leaf)!)}
-          style={{ ...s.button, padding: "0.3rem 0.7rem", fontSize: "0.82rem", margin: "0.2rem 0 0.5rem 0.4rem" }}>
-          {t(DEAD_END_FALLBACK[node.id].label)}
-        </button>
       )}
       {signals.length > 0 && <SignalList signals={signals} />}
     </div>

@@ -643,6 +643,19 @@ CATALOG: list[MethodSpec] = [
         description="Каждый отклик — своим тестом; P с поправкой на число откликов, η², буквы.",
     ),
     MethodSpec(
+        method="manova",
+        label="MANOVA: группы по набору откликов совместно",
+        group="Сравнение нескольких групп",
+        slots={"group": _FACTOR, "block": _FACTOR},
+        slot_labels={"group": "Колонка групп", "block": "Колонка блоков (необязательно)"},
+        optional_slots=("block",),
+        params=[
+            Param("responses", "Отклики через запятую (пусто — все числовые)", "text", ""),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Один тест на все отклики сразу: след Пиллаи, Уилкс, Хотеллинг–Лоули, Рой; тест Бокса.",
+    ),
+    MethodSpec(
         method="mean_comparisons",
         label="Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)",
         group="Сравнение нескольких групп",

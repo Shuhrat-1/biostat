@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MANOVA: groups on a set of responses jointly — BioStat</title>
+    <meta name="description" content="MANOVA: do groups differ on a set of responses jointly — Pillai&#x27;s trace, Wilks&#x27; Λ, Hotelling–Lawley, Roy, Box&#x27;s test; idea, formulas, assumptions and the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/manova/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/manova/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/manova/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/manova/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/manova/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/manova/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/manova/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/manova/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › MANOVA: groups on a set of responses jointly</nav>
+  <h1>MANOVA: groups on a set of responses jointly</h1>
+  <p class="lead">Varieties are compared on yield and height at once. Two ANOVAs are possible, but the responses are related and two tests mean two chances to err. MANOVA asks one question: do the groups differ on the set of responses as a whole?</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Each observation is a point in the space of responses. MANOVA compares the spread of the group means (matrix <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span>) with the spread within groups (matrix <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span>), taking the correlations of the responses into account. The univariate analog is F = group MS / error MS; here it is a ratio of matrices, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> [proposed: Johnson &amp; Wichern 2007].</p>
+    <p>A difference may be visible only in a combination of responses: on yield and on height alone the varieties look alike, but on “yield for a given height” they do not. MANOVA catches such a difference and separate ANOVAs miss it.</p>
+    <p>A significant MANOVA says that the groups differ <b>somewhere</b> in the set of responses. Where exactly is the next step: <a class="mlink" href="/methods/batch_group_comparison/" title="Open the method description">each response separately</a> and discriminant analysis (planned for this stage).</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf y_{ij}</annotation></semantics></math></span></td><td>vector of responses of observation <i>j</i> in group <i>i</i> (all responses at once)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span></td><td>hypothesis matrix: the spread of the group means (multivariate analog of the group SS)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span></td><td>error matrix: the spread within groups (multivariate analog of the error SS)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell_i</annotation></semantics></math></span></td><td>eigenvalues of the matrix <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> — all four statistics are built from them</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span></td><td>number of nonzero eigenvalues: the smaller of the number of responses and the group df</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span></td><td>Pillai&#x27;s trace — the primary MANOVA statistic in BioStat</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Λ</mi></mrow><annotation encoding="application/x-tex">\Lambda</annotation></semantics></math></span></td><td>Wilks&#x27; Λ: the share of the generalized variance not related to the groups (smaller — stronger difference)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span></td><td>Box&#x27;s statistic for the equality of the covariance matrices of the groups</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>total number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Hypothesis and error matrices</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>H</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><mi>E</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mi>j</mi></munder><mo stretchy="false">(</mo><msub><mi mathvariant="bold">y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msub><mi mathvariant="bold">y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi mathvariant="bold">y</mi><mo>ˉ</mo></mover><mi>i</mi></msub><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>≥</mo><mo>⋯</mo><mo>≥</mo><msub><mi mathvariant="normal">ℓ</mi><mi>s</mi></msub><mo>:</mo><mtext> eigenvalues of </mtext><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">H = \sum_i n_i(\bar{\mathbf y}_i - \bar{\mathbf y})(\bar{\mathbf y}_i - \bar{\mathbf y})^\top,\qquad E = \sum_i\sum_j(\mathbf y_{ij} - \bar{\mathbf y}_i)(\mathbf y_{ij} - \bar{\mathbf y}_i)^\top,\qquad \ell_1 \ge \dots \ge \ell_s:\ \text{eigenvalues of } E^{-1}H</annotation></semantics></math></span></div>
+    <p>With blocks <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> is for groups after blocks and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span> is the residual of the “block + group” model, as <span class="sig">manova()</span> in R. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>p</mi><mo separator="true">,</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">s = \min(p, t-1)</annotation></semantics></math></span> is the number of nonzero <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell_i</annotation></semantics></math></span>.</p>
+    <h3>Four statistics</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi mathvariant="normal">Λ</mi><mo>=</mo><munder><mo>∏</mo><mi>i</mi></munder><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><mi>T</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="1em"/><mi>θ</mi><mo>=</mo><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">V = \sum_i \frac{\ell_i}{1+\ell_i},\quad \Lambda = \prod_i \frac{1}{1+\ell_i},\quad T = \sum_i \ell_i,\quad \theta = \ell_1</annotation></semantics></math></span></div>
+    <p>Pillai (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span>), Wilks (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Λ</mi></mrow><annotation encoding="application/x-tex">\Lambda</annotation></semantics></math></span>), Hotelling–Lawley (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span>), Roy (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span>). Their F approximations are the <span class="sig">summary.manova</span> formulas in R; for Roy, F is an upper bound and its P is too small. The primary one in BioStat is Pillai: it is more robust than the others when the group covariances are unequal or the n differ [proposed: Olson 1974].</p>
+    <h3>In the example: three varieties, two responses</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo>=</mo><mn>1.570</mn><mo separator="true">,</mo><mspace width="1em"/><mi>F</mi><mo stretchy="false">(</mo><mn>4</mn><mo separator="true">;</mo><mtext> </mtext><mn>30</mn><mo stretchy="false">)</mo><mo>=</mo><mn>27.41</mn><mo separator="true">,</mo><mspace width="1em"/><msubsup><mi>η</mi><mtext>mv</mtext><mn>2</mn></msubsup><mo>=</mo><mfrac><mi>V</mi><mi>s</mi></mfrac><mo>=</mo><mn>0.785</mn></mrow><annotation encoding="application/x-tex">V = 1.570,\quad F(4;\ 30) = 27.41,\quad \eta^2_{\text{mv}} = \frac{V}{s} = 0.785</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>η</mi><mtext>mv</mtext><mn>2</mn></msubsup><mo>=</mo><mi>V</mi><mi mathvariant="normal">/</mi><mi>s</mi></mrow><annotation encoding="application/x-tex">\eta^2_{\text{mv}} = V/s</annotation></semantics></math></span> is the share of the generalized variance related to the groups (0–1).</p>
+    <h3>Box&#x27;s test</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>M</mi><mo>=</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>S</mi><mi>p</mi></msub><mi mathvariant="normal">∣</mi><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>ln</mi><mo>⁡</mo><mi mathvariant="normal">∣</mi><msub><mi>S</mi><mi>i</mi></msub><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mspace width="2em"/><mi>M</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>c</mi><mo stretchy="false">)</mo><mo>∼</mo><msubsup><mi>χ</mi><mrow><mi>p</mi><mo stretchy="false">(</mo><mi>p</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>2</mn></mrow><mn>2</mn></msubsup><mo separator="true">;</mo><mspace width="2em"/><mi>M</mi><mo>=</mo><mn>23.13</mn><mo separator="true">,</mo><mtext> </mtext><msup><mi>χ</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mn>6</mn><mo stretchy="false">)</mo><mo>=</mo><mn>18.67</mn></mrow><annotation encoding="application/x-tex">M = (N-t)\ln|S_p| - \sum_i (n_i - 1)\ln|S_i|,\qquad M(1-c) \sim \chi^2_{p(p+1)(t-1)/2};\qquad M = 23.13,\ \chi^2(6) = 18.67</annotation></semantics></math></span></div>
+    <p>Whether the covariance matrices of the groups <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">S_i</annotation></semantics></math></span> (with the pooled <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">S_p</annotation></semantics></math></span>) are equal [proposed: Box 1949]. The test is very sensitive with large n and to non-normality, hence the 0.001 threshold and diagnostics only: the method does not change.</p>
+    <h3>On the example</h3>
+    <p class="note">Site example: 3 varieties with 6 plots each, responses — yield and height. Pillai&#x27;s trace V = 1.570, F(4; 30) = 27.4, P &lt; 0.001; Wilks&#x27; Λ = 0.0032. The varieties differ on the pair of responses; η²mv = 0.79. Box&#x27;s test: χ²(6) = 18.67, P = 0.0048 — below 0.05 but above the 0.001 threshold: with six plots per variety Box&#x27;s test is unstable, and Pillai is the right choice here.</p>
+    <p class="src">[proposed: Johnson &amp; Wichern 2007; Olson 1974; Box 1949]; Welham et al. (2015), p. 538; F formulas — <span class="sig">summary.manova</span> in R.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>One test for a set of responses:</b> the probability of a false finding is controlled for the whole set at once, without a correction for the number of responses [proposed: Johnson &amp; Wichern 2007].</li>
+      <li><b>Takes the correlations of the responses into account</b> and finds differences visible only in their combination.</li>
+      <li><b>All four statistics and Box&#x27;s test</b> — as in R and SPSS; the primary one is Pillai, the most robust [proposed: Olson 1974].</li>
+      <li><b>Optional blocks:</b> groups are tested after blocks, as <span class="sig">manova()</span> in R.</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Does not say which responses and which groups differ:</b> for that use <a class="mlink" href="/methods/batch_group_comparison/" title="Open the method description">each response separately</a> and discriminant analysis [BioStat].</li>
+      <li><b>Needs more rows than responses:</b> the residual df must be at least the number of responses, and for Box&#x27;s test each group needs more rows than responses.</li>
+      <li><b>Sensitive to outliers and strong non-normality</b> — a multivariate outlier may not stand out in any single response.</li>
+      <li><b>Weakens when there are many responses but the difference is in one:</b> extra responses add df without signal.</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Johnson &amp; Wichern 2007; Olson 1974]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Independent observations</td><td>Each row is a separate unit (with blocks — one per block × group cell).</td><td>Not checked by calculation — it is a property of the design.</td></tr>
+<tr><td>Multivariate normality within groups</td><td>The responses in a group are multivariate normal; with equal and not small n MANOVA is robust to this.</td><td>Not checked; the normality of each response is in its form.</td></tr>
+<tr><td>Equal covariance matrices of the groups</td><td>The spread and correlations of the responses are the same in the groups.</td><td>Box&#x27;s test with the 0.001 threshold — diagnostics; when it is violated the primary Pillai statistic stays robust.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Johnson &amp; Wichern 2007; Box 1949].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Several responses</span>›<span class="here">Compare groups on the responses jointly (MANOVA)</span></div>
+    <p>The leaf “Compare groups on the responses jointly (MANOVA)” is chosen by the <b>user</b> at the fork “Several responses” (R2): there is no signal, because the map considers one response at a time. The neighboring leaves are each response separately (summary table) and principal components (structure without groups).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/batch_group_comparison/" title="Open the method description">Comparison of groups across many responses (summary table)</a></td><td>you need to know which responses separate the groups</td><td>A test for each response, Holm-adjusted P, letters</td><td>Correlations of the responses are ignored</td></tr>
+<tr><td><a class="mlink" href="/methods/principal_components/" title="Open the method description">Principal components (PCA)</a></td><td>there are no groups or a look at the structure of the responses is needed</td><td>Which responses go together, biplot</td><td>A description, no test</td></tr>
+<tr><td><a class="mlink" href="/methods/describe_by_group/" title="Open the method description">Descriptive statistics by group</a></td><td>only a summary by group is needed</td><td>Means and SDs of each response by group</td><td>No test</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B2.6</span> (hint) A column with numeric group codes (1, 2, 3): make it a category — otherwise it ends up among the responses.</li>
+      <li><span class="sig">B1.2</span> / <span class="sig">B1.8</span> (hint) Structure with blocks: set the block column — groups are tested after blocks.</li>
+      <li><span class="sig">DIAG.1</span> Outliers in the responses affect the matrices <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span>: check the extreme values in the response&#x27;s form.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>A significant MANOVA is a signal to look for where the difference is: <b><a class="mlink" href="/methods/batch_group_comparison/" title="Open the method description">each response separately</a></b> shows the responses, <b><a class="mlink" href="/methods/principal_components/" title="Open the method description">principal components</a></b> show how the responses are related. The combinations of responses that best separate the groups will come from discriminant analysis — the next step of the plan.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: Welham et al. (2015), p. 538; proposed: Olson 1974</li>
+      <li>Tests that call the method: 3</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R stats (manova, summary.manova); Box&#x27;s test — formula (heplots::boxM), 2026-12-21): four statistics with their F, df and P — eigenvalues of E⁻¹H and the summary.manova formulas; checked against manova() in the R template; Box&#x27;s M — χ² approximation</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=manova&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/batch_group_comparison/"><small>← Previous</small>Comparison of groups across many responses (summary table)</a><a class="next" href="/methods/mean_comparisons/"><small>Next →</small>Adjusted mean comparisons (Tukey, Dunnett, Holm, FDR)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=manova&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#manova">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#manova" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

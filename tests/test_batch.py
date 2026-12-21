@@ -124,8 +124,7 @@ def test_front_texts_messages_and_methods_exist() -> None:
 
     i18n = (WEB / "i18n.tsx").read_text(encoding="utf-8")
     src = (WEB / "BatchTable.tsx").read_text(encoding="utf-8")
-    keys = set(re.findall(r't\("([\w.]+)"\)', src)) | {"batch.export", "param.responses", "param.responsesAll",
-                                                       "map.eachResponse", "map.eachResponseHint"}
+    keys = set(re.findall(r't\("([\w.]+)"\)', src)) | {"batch.export", "param.responses", "param.responsesAll"}
     keys |= {f"batch.{k}.{v}" for k, vs in {"stat": ("welch", "f", "kw", "rcbd"),
                                              "corr": ("holm", "bonferroni", "fdr"),
                                              "letters": ("welch", "f", "rcbd")}.items() for v in vs}

@@ -382,11 +382,51 @@ def _pca(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+BOX_M_R = """box_m <- function(Y, g) {
+  g <- factor(g); k <- nlevels(g); p <- ncol(Y); n <- as.vector(table(g)); N <- sum(n)
+  S <- lapply(levels(g), function(l) cov(Y[g == l, , drop = FALSE]))
+  Sp <- Reduce(`+`, Map(function(s, ni) (ni - 1) * s, S, n)) / (N - k)
+  M <- (N - k) * log(det(Sp)) - sum(mapply(function(s, ni) (ni - 1) * log(det(s)), S, n))
+  c1 <- (sum(1 / (n - 1)) - 1 / (N - k)) * (2 * p^2 + 3 * p - 1) / (6 * (p + 1) * (k - 1))
+  chi <- M * (1 - c1); df <- p * (p + 1) * (k - 1) / 2
+  c(M = M, chi2 = chi, df = df, p = pchisq(chi, df, lower.tail = FALSE))
+}"""
+_MANOVA_R = {"pillai": "Pillai", "wilks": "Wilks", "hotelling_lawley": "Hotelling-Lawley", "roy": "Roy"}
+
+
+def _manova(run: dict, ctx: Ctx) -> list[str] | None:
+    """manova(): четыре статистики группы (после блока) — значение, F, df, P; тест Бокса."""
+    res, c = run["result"], run["columns"]
+    par = res["parameters"]
+    if not par.get("tests"):
+        return None
+    g, block = c["group"], c.get("block")
+    keep = " & ".join(["complete.cases(Y)", f"!is.na(d[[{_str(g)}]])"]
+                      + ([f"!is.na(d[[{_str(block)}]])"] if block else []))
+    rhs = (f"{_col(block)} + " if block else "") + _col(g)
+    lines = [f"Y <- as.matrix(d[{_vec(par['variables'])}])", f"keep <- {keep}",
+             "dd <- d[keep, ]; Ym <- Y[keep, , drop = FALSE]", f"fit <- manova(Ym ~ {rhs}, data = dd)",
+             ctx.check("n", res["n"], "nrow(Ym)"), f"# {ctx.t['manova_row']}"]
+    for row in par["tests"]:
+        name = _MANOVA_R[row["test"]]
+        lines += [f"st <- summary(fit, test = {_str(name)})$stats; i <- nrow(st) - 1", "print(st)",
+                  ctx.check(name, row["value"], "st[i, 2]"), ctx.check(f"{name}: F", row["F"], "st[i, 3]"),
+                  ctx.check(f"{name}: df1", row["df1"], "st[i, 4]"),
+                  ctx.check(f"{name}: df2", row["df2"], "st[i, 5]"),
+                  ctx.check_p(f"{name}: P", row["p"], "st[i, 6]")]
+    if box := par.get("box"):
+        lines += [f"# {ctx.t['box_how']}", BOX_M_R, f"bx <- box_m(Ym, dd[[{_str(g)}]])", "print(bx)",
+                  ctx.check(ctx.t["box_m"], box["M"], 'bx["M"]'), ctx.check("χ²", box["chi2"], 'bx["chi2"]'),
+                  ctx.check("df", box["df"], 'bx["df"]'), ctx.check_p(f"{ctx.t['box_m']}: P", box["p"], 'bx["p"]'),
+                  f"if (requireNamespace(\"heplots\", quietly = TRUE)) print(heplots::boxM(Ym, dd[[{_str(g)}]]))"]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
-    "kruskal_wallis": _kruskal, "principal_components": _pca,
+    "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
 }
 
 
@@ -518,7 +558,7 @@ def _prepared(run: dict, table: Any) -> dict:
 
 # --- Тупики карты: расчёт в R без сверки -------------------------------------------------------------
 
-DEAD_ENDS = ("R2.multivariate", "R2.censored", "DIAG.serial")
+DEAD_ENDS = ("R2.censored", "DIAG.serial")
 _RESPONSE = ("value", "y", "response", "count")
 
 
@@ -528,23 +568,6 @@ def _role(roles: dict, *slots: str) -> str | None:
 
 def _r_name(value: str | None) -> str:
     return "NULL" if value is None else _str(value)
-
-
-def _multivariate(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
-    group = _role(roles, "group", "factor_a")
-    numeric = [p.name for p in table.profiles if p.detected_type.value == "numeric" and p.name != group]
-    settings = [f"RESPONSES <- {_vec(numeric)}  # {t['responses']}", f"GROUP <- {_r_name(group)}  # {t['group']}"]
-    code = ["Y <- as.matrix(d[RESPONSES])",
-            "if (!is.null(GROUP)) {",
-            "  fit <- manova(Y ~ d[[GROUP]])",
-            "  print(summary(fit, test = \"Pillai\"))",
-            "  print(summary(fit, test = \"Wilks\"))",
-            "  print(summary.aov(fit))",
-            "}",
-            f"pc <- prcomp(na.omit(d[RESPONSES]), scale. = TRUE)  # {t['pca_note']}",
-            "print(summary(pc))",
-            "print(round(pc$rotation[, seq_len(min(3, ncol(pc$rotation)))], 3))"]
-    return settings, set(), code
 
 
 def _censored(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
@@ -586,7 +609,7 @@ def _serial(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list
     return settings, {"nlme"}, code
 
 
-DEAD_BUILDERS = {"R2.multivariate": _multivariate, "R2.censored": _censored, "DIAG.serial": _serial}
+DEAD_BUILDERS = {"R2.censored": _censored, "DIAG.serial": _serial}
 
 
 def dead_end_script(table: Any, raw: bytes | None, leaf: str, roles: dict, meta: dict, lang: str) -> str:
