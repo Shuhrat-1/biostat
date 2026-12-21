@@ -112,6 +112,7 @@ LABELS: dict[str, dict[str, str]] = {
         "Регрессия: пошаговый отбор": "Regression: stepwise selection",
         "Регрессия: сравнение моделей кросс-валидацией": "Regression: model comparison by cross-validation",
         "Корреляция Пирсона": "Pearson correlation",
+        "Главные компоненты (PCA)": "Principal components (PCA)",
         "Корреляция Спирмена (ранговая)": "Spearman correlation (rank)",
     },
     "pt": {
@@ -193,6 +194,7 @@ LABELS: dict[str, dict[str, str]] = {
         "Регрессия: пошаговый отбор": "Regressão: seleção passo a passo",
         "Регрессия: сравнение моделей кросс-валидацией": "Regressão: comparação de modelos por validação cruzada",
         "Корреляция Пирсона": "Correlação de Pearson",
+        "Главные компоненты (PCA)": "Componentes principais (PCA)",
         "Корреляция Спирмена (ранговая)": "Correlação de Spearman (postos)",
     },
 }
@@ -323,6 +325,7 @@ DESCRIPTIONS: dict[str, dict[str, str]] = {
         "Сила и направление линейной связи двух переменных (r) и тест ρ = 0.": (
             "Strength and direction of the linear relationship between two variables (r) and a test of ρ = 0."
         ),
+        "Структура многих числовых колонок: собственные значения, нагрузки, биплот.": "Structure of many numeric columns: eigenvalues, loadings, biplot.",
     },
     "pt": {
         "Сравнивает центр выборки с эталоном μ₀ без допущения нормальности: R⁺, R⁻, псевдомедиана Ходжеса–Лемана с ДИ.": "Compara o centro de uma amostra com uma referência μ₀ sem pressupor normalidade: R⁺, R⁻ e a pseudomediana de Hodges–Lehmann com IC.",
@@ -448,6 +451,7 @@ DESCRIPTIONS: dict[str, dict[str, str]] = {
         "Сила и направление линейной связи двух переменных (r) и тест ρ = 0.": (
             "Força e direção da relação linear entre duas variáveis (r) e teste de ρ = 0."
         ),
+        "Структура многих числовых колонок: собственные значения, нагрузки, биплот.": "Estrutura de muitas colunas numéricas: valores próprios, cargas, biplot.",
     },
 }
 
@@ -478,6 +482,9 @@ LABELS_MISC: dict[str, dict[str, str]] = {
         "Степень полинома": "Polynomial degree",
         "Поправка для пар (тест Данна)": "Correction for pairs (Dunn's test)",
         "Процедура": "Procedure",
+        "Колонки (пусто — все числовые)": "Columns (empty — all numeric)",
+        "Шкала": "Scale",
+        "Колонка групп (необязательно, только цвет точек)": "Group column (optional, point color only)",
         "Отклики через запятую (пусто — все числовые)": "Responses, comma-separated (empty — all numeric)",
         "Тест": "Test",
         "Поправка на число откликов": "Correction for the number of responses",
@@ -670,6 +677,9 @@ LABELS_MISC: dict[str, dict[str, str]] = {
         "Степень полинома": "Grau do polinómio",
         "Поправка для пар (тест Данна)": "Correção para os pares (teste de Dunn)",
         "Процедура": "Procedimento",
+        "Колонки (пусто — все числовые)": "Colunas (vazio — todas as numéricas)",
+        "Шкала": "Escala",
+        "Колонка групп (необязательно, только цвет точек)": "Coluna de grupos (opcional, só a cor dos pontos)",
         "Отклики через запятую (пусто — все числовые)": "Respostas separadas por vírgulas (vazio — todas as numéricas)",
         "Тест": "Teste",
         "Поправка на число откликов": "Correção para o número de respostas",

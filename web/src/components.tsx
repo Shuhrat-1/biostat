@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NumberField } from "./NumberField";
 import { BatchTable } from "./BatchTable";
+import { PCA_METHOD, PcaTables } from "./PcaTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -1182,8 +1183,8 @@ function optionLabel(t: (key: string) => string, param: string, value: string): 
  * Отклики пакетного режима: чипы числовых колонок. Пусто («все числовые») — ядро берёт все
  * числовые колонки, кроме групп и блоков; выбор — по строке на отклик (в имени бывает запятая).
  */
-function ResponsesField({ numeric, value, onChange }: {
-  numeric: string[]; value: string; onChange: (v: string) => void;
+function ResponsesField({ numeric, value, onChange, label }: {
+  numeric: string[]; value: string; onChange: (v: string) => void; label: string;
 }) {
   const t = useT();
   const picked = value.trim() ? value.split("\n").filter((x) => numeric.includes(x)) : numeric;
@@ -1201,7 +1202,7 @@ function ResponsesField({ numeric, value, onChange }: {
   });
   return (
     <fieldset style={{ flexBasis: "100%", border: "none", padding: 0, margin: 0 }}>
-      <legend style={s.label}>{t("param.responses").replace("{n}", String(picked.length))}</legend>
+      <legend style={s.label}>{t(label).replace("{n}", String(picked.length))}</legend>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {numeric.map((col) => (
           <button key={col} type="button" aria-pressed={picked.includes(col)} onClick={() => toggle(col)}
@@ -1242,9 +1243,10 @@ function ParamField({
   // Источник подстановки: "" = ручной ввод, иначе имя колонки.
   const [source, setSource] = useState<string>("");
 
-  if (param.name === "responses") {
+  if (param.name === "responses" || param.name === "variables") {
     const numeric = Object.keys(summaryValues).filter((col) => !taken.includes(col));
-    return <ResponsesField numeric={numeric} value={String(value ?? "")} onChange={onChange} />;
+    return <ResponsesField numeric={numeric} value={String(value ?? "")} onChange={onChange}
+      label={param.name === "variables" ? "param.variables" : "param.responses"} />;
   }
 
   if (param.kind === "text") {
@@ -2061,7 +2063,8 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
   const effectKeys = new Set(effectRows(result.statistics).map((r) => r.key));
   // Пакетный режим: число откликов и значимых — в строке вывода под сводной таблицей.
   const batch = result.method === "batch_group_comparison";
-  const stats = batch ? [] : Object.entries(result.statistics).filter(
+  const pca = result.method === PCA_METHOD; // числа PCA — в строке вывода и таблицах
+  const stats = batch || pca ? [] : Object.entries(result.statistics).filter(
     ([k, v]) => !(anova && duplicatesAnova(k, v, anova)) && !effectKeys.has(k),
   );
   const alpha = alphaOf(result);
@@ -2165,6 +2168,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       <ComparisonsBlock params={result.parameters ?? {}} />
       <PredictionsBlock params={result.parameters ?? {}} />
       {batch ? <BatchTable result={result} onOpenMethod={onOpenMethod} />
+        : pca ? <PcaTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

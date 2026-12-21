@@ -406,7 +406,8 @@ CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd",
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
                   "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
                   "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
-                  "scheffe_test", "replication_power", "batch_group_comparison"}
+                  "scheffe_test", "replication_power", "batch_group_comparison",
+                  "principal_components"}
 
 # Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
 # нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).
@@ -494,6 +495,9 @@ def _example_signals(cfg: dict) -> list[dict]:
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
         rows = list(zip(*cols))
+    elif "variables" in cfg:  # PCA: числовые колонки без ролей
+        names = list(example["columns"])
+        rows, roles = [list(r) for r in example["rows"]], {}
     elif "responses" in cfg:  # пакетный режим: фактор в роли group и отклики без роли
         names = [cfg["factor"], *(n.strip() for n in cfg["responses"].split(","))]
         cols = [me.column(example, names[0])] + [[repr(v) for v in me.numbers(me.column(example, n))]

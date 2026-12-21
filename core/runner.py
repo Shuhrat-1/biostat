@@ -92,6 +92,11 @@ def _batch(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatR
     return fn(table, cols["group"], cols.get("block"), **kw)
 
 
+def _multivariate(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
+    # Много числовых колонок сразу (PCA): метод берёт их из таблицы, группа — по желанию.
+    return fn(table, cols.get("group"), **kw)
+
+
 def _planning(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
     # Планирование без данных: только параметры (гл. 19).
     return fn(**kw)
@@ -101,7 +106,7 @@ CALLS: dict[str, Callable[..., StatResult]] = {
     "many_groups": _many_groups, "two_groups": _two_groups, "blocked": _blocked,
     "structured": _structured, "categorical": _categorical, "multi": _multi,
     "multi_group": _multi_group, "xy": _xy, "paired": _paired, "single": _single,
-    "summary": _summary, "planning": _planning, "batch": _batch,
+    "summary": _summary, "planning": _planning, "batch": _batch, "multivariate": _multivariate,
 }
 
 

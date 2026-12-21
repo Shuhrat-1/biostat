@@ -22,7 +22,7 @@ TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encodin
 KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
         "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
-        "kruskal_wallis": "many_groups"}
+        "kruskal_wallis": "many_groups", "principal_components": "multivariate"}
 
 
 def _example(name: str):
@@ -175,3 +175,11 @@ def test_kruskal_with_two_groups_has_no_dunn_block() -> None:
 def test_batch_kruskal_letters_come_from_dunn() -> None:
     text = _script("field_trial", [("batch_group_comparison", {"group": "сорт"}, {"test": "kw"})])
     assert "dunn_pair <- function" in text and text.count("cld_mismatch(p_of,") == 3
+
+
+def test_pca_checks_spectrum_vectors_loadings_and_scores_with_sign_alignment() -> None:
+    text = _script("welham_triticum_traits", [("principal_components", {}, {})])
+    assert "prcomp(X, scale. = TRUE)" in text and "sgn <- function(k)" in text
+    assert text.count("sgn(1) * pc$rotation[") == 5 and text.count("sgn(3) * pc$x[") == 3
+    cov = _script("welham_triticum_traits", [("principal_components", {}, {"scale": "covariance"})])
+    assert "prcomp(X, scale. = FALSE)" in cov

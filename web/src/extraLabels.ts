@@ -246,6 +246,7 @@ const TITLES: Record<Lang, Dict> = {
 
 const COLUMNS: Record<Lang, Dict> = {
   ru: {
+    component: "Компонента", eigenvalue: "λ", percent: "%", cumulative: "Накопл. %", broken_stick: "Сломанная трость, %", kaiser: "Кайзер (λ > 1)", stick: "Выше трости",
     group1: "Группа 1", group2: "Группа 2", pair: "Сравнение", mean_diff: "Разность средних",
     median_diff: "Разность медиан", hl_shift: "Сдвиг Ходжеса–Лемана", ci_lower: "ДИ, нижняя", ci_upper: "ДИ, верхняя",
     lower: "Нижняя граница", upper: "Верхняя граница", half_width: "Полуширина ДИ", ci_method: "Метод ДИ",
@@ -310,6 +311,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "df делянки",
   },
   en: {
+    component: "Component", eigenvalue: "λ", percent: "%", cumulative: "Cumulative %", broken_stick: "Broken stick, %", kaiser: "Kaiser (λ > 1)", stick: "Above the stick",
     group1: "Group 1", group2: "Group 2", pair: "Comparison", mean_diff: "Difference in means",
     median_diff: "Difference in medians", hl_shift: "Hodges–Lehmann shift", ci_lower: "CI, lower", ci_upper: "CI, upper",
     lower: "Lower bound", upper: "Upper bound", half_width: "CI half-width", ci_method: "CI method",
@@ -374,6 +376,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "Plot df",
   },
   pt: {
+    component: "Componente", eigenvalue: "λ", percent: "%", cumulative: "% acumulada", broken_stick: "Bastão quebrado, %", kaiser: "Kaiser (λ > 1)", stick: "Acima do bastão",
     group1: "Grupo 1", group2: "Grupo 2", pair: "Comparação", mean_diff: "Diferença de médias",
     median_diff: "Diferença de medianas", hl_shift: "Deslocamento de Hodges–Lehmann", ci_lower: "IC, inferior", ci_upper: "IC, superior",
     lower: "Limite inferior", upper: "Limite superior", half_width: "Semiamplitude do IC", ci_method: "Método do IC",
@@ -447,9 +450,9 @@ export function humanize(key: string): string {
 
 /** Один ключ у разных методов значит разное: «метод.ключ» важнее общего. */
 const METHOD_TITLES: Record<Lang, Dict> = {
-  ru: { "glm_analysis.cells": "Предсказания по ячейкам модели" },
-  en: { "glm_analysis.cells": "Predictions by model cell" },
-  pt: { "glm_analysis.cells": "Previsões por célula do modelo" },
+  ru: { "glm_analysis.cells": "Предсказания по ячейкам модели", "principal_components.eigen": "Собственные значения", "principal_components.loadings": "Нагрузки (корреляции переменных с компонентами)", "principal_components.eigenvectors": "Собственные векторы (коэффициенты)", "principal_components.scores": "Счета наблюдений", "principal_components.group_scores": "Средние счета по группам" },
+  en: { "glm_analysis.cells": "Predictions by model cell", "principal_components.eigen": "Eigenvalues", "principal_components.loadings": "Loadings (correlations of variables with components)", "principal_components.eigenvectors": "Eigenvectors (coefficients)", "principal_components.scores": "Observation scores", "principal_components.group_scores": "Mean scores by group" },
+  pt: { "glm_analysis.cells": "Previsões por célula do modelo", "principal_components.eigen": "Valores próprios", "principal_components.loadings": "Cargas (correlações das variáveis com as componentes)", "principal_components.eigenvectors": "Vetores próprios (coeficientes)", "principal_components.scores": "Scores das observações", "principal_components.group_scores": "Scores médios por grupo" },
 };
 
 /**

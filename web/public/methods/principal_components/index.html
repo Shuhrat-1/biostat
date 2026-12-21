@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Principal components (PCA) — BioStat</title>
+    <meta name="description" content="Principal component analysis (PCA): the structure of many numeric columns — eigenvalues, loadings, biplot, the Kaiser and broken-stick rules; idea, formulas and the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/principal_components/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/principal_components/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/principal_components/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/principal_components/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/principal_components/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/principal_components/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/principal_components/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/principal_components/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Principal components (PCA)</nav>
+  <h1>Principal components (PCA)</h1>
+  <p class="lead">Five seed traits were measured — weight, length, diameter, moisture, hardness. Which of them carry the same information? Principal components find a few new axes along which the observations differ most and show which columns go together.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The columns are standardized (each has the same weight), then the direction with the largest spread of the observations is found — the first component PC1. PC2 is the next direction by spread, perpendicular to PC1, and so on. There are as many components as columns, but usually the first two or three collect almost all of the variance [proposed: Jolliffe 2002].</p>
+    <p>A loading is the correlation of a column with a component: columns with large loadings of the same sign on PC1 change together. This is a <b>description</b>, not a test: PCA does not say whether groups differ and does not split columns into causes and effects.</p>
+    <p>Groups do not enter the calculation — optionally they only color the points of the biplot. Testing whether groups differ on the set of columns is the job of MANOVA.</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">x_j</annotation></semantics></math></span></td><td>column <i>j</i> — one of the numeric traits</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>total number of observations</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span></td><td>number of columns in the analysis</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span></td><td>matrix of standardized columns: each has its mean subtracted and is divided by its SD</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math></span></td><td>eigenvalue: the variance along component <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{jk}</annotation></semantics></math></span></td><td>eigenvector coordinate: the weight of column <i>j</i> in component <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{ik}</annotation></semantics></math></span></td><td>score of observation <i>i</i> on component <i>k</i> — its coordinate on the new axis</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math></span></td><td>loading: the correlation of column <i>j</i> with component <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">b_k</annotation></semantics></math></span></td><td>share of component <i>k</i> for a random split of the variance (broken stick), %</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Decomposition</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Z</mi><mo>=</mo><mi>U</mi><mtext> </mtext><mi>S</mi><mtext> </mtext><msup><mi>V</mi><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi>λ</mi><mi>k</mi></msub><mo>=</mo><mfrac><msubsup><mi>s</mi><mi>k</mi><mn>2</mn></msubsup><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>t</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><mo stretchy="false">(</mo><mi>U</mi><mi>S</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mtext> </mtext><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">Z = U\,S\,V^\top,\qquad \lambda_k = \frac{s_k^2}{N-1},\qquad t_{ik} = (US)_{ik} = \sum_j z_{ij}\,v_{jk}</annotation></semantics></math></span></div>
+    <p>SVD of the matrix of standardized columns <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">N \times p</annotation></semantics></math></span>); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math></span> is the variance of the scores <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">t_k</annotation></semantics></math></span> on component <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>, the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math></span> sum to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span>. The same as <span class="sig">prcomp(X, scale. = TRUE)</span> in R [proposed: Jolliffe 2002].</p>
+    <h3>In the example: wheat seeds</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>=</mo><mn>2.884</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>λ</mi><mn>2</mn></msub><mo>=</mo><mn>1.102</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>λ</mi><mn>3</mn></msub><mo>=</mo><mn>0.869</mn><mo separator="true">;</mo><mspace width="2em"/><mfrac><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>+</mo><msub><mi>λ</mi><mn>2</mn></msub></mrow><mi>p</mi></mfrac><mo>=</mo><mn>79.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\lambda_1 = 2.884,\ \lambda_2 = 1.102,\ \lambda_3 = 0.869;\qquad \frac{\lambda_1 + \lambda_2}{p} = 79.7\,\%</annotation></semantics></math></span></div>
+    <p>Five columns, so an average component carries <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda = 1</annotation></semantics></math></span>.</p>
+    <h3>Loadings</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">cor</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo separator="true">,</mo><msub><mi>t</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><msqrt><msub><mi>λ</mi><mi>k</mi></msub></msqrt><mspace width="2em"/><mo stretchy="false">(</mo><mtext>standardized columns</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">r_{jk} = \operatorname{cor}(x_j, t_k) = v_{jk}\sqrt{\lambda_k}\qquad(\text{standardized columns})</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{jk}</annotation></semantics></math></span> is a coordinate of the eigenvector. The sign of a component is arbitrary: BioStat makes the largest absolute coordinate of the vector positive, R may give the opposite one — the same numbers with the other sign.</p>
+    <h3>How many components to keep</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Kaiser</mtext><mo>:</mo><mtext> </mtext><msub><mi>λ</mi><mi>k</mi></msub><mo>&gt;</mo><mover accent="true"><mi>λ</mi><mo>ˉ</mo></mover><mo>=</mo><mn>1</mn><mo separator="true">;</mo><mspace width="2em"/><mtext>stick</mtext><mo>:</mo><mtext> </mtext><msub><mi>b</mi><mi>k</mi></msub><mo>=</mo><mfrac><mn>100</mn><mi>p</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mi>k</mi></mrow><mi>p</mi></munderover><mfrac><mn>1</mn><mi>i</mi></mfrac><mtext> </mtext><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>45.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>2</mn></msub><mo>=</mo><mn>25.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\text{Kaiser}:\ \lambda_k &gt; \bar\lambda = 1;\qquad \text{stick}:\ b_k = \frac{100}{p}\sum_{i=k}^{p}\frac{1}{i}\,\%,\qquad b_1 = 45.7\,\%,\ b_2 = 25.7\,\%</annotation></semantics></math></span></div>
+    <p>Kaiser: the component carries more than the average (with standardization <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda &gt; 1</annotation></semantics></math></span>) [proposed: Kaiser 1960]. Broken stick: the share of the component is larger than for a random split of the variance into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> parts; the leading components are counted in a row [proposed: Jackson 1993]. The rules often disagree — look at the scree plot and at the meaning of the loadings.</p>
+    <h3>On the example</h3>
+    <p class="note">Site example: 190 seeds, 5 columns. PC1 explains 57.7 % — it carries weight, length and diameter (loadings 0.95, 0.98, 0.98): this is “seed size”. PC2 adds 22.0 %: moisture 0.79 against hardness −0.69. Kaiser keeps 2 components, the stick 1: λ₂ = 1.10 is just above 1, but 22.0 % is less than the 25.7 % of the stick. The last component is almost empty (λ₅ = 0.0009): weight is almost exactly set by length and diameter.</p>
+    <p class="src">[proposed: Jolliffe 2002; Kaiser 1960; Jackson 1993]; Welham et al. (2015), p. 538.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Compresses many related columns</b> into two or three axes on which the structure of the data is visible [proposed: Jolliffe 2002].</li>
+      <li><b>Needs no groups and no response:</b> suits an exploratory look at a set of traits.</li>
+      <li><b>Loadings show which columns duplicate each other</b> — a hint about what to put into a regression and where multicollinearity threatens.</li>
+      <li><b>Two rules for the number of components side by side</b> (Kaiser and the stick), not one “magic” rule [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>A description, not a test:</b> there is no P here; group differences on a set of columns are tested by MANOVA, which BioStat does not have yet [BioStat].</li>
+      <li><b>Linear relations:</b> PCA smooths a curved structure [proposed: Jolliffe 2002].</li>
+      <li><b>Sensitive to outliers</b> — one extreme row can turn a component.</li>
+      <li><b>Depends on the scale:</b> without standardization the columns with a large variance dominate; this is why columns are standardized by default.</li>
+      <li><b>Rows with a missing value in any column drop out entirely</b> [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Jolliffe 2002]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Numeric columns with linear relations</td><td>PCA looks for linear combinations; it describes a nonlinear dependence poorly.</td><td>Not checked; nonlinearity is visible on a scatterplot matrix.</td></tr>
+<tr><td>Comparable scales or standardization</td><td>On the “as is” scale a column in grams and a column in kilograms weigh differently.</td><td>Standardization by default (correlation matrix); covariance on request.</td></tr>
+<tr><td>Enough rows</td><td>Loadings are stable when there are clearly more rows than columns.</td><td>Rows not more than columns — a warning; fewer than 3 complete rows — refused.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Jolliffe 2002]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span class="here">Structure of many responses (principal components)</span></div>
+    <p>The leaf “Structure of many responses (principal components)” (R2) is chosen by the <b>user</b>: there is no signal, because the map considers one response at a time. Next to it are “Several responses one by one” (summary table by groups) and the dead end “Several responses jointly” (MANOVA, an R script for now).</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/batch_group_comparison/" title="Open the method description">Comparison of groups across many responses (summary table)</a></td><td>there are groups and the question is whether they differ on each column</td><td>A test for each column, Holm-adjusted P, letters</td><td>Relations between columns are ignored</td></tr>
+<tr><td><a class="mlink" href="/methods/describe_all/" title="Open the method description">Summary descriptive statistics</a></td><td>only a summary of each column is needed</td><td>Means, SDs, quantiles, missing values</td><td>Does not show which columns go together</td></tr>
+<tr><td><a class="mlink" href="/methods/describe_by_group/" title="Open the method description">Descriptive statistics by group</a></td><td>a summary of each column by group</td><td>Means and SDs by group</td><td>No test and no structure</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">B2.6</span> (hint) A column with numeric group codes (1, 2, 3) would enter PCA as a number: make it a category and remove it from the columns.</li>
+      <li><span class="sig">DIAG.1</span> An outlier in any column can turn a component: check the extreme points on the biplot.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>Components describe the structure. If there are groups and a test is needed — the <b><a class="mlink" href="/methods/batch_group_comparison/" title="Open the method description">summary table by groups</a></b> for each column; the joint test (MANOVA) is for now provided by the R script of the dead end “Several responses jointly”. Columns with large loadings of the same sign are candidates to replace each other in a <b><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">multiple regression</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: Welham et al. (2015), p. 538; proposed: Jolliffe 2002</li>
+      <li>Tests that call the method: 5</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R stats (prcomp), 2026-12-21): λ, shares, loadings, eigenvectors and scores — SVD (numpy), checked against prcomp(scale. = TRUE) in the R template with sign alignment</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=principal_components&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/pearson_correlation/"><small>← Previous</small>Pearson correlation</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=principal_components&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#principal_components">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#principal_components" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

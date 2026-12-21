@@ -1530,6 +1530,19 @@ CATALOG: list[MethodSpec] = [
         params=[_ALTERNATIVE, _REG_CI_LEVEL],
         description="Сила и направление линейной связи двух переменных (r) и тест ρ = 0.",
     ),
+    MethodSpec(
+        method="principal_components",
+        label="Главные компоненты (PCA)",
+        group="Связь переменных",
+        slots={"group": _FACTOR},
+        slot_labels={"group": "Колонка групп (необязательно, только цвет точек)"},
+        optional_slots=("group",),
+        params=[
+            Param("variables", "Колонки (пусто — все числовые)", "text", ""),
+            Param("scale", "Шкала", "select", "correlation", options=["correlation", "covariance"]),
+        ],
+        description="Структура многих числовых колонок: собственные значения, нагрузки, биплот.",
+    ),
 ]
 CATALOG = [_with_field(spec) for spec in CATALOG]
 

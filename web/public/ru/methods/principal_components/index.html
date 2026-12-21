@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Главные компоненты (PCA) — BioStat</title>
+    <meta name="description" content="Метод главных компонент (PCA): структура многих числовых колонок — собственные значения, нагрузки, биплот, правила Кайзера и сломанной трости; идея, формулы и место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/principal_components/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/principal_components/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/principal_components/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/principal_components/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/principal_components/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/principal_components/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/principal_components/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/principal_components/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Главные компоненты (PCA)</nav>
+  <h1>Главные компоненты (PCA)</h1>
+  <p class="lead">Измерили пять признаков семян — массу, длину, диаметр, влажность, твёрдость. Какие из них несут одну и ту же информацию? Главные компоненты находят несколько новых осей, вдоль которых наблюдения различаются сильнее всего, и показывают, какие колонки идут вместе.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Колонки стандартизуют (каждая весит одинаково), затем ищут направление, вдоль которого разброс наблюдений наибольший, — это первая компонента PC1. PC2 — следующее по разбросу направление, перпендикулярное PC1, и так далее. Компонент столько же, сколько колонок, но обычно первые две-три собирают почти всю дисперсию [предл.: Jolliffe 2002].</p>
+    <p>Нагрузка — корреляция колонки с компонентой: колонки с большими нагрузками одного знака на PC1 меняются вместе. Это <b>описание</b>, а не тест: PCA не отвечает, различаются ли группы, и не делит колонки на причины и следствия.</p>
+    <p>Группы в расчёт не входят — по желанию ими только окрашивают точки биплота. Проверить, различаются ли группы по набору колонок, — задача MANOVA.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">x_j</annotation></semantics></math></span></td><td>колонка <i>j</i> — один из числовых признаков</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>всего наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span></td><td>число колонок в анализе</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span></td><td>матрица стандартизованных колонок: из каждой вычтено среднее, она поделена на своё SD</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math></span></td><td>собственное значение: дисперсия по компоненте <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{jk}</annotation></semantics></math></span></td><td>координата собственного вектора: вес колонки <i>j</i> в компоненте <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{ik}</annotation></semantics></math></span></td><td>счёт наблюдения <i>i</i> по компоненте <i>k</i> — его координата на новой оси</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{jk}</annotation></semantics></math></span></td><td>нагрузка: корреляция колонки <i>j</i> с компонентой <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">b_k</annotation></semantics></math></span></td><td>доля компоненты <i>k</i> при случайном делении дисперсии (сломанная трость), %</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Разложение</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Z</mi><mo>=</mo><mi>U</mi><mtext> </mtext><mi>S</mi><mtext> </mtext><msup><mi>V</mi><mi mathvariant="normal">⊤</mi></msup><mo separator="true">,</mo><mspace width="2em"/><msub><mi>λ</mi><mi>k</mi></msub><mo>=</mo><mfrac><msubsup><mi>s</mi><mi>k</mi><mn>2</mn></msubsup><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>t</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><mo stretchy="false">(</mo><mi>U</mi><mi>S</mi><msub><mo stretchy="false">)</mo><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mtext> </mtext><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">Z = U\,S\,V^\top,\qquad \lambda_k = \frac{s_k^2}{N-1},\qquad t_{ik} = (US)_{ik} = \sum_j z_{ij}\,v_{jk}</annotation></semantics></math></span></div>
+    <p>SVD матрицы стандартизованных колонок <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">N \times p</annotation></semantics></math></span>); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math></span> — дисперсия счетов <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">t_k</annotation></semantics></math></span> по компоненте <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>, сумма <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math></span> равна <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span>. То же, что <span class="sig">prcomp(X, scale. = TRUE)</span> в R [предл.: Jolliffe 2002].</p>
+    <h3>На примере: семена пшеницы</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>=</mo><mn>2.884</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>λ</mi><mn>2</mn></msub><mo>=</mo><mn>1.102</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>λ</mi><mn>3</mn></msub><mo>=</mo><mn>0.869</mn><mo separator="true">;</mo><mspace width="2em"/><mfrac><mrow><msub><mi>λ</mi><mn>1</mn></msub><mo>+</mo><msub><mi>λ</mi><mn>2</mn></msub></mrow><mi>p</mi></mfrac><mo>=</mo><mn>79.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\lambda_1 = 2.884,\ \lambda_2 = 1.102,\ \lambda_3 = 0.869;\qquad \frac{\lambda_1 + \lambda_2}{p} = 79.7\,\%</annotation></semantics></math></span></div>
+    <p>Пять колонок, поэтому средняя компонента несёт <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda = 1</annotation></semantics></math></span>.</p>
+    <h3>Нагрузки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">cor</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo separator="true">,</mo><msub><mi>t</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><msqrt><msub><mi>λ</mi><mi>k</mi></msub></msqrt><mspace width="2em"/><mo stretchy="false">(</mo><mtext>стандартизованные колонки</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">r_{jk} = \operatorname{cor}(x_j, t_k) = v_{jk}\sqrt{\lambda_k}\qquad(\text{стандартизованные колонки})</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{jk}</annotation></semantics></math></span> — координата собственного вектора. Знак компоненты произволен: BioStat делает положительной наибольшую по модулю координату вектора, R может дать противоположный — числа те же с другим знаком.</p>
+    <h3>Сколько компонент оставить</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Кайзер</mtext><mo>:</mo><mtext> </mtext><msub><mi>λ</mi><mi>k</mi></msub><mo>&gt;</mo><mover accent="true"><mi>λ</mi><mo>ˉ</mo></mover><mo>=</mo><mn>1</mn><mo separator="true">;</mo><mspace width="2em"/><mtext>трость</mtext><mo>:</mo><mtext> </mtext><msub><mi>b</mi><mi>k</mi></msub><mo>=</mo><mfrac><mn>100</mn><mi>p</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mi>k</mi></mrow><mi>p</mi></munderover><mfrac><mn>1</mn><mi>i</mi></mfrac><mtext> </mtext><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mn>1</mn></msub><mo>=</mo><mn>45.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mn>2</mn></msub><mo>=</mo><mn>25.7</mn><mtext> </mtext><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\text{Кайзер}:\ \lambda_k &gt; \bar\lambda = 1;\qquad \text{трость}:\ b_k = \frac{100}{p}\sum_{i=k}^{p}\frac{1}{i}\,\%,\qquad b_1 = 45.7\,\%,\ b_2 = 25.7\,\%</annotation></semantics></math></span></div>
+    <p>Кайзер: компонента несёт больше средней (при стандартизации <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda &gt; 1</annotation></semantics></math></span>) [предл.: Kaiser 1960]. Сломанная трость: доля компоненты больше, чем при случайном делении дисперсии на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> частей; считаются первые компоненты подряд [предл.: Jackson 1993]. Правила часто расходятся — смотрите на осыпь и на смысл нагрузок.</p>
+    <h3>На примере</h3>
+    <p class="note">Пример сайта: 190 семян, 5 колонок. PC1 объясняет 57.7 % — на ней масса, длина и диаметр (нагрузки 0.95, 0.98, 0.98): это «размер семени». PC2 — ещё 22.0 %: влажность 0.79 против твёрдости −0.69. Кайзер оставляет 2 компоненты, трость — 1: λ₂ = 1.10 чуть выше 1, но 22.0 % меньше 25.7 % трости. Последняя компонента почти пустая (λ₅ = 0.0009): массу почти точно задают длина и диаметр.</p>
+    <p class="src">[предл.: Jolliffe 2002; Kaiser 1960; Jackson 1993]; Welham et al. (2015), стр. 538.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Сжимает много связанных колонок</b> в две-три оси, на которых видна структура данных [предл.: Jolliffe 2002].</li>
+      <li><b>Не требует групп и отклика:</b> подходит для разведочного взгляда на набор признаков.</li>
+      <li><b>Нагрузки показывают, какие колонки дублируют друг друга</b> — подсказка, что брать в регрессию и где грозит мультиколлинеарность.</li>
+      <li><b>Два правила числа компонент рядом</b> (Кайзер и трость), а не одно «магическое» [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Описание, а не тест:</b> P здесь нет; различия групп по набору колонок проверяет MANOVA, которой в BioStat пока нет [BioStat].</li>
+      <li><b>Линейные связи:</b> изогнутую структуру PCA сглаживает [предл.: Jolliffe 2002].</li>
+      <li><b>Чувствителен к выбросам</b> — одна крайняя строка может развернуть компоненту.</li>
+      <li><b>Зависит от шкалы:</b> без стандартизации доминируют колонки с большой дисперсией; поэтому по умолчанию колонки стандартизованы.</li>
+      <li><b>Строки с пропуском хотя бы в одной колонке выпадают целиком</b> [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Jolliffe 2002]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Числовые колонки с линейными связями</td><td>PCA ищет линейные комбинации; нелинейную зависимость он описывает плохо.</td><td>Не проверяется; нелинейность видна на матрице диаграмм рассеяния.</td></tr>
+<tr><td>Сравнимые шкалы или стандартизация</td><td>На шкале «как есть» колонка в граммах и колонка в килограммах весят по-разному.</td><td>По умолчанию стандартизация (корреляционная матрица); ковариационная — по выбору.</td></tr>
+<tr><td>Достаточно строк</td><td>Нагрузки устойчивы, когда строк заметно больше, чем колонок.</td><td>Строк не больше, чем колонок, — предупреждение; меньше 3 полных строк — отказ.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Jolliffe 2002]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span class="here">Структура многих откликов (главные компоненты)</span></div>
+    <p>Лист «Структура многих откликов (главные компоненты)» (R2) выбирает <b>пользователь</b>: сигнала нет, потому что карта рассматривает один отклик за раз. Рядом — «Несколько откликов по отдельности» (сводная таблица по группам) и тупик «Несколько откликов совместно» (MANOVA, пока R-скрипт).</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">Сравнение групп по многим откликам (сводная таблица)</a></td><td>есть группы и вопрос — различаются ли они по каждой колонке</td><td>Тест для каждой колонки, P с поправкой Холма, буквы</td><td>Связи между колонками не учитываются</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/describe_all/" title="Открыть описание метода">Сводная описательная статистика</a></td><td>нужна только сводка каждой колонки</td><td>Средние, SD, квантили, пропуски</td><td>Не показывает, какие колонки идут вместе</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></td><td>сводка каждой колонки по группам</td><td>Средние и SD по группам</td><td>Без теста и без структуры</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B2.6</span> (подсказка) Колонка с числовыми кодами групп (1, 2, 3) попадёт в PCA как число: сделайте её категорией и уберите из колонок.</li>
+      <li><span class="sig">DIAG.1</span> Выброс в любой колонке может развернуть компоненту: проверьте крайние точки на биплоте.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>Компоненты описывают структуру. Если есть группы и нужен тест — <b><a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">сводная таблица по группам</a></b> для каждой колонки; совместный тест (MANOVA) пока даёт R-скрипт тупика «Несколько откликов совместно». Колонки с большими нагрузками одного знака — кандидаты на взаимную замену в <b><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">множественной регрессии</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: Welham et al. (2015), стр. 538; предл.: Jolliffe 2002</li>
+      <li>Тестов, вызывающих метод: 5</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R stats (prcomp), 21.12.2026): λ, доли, нагрузки, собственные векторы и счета — SVD (numpy), сверка с prcomp(scale. = TRUE) в R-шаблоне с выравниванием знака</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=principal_components&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/pearson_correlation/"><small>← Предыдущий</small>Корреляция Пирсона</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=principal_components&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#principal_components">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#principal_components" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

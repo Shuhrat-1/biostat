@@ -734,6 +734,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out.update(_random_effects(params))
     if method == "gge_biplot":
         out.update(_gge(params))
+    if method == "principal_components" and params.get("eigen"):
+        out["pca"] = _pca(params)
     if method == "ammi_analysis" and "scores" in params:
         out["ammi"] = {k: params[k] for k in ("genotypes", "environments", "genotype_means",
                                                "environment_means", "grand_mean", "scores")}
@@ -750,6 +752,20 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
 
 _GGE_KEYS = ("genotypes", "environments", "genotype_name", "environment_name", "scores",
              "which_won_where", "mean_stability", "environment_vectors")
+
+
+def _pca(params: dict) -> dict:
+    """Осыпь, биплот и круг корреляций PCA: λ, трость в единицах λ, счета и нагрузки PC1–PC2."""
+    eig = params["eigen"]
+    total = sum(e["eigenvalue"] for e in eig) / (sum(e["percent"] for e in eig) / 100)
+    two = len(eig) >= 2
+    pts = [[s["PC1"], s.get("PC2", 0.0)] for s in params["scores"]]
+    return {"pct": [e["percent"] for e in eig], "eigen": [e["eigenvalue"] for e in eig],
+            "stick": [e["broken_stick"] * total / 100 for e in eig],
+            "kaiser": total / len(params["variables"]), "variables": params["variables"],
+            "loadings": [[row["PC1"], row.get("PC2", 0.0)] for row in params["loadings"]] if two else [],
+            "scores": pts if two else [], "groups": [s["group"] for s in params["scores"]]
+            if params["scores"] and "group" in params["scores"][0] else None}
 
 
 def _gge(params: dict) -> dict:

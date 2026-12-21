@@ -621,6 +621,26 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `No numeric responses to compare.`,
     pt: `Não há respostas numéricas para comparar.`,
   },
+  pca_few_variables: {
+    ru: `Нужно хотя бы 2 числовые колонки.`,
+    en: `At least 2 numeric columns are needed.`,
+    pt: `São precisas pelo menos 2 colunas numéricas.`,
+  },
+  pca_few_rows: {
+    ru: `Полных строк {n}: нужно хотя бы 3.`,
+    en: `Complete rows: {n}; at least 3 are needed.`,
+    pt: `Linhas completas: {n}; são precisas pelo menos 3.`,
+  },
+  pca_wide: {
+    ru: `Строк ({n}) не больше, чем колонок ({p}): компонент не больше {n} − 1, оценки нагрузок неустойчивы.`,
+    en: `Rows ({n}) are not more than columns ({p}): at most {n} − 1 components, loading estimates are unstable.`,
+    pt: `As linhas ({n}) não são mais do que as colunas ({p}): no máximo {n} − 1 componentes, as estimativas das cargas são instáveis.`,
+  },
+  pca_constant: {
+    ru: `Постоянные колонки: {columns}.`,
+    en: `Constant columns: {columns}.`,
+    pt: `Colunas constantes: {columns}.`,
+  },
   split_power_not_reached: {
     ru: `Целевая мощность не достигнута до m = {n_max} для сравнений: {which}.`,
     en: `The target power is not reached up to m = {n_max} for the comparisons: {which}.`,

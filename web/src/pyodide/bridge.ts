@@ -206,6 +206,7 @@ const METHOD_MODULES: Record<string, string> = {
   polynomial_contrasts: "core.stats.contrasts",
   mean_comparisons: "core.stats.multcomp",
   batch_group_comparison: "core.stats.batch",
+  principal_components: "core.stats.pca",
   latin_square_anova: "core.stats.designs",
   split_plot_anova: "core.stats.designs",
   bibd_anova: "core.stats.designs",
@@ -353,6 +354,8 @@ const MULTI_METHODS = new Set([
 const MULTI_GROUP_METHODS = new Set(["regression_with_groups"]);
 /** Одна группировка × много откликов: метод берёт колонки откликов из таблицы сам. */
 const BATCH_METHODS = new Set(["batch_group_comparison"]);
+/** Много числовых колонок без отклика (PCA): метод берёт их из таблицы, группа — по желанию. */
+const MULTIVARIATE_METHODS = new Set(["principal_components"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -506,6 +509,8 @@ export function methodKind(method: string): string {
         ? "multi_group"
       : BATCH_METHODS.has(method)
         ? "batch"
+      : MULTIVARIATE_METHODS.has(method)
+        ? "multivariate"
       : GROUPED_METHODS.has(method)
         ? method === "two_sample_t" || method === "mann_whitney"
           ? "two_groups"
@@ -660,7 +665,7 @@ builtins.__biostat_last, builtins.__biostat_rows = builtins.__biostat_saved
 export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
-  "kruskal_wallis",
+  "kruskal_wallis", "principal_components",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -865,6 +870,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (MULTI_METHODS.has(method)) return ["y"];
   if (MULTI_GROUP_METHODS.has(method)) return ["y", "group"];
   if (BATCH_METHODS.has(method)) return ["group"];
+  if (MULTIVARIATE_METHODS.has(method)) return [];
   if (method === "rcbd_subsampling_anova") return ["value", "group", "block", "unit"];
   if (method === "factorial_anova") return ["value", "factor_a", "factor_b"];
   if (method === "nested_anova") return ["value", "group", "member"];
@@ -942,6 +948,11 @@ export interface PlotBundle {
   partial_residuals?: { name: string; points: number[][]; slope: number; smooth: number[][] | null }[];
   vif?: { name: string; vif: number }[];
   /** GGE-биплот: координаты при трёх шкалированиях, многоугольник, ось средней среды. */
+  /** PCA: λ и проценты, трость в единицах λ, линия Кайзера, счета и нагрузки PC1–PC2. */
+  pca?: {
+    pct: number[]; eigen: number[]; stick: number[]; kaiser: number; variables: string[];
+    loadings: number[][]; scores: number[][]; groups: string[] | null;
+  };
   gge?: {
     genotypes: string[]; environments: string[]; pct: number[];
     scores: Record<"symmetric" | "genotype" | "environment", { genotypes: number[][]; environments: number[][] }>;

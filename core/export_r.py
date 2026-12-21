@@ -350,11 +350,43 @@ def _kruskal(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _pca(run: dict, ctx: Ctx) -> list[str] | None:
+    """prcomp: λ, доля, нагрузки и собственные векторы первых компонент, счета первых строк;
+    знак — по правилу BioStat (наибольшая по модулю координата вектора положительна)."""
+    res, c = run["result"], run["columns"]
+    par = res["parameters"]
+    if not par.get("eigen"):
+        return None
+    names, group = par["variables"], c.get("group")
+    keep = "complete.cases(X)" + (f" & !is.na(d[[{_str(group)}]])" if group else "")
+    scale = "TRUE" if par["scale"] == "correlation" else "FALSE"
+    lines = [f"X <- d[{_vec(names)}]", f"X <- X[{keep}, , drop = FALSE]",
+             f"pc <- prcomp(X, scale. = {scale})", "print(summary(pc))", "ev <- pc$sdev^2",
+             f"# {ctx.t['pca_sign']}",
+             "sgn <- function(k) sign(pc$rotation[which.max(abs(pc$rotation[, k])), k])",
+             ctx.check("n", res["n"], "nrow(X)"),
+             ctx.check(ctx.t["pca_kaiser"], res["statistics"]["n_kaiser"], "sum(ev > sum(apply(X, 2, var)) / ncol(X))")]
+    for k, e in enumerate(par["eigen"][:3], start=1):
+        lines += [ctx.check(f"λ{k}", e["eigenvalue"], f"ev[{k}]"),
+                  ctx.check(f"PC{k} %", e["percent"], f"100 * ev[{k}] / sum(apply(X, 2, var))"),
+                  ctx.check(f"PC{k} {ctx.t['pca_stick']}", e["broken_stick"],
+                            f"100 * sum(1 / ({k}:ncol(X))) / ncol(X)")]
+        for row, vec in zip(par["loadings"], par["eigenvectors"]):
+            v = _str(row["variable"])
+            lines += [ctx.check(f"PC{k} {ctx.t['pca_vector']}: {row['variable']}", vec[f"PC{k}"],
+                                f"sgn({k}) * pc$rotation[{v}, {k}]"),
+                      ctx.check(f"PC{k} {ctx.t['pca_loading']}: {row['variable']}", row[f"PC{k}"],
+                                f"sgn({k}) * cor(X[[{v}]], pc$x[, {k}])")]
+        for i, sc in enumerate(par["scores"][:3], start=1):
+            lines.append(ctx.check(f"PC{k} {ctx.t['pca_score']} {i}", sc[f"PC{k}"], f"sgn({k}) * pc$x[{i}, {k}]"))
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
-    "kruskal_wallis": _kruskal,
+    "kruskal_wallis": _kruskal, "principal_components": _pca,
 }
 
 

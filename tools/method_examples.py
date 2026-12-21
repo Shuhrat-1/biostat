@@ -1725,6 +1725,23 @@ def _batch(cfg: dict) -> dict:
     return out
 
 
+def _pca(cfg: dict) -> dict:
+    """principal_components: λ, %, трость (lam_k, pct_k, cum_k, stick_k), нагрузки load_<j>_<k>."""
+    from core.stats.pca import principal_components
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    text = "\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n"
+    res = principal_components(parse_file(text.encode("utf-8")), variables=cfg.get("variables", ""))
+    out = _scalars(res.statistics) | {"N": res.n, "n_cols": len(res.parameters["variables"])}
+    for k, e in enumerate(res.parameters["eigen"], start=1):
+        out |= {f"lam_{k}": e["eigenvalue"], f"pct_{k}": e["percent"], f"cum_{k}": e["cumulative"],
+                f"stick_{k}": e["broken_stick"]}
+    for j, row in enumerate(res.parameters["loadings"], start=1):
+        out |= {f"load_{j}_{k}": row[f"PC{k}"] for k in (1, 2)}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1754,7 +1771,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
            "replication_power": _replication, "sampling_scheme_power": _sampling,
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
-           "split_plot_plan": _splitplan, "batch_group_comparison": _batch}
+           "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
+           "principal_components": _pca}
 
 
 def example_values(method: str, cfg: dict) -> dict:
