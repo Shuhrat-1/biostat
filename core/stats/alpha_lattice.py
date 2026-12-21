@@ -183,7 +183,7 @@ def _pairs(levels, means, cov, df, alpha, letters) -> list[dict]:
     q_crit = float(stats.studentized_range.ppf(1 - alpha, t, df)) if letters == "tukey" else None
     out = []
     for i, j in combinations(range(t), 2):
-        diff = float(means[i] - means[j])
+        diff = float(means[j] - means[i])  # group2 − group1, как подписывают таблица и график
         sed = float(np.sqrt(cov[i, i] + cov[j, j] - 2 * cov[i, j]))
         row = {"group1": levels[i], "group2": levels[j], "mean_diff": diff, "sed": sed, "t": diff / sed,
                "p_unadjusted": float(2 * stats.t.sf(abs(diff / sed), df))}

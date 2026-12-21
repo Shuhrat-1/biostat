@@ -71,6 +71,13 @@ def test_sed_lsd_and_tukey_letters(result) -> None:
     assert all(c["ci_lower"] < c["mean_diff"] < c["ci_upper"] for c in par["comparisons"])
 
 
+def test_difference_is_group2_minus_group1(result) -> None:
+    """Интерфейс и график подписывают пару «group2 − group1»: знак разности — такой же."""
+    means = {m["level"]: m["mean"] for m in result["parameters"]["means"]}
+    for c in result["parameters"]["comparisons"]:
+        assert c["mean_diff"] == pytest.approx(means[c["group2"]] - means[c["group1"]])
+
+
 def test_efficiency_relative_to_rcbd(data, result) -> None:
     rcbd = smf.ols("урожай ~ C(повторность) + C(сорт)", data=data).fit()
     sed2_rcbd = 2 * rcbd.mse_resid / 3

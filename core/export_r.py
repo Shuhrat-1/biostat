@@ -332,7 +332,9 @@ def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
         em.append("  " + ctx.check(f"{r['level']}: {ctx.t['alpha_mean']}", r["mean"],
                                    f"em$emmean[em[[{_str(c['group'])}]] == {_str(r['level'])}]", tol=1e-4))
     first = par["comparisons"][0]
-    em += ["  " + ctx.check(f"SED {first['group1']}–{first['group2']}", first["sed"],
+    em += ["  " + ctx.check(f"{first['group2']} − {first['group1']}: {ctx.t['diff']}", first["mean_diff"],
+                            f"-pr$estimate[pr$contrast == {_str(first['group1'] + ' - ' + first['group2'])}]", tol=1e-4),
+           "  " + ctx.check(f"SED {first['group1']}–{first['group2']}", first["sed"],
                             f"pr$SE[pr$contrast == {_str(first['group1'] + ' - ' + first['group2'])}]", tol=1e-4),
            "  " + ctx.check(ctx.t["alpha_sed"], st["sed_mean"], "sqrt(mean(pr$SE^2))", tol=1e-4)]
     lines += ['if (requireNamespace("emmeans", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) {', *em,
