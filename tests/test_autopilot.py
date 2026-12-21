@@ -174,3 +174,48 @@ def test_report_plots_come_from_the_manual_plot_code(name: str, goal: str, roles
         if step["method"] in kinds:
             assert any(kinds[step["method"]] in key for key in bundle), (step["method"], list(bundle))
     assert (builtins.__biostat_last, builtins.__biostat_rows) == ("manual", "rows")
+
+
+# --- Несколько откликов: сводная таблица (пакетный режим) ---------------------------------------
+
+
+def _field_with_blocks():
+    d = json.loads((ROOT / "content" / "examples" / "field_trial.json").read_text(encoding="utf-8"))
+    rows = [[*r, str(i % 6 + 1)] for i, r in enumerate(d["rows"])]  # каждый сорт по разу в блоке
+    return parse_file("\n".join(["\t".join([*d["columns"], "блок"])] + ["\t".join(r) for r in rows]).encode())
+
+
+def test_several_responses_run_the_batch_table_and_a_check_per_response() -> None:
+    from core.runner import run_method
+
+    table = _example("field_trial")
+    r = run(table, "compare", {"value": "урожай", "group": "сорт"}, {"responses": ["высота", "урожай", "сорт"]})
+    main = r["steps"][0]
+    assert main["method"] == "batch_group_comparison" and main["params"]["test"] == "welch"
+    assert main["params"]["responses"] == "урожай\nвысота" and r["options"]["responses"] == ["урожай", "высота"]
+    assert [s["method"] for s in r["steps"][1:]] == ["one_way_anova"] * 2
+    assert _codes(r["decisions"]) == ["block_none", "levels", "batch_welch", "batch_holm"]
+    single = run_method(table, "one_way_anova", {"value": "высота", "group": "сорт"}, {},
+                        module="core.stats.anova", kind="many_groups").to_dict()["statistics"]
+    check = next(c["params"] for c in r["checks"] if c["params"]["response"] == "высота")
+    assert check["normality"] == pytest.approx(single["shapiro_p_residuals"]) and check["outliers"] >= 0
+    assert r["conclusions"][0]["code"] == "batch_all" and r["conclusions"][0]["params"]["m"] == 2
+    assert "not_multivariate" in _codes(r["limitations"]) and r["means"] == []
+    assert "высота" not in r["data"]["unused_numeric"]
+
+
+def test_one_response_keeps_the_single_report() -> None:
+    r = run(_example("field_trial"), "compare", {"value": "урожай", "group": "сорт"}, {"responses": ["урожай"]})
+    assert r["steps"][0]["method"] == "welch_anova"
+
+
+def test_found_blocks_make_every_row_a_block_anova_with_model_residuals() -> None:
+    table = _field_with_blocks()
+    roles = {"value": "урожай", "group": "сорт"}
+    r = run(table, "compare", roles, {"responses": ["высота"]})
+    main = r["steps"][0]
+    assert main["result"]["parameters"]["test"] == "rcbd" and main["columns"]["block"] == "блок"
+    assert [s["method"] for s in r["steps"][1:]] == ["rcbd_anova"] * 2
+    assert all(c["params"]["normality"] is not None for c in r["checks"])
+    off = run(table, "compare", roles, {"responses": ["высота"], "use_block": False})
+    assert off["steps"][0]["result"]["parameters"]["test"] == "welch"

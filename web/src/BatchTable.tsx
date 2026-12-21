@@ -22,6 +22,8 @@ export interface BatchRow {
   effect_kind: "eta2" | "epsilon2";
 }
 
+export const BATCH_METHOD = "batch_group_comparison";
+
 /** Тест строки → метод сайта для одного отклика. */
 export const BATCH_SINGLE: Record<string, string> = {
   welch: "welch_anova", f: "one_way_anova", kw: "kruskal_wallis", rcbd: "rcbd_anova",

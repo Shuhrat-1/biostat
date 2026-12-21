@@ -35,12 +35,14 @@ METHODS: dict[str, tuple[str, str]] = {
     "simple_linear_regression": ("core.stats.regression", "xy"),
     "regression_details": ("core.stats.linear_regression", "xy"),
     "regression_diagnostics": ("core.stats.regression_checks", "xy"),
+    "batch_group_comparison": ("core.stats.batch", "batch"),
 }
 # Лист карты метода (decisionTree.json): сайт рисует путь от корня до него.
 LEAVES = {"two_sample_t": "B4a.t", "welch_anova": "B4b.welch", "rcbd_anova": "B4b.rcbd",
           "simple_linear_regression": "A3.slr", "regression_details": "A3.details",
-          "regression_diagnostics": "A4.diag"}
+          "regression_diagnostics": "A4.diag", "batch_group_comparison": "R2.batch"}
 MIN_DF, GOOD_DF = 10, 20  # правило 10–20 остаточных df (Welham, стр. 245, 521)
+OUTLIER_Z = 3.0  # много откликов и строк: |ст. остаток| > 2 ждём у ~5 % — считаем только > 3
 GOALS = ("compare", "relate")
 
 
@@ -137,6 +139,31 @@ def _pairs_step(cols: dict, control: str | None, decisions: list[dict]) -> Step:
     return Step("mean_comparisons", cols, {"procedure": "tukey"}, "pairs", "B5.mc_tukey")
 
 
+def responses_of(roles: dict, opts: dict) -> list[str]:
+    """Отклик роли и выбранные «ещё отклики», без повторов и без колонок групп и блоков."""
+    skip = {roles.get("group"), roles.get("block")}
+    out = [roles["value"], *(opts.get("responses") or [])]
+    return [r for i, r in enumerate(out) if r and r not in skip and r not in out[:i]]
+
+
+def plan_batch(table: Any, roles: dict, opts: dict) -> tuple[list[Step], list[dict]]:
+    """Много откликов: сводная таблица (Уэлч или ANOVA с блоками, Холм) и прогон проверки на отклик."""
+    found = prepare(table, "compare", roles)
+    responses, group = responses_of(roles, opts), roles["group"]
+    block = found["block"] if opts.get("use_block", True) else None
+    decisions = [_note("block_used", c=block, source=found["block_source"]) if block
+                 else _note("block_none"), _note("levels", k=found["levels"]),
+                 _note("batch_rcbd" if block else "batch_welch", m=len(responses)),
+                 _note("batch_holm", m=len(responses))]
+    cols = {"group": group, **({"block": block} if block else {})}
+    params = {"responses": "\n".join(responses), "test": "welch",  # с блоком ядро берёт ANOVA с блоками
+              "correction": "holm", "alpha": opts["alpha"]}
+    steps = [Step("batch_group_comparison", cols, params, leaf=LEAVES["batch_group_comparison"])]
+    check = "rcbd_anova" if block else "one_way_anova"
+    steps += [Step(check, {"value": r, **cols}, role="diagnostics") for r in responses]
+    return steps, decisions
+
+
 def plan_relate(table: Any, roles: dict) -> tuple[list[Step], list[dict]]:
     """Шаги связи: прямая, диагностика, неадекватность прямой при повторах x (A2.1)."""
     cols = {"x": roles["x"], "y": roles["y"]}
@@ -163,6 +190,8 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
     if goal not in GOALS:
         raise ValueError(f"Цель автопилота: {GOALS}")
     opts = {"use_block": True, "comparisons": "all", "alpha": 0.05, "context": "unknown"} | (options or {})
+    if goal == "compare" and len(responses_of(roles, opts)) > 1:
+        return _run_batch(table, roles, opts, keep)
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)
     done = [_execute(table, step, opts["alpha"], keep) for step in steps]
     fired = _fired(table, steps[0].columns)
@@ -170,6 +199,81 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
             "data": _data(table, steps[0].columns), "means": _means(table, steps[0].columns, done),
             "checks": _checks(done), "conclusions": _conclusions(goal, done, opts["alpha"]),
             "limitations": _limitations(goal, done, fired, opts)}
+
+
+def _run_batch(table: Any, roles: dict, opts: dict, keep: list | None) -> dict:
+    """Отчёт по многим откликам: сводная таблица, проверка по каждому отклику, выводы, ограничения."""
+    steps, decisions = plan_batch(table, roles, opts)
+    done = [_execute(table, step, opts["alpha"], keep) for step in steps]
+    responses = responses_of(roles, opts)
+    checks = [_response_check(table, d) for d in done[1:]]
+    fired = _fired(table, {"value": roles["value"], **steps[0].columns})
+    return {"goal": "compare", "options": opts | {"responses": responses}, "steps": done,
+            "decisions": decisions, "data": _data(table, {**steps[0].columns, **{r: r for r in responses}}),
+            "means": [], "checks": checks, "conclusions": _batch_conclusions(done[0]["result"], opts["alpha"]),
+            "limitations": _batch_limitations(done, checks, fired, opts)}
+
+
+def _response_check(table: Any, step: dict) -> dict:
+    """Отклик: P Шапиро остатков, P Левене, число |ст. остаток| > 3 — диагностика, метод не меняется."""
+    from scipy import stats
+
+    from core.stats.hypothesis import levene_p_value
+
+    cols, res = step["columns"], step["result"]
+    groups = [np.asarray(v, dtype=float) for v in table.groups_by(cols["value"], cols["group"]).values()]
+    plots = (res.get("parameters") or {}).get("plots") or {}
+    if "std_residuals" in plots:  # с блоками: остатки аддитивной модели из rcbd_anova
+        resid = np.asarray(plots["residual_vs_fitted"]["residuals"], dtype=float)
+        z = np.asarray(plots["std_residuals"], dtype=float)
+    else:
+        resid = np.concatenate([g - g.mean() for g in groups])
+        sd = (res.get("statistics") or {}).get("pooled_sd")
+        z = resid / sd if sd else np.zeros_like(resid)
+    st = res.get("statistics") or {}
+    normal = st.get("shapiro_p_residuals")
+    if normal is None and 3 <= resid.size <= 5000:
+        normal = float(stats.shapiro(resid).pvalue)
+    return _note("response_check", response=cols["value"], normality=normal,
+                 variances=levene_p_value(*groups), outliers=int(np.sum(np.abs(z) > OUTLIER_Z)),
+                 failed=_errors(res))
+
+
+def _batch_conclusions(res: dict, alpha: float) -> list[dict]:
+    """Сколько откликов различаются после поправки; сильнейшие и слабейшие по η²."""
+    rows = [r for r in (res.get("parameters") or {}).get("rows") or [] if r.get("p_adj") is not None]
+    if not rows:
+        return [_note("refused")]
+    k, m = sum(r["p_adj"] < alpha for r in rows), len(rows)
+    code = "batch_all" if k == m else "batch_none" if k == 0 else "batch_some"
+    out = [_note(code, k=k, m=m, correction=res["parameters"].get("correction"))]
+    ranked = [r for r in rows if r.get("effect") is not None]
+    if len(ranked) >= 3:
+        out.append(_note("batch_strongest", top=", ".join(f"{r['response']} ({r['effect']:.2f})" for r in ranked[:3]),
+                         weak=", ".join(f"{r['response']} ({r['effect']:.2f})" for r in ranked[-2:]),
+                         kind=ranked[0]["effect_kind"]))
+    return out
+
+
+def _batch_limitations(done: list[dict], checks: list[dict], fired: list[dict], opts: dict) -> list[dict]:
+    """Не совместный анализ; сомнения в нормальности и выбросы по откликам; Даннета в таблице нет."""
+    alpha, m = opts["alpha"], len(checks)
+    out = [*_df_notes(done[1:]), _note("not_multivariate", m=m)]
+    doubt = [c["params"]["response"] for c in checks if (c["params"]["normality"] or 1) < alpha]
+    if doubt:
+        out.append(_note("normality_many", k=len(doubt), m=m, responses=", ".join(doubt),
+                         blocks=bool(done[0]["columns"].get("block"))))
+    outl = [f"{c['params']['response']} ({c['params']['outliers']})" for c in checks if c["params"]["outliers"]]
+    if outl:
+        out.append(_note("outliers_many", responses=", ".join(outl)))
+    control = next((s["message"]["params"]["lv"] for s in fired if s["id"] == "B2.4"), None)
+    if control and opts["comparisons"] == "control":
+        out.append(_note("control_batch", control=control))
+    elif control:
+        out.append(_note("control_dunnett", control=control))
+    if opts["context"] == "observation":
+        out.append(_note("causality"))
+    return out
 
 
 def _execute(table: Any, step: Step, alpha: float, keep: list | None) -> dict:

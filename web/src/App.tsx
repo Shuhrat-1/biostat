@@ -344,7 +344,9 @@ function AppInner({
   /** Отчёт автопилота: каждый шаг — запись журнала, как ручной прогон. */
   const onAutopilot = (report: AutopilotReport) => {
     const at = isoWithOffset(new Date());
-    for (const st of report.steps) {
+    // Сводная таблица: в журнал — она одна, без прогона проверки на каждый отклик.
+    const batch = report.steps[0]?.method === "batch_group_comparison";
+    for (const st of report.steps.filter((x) => !(batch && x.role === "diagnostics"))) {
       recordRun(st.method, st.columns, st.params, st.result,
         { module: st.module, kind: st.kind, columns: st.columns, kwargs: st.params }, at, "auto");
     }

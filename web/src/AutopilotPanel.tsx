@@ -9,6 +9,7 @@ import type {
 } from "./pyodide/bridge";
 import { autopilotPlots, prepareAutopilot, runAutopilot } from "./pyodide/bridge";
 import { GoalCard, goalReady, type Goal } from "./GoalCard";
+import { BATCH_METHOD, BatchTable } from "./BatchTable";
 import { ResultPanel } from "./components";
 import { pText } from "./conclusion";
 import { useT } from "./i18n";
@@ -74,18 +75,25 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
   const tf = useTf();
   const [prep, setPrep] = useState<AutopilotPrep | null>(null);
   const [useBlock, setUseBlock] = useState(true);
+  const [extra, setExtra] = useState<string[]>([]);
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const key = JSON.stringify([props.goal, props.roles, props.table.n_rows]);
   useEffect(() => {
     let live = true;
+    setExtra([]);
     prepareAutopilot(props.goal, props.roles).then((p) => live && setPrep(p)).catch(() => live && setPrep(null));
     return () => { live = false; };
   }, [key]);
+  const taken = [props.roles.value, props.roles.group, props.roles.block, useBlock ? prep?.block : null];
+  const others = props.goal === "compare"
+    ? props.table.profiles.filter((p) => p.detected_type === "numeric" && !taken.includes(p.name)).map((p) => p.name)
+    : [];
+  const picked = extra.filter((x) => others.includes(x));
   const start = async () => {
     setState({ busy: true, error: null });
     try {
       props.onReport(await runAutopilot(props.goal, props.roles, {
-        use_block: useBlock, comparisons: props.comparisons, context: props.context,
+        use_block: useBlock, comparisons: props.comparisons, context: props.context, responses: picked,
       }));
       setState({ busy: false, error: null });
     } catch (e) {
@@ -105,6 +113,9 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
           {tf(props.comparisons === "control" ? "ap.control.plan" : "ap.control.all", { c: prep.control })}
         </span>
       )}
+      {others.length > 0 && (
+        <MoreResponses others={others} picked={picked} onChange={setExtra} />
+      )}
       <div style={{ display: "flex", gap: "0.8rem", alignItems: "center", flexWrap: "wrap" }}>
         <button style={s.button} onClick={start} disabled={state.busy}>
           {tf(state.busy ? "ap.running" : props.report ? "ap.rerun" : "ap.run")}
@@ -113,6 +124,41 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
           {tf("ap.failed", { msg: state.error })}</span>}
       </div>
     </section>
+  );
+}
+
+/** «Ещё отклики»: чипы числовых колонок; выбран хоть один — отчёт строится по сводной таблице. */
+function MoreResponses({ others, picked, onChange }: {
+  others: string[]; picked: string[]; onChange: (next: string[]) => void;
+}) {
+  const t = useT();
+  const tf = useTf();
+  const chip = (on: boolean): CSSProperties => ({
+    border: `1px ${on ? "solid" : "dashed"} ${on ? c.accent : c.borderInput}`, borderRadius: 999,
+    background: on ? c.selectedBg : c.panel, color: c.text, padding: "0.15rem 0.6rem", minHeight: 28,
+    fontSize: "0.82rem", cursor: "pointer",
+  });
+  const toggle = (col: string) => onChange(picked.includes(col) ? picked.filter((x) => x !== col)
+    : others.filter((x) => x === col || picked.includes(x)));
+  const all = picked.length === others.length;
+  return (
+    <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+      <legend style={{ fontSize: "0.85rem", color: c.muted, marginBottom: "0.3rem" }}>{t("ap.more")}</legend>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+        {others.map((col) => (
+          <button key={col} type="button" aria-pressed={picked.includes(col)} onClick={() => toggle(col)}
+            style={chip(picked.includes(col))}>{col}{picked.includes(col) ? " ✓" : ""}</button>
+        ))}
+        <button type="button" aria-pressed={all} style={chip(false)} onClick={() => onChange(all ? [] : others)}>
+          {t(all ? "ap.moreClear" : "ap.moreAll")}
+        </button>
+      </div>
+      {picked.length > 0 && (
+        <p style={{ margin: "0.35rem 0 0", fontSize: "0.82rem", color: c.muted }}>
+          {tf("ap.moreSelected", { m: picked.length + 1 })}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -136,6 +182,7 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
   const tf = useTf();
   const { report } = props;
   const main = report.steps.find((st) => st.role === "main") as ApStep;
+  const batch = main.method === BATCH_METHOD;
   const edit = () => props.toManual(main.method, stringParams(main.params), main.columns);
   return (
     <>
@@ -144,13 +191,15 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
       <Section n={3} title={`${t("ap.s.model")}: ${props.methodLabel(main.method)}`}
         action={<button style={link} onClick={edit}>{t("ap.edit")}</button>}>
         <Notes notes={report.decisions} prefix="ap.d." ordered />
-        <Means report={report} />
-        <StepPlots {...props} roles={["main"]} />
+        {batch ? <BatchTable result={main.result}
+          onOpenMethod={(method, columns) => props.toManual(method, {}, columns)} /> : <Means report={report} />}
+        {!batch && <StepPlots {...props} roles={["main"]} />}
       </Section>
-      <Section n={4} title={t("ap.s.check")}><Notes notes={report.checks} prefix="ap.c." />
-        {main.method.startsWith("welch") || main.method === "two_sample_t"
+      <Section n={4} title={t("ap.s.check")}>
+        {batch ? <ResponseChecks report={report} /> : <Notes notes={report.checks} prefix="ap.c." />}
+        {(batch && !main.columns.block) || main.method.startsWith("welch") || main.method === "two_sample_t"
           ? <p style={{ margin: "0.3rem 0 0", color: c.muted }}>{t("ap.c.welchNote")}</p> : null}
-        <StepPlots {...props} roles={["diagnostics", "companion"]} />
+        {!batch && <StepPlots {...props} roles={["diagnostics", "companion"]} />}
       </Section>
       <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns }} /></Section>
       <Section n={6} title={t("ap.s.limits")}>
@@ -197,6 +246,9 @@ function stringParams(params: Record<string, unknown>): Record<string, string> {
 
 function planText(report: AutopilotReport, tf: Tf): string {
   const cols = report.steps[0].columns;
+  if (report.options.responses && report.options.responses.length > 1) {
+    return tf("ap.plan.batch", { ...cols, m: report.options.responses.length, alpha: report.options.alpha });
+  }
   const pairs = tf(report.options.comparisons === "control" ? "ap.pairs.control" : "ap.pairs.all");
   return report.goal === "compare"
     ? tf("ap.plan.compare", { ...cols, alpha: report.options.alpha, pairs })
@@ -256,9 +308,48 @@ function Means({ report }: { report: AutopilotReport }) {
   );
 }
 
+/** Проверка по каждому отклику: Шапиро остатков, Левене, выбросы; P < α — выделено. */
+function ResponseChecks({ report }: { report: AutopilotReport }) {
+  const t = useT();
+  const tf = useTf();
+  const rows = report.checks.filter((n) => n.code === "response_check").map((n) => n.params);
+  const alpha = report.options.alpha;
+  const low = (p: unknown) => typeof p === "number" && p < alpha;
+  const cell: CSSProperties = { padding: "0.25rem 0.6rem", borderBottom: `1px solid ${c.border}`, textAlign: "right" };
+  const pc = (p: unknown) => (typeof p === "number" ? pText(p).replace(/^= /, "") : "—");
+  const head = ["ap.c.col.response", "ap.c.col.normality", "ap.c.col.variances", "ap.c.col.outliers"];
+  return (
+    <>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ borderCollapse: "collapse", fontSize: "0.84rem", margin: "0.1rem 0 0.4rem" }}>
+          <thead><tr>{head.map((h, i) => (
+            <th key={h} style={{ ...cell, color: c.muted, fontWeight: 500, textAlign: i ? "right" : "left" }}>{t(h)}</th>
+          ))}</tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={String(r.response)}>
+              <td style={{ ...cell, textAlign: "left" }}>{String(r.response)}</td>
+              <td style={{ ...cell, fontWeight: low(r.normality) ? 600 : 400 }}>{pc(r.normality)}</td>
+              <td style={{ ...cell, fontWeight: low(r.variances) ? 600 : 400 }}>{pc(r.variances)}</td>
+              <td style={cell}>{String(r.outliers ?? "—")}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p style={{ margin: 0 }}>{tf("ap.c.batchSummary", {
+        v: rows.filter((r) => low(r.variances)).length, n: rows.filter((r) => low(r.normality)).length,
+        m: rows.length,
+      })}</p>
+    </>
+  );
+}
+
 /** Ограничение → метод ручного режима, где он есть. */
 function limitTarget(note: ApNote, report: AutopilotReport): [string, Record<string, string>, ColumnSelection] | null {
-  const cols = report.steps[0].columns;
+  const responses = report.options.responses ?? [];
+  const cols = responses.length > 1 ? { value: responses[0], ...report.steps[0].columns } : report.steps[0].columns;
+  if (note.code === "normality_many" && !note.params.blocks) {
+    return [BATCH_METHOD, { test: "kw", responses: responses.join("\n") }, { group: cols.group }];
+  }
   if (note.code === "control_dunnett") {
     return ["mean_comparisons", { procedure: "dunnett", control: String(note.params.control) }, cols];
   }
@@ -277,7 +368,8 @@ function Limits(props: AutopilotProps & { report: AutopilotReport }) {
         const target = limitTarget(note, props.report);
         return (
           <li key={i}>{noteText(note, "ap.l.", tf)}
-            {target && <> <button style={link} onClick={() => props.toManual(...target)}>{t("ap.manual")}</button></>}
+            {target && <> <button style={link} onClick={() => props.toManual(...target)}>
+              {t(note.code === "normality_many" ? "ap.kwAll" : "ap.manual")}</button></>}
           </li>
         );
       })}
