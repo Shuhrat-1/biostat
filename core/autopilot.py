@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
+
 from core.runner import run_method
 from core.validation import recognizers  # noqa: F401  (регистрация правил карты)
 from core.validation.recognize import recognize
@@ -161,7 +163,7 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
     done = [_execute(table, step, opts["alpha"]) for step in steps]
     fired = _fired(table, steps[0].columns)
     return {"goal": goal, "options": opts, "steps": done, "decisions": decisions,
-            "data": _data(table, steps[0].columns),
+            "data": _data(table, steps[0].columns), "means": _means(table, steps[0].columns, done),
             "checks": _checks(done), "conclusions": _conclusions(goal, done, opts["alpha"]),
             "limitations": _limitations(goal, done, fired, opts)}
 
@@ -182,6 +184,25 @@ def _data(table: Any, columns: dict[str, str]) -> dict:
     numeric = [p.name for p in table.profiles if p.detected_type.value == "numeric"]
     missing = {c: next(p.n_missing for p in table.profiles if p.name == c) for c in used}
     return {"rows": table.n_rows, "missing": missing, "unused_numeric": [c for c in numeric if c not in used]}
+
+
+def _means(table: Any, columns: dict[str, str], done: list[dict]) -> list[dict]:
+    """Средние, SE и n по группам в порядке уровней сайта; буквы — из сравнений (если есть)."""
+    if "group" not in columns:
+        return []
+    source = _main(done, "pairs") or _main(done) or {}
+    letters = (source.get("parameters") or {}).get("letters") or {}
+    model = {m["level"]: m for m in (source.get("parameters") or {}).get("means") or []}
+    out = []
+    for level, values in table.groups_by(columns["value"], columns["group"]).items():
+        arr = np.asarray(values, dtype=float)
+        se = float(arr.std(ddof=1) / np.sqrt(arr.size)) if arr.size > 1 else None
+        row = {"level": level, "mean": float(arr.mean()), "se": se, "n": int(arr.size),
+               "letter": letters.get(level), "se_basis": "group"}
+        if level in model:  # с блоками: средние и SE по модели (общая ошибка), как у сравнений
+            row.update(mean=model[level]["mean"], se=model[level].get("se"), se_basis="model")
+        out.append(row)
+    return out
 
 
 def _main(done: list[dict], role: str = "main") -> dict | None:

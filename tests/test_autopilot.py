@@ -50,6 +50,7 @@ def test_one_factor_book_example_goes_to_welch_with_book_anova_as_diagnostics() 
     assert _codes(r["checks"]) == ["normality", "variances"]
     assert r["conclusions"][0]["code"] == "differ"
     assert r["conclusions"][1]["code"] == "pairs" and r["conclusions"][1]["params"]["total"] == 6
+    assert [m["se_basis"] for m in r["means"]] == ["group"] * 4 and all(m["letter"] for m in r["means"])
 
 
 def test_rcbd_book_example_finds_the_blocks_and_matches_table_7_4() -> None:
@@ -65,6 +66,9 @@ def test_rcbd_book_example_finds_the_blocks_and_matches_table_7_4() -> None:
     concl = r["conclusions"][0]["params"]
     assert (concl["df1"], concl["df2"]) == (4, 12) and concl["F"] == pytest.approx(9.5763, abs=1e-4)
     assert {"low_df", "outliers", "control_dunnett"} <= set(_codes(r["limitations"]))
+    control = next(m for m in r["means"] if m["level"] == "Control")
+    assert control["se_basis"] == "model" and control["se"] == pytest.approx(29.51, abs=5e-3)
+    assert control["mean"] == pytest.approx(404.5) and control["letter"] == "b"
 
 
 def test_rcbd_with_control_in_the_plan_uses_dunnett() -> None:
@@ -102,3 +106,31 @@ def test_report_is_json_and_goal_is_checked() -> None:
     json.dumps(run(_example("welham_calcium"), "compare", CALCIUM))
     with pytest.raises(ValueError):
         run(_example("welham_calcium"), "describe", CALCIUM)
+
+
+I18N = (ROOT / "web" / "src" / "i18n.tsx").read_text(encoding="utf-8")
+PANEL = (ROOT / "web" / "src" / "AutopilotPanel.tsx").read_text(encoding="utf-8")
+CORE = (ROOT / "core" / "autopilot.py").read_text(encoding="utf-8")
+
+
+def _keys_for_core_codes() -> set[str]:
+    """Каждый код ядра → ключ текста сайта (развилки ap.d., проверки ap.c., выводы ap.r., ограничения ap.l.)."""
+    keys = set()
+    for fn, prefix in (("plan_compare", "ap.d."), ("_pairs_step", "ap.d."), ("plan_relate", "ap.d."),
+                       ("_checks", "ap.c."), ("_limitations", "ap.l."), ("_df_notes", "ap.l."),
+                       ("_assumption_notes", "ap.l.")):
+        body = CORE[CORE.index(f"def {fn}("):]
+        end = body.find("\ndef ", 1)
+        body = body if end < 0 else body[:end]
+        keys |= {prefix + code for code in re.findall(r'_note\("(\w+)"', body)}
+    keys |= {f"ap.r.{c}_{v}" for c in ("differ", "no_difference") for v in ("F", "t")}
+    keys |= {f"ap.r.{c}" for c in ("pairs", "slope_up", "slope_down", "no_slope", "refused")}
+    return keys
+
+
+def test_every_core_code_has_text_in_every_language() -> None:
+    keys = _keys_for_core_codes() | set(re.findall(r't\("(ap\.[\w.]+)"\)', PANEL))
+    keys |= {f"ap.tab.{m}" for m in ("auto", "manual")} | {f"ap.src.{s}" for s in ("role", "B1.8", "B1.1")}
+    assert len(keys) > 50
+    for key in sorted(keys):
+        assert I18N.count(f'"{key}":') == 3, key

@@ -57,7 +57,9 @@ const tile = (on: boolean): CSSProperties => ({
   borderRadius: 8, padding: "0.6rem 0.75rem", cursor: "pointer", font: "inherit", color: c.text,
 });
 
-export function GoalCard({ table, goal, roles, onGoal, onRoles }: {
+export function GoalCard({ table, goal, roles, onGoal, onRoles, goals = GOALS }: {
+  /** Какие цели показать (автопилот умеет не все). */
+  goals?: Goal[];
   table: ParsedTable;
   goal: Goal | null;
   roles: ColumnSelection;
@@ -70,7 +72,7 @@ export function GoalCard({ table, goal, roles, onGoal, onRoles }: {
       <h2 id="goal-title" style={s.h2}>{t("goal.title")}</h2>
       <p style={{ margin: "0 0 0.8rem", color: c.muted, fontSize: "0.9rem" }}>{t("goal.lead")}</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "0.5rem" }}>
-        {GOALS.map((g) => (
+        {goals.map((g) => (
           <button key={g} type="button" style={tile(goal === g)} aria-pressed={goal === g} onClick={() => onGoal(g)}>
             <div style={{ fontWeight: 600, fontSize: "0.92rem" }}>{t(`goal.${g}`)}</div>
             <div style={{ color: c.muted, fontSize: "0.8rem", marginTop: 2 }}>{t(`goal.${g}.sub`)}</div>

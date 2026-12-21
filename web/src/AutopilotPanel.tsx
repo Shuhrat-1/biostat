@@ -1,0 +1,279 @@
+/**
+ * Вкладка «Автопилот» (этап 1): цель и главные роли → методы по карте → отчёт из шести шагов.
+ * Расчёт и правила — core/autopilot.py; здесь только запуск и текст на языке интерфейса.
+ */
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type {
+  ApNote, ApStep, AutopilotPrep, AutopilotReport, ColumnSelection, ParsedTable,
+} from "./pyodide/bridge";
+import { prepareAutopilot, runAutopilot } from "./pyodide/bridge";
+import { GoalCard, goalReady, type Goal } from "./GoalCard";
+import { ResultPanel } from "./components";
+import { pText } from "./conclusion";
+import { useT } from "./i18n";
+import { c, s } from "./styles";
+
+export const AUTOPILOT_GOALS: Goal[] = ["compare", "relate"];
+
+/** Переход в ручной режим: метод, пресет параметров и колонки. */
+export type ToManual = (method: string, preset: Record<string, string>, columns: ColumnSelection) => void;
+
+type Tf = (key: string, params?: Record<string, unknown>) => string;
+
+function useTf(): Tf {
+  const t = useT();
+  return (key, params = {}) => t(key).replace(/\{(\w+)\}/g, (_, k) => fmtValue(params[k]));
+}
+
+function fmtValue(v: unknown): string {
+  if (typeof v !== "number") return v == null ? "—" : String(v);
+  if (Number.isInteger(v)) return String(v);
+  return Math.abs(v) >= 100 ? v.toFixed(1) : String(Number(v.toPrecision(4)));
+}
+
+const link: CSSProperties = {
+  border: "none", background: "transparent", color: c.accent, textDecoration: "underline",
+  cursor: "pointer", padding: 0, font: "inherit", fontSize: "0.85rem",
+};
+
+export interface AutopilotProps {
+  table: ParsedTable;
+  goal: Goal | null;
+  roles: ColumnSelection;
+  onGoal: (goal: Goal) => void;
+  onRoles: (roles: ColumnSelection) => void;
+  report: AutopilotReport | null;
+  onReport: (report: AutopilotReport) => void;
+  comparisons: "all" | "control";
+  context: string;
+  methodLabel: (method: string) => string;
+  toManual: ToManual;
+  onRScript?: () => Promise<void>;
+}
+
+export function AutopilotPanel(props: AutopilotProps) {
+  const t = useT();
+  const { goal, roles, table } = props;
+  const usable = goal !== null && AUTOPILOT_GOALS.includes(goal);
+  return (
+    <>
+      <GoalCard table={table} goal={goal} roles={roles} onGoal={props.onGoal} onRoles={props.onRoles}
+        goals={AUTOPILOT_GOALS} />
+      {!usable && <p style={{ color: c.muted, fontSize: "0.88rem", margin: "0 0 1rem" }}>{t("ap.goalsOnly")}</p>}
+      {usable && goalReady(goal, roles) && <RunBox {...props} goal={goal} />}
+      {props.report && <Report {...props} report={props.report} />}
+    </>
+  );
+}
+
+/** Строка «найдено картой» и кнопка запуска: роли проверяются до расчёта. */
+function RunBox(props: AutopilotProps & { goal: Goal }) {
+  const tf = useTf();
+  const [prep, setPrep] = useState<AutopilotPrep | null>(null);
+  const [useBlock, setUseBlock] = useState(true);
+  const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const key = JSON.stringify([props.goal, props.roles, props.table.n_rows]);
+  useEffect(() => {
+    let live = true;
+    prepareAutopilot(props.goal, props.roles).then((p) => live && setPrep(p)).catch(() => live && setPrep(null));
+    return () => { live = false; };
+  }, [key]);
+  const start = async () => {
+    setState({ busy: true, error: null });
+    try {
+      props.onReport(await runAutopilot(props.goal, props.roles, {
+        use_block: useBlock, comparisons: props.comparisons, context: props.context,
+      }));
+      setState({ busy: false, error: null });
+    } catch (e) {
+      setState({ busy: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+  return (
+    <section style={{ ...s.panel, display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+      {prep?.block && (
+        <label style={{ fontSize: "0.88rem", display: "flex", gap: "0.4rem", alignItems: "center" }}>
+          <input type="checkbox" checked={useBlock} onChange={(e) => setUseBlock(e.target.checked)} />
+          {tf(prep.block_source === "role" ? "ap.block.role" : "ap.block.found", { c: prep.block })}
+        </label>
+      )}
+      {prep?.control && (
+        <span style={{ fontSize: "0.85rem", color: c.muted }}>
+          {tf(props.comparisons === "control" ? "ap.control.plan" : "ap.control.all", { c: prep.control })}
+        </span>
+      )}
+      <div style={{ display: "flex", gap: "0.8rem", alignItems: "center", flexWrap: "wrap" }}>
+        <button style={s.button} onClick={start} disabled={state.busy}>
+          {tf(state.busy ? "ap.running" : props.report ? "ap.rerun" : "ap.run")}
+        </button>
+        {state.error && <span role="alert" style={{ color: c.warn, fontSize: "0.85rem" }}>
+          {tf("ap.failed", { msg: state.error })}</span>}
+      </div>
+    </section>
+  );
+}
+
+function Section({ n, title, children, action }: {
+  n: number; title: string; children: ReactNode; action?: ReactNode;
+}) {
+  return (
+    <section style={{ ...s.panel, padding: "0.9rem 1.1rem" }} aria-label={title}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: "0.6rem", marginBottom: "0.5rem" }}>
+        <span style={{ color: c.muted, fontSize: "0.85rem" }}>{n}</span>
+        <h3 style={{ margin: 0, fontSize: "1rem" }}>{title}</h3>
+        {action && <span style={{ marginLeft: "auto" }}>{action}</span>}
+      </div>
+      <div style={{ fontSize: "0.88rem", lineHeight: 1.55 }}>{children}</div>
+    </section>
+  );
+}
+
+function Report(props: AutopilotProps & { report: AutopilotReport }) {
+  const t = useT();
+  const tf = useTf();
+  const { report } = props;
+  const main = report.steps.find((st) => st.role === "main") as ApStep;
+  const edit = () => props.toManual(main.method, stringParams(main.params), main.columns);
+  return (
+    <>
+      <Section n={1} title={t("ap.s.plan")}>{planText(report, tf)}</Section>
+      <Section n={2} title={t("ap.s.data")}><DataText report={report} /></Section>
+      <Section n={3} title={`${t("ap.s.model")}: ${props.methodLabel(main.method)}`}
+        action={<button style={link} onClick={edit}>{t("ap.edit")}</button>}>
+        <Notes notes={report.decisions} prefix="ap.d." ordered />
+        <Means report={report} />
+      </Section>
+      <Section n={4} title={t("ap.s.check")}><Notes notes={report.checks} prefix="ap.c." />
+        {main.method.startsWith("welch") || main.method === "two_sample_t"
+          ? <p style={{ margin: "0.3rem 0 0", color: c.muted }}>{t("ap.c.welchNote")}</p> : null}
+      </Section>
+      <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns }} /></Section>
+      <Section n={6} title={t("ap.s.limits")}>
+        {report.limitations.length ? <Limits {...props} /> : <span style={{ color: c.muted }}>{t("ap.noLimits")}</span>}
+      </Section>
+      <Footer {...props} main={main} />
+      <Details {...props} />
+    </>
+  );
+}
+
+function stringParams(params: Record<string, unknown>): Record<string, string> {
+  return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)]));
+}
+
+function planText(report: AutopilotReport, tf: Tf): string {
+  const cols = report.steps[0].columns;
+  const pairs = tf(report.options.comparisons === "control" ? "ap.pairs.control" : "ap.pairs.all");
+  return report.goal === "compare"
+    ? tf("ap.plan.compare", { ...cols, alpha: report.options.alpha, pairs })
+    : tf("ap.plan.relate", { ...cols, alpha: report.options.alpha });
+}
+
+function DataText({ report }: { report: AutopilotReport }) {
+  const tf = useTf();
+  const missing = Object.values(report.data.missing).reduce((a, b) => a + b, 0);
+  return (
+    <>
+      {tf("ap.data.rows", { rows: report.data.rows, missing })}
+      {report.data.unused_numeric.length > 0 && (
+        <span style={{ color: c.muted }}> {tf("ap.data.unused", { cols: report.data.unused_numeric.join(", ") })}</span>
+      )}
+    </>
+  );
+}
+
+/** Код + числа → строка; P — как в выводах сайта («< 0.001» или «= 0.012»). */
+function noteText(note: ApNote, prefix: string, tf: Tf, extra: Record<string, unknown> = {}): string {
+  const p = { ...extra, ...note.params } as Record<string, unknown>;
+  if (typeof p.p === "number") p.p = pText(p.p);
+  if (Array.isArray(p.ci)) [p.lo, p.hi] = p.ci as number[];
+  if (typeof p.source === "string") p.source = tf(`ap.src.${p.source}`);
+  const variant = prefix === "ap.r." && ("t" in p ? "_t" : "F" in p ? "_F" : "");
+  return tf(`${prefix}${note.code}${variant || ""}`, p);
+}
+
+function Notes({ notes, prefix, ordered = false, extra }: {
+  notes: ApNote[]; prefix: string; ordered?: boolean; extra?: Record<string, unknown>;
+}) {
+  const tf = useTf();
+  const items = notes.map((n, i) => <li key={i}>{noteText(n, prefix, tf, extra)}</li>);
+  const style = { margin: "0.1rem 0 0.4rem", paddingLeft: "1.2rem" };
+  return ordered ? <ol style={style}>{items}</ol> : <ul style={style}>{items}</ul>;
+}
+
+function Means({ report }: { report: AutopilotReport }) {
+  const t = useT();
+  if (!report.means.length) return null;
+  const cell: CSSProperties = { padding: "0.25rem 0.6rem", borderBottom: `1px solid ${c.border}`, textAlign: "right" };
+  const head = ["ap.col.group", "ap.col.mean", "ap.col.se", "ap.col.n", "ap.col.letter"];
+  return (
+    <table style={{ borderCollapse: "collapse", fontSize: "0.84rem", margin: "0.3rem 0" }}>
+      <thead><tr>{head.map((h, i) => (
+        <th key={h} style={{ ...cell, color: c.muted, fontWeight: 500, textAlign: i ? "right" : "left" }}>{t(h)}</th>
+      ))}</tr></thead>
+      <tbody>{report.means.map((m) => (
+        <tr key={m.level}>
+          <td style={{ ...cell, textAlign: "left" }}>{m.level}</td>
+          <td style={cell}>{fmtValue(m.mean)}</td><td style={cell}>{m.se == null ? "—" : fmtValue(m.se)}</td>
+          <td style={cell}>{m.n}</td><td style={cell}>{m.letter ?? ""}</td>
+        </tr>
+      ))}</tbody>
+    </table>
+  );
+}
+
+/** Ограничение → метод ручного режима, где он есть. */
+function limitTarget(note: ApNote, report: AutopilotReport): [string, Record<string, string>, ColumnSelection] | null {
+  const cols = report.steps[0].columns;
+  if (note.code === "control_dunnett") {
+    return ["mean_comparisons", { procedure: "dunnett", control: String(note.params.control) }, cols];
+  }
+  if (note.code === "ancova") return ["ancova", {}, { ...cols, covariate: String(note.params.c) }];
+  if (note.code === "not_straight") return ["polynomial_regression", {}, cols];
+  if (note.code === "normality_doubt" && report.goal === "compare" && !cols.block) return ["kruskal_wallis", {}, cols];
+  return null;
+}
+
+function Limits(props: AutopilotProps & { report: AutopilotReport }) {
+  const t = useT();
+  const tf = useTf();
+  return (
+    <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
+      {props.report.limitations.map((note, i) => {
+        const target = limitTarget(note, props.report);
+        return (
+          <li key={i}>{noteText(note, "ap.l.", tf)}
+            {target && <> <button style={link} onClick={() => props.toManual(...target)}>{t("ap.manual")}</button></>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Footer(props: AutopilotProps & { main: ApStep }) {
+  const t = useT();
+  const all = () => props.toManual(props.main.method, stringParams(props.main.params), props.main.columns);
+  return (
+    <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", margin: "0.2rem 0 1rem" }}>
+      {props.onRScript && <button style={link} onClick={() => void props.onRScript?.()}>{t("export.r")}</button>}
+      <button style={link} onClick={all}>{t("ap.allManual")}</button>
+      <span style={{ fontSize: "0.85rem", color: c.muted }}>{t("ap.journalNote")}</span>
+    </div>
+  );
+}
+
+/** Результаты методов целиком — те же панели, что в ручном режиме (без графиков). */
+function Details(props: AutopilotProps & { report: AutopilotReport }) {
+  const t = useT();
+  return (
+    <details style={{ margin: "0 0 1.5rem" }}>
+      <summary style={{ cursor: "pointer", color: c.accent }}>{t("ap.details")}</summary>
+      {props.report.steps.map((st, i) => (
+        <ResultPanel key={i} result={st.result} context={props.context as any}
+          methodLabel={props.methodLabel(st.method)} />
+      ))}
+    </details>
+  );
+}

@@ -44,6 +44,7 @@ import {
   type PlotBundle,
   type JournalRun,
   type StatResult,
+  type AutopilotReport,
 } from "./pyodide/bridge";
 import { cancelRun, initRuntime, type LoadProgress } from "./pyodide/runtime";
 import { RunStatus, slowHint } from "./RunStatus";
@@ -51,6 +52,7 @@ import { I18nContext, LANGUAGES, useLang, useT, type Lang } from "./i18n";
 import { c, s } from "./styles";
 import { SensoryMap } from "./SensoryMap";
 import { GOAL_NODE, GoalCard, goalMethod, goalReady, type Goal } from "./GoalCard";
+import { AutopilotPanel } from "./AutopilotPanel";
 import { useMapSync } from "./useMapSync";
 import { JournalPanel } from "./JournalPanel";
 import { clock, entryNotes, makeEntry, type JournalEntry } from "./journal";
@@ -137,10 +139,15 @@ function AppInner({
   const [goal, setGoal] = useState<Goal | null>(null);
   const [goalRoles, setGoalRoles] = useState<ColumnSelection>({});
   const [formShown, setFormShown] = useState(false);
+  // Вкладка: автопилот (по умолчанию — с него обычно начинают) или ручной режим; отчёт автопилота.
+  const [mode, setMode] = useState<"auto" | "manual">("auto");
+  const [apReport, setApReport] = useState<AutopilotReport | null>(null);
   const journalSeq = useRef(0);
   // Снимок вызова каждого прогона (seq → вызов, типы колонок, результат, подписи) — для ноутбука журнала.
   const snapshots = useRef(new Map<number, Omit<JournalRun, "stat" | "time" | "notes" | "label">>());
   const newJournal = () => {
+    setApReport(null);
+    setMode("auto");
     setGoal(null);
     setGoalRoles({});
     setFormShown(false);
@@ -313,6 +320,43 @@ function AppInner({
     await runParse(fileBytes, next);
   };
 
+  /** Прогон → журнал (и снимок для ноутбука и R-скрипта): ручной режим и шаги автопилота. */
+  const recordRun = (
+    method: string, columns: ColumnSelection, kwargs: Record<string, unknown>, res: StatResult,
+    call: { module: string; kind: string; columns: ColumnSelection; kwargs: Record<string, unknown> } | null,
+    at: string, source: "manual" | "auto" = "manual",
+  ) => {
+    const seq = ++journalSeq.current;
+    if (call) {
+      snapshots.current.set(seq, { method, module: call.module, kind: call.kind, columns: call.columns,
+        params: call.kwargs, overrides: { ...typeOverrides }, result: res, labels: { ...scriptLabels(res, t, lang) } });
+    }
+    const label = (methodLabel(method) ?? method) + (source === "auto" ? ` · ${t("ap.tab.auto")}` : "");
+    setJournal((list) => [...list, makeEntry(list, {
+      seq, at, method, label, columns: { ...columns }, params: effectiveParams(method, kwargs),
+      stat: statText(res), result: res,
+      data: planning || !inputFile || !table ? null
+        : { file: inputFile.name, sha256: inputFile.sha256, rows: table.n_rows },
+      plan: plan ? deviations(plan, method, effectiveParams(method, kwargs)) : null,
+    })]);
+  };
+
+  /** Отчёт автопилота: каждый шаг — запись журнала, как ручной прогон. */
+  const onAutopilot = (report: AutopilotReport) => {
+    const at = isoWithOffset(new Date());
+    for (const st of report.steps) {
+      recordRun(st.method, st.columns, st.params, st.result,
+        { module: st.module, kind: st.kind, columns: st.columns, kwargs: st.params }, at, "auto");
+    }
+    setApReport(report);
+  };
+
+  /** Из автопилота в ручной режим: форма метода с теми же колонками (журнал отметит отступление). */
+  const toManual = (method: string, preset: Record<string, string>, columns: ColumnSelection) => {
+    setMode("manual");
+    map.requestMethod(method, preset, columns);
+  };
+
   const handleRun = async (
     method: string,
     columns: ColumnSelection,
@@ -340,19 +384,7 @@ function AppInner({
         study_context: map.context,
       }));
       setResult(res);
-      const seq = ++journalSeq.current;
-      const call = currentCall();
-      if (call) {
-        snapshots.current.set(seq, { method, module: call.module, kind: call.kind, columns: call.columns,
-          params: call.kwargs, overrides: { ...typeOverrides }, result: res, labels: { ...scriptLabels(res, t, lang) } });
-      }
-      setJournal((list) => [...list, makeEntry(list, {
-        seq, at: computedAt, method, label: methodLabel(method) ?? method,
-        columns: { ...columns }, params: effectiveParams(method, kwargs), stat: statText(res), result: res,
-        data: planning || !inputFile || !table ? null
-          : { file: inputFile.name, sha256: inputFile.sha256, rows: table.n_rows },
-        plan: plan ? deviations(plan, method, effectiveParams(method, kwargs)) : null,
-      })]);
+      recordRun(method, columns, kwargs, res, currentCall(), computedAt);
       if (!previewTouched.current) setPreviewFolded(true);
       // Графики строим после результата и не роняем расчёт, если они не вышли.
       try {
@@ -457,6 +489,11 @@ function AppInner({
       onOpenMethod={(method) => void openFromPlan(method)} />
   ) : null;
 
+  const journalPanel = (
+    <JournalPanel entries={journal} onReason={setReason} plan={plan} context={map.context}
+      labels={reportLabels} onNotebook={exportJournalNotebook} />
+  );
+
   // Результат, графики и сброс — одинаковы для данных и для планирования.
   const resultsBlock = (
     <>
@@ -486,8 +523,7 @@ function AppInner({
         </div>
       )}
 
-      <JournalPanel entries={journal} onReason={setReason} plan={plan} context={map.context}
-        labels={reportLabels} onNotebook={exportJournalNotebook} />
+      {journalPanel}
 
       {/* С файлом кнопка — в «Качестве данных», рядом с именем файла; здесь — для планирования. */}
       {!table && (
@@ -614,6 +650,18 @@ function AppInner({
                     setPreviewFolded(!previewFolded);
                   }}
                 />
+                <ModeTabs mode={mode} onMode={setMode} />
+                {mode === "auto" ? (
+                  <>
+                    <AutopilotPanel table={table} goal={goal} roles={goalRoles} onGoal={chooseGoal}
+                      onRoles={setGoalRoles} report={apReport} onReport={onAutopilot}
+                      comparisons={plan?.comparisons === "control" ? "control" : "all"} context={map.context}
+                      methodLabel={(m) => methodLabel(m) ?? m} toManual={toManual}
+                      onRScript={table ? exportRScript : undefined} />
+                    {journalPanel}
+                  </>
+                ) : (
+                <>
                 <GoalCard table={table} goal={goal} roles={goalRoles} onGoal={chooseGoal} onRoles={setGoalRoles} />
                 <SensoryMap
                   suggestions={table.suggestions}
@@ -651,6 +699,8 @@ function AppInner({
                 />
                 )}
                 {resultsBlock}
+                </>
+                )}
               </>
             )}
           </>
@@ -706,6 +756,24 @@ const HIDDEN: CSSProperties = {
  * Ссылка-пропуск «К расчёту» (аудит 04-04, WCAG 2.4.1): первая по Tab, видна
  * только в фокусе, ведёт к колонкам и кнопке «Рассчитать».
  */
+/** Вкладки «Автопилот» и «Ручной режим» (этап 1 плана). */
+function ModeTabs({ mode, onMode }: { mode: "auto" | "manual"; onMode: (m: "auto" | "manual") => void }) {
+  const t = useT();
+  const tab = (on: boolean): React.CSSProperties => ({
+    border: "none", background: "transparent", padding: "0.55rem 0.9rem", fontSize: "0.95rem", cursor: "pointer",
+    color: on ? c.accent : c.muted, fontWeight: on ? 600 : 400, borderBottom: `2px solid ${on ? c.accent : "transparent"}`,
+  });
+  return (
+    <div role="tablist" style={{ display: "flex", gap: "0.3rem", borderBottom: `1px solid ${c.border}`, margin: "0 0 0.9rem" }}>
+      {(["auto", "manual"] as const).map((m) => (
+        <button key={m} role="tab" aria-selected={mode === m} style={tab(mode === m)} onClick={() => onMode(m)}>
+          {t(`ap.tab.${m}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Вместо формы, пока не выбрана цель: форма откроется на методе цели или листа карты. */
 function FormWaiting({ onAll }: { onAll: () => void }) {
   const t = useT();

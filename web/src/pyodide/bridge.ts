@@ -566,6 +566,54 @@ export interface JournalRun {
   stat: string | null; time: string; notes: string[];
 }
 
+/** Пункт отчёта автопилота: код и числа; текст собирает сайт на языке интерфейса. */
+export interface ApNote { code: string; params: Record<string, any> }
+
+/** Прогон автопилота: метод, вызов ядра, роль в отчёте и результат. */
+export interface ApStep {
+  method: string; module: string; kind: string; columns: ColumnSelection;
+  params: Record<string, unknown>; role: "main" | "pairs" | "companion" | "diagnostics";
+  leaf: string | null; result: StatResult;
+}
+
+/** Отчёт автопилота (core/autopilot.py, run). */
+export interface AutopilotReport {
+  goal: "compare" | "relate";
+  options: { use_block: boolean; comparisons: string; alpha: number; context: string };
+  steps: ApStep[];
+  decisions: ApNote[];
+  data: { rows: number; missing: Record<string, number>; unused_numeric: string[] };
+  means: { level: string; mean: number; se: number | null; n: number; letter: string | null; se_basis: "group" | "model" }[];
+  checks: ApNote[];
+  conclusions: ApNote[];
+  limitations: ApNote[];
+}
+
+/** До запуска: блок, найденный картой, контроль, число уровней (core/autopilot.py, prepare). */
+export interface AutopilotPrep {
+  block: string | null; block_source: "role" | "B1.8" | "B1.1" | null; control: string | null;
+  levels: number | null;
+}
+
+export async function prepareAutopilot(goal: string, roles: ColumnSelection): Promise<AutopilotPrep> {
+  return runJson<AutopilotPrep>(`
+import builtins, json
+from core.autopilot import prepare
+json.dumps(prepare(builtins.__biostat_table, __goal, json.loads(__roles_json)))
+`, { __goal: goal, __roles_json: JSON.stringify(roles) });
+}
+
+export async function runAutopilot(
+  goal: string, roles: ColumnSelection, options: Record<string, unknown>,
+): Promise<AutopilotReport> {
+  return runJson<AutopilotReport>(`
+import builtins, json
+from core.autopilot import run
+json.dumps(run(builtins.__biostat_table, __goal, json.loads(__roles_json), json.loads(__opts_json)),
+           default=str, ensure_ascii=False)
+`, { __goal: goal, __roles_json: JSON.stringify(roles), __opts_json: JSON.stringify(options) });
+}
+
 /** Методы с R-шаблоном (core/export_r.py, TEMPLATES): у их результата активна кнопка «R-скрипт». */
 export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
