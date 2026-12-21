@@ -1641,7 +1641,8 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   const notes: string[] = [];
   const means = key === "means_ci" ? bundle.means_ci : key.startsWith("bar_means") ? bundle.bar_means : undefined;
   if (letters && means?.letters) {
-    notes.push(t(means.letters_adjusted ? "plots.note.cldAdjusted" : "plots.note.cldLsd"));
+    notes.push(t(means.letters_kind === "scott_knott" ? "plots.note.cldSk"
+      : means.letters_adjusted ? "plots.note.cldAdjusted" : "plots.note.cldLsd"));
   }
   if (key === "boxplot" && bundle.boxplot?.means) {
     notes.push(t(bundle.boxplot.points ? "plots.note.boxPoints" : "plots.note.box"));

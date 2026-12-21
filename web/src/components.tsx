@@ -8,6 +8,7 @@ import { PCA_METHOD, PcaTables } from "./PcaTables";
 import { MANOVA_METHOD, ManovaTables } from "./ManovaTables";
 import { LDA_METHOD, LdaTables } from "./LdaTables";
 import { CLUSTER_METHOD, ClusterTables } from "./ClusterTables";
+import { SkTables } from "./SkTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -1652,6 +1653,7 @@ function ComparisonsBlock({ params }: { params: Raw }) {
   const ratios = list("ratios");
   const intercepts = list("intercept_differences");
   const letters = isKv(params.letters) ? Object.entries(params.letters as Raw) : [];
+  if (Array.isArray(params.sk_steps)) return <SkTables params={params} />;
   if (!tables.length && !comps.length && !ratios.length && !intercepts.length) return null;
 
   const odds = comps.some((x) => x.ratio_kind === "odds_ratio");
@@ -1808,6 +1810,7 @@ function PredictionsBlock({ params }: { params: Raw }) {
 /** Ключи, показанные другими блоками, и служебные (эхо входа, сводка). */
 const SHOWN_ELSEWHERE = new Set([
   "anova_table", "tables", "comparisons", "ratios", "intercept_differences", "letters", "letters_adjusted",
+  "letters_kind", "sk_steps", "sk_groups", "sk_r",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
   "column_names", "summary",
 ]);
@@ -2012,7 +2015,8 @@ function ExtraValue({ value, depth }: { value: unknown; depth: number }) {
 function ExtraTables({ params, method }: { params: Raw; method: string }) {
   const lang = useLang();
   const items = Object.entries(params).filter(
-    ([k, v]) => !SHOWN_ELSEWHERE.has(k) && renderable(v, 0),
+    // Скотт–Нотт: средние уже в таблице групп.
+    ([k, v]) => !SHOWN_ELSEWHERE.has(k) && !(k === "means" && params.sk_steps) && renderable(v, 0),
   );
   if (!items.length) return null;
   return (

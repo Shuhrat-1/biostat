@@ -11,7 +11,9 @@
 - ``fdr`` — Бенджамини–Хохберг (8.8.2);
 - ``tukey`` — одновременные ДИ Тьюки, q[t]/√2 × SED (8.8.3.3);
 - ``alsd`` — скорректированный LSD Хсу по книге: q[t−1]/√2 × SED (8.8.3.1);
-- ``dunnett`` — против контроля, критическое значение распределения Даннета (8.8.4).
+- ``dunnett`` — против контроля, критическое значение распределения Даннета (8.8.4);
+- ``scott_knott`` — не пары, а непересекающиеся группы средних [предл.: Scott & Knott
+  1974]; стандарт бразильских агрономических журналов (core/stats/scott_knott.py).
 
 Квантиль Даннета считается детерминированно: двойной интеграл по общей
 нормальной компоненте и по s (Dunnett, 1955), неравная повторность допустима.
@@ -31,7 +33,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.contrasts import means_table, one_factor_fit
 from core.stats.factorial import _design_error, _settings
 
-PROCEDURES = ("lsd", "holm", "bonferroni", "fdr", "tukey", "alsd", "dunnett")
+PROCEDURES = ("lsd", "holm", "bonferroni", "fdr", "tukey", "alsd", "dunnett", "scott_knott")
 ALTERNATIVES = ("two-sided", "greater", "less")
 
 # Узлы квадратур для распределения Даннета: x ~ N(0, 1), s ~ χ_df/√df.
@@ -88,8 +90,10 @@ def _check_procedure(procedure: str, control: str, alternative: str, n_levels: i
         raise ValueError(f"alternative ∈ {ALTERNATIVES}")
     if procedure == "dunnett" and not control:
         raise ValueError("Для метода Даннета укажи контрольный уровень")
-    if procedure in ("tukey", "alsd") and alternative != "two-sided":
-        raise ValueError("Тьюки и aLSD — только двусторонние")
+    if procedure in ("tukey", "alsd", "scott_knott") and alternative != "two-sided":
+        raise ValueError("Тьюки, aLSD и Скотт–Нотт — только двусторонние")
+    if procedure == "scott_knott" and control:
+        raise ValueError("Скотт–Нотт группирует все средние: контроль не задаётся")
     if alternative != "two-sided" and not control:
         raise ValueError("Односторонняя альтернатива — только для сравнений с контролем")
     if procedure == "alsd" and n_levels < 3:
@@ -209,8 +213,10 @@ def mean_comparisons(
     except ValueError as exc:
         _design_error(result, "comparison_invalid", str(exc))
         return result
-    rows = _comparison_rows(pairs, fit, procedure, alternative, alpha)
-    _fill_result(rows, fit, procedure, settings, result)
+    if procedure == "scott_knott":
+        _fill_scott_knott(fit, settings, result)
+    else:
+        _fill_result(_comparison_rows(pairs, fit, procedure, alternative, alpha), fit, procedure, settings, result)
     result.parameters.update({"procedure": procedure, "control": control or None,
                               "alternative": alternative})
     return result
@@ -240,3 +246,29 @@ def _fill_result(rows: list[dict], fit: dict, procedure: str, settings: dict,
             "Сравнения без поправки на множественность: экспериментная ошибка I рода "
             "растёт с числом сравнений. Смотри наблюдаемый FDR.",
             Severity.INFO)
+
+
+def _fill_scott_knott(fit: dict, settings: dict, result: StatResult) -> None:
+    """Группы Скотта–Нотта: средние с буквой группы, шаги разбиения; при неравной
+    повторности — гармоническое среднее r и предупреждение."""
+    from core.stats.scott_knott import scott_knott
+
+    alpha = settings["alpha"]
+    sk = scott_knott(fit["levels"], fit["means"], fit["n"], fit["s2"], fit["df"], alpha)
+    means = means_table(fit, alpha)
+    for row in means:
+        row["letters"] = sk["letters"][row["level"]]
+        result.estimates.append(Estimate(
+            name=row["level"], value=row["mean"], ci_lower=row["ci_lower"],
+            ci_upper=row["ci_upper"], ci_level=1 - alpha, std_error=row["se"]))
+    ranked = sorted(means, key=lambda r: -r["mean"])
+    result.parameters.update({
+        "comparisons": [], "means": means, "sk_groups": sk["groups"], "sk_steps": sk["steps"],
+        "sk_r": sk["r"], "letters": {r["level"]: r["letters"] for r in ranked},
+        "letters_adjusted": True, "letters_kind": "scott_knott"})
+    result.statistics.update({"n_groups": len(sk["groups"]), "n_tests": len(sk["steps"])})
+    if not sk["balanced"]:
+        result.add_warning(
+            "sk_unbalanced", f"Повторность неравная: Скотт–Нотт взят с гармоническим средним "
+            f"r = {sk['r']:.3g} — приближение классической процедуры.", Severity.WARNING,
+            params={"r": round(sk["r"], 3)})

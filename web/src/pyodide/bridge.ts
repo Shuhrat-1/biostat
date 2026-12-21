@@ -938,7 +938,7 @@ export interface PlotBundle {
     density?: number[][][] };
   bar_means?: { labels: string[]; means: number[]; errors: number[]; pooled?: boolean;
     points?: number[][]; lsd?: { value: number; alpha: number };
-    letters?: Record<string, string>; letters_adjusted?: boolean };
+    letters?: Record<string, string>; letters_adjusted?: boolean; letters_kind?: "scott_knott" };
   scatter?: {
     points: number[][];
     line: number[][];
@@ -1030,6 +1030,8 @@ export interface PlotBundle {
     letters?: Record<string, string>;
     /** Буквы по процедуре с поправкой на множественность (иначе — НСР без поправки). */
     letters_adjusted?: boolean;
+    /** «scott_knott» — буквы — непересекающиеся группы Скотта–Нотта, а не CLD пар. */
+    letters_kind?: "scott_knott";
     /** «predictions» — предсказания GLM на натуральной шкале. */
     title?: "predictions";
   };
@@ -1336,6 +1338,8 @@ _cld = _res.parameters.get("letters")
 if _cld and "bar_means" in _bundle and set(_bundle["bar_means"]["labels"]) <= set(_cld):
     _bundle["bar_means"] = {**_bundle["bar_means"], "letters": _cld,
                             "letters_adjusted": bool(_res.parameters.get("letters_adjusted"))}
+    if _res.parameters.get("letters_kind"):
+        _bundle["bar_means"]["letters_kind"] = _res.parameters["letters_kind"]
 
 # НСР к средним ± SE по остатку (treatment_means): тот же s², что у планок SE.
 if (_bundle.get("bar_means") or {}).get("pooled"):

@@ -28,21 +28,26 @@ CORRECTIONS = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "fdr_bh"}
 
 def batch_group_comparison(table: Any, group: str, block: str | None = None, responses: str = "",
                            test: str = "welch", correction: str = "holm",
-                           alpha: float = 0.05) -> StatResult:
+                           alpha: float = 0.05, grouping: str = "pairs") -> StatResult:
     """Сравнение групп по каждому отклику; P с поправкой, η² (ε² у Краскела–Уоллиса), буквы."""
     result = StatResult(method="batch_group_comparison")
-    if test not in ("welch", "f", "kw") or correction not in CORRECTIONS:
-        raise ValueError("test ∈ welch, f, kw; correction ∈ holm, bonferroni, fdr")
+    if test not in ("welch", "f", "kw") or correction not in CORRECTIONS or grouping not in ("pairs", "scott_knott"):
+        raise ValueError("test ∈ welch, f, kw; correction ∈ holm, bonferroni, fdr; grouping ∈ pairs, scott_knott")
     names = _responses(table, responses, {group, block})
     if not names:
         result.add_warning("batch_no_responses", "Нет числовых откликов для сравнения.", Severity.ERROR)
         return result
     key = "rcbd" if block else test
-    rows = [_row(table, name, group, block, key, alpha, result) for name in names]
+    sk = grouping == "scott_knott" and key in ("f", "rcbd")  # Скотт–Нотт берёт общий s² модели
+    if grouping == "scott_knott" and not sk:
+        result.add_warning("batch_sk_needs_f", "Скотт–Нотт опирается на общий s² модели: он доступен "
+                           "для классического F и для блоков; буквы — по процедуре теста.", Severity.INFO)
+    rows = [_row(table, name, group, block, key, alpha, result, sk) for name in names]
     _adjust(rows, correction)
     rows.sort(key=lambda r: -(r["effect"] if r["effect"] is not None else -1))
     result.parameters.update({"rows": rows, "levels": _levels(table, names[0], group),
                               "test": key, "correction": correction, "alpha": alpha,
+                              "grouping": "scott_knott" if sk else "pairs",
                               "group": group, "block": block})
     result.statistics.update({"n_responses": len(rows),
                               "n_significant_responses": sum(1 for r in rows if r["p_adj"] is not None
@@ -77,7 +82,7 @@ def _run(table: Any, method: str, module: str, kind: str, cols: dict, params: di
 
 
 def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: float,
-         result: StatResult) -> dict:
+         result: StatResult, sk: bool = False) -> dict:
     """Строка таблицы для одного отклика; отказ метода — пустые числа и заметка."""
     method, module, kind, letters_by = TESTS[key]
     cols = {"value": name, "group": group, **({"block": block} if block else {})}
@@ -91,7 +96,11 @@ def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: 
                            Severity.WARNING, params={"response": name})
         return row
     row["effect"] = _effect(table, name, group, block, key, res)
-    if letters_by:
+    if sk:  # группы Скотта–Нотта: те же «Сравнения средних», что у ручного режима
+        sub = _run(table, "mean_comparisons", "core.stats.multcomp", "structured", cols,
+                   {"procedure": "scott_knott", "alpha": alpha})
+        row["letters"] = sub["parameters"].get("letters")
+    elif letters_by:
         sub = _run(table, letters_by, "core.stats.multcomp" if key == "rcbd" else "core.stats.anova",
                    "structured" if key == "rcbd" else "many_groups", cols,
                    {"procedure": "tukey", "alpha": alpha} if key == "rcbd" else {"alpha": alpha})

@@ -749,8 +749,9 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         if lsd := lsd_of(result.get("statistics", {}), result.get("parameters", {})):
             out["means_ci"] = {**means, "lsd": lsd}
     if out.get("means_ci") and (cld := _cld_for(out["means_ci"], result.get("parameters", {}))):
+        kind = result.get("parameters", {}).get("letters_kind")
         out["means_ci"] = {**out["means_ci"], "letters": cld["letters"],
-                           "letters_adjusted": cld["adjusted"]}
+                           "letters_adjusted": cld["adjusted"], **({"letters_kind": kind} if kind else {})}
     return out
 
 

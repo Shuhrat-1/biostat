@@ -40,7 +40,7 @@ export function comparisonKind(method: string, params: Record<string, unknown>):
   if (method === "treatment_contrasts") return "planned";
   if (method !== "mean_comparisons") return null;
   const procedure = String(params.procedure ?? "tukey");
-  if (procedure === "tukey" || procedure === "alsd") return "all";
+  if (procedure === "tukey" || procedure === "alsd" || procedure === "scott_knott") return "all";
   return procedure === "dunnett" ? "control" : "planned";
 }
 

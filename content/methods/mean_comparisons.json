@@ -27,6 +27,11 @@
     "text_after": "LSD — стр. 198–199, Бонферрони — стр. 196, Тьюки — стр. 200–201, Даннет — стр. 201 (Welham); aLSD Хсу — $q[\\alpha;\\,t-1]/\\sqrt2$ (стр. 198–199). Холм — пошаговый Бонферрони [предл.: Holm 1979], его ДИ — ширины Бонферрони [BioStat]; FDR — Бенджамини–Хохберг: наибольшее k с $m\\,P_{(k)}/k \\le 0.05$ (Welham, стр. 197–198)."
    },
    {
+    "title": "Скотт–Нотт: группы вместо пар",
+    "tex": "\\lambda = \\frac{\\pi}{2(\\pi-2)}\\cdot\\frac{B_0}{\\hat\\sigma_0^2},\\qquad \\hat\\sigma_0^2 = \\frac{\\sum_i(\\bar y_i-\\bar y)^2 + \\nu\\,s^2/r}{k+\\nu},\\qquad \\lambda \\sim \\chi^2\\!\\Big[\\tfrac{k}{\\pi-2}\\Big]",
+    "text_after": "Средние упорядочены; часть делится там, где межгрупповая сумма квадратов $B_0$ наибольшая, разрез значим — деление повторяется в каждой половине [предл.: Scott & Knott 1974]. Группы не пересекаются: у каждого среднего одна буква. При неравной повторности $r$ — гармоническое среднее [BioStat]."
+   },
+   {
     "title": "Ошибка на набор",
     "tex": "\\alpha_s \\le \\alpha_f \\le m\\,\\alpha_s",
     "text_after": "Для зависимых сравнений одного опыта (Welham, стр. 195–196)."
@@ -40,13 +45,15 @@
    "**Учитывает блоки:** средние и SED — из модели «вариант + блок»; трансформацию отклика можно задать здесь же [BioStat].",
    "**Даннет мощнее общих процедур** для сравнений с контролем: критическое значение рассчитано на t − 1 сравнений (Welham, стр. 201).",
    "**Односторонние сравнения с контролем** — для всех процедур, кроме Тьюки и aLSD [BioStat].",
-   "**Наблюдаемый FDR:** какая доля находок без поправки может быть ложной (Welham, стр. 197)."
+   "**Наблюдаемый FDR:** какая доля находок без поправки может быть ложной (Welham, стр. 197).",
+   "**Скотт–Нотт** — непересекающиеся группы средних, стандарт бразильских агрономических журналов [предл.: Scott & Knott 1974]; есть и в [сводной таблице](method:batch_group_comparison) для F и блоков [BioStat]."
   ],
   "cons": [
    "**Процедуру выбирают до анализа**, по вопросу опыта: Бонферрони, если главное — ложные находки, FDR — если мощность (Welham, стр. 201). Для запланированных пар карта BioStat предлагает Холма вместо Бонферрони: контроль тот же, но мощнее [предл.: Holm 1979].",
    "**Один фактор вариантов:** для факторных опытов сравнивают по таблицам средних модели (Welham, стр. 205) [BioStat].",
    "**Требует однородных дисперсий:** общая $s^2$. При неравных дисперсиях без блоков — сравнения Геймса–Хауэлла в [ANOVA Уэлча](method:welch_anova) [BioStat].",
-   "**Ньюман–Кейлс и Дункан не реализованы:** ошибку на весь набор трудно определить — известно лишь, что она больше $\\alpha_s$; книга их не рекомендует (Welham, стр. 199)."
+   "**Ньюман–Кейлс и Дункан не реализованы:** ошибку на весь набор трудно определить — известно лишь, что она больше $\\alpha_s$; книга их не рекомендует (Welham, стр. 199).",
+   "**Скотт–Нотт не даёт пар и ДИ разностей:** только группы; ошибка I рода на опыт держится на номинале лишь при полной H₀, а когда часть средних равна, она выше номинальной [предл.: Silva, Ferreira & Bearzoti 1999]. Для вывода о конкретной паре — Тьюки или Холм [BioStat]."
   ],
   "assumptions": [
    {
@@ -136,7 +143,7 @@
   ],
   "next": "Найденные отличия — повод смотреть величину: ДИ разностей. Если цель — показать, что вариант практически не отличается от контроля, это другая задача: **[тест эквивалентности (TOST)](method:equivalence_test)** (Welham, стр. 253).",
   "sources": {
-   "model": "Welham et al. (2015), стр. 195–205; Холм — [предл.: Holm 1979].",
+   "model": "Welham et al. (2015), стр. 195–205; Холм — [предл.: Holm 1979]; Скотт–Нотт — [предл.: Scott & Knott 1974; Silva, Ferreira & Bearzoti 1999].",
    "pros_cons": "Welham et al. (2015), стр. 195–205; Witte & Witte (2017), стр. 314; [BioStat].",
    "assumptions": "Welham et al. (2015), стр. 197–198, 201–205."
   },
@@ -148,6 +155,8 @@
    "m_comp",
    "alpha_s",
    "alpha_f",
+   "sk_B0",
+   "sk_lambda",
    "P"
   ]
  },
@@ -170,6 +179,11 @@
     "text_after": "LSD — p. 198–199, Bonferroni — p. 196, Tukey — p. 200–201, Dunnett — p. 201 (Welham); Hsu's aLSD — $q[\\alpha;\\,t-1]/\\sqrt2$ (p. 198–199). Holm is a step-down Bonferroni [proposed: Holm 1979], with Bonferroni-width CIs [BioStat]; FDR is Benjamini–Hochberg: the largest k with $m\\,P_{(k)}/k \\le 0.05$ (Welham, p. 197–198)."
    },
    {
+    "title": "Scott–Knott: groups instead of pairs",
+    "tex": "\\lambda = \\frac{\\pi}{2(\\pi-2)}\\cdot\\frac{B_0}{\\hat\\sigma_0^2},\\qquad \\hat\\sigma_0^2 = \\frac{\\sum_i(\\bar y_i-\\bar y)^2 + \\nu\\,s^2/r}{k+\\nu},\\qquad \\lambda \\sim \\chi^2\\!\\Big[\\tfrac{k}{\\pi-2}\\Big]",
+    "text_after": "The means are ordered; a part is cut where the between-group sum of squares $B_0$ is largest; if the cut is significant, each half is cut again [proposed: Scott & Knott 1974]. The groups do not overlap: each mean has one letter. With unequal replication $r$ is the harmonic mean [BioStat]."
+   },
+   {
     "title": "Error over the set",
     "tex": "\\alpha_s \\le \\alpha_f \\le m\\,\\alpha_s",
     "text_after": "For dependent comparisons within one experiment (Welham, p. 195–196)."
@@ -183,13 +197,15 @@
    "**Accounts for blocks:** the means and SED come from the model “treatment + block”; a transformation of the response can be set here too [BioStat].",
    "**Dunnett is more powerful than general procedures** for comparisons with a control: its critical value is designed for t − 1 comparisons (Welham, p. 201).",
    "**One-sided comparisons with the control** — for all procedures except Tukey and aLSD [BioStat].",
-   "**Observed FDR:** what share of the unadjusted findings may be false (Welham, p. 197)."
+   "**Observed FDR:** what share of the unadjusted findings may be false (Welham, p. 197).",
+   "**Scott–Knott** — non-overlapping groups of means, the standard of Brazilian agronomic journals [proposed: Scott & Knott 1974]; also in the [summary table](method:batch_group_comparison) for F and blocks [BioStat]."
   ],
   "cons": [
    "**The procedure is chosen before the analysis**, by the question of the experiment: Bonferroni if false findings matter most, FDR if power does (Welham, p. 201). For planned pairs the BioStat map suggests Holm instead of Bonferroni: the same control, but more power [proposed: Holm 1979].",
    "**One treatment factor:** in factorial experiments comparisons are made on the tables of model means (Welham, p. 205) [BioStat].",
    "**Requires homogeneous variances:** the common $s^2$. With unequal variances without blocks — the Games–Howell comparisons in [Welch's ANOVA](method:welch_anova) [BioStat].",
-   "**Newman–Keuls and Duncan are not implemented:** their experiment-wise error rate is difficult to determine — it is only known to exceed $\\alpha_s$; the book does not recommend them (Welham, p. 199)."
+   "**Newman–Keuls and Duncan are not implemented:** their experiment-wise error rate is difficult to determine — it is only known to exceed $\\alpha_s$; the book does not recommend them (Welham, p. 199).",
+   "**Scott–Knott gives no pairs or difference CIs:** only groups; its experiment-wise Type I error stays at the nominal level only under the complete H₀, and when some of the means are equal it exceeds the nominal level [proposed: Silva, Ferreira & Bearzoti 1999]. For a conclusion about a specific pair use Tukey or Holm [BioStat]."
   ],
   "assumptions": [
    {
@@ -279,7 +295,7 @@
   ],
   "next": "The differences found are a reason to look at their size: the CIs of the differences. If the goal is to show that a treatment practically does not differ from the control, that is a different task: **[the equivalence test (TOST)](method:equivalence_test)** (Welham, p. 253).",
   "sources": {
-   "model": "Welham et al. (2015), p. 195–205; Holm — [proposed: Holm 1979].",
+   "model": "Welham et al. (2015), p. 195–205; Holm — [proposed: Holm 1979]; Scott–Knott — [proposed: Scott & Knott 1974; Silva, Ferreira & Bearzoti 1999].",
    "pros_cons": "Welham et al. (2015), p. 195–205; Witte & Witte (2017), p. 314; [BioStat].",
    "assumptions": "Welham et al. (2015), p. 197–198, 201–205."
   },
@@ -291,6 +307,8 @@
    "m_comp",
    "alpha_s",
    "alpha_f",
+   "sk_B0",
+   "sk_lambda",
    "P"
   ]
  },
@@ -313,6 +331,11 @@
     "text_after": "DMS (nas fórmulas: LSD) — p. 198–199, Bonferroni — p. 196, Tukey — p. 200–201, Dunnett — p. 201 (Welham); aLSD de Hsu — $q[\\alpha;\\,t-1]/\\sqrt2$ (p. 198–199). Holm é um Bonferroni sequencial [proposta: Holm 1979], com IC da largura de Bonferroni [BioStat]; FDR é Benjamini–Hochberg: o maior k com $m\\,P_{(k)}/k \\le 0.05$ (Welham, p. 197–198)."
    },
    {
+    "title": "Scott–Knott: grupos em vez de pares",
+    "tex": "\\lambda = \\frac{\\pi}{2(\\pi-2)}\\cdot\\frac{B_0}{\\hat\\sigma_0^2},\\qquad \\hat\\sigma_0^2 = \\frac{\\sum_i(\\bar y_i-\\bar y)^2 + \\nu\\,s^2/r}{k+\\nu},\\qquad \\lambda \\sim \\chi^2\\!\\Big[\\tfrac{k}{\\pi-2}\\Big]",
+    "text_after": "As médias são ordenadas; uma parte é cortada onde a soma de quadrados entre grupos $B_0$ é maior; se o corte for significativo, cada metade volta a ser cortada [proposta: Scott & Knott 1974]. Os grupos não se sobrepõem: cada média tem uma letra. Com repetição desigual, $r$ é a média harmónica [BioStat]."
+   },
+   {
     "title": "Erro do conjunto",
     "tex": "\\alpha_s \\le \\alpha_f \\le m\\,\\alpha_s",
     "text_after": "Para comparações dependentes no mesmo ensaio (Welham, p. 195–196)."
@@ -326,13 +349,15 @@
    "**Tem em conta os blocos:** as médias e o EPD vêm do modelo «tratamento + bloco»; a transformação da resposta também se define aqui [BioStat].",
    "**Dunnett é mais potente do que os procedimentos gerais** nas comparações com um controlo: o seu valor crítico é calculado para t − 1 comparações (Welham, p. 201).",
    "**Comparações unilaterais com o controlo** — para todos os procedimentos exceto Tukey e aLSD [BioStat].",
-   "**FDR observada:** que proporção das descobertas sem correção pode ser falsa (Welham, p. 197)."
+   "**FDR observada:** que proporção das descobertas sem correção pode ser falsa (Welham, p. 197).",
+   "**Scott–Knott** — grupos de médias sem sobreposição, o padrão das revistas agronómicas brasileiras [proposta: Scott & Knott 1974]; também na [tabela resumo](method:batch_group_comparison) para F e blocos [BioStat]."
   ],
   "cons": [
    "**O procedimento escolhe-se antes da análise**, pela pergunta do ensaio: Bonferroni se o que mais importa são as falsas descobertas, FDR se é a potência (Welham, p. 201). Para pares planeados, o mapa do BioStat propõe Holm em vez de Bonferroni: o mesmo controlo, mas mais potência [proposta: Holm 1979].",
    "**Um só fator de tratamentos:** em ensaios fatoriais, compara-se pelas tabelas de médias do modelo (Welham, p. 205) [BioStat].",
    "**Exige variâncias homogéneas:** o $s^2$ comum. Com variâncias desiguais sem blocos — as comparações de Games–Howell na [ANOVA de Welch](method:welch_anova) [BioStat].",
-   "**Newman–Keuls e Duncan não estão implementados:** a sua taxa de erro do conjunto de comparações é difícil de determinar — sabe-se apenas que é superior a $\\alpha_s$; o livro não os recomenda (Welham, p. 199)."
+   "**Newman–Keuls e Duncan não estão implementados:** a sua taxa de erro do conjunto de comparações é difícil de determinar — sabe-se apenas que é superior a $\\alpha_s$; o livro não os recomenda (Welham, p. 199).",
+   "**O Scott–Knott não dá pares nem IC das diferenças:** só grupos; o seu erro tipo I por experimento só fica no nível nominal sob H₀ completa e, quando parte das médias é igual, excede-o [proposta: Silva, Ferreira & Bearzoti 1999]. Para concluir sobre um par concreto, Tukey ou Holm [BioStat]."
   ],
   "assumptions": [
    {
@@ -422,7 +447,7 @@
   ],
   "next": "As diferenças encontradas são motivo para olhar a sua grandeza: os IC das diferenças. Se o objetivo for mostrar que um tratamento praticamente não difere do controlo, trata-se de outra tarefa: **[o teste de equivalência (TOST)](method:equivalence_test)** (Welham, p. 253).",
   "sources": {
-   "model": "Welham et al. (2015), p. 195–205; Holm — [proposta: Holm 1979].",
+   "model": "Welham et al. (2015), p. 195–205; Holm — [proposta: Holm 1979]; Scott–Knott — [proposta: Scott & Knott 1974; Silva, Ferreira & Bearzoti 1999].",
    "pros_cons": "Welham et al. (2015), p. 195–205; Witte & Witte (2017), p. 314; [BioStat].",
    "assumptions": "Welham et al. (2015), p. 197–198, 201–205."
   },
@@ -434,6 +459,8 @@
    "m_comp",
    "alpha_s",
    "alpha_f",
+   "sk_B0",
+   "sk_lambda",
    "P"
   ]
  }

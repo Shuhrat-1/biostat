@@ -638,6 +638,7 @@ CATALOG: list[MethodSpec] = [
             Param("test", "Тест", "select", "welch", options=["welch", "f", "kw"]),
             Param("correction", "Поправка на число откликов", "select", "holm",
                   options=["holm", "bonferroni", "fdr"]),
+            Param("grouping", "Буквы внутри отклика", "select", "pairs", options=["pairs", "scott_knott"]),
             Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
         ],
         description="Каждый отклик — своим тестом; P с поправкой на число откликов, η², буквы.",
@@ -679,7 +680,7 @@ CATALOG: list[MethodSpec] = [
         },
         params=[
             Param("procedure", "Процедура", "select", "tukey",
-                  options=["tukey", "dunnett", "holm", "bonferroni", "fdr", "lsd", "alsd"]),
+                  options=["tukey", "dunnett", "holm", "bonferroni", "fdr", "lsd", "alsd", "scott_knott"]),
             Param("control", "Контрольный уровень (для сравнений с контролем)", "text", ""),
             Param("alternative", "Гипотеза", "select", "two-sided",
                   options=["two-sided", "greater", "less"]),

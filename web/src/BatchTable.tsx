@@ -94,7 +94,8 @@ export function BatchTable({ result, onOpenMethod }: {
     { value: response, group, ...(block ? { block } : {}) });
   const note = t("batch.note").replace("{eff}", effectName).replace("{corr}", t(`batch.corr.${corr}`))
     .replace("{m}", String(rows.length))
-    + (test === "kw" ? "" : " " + t(`batch.letters.${test}`).replace("{a}", String(alpha)));
+    + (test === "kw" ? "" : " " + t(par.grouping === "scott_knott" ? "batch.letters.sk" : `batch.letters.${test}`)
+      .replace("{a}", String(alpha)));
 
   return (
     <div style={{ marginBottom: "0.9rem" }}>

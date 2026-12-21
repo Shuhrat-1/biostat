@@ -198,8 +198,54 @@ def _tukey(run: dict, ctx: Ctx) -> list[str] | None:
 _ADJUST = {"tukey": "tukey", "holm": "holm", "bonferroni": "bonferroni", "fdr": "BH", "lsd": "none"}
 
 
+SK_R = """sk_groups <- function(m, s2y, df, alpha) {
+  out <- list(); lam <- c(); pv <- c()
+  rec <- function(y) {
+    k <- length(y)
+    if (k < 2) { out[[length(out) + 1]] <<- names(y); return(invisible()) }
+    tot <- sum(y)
+    b <- sapply(1:(k - 1), function(j) sum(y[1:j])^2 / j + (tot - sum(y[1:j]))^2 / (k - j) - tot^2 / k)
+    j <- which.max(b)
+    s0 <- (sum((y - mean(y))^2) + df * s2y) / (k + df)
+    l <- pi / (2 * (pi - 2)) * b[j] / s0; p <- pchisq(l, k / (pi - 2), lower.tail = FALSE)
+    lam <<- c(lam, l); pv <<- c(pv, p)
+    if (p < alpha) { rec(y[1:j]); rec(y[(j + 1):k]) } else out[[length(out) + 1]] <<- names(y)
+  }
+  rec(sort(m, decreasing = TRUE))
+  list(group = setNames(rep(seq_along(out), lengths(out)), unlist(out)), lambda = lam, p = pv)
+}"""
+
+
+def _scott_knott(run: dict, ctx: Ctx) -> list[str] | None:
+    """Скотт–Нотт по формулам статьи на s² модели; при наличии пакета — печать ScottKnott::SK."""
+    res, c, p = run["result"], run["columns"], run.get("params") or {}
+    par = res["parameters"]
+    if not par.get("sk_steps") or not _plain(run):
+        return None
+    y, g = _col(c["value"]), _col(c["group"])
+    block = f"{_col(c['block'])} + " if c.get("block") else ""
+    alpha = float(p.get("alpha", 0.05))
+    lines = [f"fit <- aov({y} ~ {block}{g}, data = d)", "s2 <- deviance(fit) / df.residual(fit)",
+             f"m <- tapply(d[[{_str(c['value'])}]], d[[{_str(c['group'])}]], mean)",
+             f"n <- tapply(d[[{_str(c['value'])}]], d[[{_str(c['group'])}]], length)",
+             f"# {ctx.t['sk_how']}", SK_R,
+             f"sk <- sk_groups(m, s2 / (length(n) / sum(1 / n)), df.residual(fit), {alpha:g})", "print(sk)",
+             f'if (requireNamespace("ScottKnott", quietly = TRUE)) try(print(summary(ScottKnott::SK(fit, '
+             f"which = {_str(c['group'])}, sig.level = {alpha:g}))))",
+             ctx.check("s²", res["statistics"].get("ms_resid"), "s2")]
+    for i, st in enumerate(par["sk_steps"], start=1):
+        lines += [ctx.check(f"{ctx.t['sk_step']} {i}: λ", st["lambda"], f"sk$lambda[{i}]"),
+                  ctx.check_p(f"{ctx.t['sk_step']} {i}: P", st["p"], f"sk$p[{i}]")]
+    order = {g["group"]: k for k, g in enumerate(par["sk_groups"], start=1)}
+    lines += [ctx.check(f"{lv}: {ctx.t['sk_group']}", order[letter], f"sk$group[[{_str(lv)}]]")
+              for lv, letter in par["letters"].items()]
+    return lines
+
+
 def _comparisons(run: dict, ctx: Ctx) -> list[str] | None:
     res, c, p = run["result"], run["columns"], run.get("params") or {}
+    if p.get("procedure") == "scott_knott":
+        return _scott_knott(run, ctx)
     adjust = _ADJUST.get(p.get("procedure", "tukey"))
     if adjust is None or p.get("alternative", "two-sided") != "two-sided" or not _plain(run):
         return None
@@ -289,6 +335,19 @@ def _letters_check(r: dict, test: str, ctx: Ctx, cols: tuple[str, str, str | Non
             ctx.check(f"{r['response']}: {ctx.t['batch_letters']}", 0, f"cld_mismatch(p_of, {lets}, {alpha:g})")]
 
 
+def _sk_check(r: dict, ctx: Ctx, cols: tuple[str, str, str | None], alpha: float) -> list[str]:
+    """Буквы Скотта–Нотта отклика: номер группы каждого уровня («a» — 1) против sk_groups в R."""
+    if not r.get("letters"):
+        return []
+    y, g, block = cols
+    lines = [f"fit <- aov({y} ~ {block + ' + ' if block else ''}{g}, data = d)",
+             "n <- tapply(d[[Y]], d[[G]], length)",
+             f"sk <- sk_groups(tapply(d[[Y]], d[[G]], mean), deviance(fit) / df.residual(fit) / "
+             f"(length(n) / sum(1 / n)), df.residual(fit), {alpha:g})"]
+    return lines + [ctx.check(f"{r['response']}, {lv}: {ctx.t['sk_group']}", ord(letter) - ord("a") + 1,
+                              f"sk$group[[{_str(lv)}]]") for lv, letter in r["letters"].items()]
+
+
 def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     """Пакетный режим: тест каждого отклика, η² (ε²) и P с поправкой p.adjust на число откликов."""
     par, c = run["result"]["parameters"], run["columns"]
@@ -298,7 +357,10 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     test, g, block = par.get("test"), _col(c["group"]), _col(c["block"]) if c.get("block") else None
     lines, stat = ["ps <- c()"], {"kw": "H", "rcbd": "F", "f": "F", "welch": ctx.t["welch_f"]}[test]
     alpha = float(par.get("alpha", 0.05))
-    if any(r.get("letters") for r in rows):
+    sk = par.get("grouping") == "scott_knott"
+    if sk and any(r.get("letters") for r in rows):
+        lines += [f"# {ctx.t['sk_how']}", SK_R]
+    elif any(r.get("letters") for r in rows):
         lines += [f"# {ctx.t['batch_letters_how']}", CLD_MISMATCH] + (
             [GH_P] if test == "welch" else [DUNN_R] if test == "kw" else [])
     for r in rows:
@@ -310,7 +372,8 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
             lines.append(ctx.check(f"{name}: {ctx.t['df_den']}", r["df2"], "df2"))
         lines += [ctx.check_p(f"{name}: P", r["p"], "p"),
                   ctx.check(f"{name}: {'ε²' if test == 'kw' else 'η²'}", r["effect"], "e"),
-                  *_letters_check(r, test, ctx, (_col(name), g, block), alpha)]
+                  *(_sk_check(r, ctx, (_col(name), g, block), alpha) if sk
+                    else _letters_check(r, test, ctx, (_col(name), g, block), alpha))]
     lines += [f"padj <- p.adjust(ps, method = {_str(_P_ADJUST[par['correction']])})", f"# {ctx.t['batch_adj']}"]
     lines += [ctx.check_p(f"{r['response']}: P {ctx.t['adjusted']}", r["p_adj"], f"padj[{_str(r['response'])}]")
               for r in rows]

@@ -207,3 +207,13 @@ def test_cluster_checks_heights_silhouette_sizes_and_rand() -> None:
 def test_cluster_with_label_averages_in_r() -> None:
     text = _script("welham_triticum_traits", [("cluster_analysis", {}, {"linkage": "average"})])
     assert 'method = "average"' in text and "grp_of <- function(v) v" in text and "ari(" not in text
+
+
+def test_scott_knott_checks_steps_and_groups_by_the_formula() -> None:
+    text = _script("field_trial", [("mean_comparisons", {"value": "урожай", "group": "сорт"},
+                                    {"procedure": "scott_knott"})])
+    assert "sk_groups <- function" in text and "ScottKnott::SK(fit" in text and "emmeans" not in text
+    assert text.count("sk$lambda[") == text.count("sk$p[") >= 1 and text.count("sk$group[[") == 3
+    batch = _script("field_trial", [("batch_group_comparison", {"group": "сорт"},
+                                     {"responses": "урожай, высота", "test": "f", "grouping": "scott_knott"})])
+    assert batch.count("sk_groups <- function") == 1 and batch.count("sk$group[[") == 6 and "cld_mismatch" not in batch

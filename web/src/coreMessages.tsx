@@ -616,6 +616,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `After Kruskal–Wallis the letters come from Dunn's test (Holm correction for the number of pairs), the effect size is ε².`,
     pt: `Após Kruskal–Wallis as letras vêm do teste de Dunn (correção de Holm para o número de pares), o tamanho do efeito é ε².`,
   },
+  batch_sk_needs_f: {
+    ru: `Скотт–Нотт опирается на общий s² модели: он доступен для классического F и для блоков; буквы — по процедуре теста.`,
+    en: `Scott–Knott relies on the model's common s²: it is available for the classical F and for blocks; the letters follow the test's procedure.`,
+    pt: `O Scott–Knott assenta no s² comum do modelo: está disponível para o F clássico e para blocos; as letras seguem o procedimento do teste.`,
+  },
   batch_no_responses: {
     ru: `Нет числовых откликов для сравнения.`,
     en: `No numeric responses to compare.`,
@@ -1175,6 +1180,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     ru: `Остаточной вариации нет (внутри групп значения одинаковы или модель описывает данные точно): стандартные ошибки равны нулю, F, t и доверительные интервалы не определены.`,
     en: `There is no residual variation (values within groups are identical, or the model fits the data exactly): standard errors are zero, and F, t and confidence intervals are undefined.`,
     pt: `Não há variação residual (os valores dentro dos grupos são iguais ou o modelo ajusta os dados exatamente): os erros padrão são nulos e F, t e os intervalos de confiança ficam indefinidos.`,
+  },
+  sk_unbalanced: {
+    ru: `Повторность неравная: Скотт–Нотт взят с гармоническим средним r = {r} — приближение классической процедуры.`,
+    en: `Replication is unequal: Scott–Knott uses the harmonic mean r = {r} — an approximation of the classical procedure.`,
+    pt: `A repetição é desigual: o Scott–Knott usa a média harmónica r = {r} — uma aproximação do procedimento clássico.`,
   },
   unadjusted_comparisons: {
     ru: `Попарные p и интервалы разностей без поправки на множественность. Для всех попарных сравнений используй Tukey HSD.`,
