@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Novas entradas sem repetição (augmented RCBD) — BioStat</title>
+    <meta name="description" content="Augmented RCBD: testemunhas em cada bloco, novas entradas numa só parcela — ajuste aos blocos, quatro tipos de SED, comparação com uma testemunha por Dunnett, BLUP e classificação das novas entradas; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/augmented_rcbd/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/augmented_rcbd/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/augmented_rcbd/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/augmented_rcbd/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/augmented_rcbd/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/augmented_rcbd/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/augmented_rcbd/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/augmented_rcbd/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Novas entradas sem repetição (augmented RCBD)</nav>
+  <h1>Novas entradas sem repetição (augmented RCBD)</h1>
+  <p class="lead">No início do melhoramento há dezenas de linhas novas e semente para uma só parcela de cada. Não se podem repetir, mas podem pôr-se várias testemunhas em cada bloco. Elas mostram quão bom é cada bloco e qual é o erro experimental, e com isso ajustam-se as entradas não repetidas.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>As testemunhas formam um ensaio comum em blocos completos. Dele vêm o resíduo com (b − 1)(c − 1) gl e o desvio de cada bloco; a nova entrada é ajustada ao seu bloco [proposta: Federer 1956; Federer &amp; Raghavarao 1975].</p>
+    <p>As diferenças não têm a mesma precisão: duas testemunhas comparam-se em b parcelas, uma nova entrada tem só uma. Por isso quatro tipos de pares têm quatro SED.</p>
+    <p>Para a seleção, as novas entradas são tratadas como amostra aleatória: o REML estima a sua variância e o BLUP puxa a única observação para a média das novas entradas [proposta: Wolfinger et al. 1997].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{ij}</annotation></semantics></math></span></td><td>resposta do genótipo <i>i</i> no bloco <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>média geral (na população)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_j,\ \tau_i</annotation></semantics></math></span></td><td>efeito do bloco <i>j</i> e do genótipo <i>i</i> (testemunha ou nova entrada)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>c</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mover accent="true"><mi>c</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\bar c_{\cdot j},\ \bar c_{\cdot\cdot}</annotation></semantics></math></span></td><td>média das testemunhas no bloco <i>j</i> e em todo o ensaio</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span></td><td>erro experimental — o resíduo estimado pelas testemunhas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi></mrow><annotation encoding="application/x-tex">b,\ c</annotation></semantics></math></span></td><td>número de blocos e número de testemunhas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma^2_g</annotation></semantics></math></span></td><td>variância das novas entradas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>n</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>z</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>P</mi></mrow><annotation encoding="application/x-tex">\hat\mu_n,\ z_i,\ P</annotation></semantics></math></span></td><td>média das novas entradas, a coluna indicadora da entrada <i>i</i> e o projetor REML do modelo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>erro padrão da diferença entre duas médias (<i>i</i> e <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Modelo e ajuste ao bloco</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>b</mi><mi>j</mi></msub><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msubsup><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi>i</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msubsup><mo>=</mo><msub><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mo stretchy="false">(</mo><msub><mover accent="true"><mi>c</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>c</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{ij} = \mu + b_j + \tau_i + e_{ij},\qquad \hat\tau^{adj}_i = y_{ij} - (\bar c_{\cdot j} - \bar c_{\cdot\cdot})</annotation></semantics></math></span></div>
+    <p>A média ajustada de uma nova entrada é o seu valor menos o desvio das testemunhas desse bloco face à sua média geral. No R é <span class="sig">lm(y ~ block + genotype)</span>.</p>
+    <h3>Quatro SED</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>c</mi><mi>c</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow><mi>b</mi></mfrac><mo separator="true">,</mo><mspace width="1em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>n</mi><mi>n</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup><mo separator="true">,</mo><mspace width="1em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>n</mi><msup><mi>n</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><mn>2</mn></msubsup><mo>=</mo><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>1</mn><mo>+</mo><mfrac><mn>1</mn><mi>c</mi></mfrac><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mo separator="true">,</mo><mspace width="1em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>n</mi><mi>c</mi></mrow><mn>2</mn></msubsup><mo>=</mo><msup><mi>s</mi><mn>2</mn></msup><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>1</mn><mo>+</mo><mfrac><mn>1</mn><mi>b</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mi>c</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><mi>b</mi><mi>c</mi></mrow></mfrac><mo fence="false" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{SED}^2_{cc} = \frac{2s^2}{b},\quad \mathrm{SED}^2_{nn} = 2s^2,\quad \mathrm{SED}^2_{nn&#x27;} = 2s^2\Big(1+\frac1c\Big),\quad \mathrm{SED}^2_{nc} = s^2\Big(1+\frac1b+\frac1c-\frac1{bc}\Big)</annotation></semantics></math></span></div>
+    <p>Por ordem: duas testemunhas; duas novas no mesmo bloco; duas novas em blocos diferentes; uma nova e uma testemunha. As fórmulas são para uma parcela de cada testemunha por bloco.</p>
+    <h3>Classificação por BLUP</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">L</mi><mi mathvariant="normal">U</mi><mi mathvariant="normal">P</mi></mrow><mi>i</mi></msub><mo>=</mo><msub><mover accent="true"><mi>μ</mi><mo>^</mo></mover><mi>n</mi></msub><mo>+</mo><msubsup><mover accent="true"><mi>σ</mi><mo>^</mo></mover><mi>g</mi><mn>2</mn></msubsup><mtext> </mtext><msubsup><mi>z</mi><mi>i</mi><mi mathvariant="sans-serif">T</mi></msubsup><mi>P</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">\tau_i \sim N(0, \sigma^2_g),\qquad \mathrm{BLUP}_i = \hat\mu_n + \hat\sigma^2_g\, z_i^{\mathsf T} P y</annotation></semantics></math></span></div>
+    <p>Blocos e testemunhas fixos, novas entradas aleatórias. Quanto menor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>g</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma^2_g</annotation></semantics></math></span> face ao erro, mais forte é o encolhimento [BioStat].</p>
+    <h3>No exemplo</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fonte</th><th>gl</th><th>SQ</th><th>QM</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Blocos</td><td>4</td><td>290.89</td><td>72.72</td><td></td><td></td></tr>
+<tr><td>Genótipos (ajustados aos blocos)</td><td>28</td><td>368.3</td><td>13.15</td><td>9.15</td><td>&lt; 0.001</td></tr>
+<tr><td>Testemunhas</td><td>3</td><td>63.58</td><td>21.19</td><td>14.74</td><td>&lt; 0.001</td></tr>
+<tr><td>Novas entradas</td><td>24</td><td>300.24</td><td>12.51</td><td>8.7</td><td>&lt; 0.001</td></tr>
+<tr><td>Novas entradas vs. testemunhas</td><td>1</td><td>4.48</td><td>4.48</td><td>3.12</td><td>0.103</td></tr>
+<tr><td>Resíduo</td><td>12</td><td>17.25</td><td>1.44</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Conjunto didático do BioStat (simulado): 4 testemunhas em 5 blocos e 25 novas entradas, 45 parcelas no total. O erro s² = 1.44 assenta em 12 gl das testemunhas. As novas entradas diferem (P &lt; 0.001), σ²g = 13.2. SED: duas testemunhas — 0.76, novas em blocos diferentes — 1.90, uma nova e uma testemunha — 1.42. A primeira da classificação é N06: 72.4 na parcela, 70.23 ajustada ao bloco, BLUP 68.95. Supera a melhor testemunha St2 em 8.05 (P de Dunnett 0.002); ao todo, 4 de 25 diferem dela.</p>
+    <p class="src">[proposta: Federer 1956; Federer &amp; Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Uma parcela por entrada:</b> podem ensaiar-se muitas linhas com pouca semente [proposta: Federer 1956; Federer &amp; Raghavarao 1975].</li>
+      <li><b>Um erro honesto:</b> é medido em testemunhas repetidas e não suposto [BioStat].</li>
+      <li><b>Dunnett com a correlação exata:</b> contam a testemunha comum e o bloco comum; não é preciso Monte Carlo [proposta: Dunnett 1955].</li>
+      <li><b>BLUP para a seleção:</b> a classificação não sobrevaloriza uma parcela boa por acaso [proposta: Wolfinger et al. 1997].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Pouca potência:</b> a nova entrada tem uma parcela, por isso só uma grande vantagem será significativa; a classificação é motivo para ensaiar de novo as melhores [BioStat].</li>
+      <li><b>Poucos gl do erro:</b> com c testemunhas e b blocos são (b − 1)(c − 1); abaixo de 10 o BioStat avisa [BioStat].</li>
+      <li><b>O erro das testemunhas serve para todas:</b> se as linhas novas forem mais variáveis, o SED fica subestimado [proposta: Federer 1956; Federer &amp; Raghavarao 1975].</li>
+      <li><b>É preciso o conjunto completo de testemunhas:</b> se faltar uma num bloco, use o <a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">modelo misto</a> [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Federer 1956; Federer &amp; Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Testemunhas em cada bloco</td><td>Pelo menos dois genótipos estão em todos os blocos.</td><td>Detetadas pelos dados e mostradas no resultado; caso contrário, recusa.</td></tr>
+<tr><td>Novas entradas distribuídas ao acaso pelos blocos</td><td>Um bloco não coincide com uma família ou origem das linhas.</td><td>Não é verificado — é conhecimento sobre a instalação do ensaio.</td></tr>
+<tr><td>O mesmo erro</td><td>A variância das parcelas é igual nas novas entradas e nas testemunhas; os efeitos são aditivos.</td><td>Não é verificado: a nova entrada tem uma parcela.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Federer 1956; Federer &amp; Raghavarao 1975]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Novas entradas numa só parcela, testemunhas em cada bloco (augmented)</span></div>
+    <p>O mapa conduz aqui com o sinal <span class="sig">B1.11</span>: está atribuído um bloco, pelo menos dois tratamentos estão em cada bloco e todos os outros estão exatamente numa parcela.</p>
+    <p>Com dois blocos, um ensaio em blocos completos com parcelas perdidas tem o mesmo aspeto. Aí o sinal só dispara se houver mais novas entradas do que testemunhas.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/rcbd_anova/" title="Abrir a descrição do método">ANOVA em blocos casualizados (RCBD)</a></td><td><span class="sig">B1.2</span> há semente para pôr cada entrada em cada bloco</td><td>Todas as comparações têm a mesma precisão</td><td>b vezes mais parcelas</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/alpha_lattice_anova/" title="Abrir a descrição do método">Látices e planos alfa (blocos incompletos)</a></td><td><span class="sig">B1.10</span> há muitas entradas, mas cada uma pode repetir-se duas ou mais vezes</td><td>O erro vem de todas as entradas, os blocos são pequenos</td><td>Precisa de repetições de todas as entradas</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/heritability/" title="Abrir a descrição do método">Herdabilidade H² (REML)</a></td><td>as entradas estão repetidas e é precisa a herdabilidade</td><td>H² com entradas repetidas, vários ambientes</td><td>Não se calcula com uma parcela por entrada</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> falta uma testemunha ou parte das entradas só está repetida em alguns blocos</td><td>Qualquer desequilíbrio</td><td>O modelo é definido por si</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">B1.11</span> O papel de bloco está atribuído; 4 testemunhas estão nos 5 blocos e 25 novas entradas têm uma parcela: o sinal dispara como forte.</li>
+      <li> Verifique a lista de testemunhas no resultado: uma nova entrada com o mesmo rótulo em blocos diferentes será tomada por repetida.</li>
+      <li> A testemunha predefinida é a de maior média. Se a pergunta era sobre uma variedade concreta, indique-a antes de ver os resultados.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Repita as melhores linhas num ensaio com <b><a class="mlink" href="/pt/methods/rcbd_anova/" title="Abrir a descrição do método">blocos completos</a></b> ou, se forem muitas, num <b><a class="mlink" href="/pt/methods/alpha_lattice_anova/" title="Abrir a descrição do método">plano alfa</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Federer 1956; Federer &amp; Raghavarao 1975</li>
+      <li>Testes que chamam o método: 6</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R, lm + emmeans, mvtnorm, lme4 (lmer, REML), 21.12.2026): SQ — lm e modelos com níveis fundidos; médias ajustadas e SED — emmeans; P de Dunnett — mvtnorm::pmvt; σ²g, σ²e, BLUP, LRT — lme4::lmer</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=augmented_rcbd&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/alpha_lattice_anova/"><small>← Anterior</small>Látices e planos alfa (blocos incompletos)</a><a class="next" href="/pt/methods/equivalence_test/"><small>Seguinte →</small>Teste de equivalência (TOST)</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=augmented_rcbd&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#augmented_rcbd">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#augmented_rcbd" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

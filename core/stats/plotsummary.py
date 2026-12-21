@@ -222,7 +222,7 @@ def _model_tables(params: dict) -> dict[str, Any]:
     return out
 
 
-_COMPARISONS = {"alpha_lattice_anova", "tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "rcbd_anova",
+_COMPARISONS = {"alpha_lattice_anova", "augmented_rcbd", "tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "rcbd_anova",
                 "rcbd_subsampling_anova", "bibd_anova", "mean_comparisons", "rm_anova",
                 "simple_effects", "two_proportions", "mcnemar_test"}
 _BLOCKED = {"rcbd_anova", "rcbd_subsampling_anova"}

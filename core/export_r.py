@@ -353,6 +353,103 @@ def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _augmented(run: dict, ctx: Ctx) -> list[str] | None:
+    """Augmented RCBD: SS — lm и модели, где новые (или стандарты) слиты в один уровень; средние и SED —
+    emmeans; Даннетт — mvtnorm::pmvt с корреляцией разностей; REML — lme4::lmer, новые сорта случайные."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("new_entries"):
+        return None
+    ctx.packages.update(("emmeans", "mvtnorm", "lme4"))
+    rows = {r["term"]: r for r in par["anova_table"]}
+    y, g, b = (_col(c[s]) for s in ("value", "group", "block"))
+    gs, checks = f"d[[{_str(c['group'])}]]", _vec(par["checks"])
+    lines = [f"tab <- anova(lm({y} ~ {b} + {g}, data = d))", "print(tab)", f"fit <- lm({y} ~ {b} + {g}, data = d)",
+             ctx.check("Blocks: SS", rows["Blocks"]["ss"], "tab$`Sum Sq`[1]")]
+    main = rows["Genotypes (adjusted for blocks)"]
+    lines += [ctx.check("Genotypes (adjusted for blocks): SS", main["ss"], "tab$`Sum Sq`[2]"),
+              ctx.check("F", main["F"], "tab$`F value`[2]"), ctx.check_p("P", main["p"], "tab$`Pr(>F)`[2]"),
+              ctx.check("Residual: SS", rows["Residual"]["ss"], "deviance(fit)"),
+              f"d$is_check <- {gs} %in% {checks}",
+              f"d$new_merged <- factor(ifelse(d$is_check, as.character({gs}), \"*new*\"))",
+              f"d$checks_merged <- factor(ifelse(d$is_check, \"*check*\", as.character({gs})))",
+              ctx.check("Checks: SS", rows["Checks"]["ss"], f"deviance(lm({y} ~ {b} + checks_merged, data = d)) - deviance(fit)")]
+    if "New entries" in rows:
+        lines.append(ctx.check("New entries: SS", rows["New entries"]["ss"],
+                               f"deviance(lm({y} ~ {b} + new_merged, data = d)) - deviance(fit)"))
+    lines += [f"em <- emmeans::emmeans(fit, ~ {g})", f"lv <- as.character(as.data.frame(em)[[{_str(c['group'])}]])",
+              "est <- setNames(as.data.frame(em)$emmean, lv); V <- vcov(em); dimnames(V) <- list(lv, lv)",
+              "sed <- function(a, b) sqrt(V[a, a] + V[b, b] - 2 * V[a, b])",
+              f"chk <- lv %in% {checks}; w <- ifelse(chk, -1 / sum(chk), 1 / sum(!chk))",
+              ctx.check("New entries vs checks: F", rows["New entries vs checks"]["F"],
+                        "sum(w * est)^2 / drop(t(w) %*% V %*% w)")]
+    lines += [ctx.check(f"{r['level']}: {ctx.t['alpha_mean']}", r["mean"], f"est[{_str(r['level'])}]")
+              for r in par["check_means"][:2] + par["new_entries"][:3]]
+    lines += _augmented_sed(par, ctx) + _augmented_dunnett(par, ctx)
+    return lines + (_augmented_reml(par, st, c, ctx) if st.get("h2_cullis") is not None else [])
+
+
+def _augmented_sed(par: dict, ctx: Ctx) -> list[str]:
+    """По одной паре каждого вида: стандарты, новые в одном и в разных блоках, новый и стандарт."""
+    new, checks = par["new_entries"], par["checks"]
+    same = next(((a, b) for a in new for b in new if a is not b and a["block"] == b["block"]), None)
+    diff = next(((a, b) for a in new for b in new if a["block"] != b["block"]), None)
+    pairs = {"check_check": tuple(checks[:2]), "new_check": (new[0]["level"], checks[0]),
+             **{k: (p[0]["level"], p[1]["level"]) for k, p in (("new_same", same), ("new_diff", diff)) if p}}
+    return [ctx.check(f"SED, {ctx.t['aug_' + r['kind']]}", r["sed"], "sed({}, {})".format(*map(_str, pairs[r["kind"]])))
+            for r in par["augmented_sed"]]
+
+
+def _augmented_dunnett(par: dict, ctx: Ctx) -> list[str]:
+    """P = 1 − P(все T в границах): многомерное t с корреляцией разностей «новый − стандарт»."""
+    two = par["alternative"] == "two-sided"
+    sign = "-" if par["alternative"] == "less" else ""
+    lines = [f"ctl <- {_str(par['control'])}; nw <- lv[!chk]",
+             "K <- diag(length(lv))[!chk, , drop = FALSE]; K[, match(ctl, lv)] <- -1",
+             "S <- K %*% V %*% t(K); Rho <- cov2cor(S)",
+             f"tt <- setNames({sign}(est[nw] - est[ctl]) / sqrt(diag(S)), nw)",
+             "dun <- function(q) { set.seed(1); 1 - mvtnorm::pmvt(rep(" + ("-q" if two else "-Inf")
+             + ", length(nw)), rep(q, length(nw)), df = df.residual(fit), corr = Rho,",
+             "  algorithm = mvtnorm::GenzBretz(maxpts = 2e6, abseps = 1e-5)) }"]
+    ranked = sorted(par["comparisons"], key=lambda r: r["p_adjusted"])
+    for r in [r for r in ranked if r["p_adjusted"] > 1e-3][:3]:
+        name = _str(r["group2"])
+        lines += [ctx.check(f"{r['group2']} − {r['group1']}: {ctx.t['diff']}", r["mean_diff"], f"est[{name}] - est[ctl]"),
+                  ctx.check_p(f"{r['group2']} − {r['group1']}: P", r["p_adjusted"],
+                              f"dun(abs(tt[{name}]))" if two else f"dun(tt[{name}])", tol=1e-2, note=ctx.t["aug_mvt"])]
+    return lines + [ctx.check(ctx.t["aug_critical"], par["alpha"], f"dun({par['critical']!r})", tol=1e-2,
+                              note=ctx.t["aug_mvt"])]
+
+
+def _augmented_reml(par: dict, st: dict, c: dict, ctx: Ctx) -> list[str]:
+    """lmer: блоки, стандарты и среднее новых фиксированные, (0 + is_new | сорт); PEV — уравнения модели."""
+    y, g, b = (_col(c[s]) for s in ("value", "group", "block"))
+    gs = _str(c["group"])
+    lines = ["d$is_new <- as.numeric(!d$is_check); d$new_merged <- relevel(d$new_merged, ref = \"*new*\")",
+             f"m <- lme4::lmer({y} ~ {b} + new_merged + (0 + is_new | {g}), data = d, REML = TRUE)", "print(summary(m))",
+             "vc <- as.data.frame(lme4::VarCorr(m)); sg <- vc$vcov[1]; se2 <- vc$vcov[2]",
+             ctx.check("σ²g", st["sigma2_g"], "sg", tol=1e-4), ctx.check("σ²e", st["sigma2_e"], "se2", tol=1e-4),
+             "fe <- lme4::fixef(m); mu <- fe[1] + sum(fe[2:nlevels(factor(d[[" + _str(c["block"]) + "]]))]) / nlevels(factor(d[["
+             + _str(c["block"]) + "]]))", f"u <- lme4::ranef(m)[[{gs}]]",
+             ctx.check(ctx.t["aug_mean_new"], st["mean_new"], "mu", tol=1e-4)]
+    lines += [ctx.check(f"BLUP {r['level']}", r["blup"], f"mu + u[{_str(r['level'])}, 1]", tol=1e-4)
+              for r in par["new_entries"][:4]]
+    best = _str(par["new_entries"][0]["level"])
+    return lines + [
+        f"dn <- droplevels(factor(d[[{gs}]][!d$is_check])); Z <- matrix(0, nrow(d), nlevels(dn), dimnames = list(NULL, levels(dn)))",
+        "Z[cbind(which(!d$is_check), as.integer(dn))] <- 1; X <- lme4::getME(m, \"X\")",
+        "Vi <- solve(sg * Z %*% t(Z) + se2 * diag(nrow(d)))",
+        "P <- Vi - Vi %*% X %*% solve(t(X) %*% Vi %*% X) %*% t(X) %*% Vi",
+        "C <- sg * diag(ncol(Z)) - sg^2 * t(Z) %*% P %*% Z; dimnames(C) <- list(levels(dn), levels(dn))",
+        "pd <- outer(diag(C), diag(C), \"+\") - 2 * C",
+        ctx.check(f"√PEV {par['new_entries'][0]['level']}", par["new_entries"][0]["se_pred"], f"sqrt(C[{best}, {best}])", tol=1e-4),
+        ctx.check(ctx.t["h2_cullis"], st["h2_cullis"], "1 - mean(pd[upper.tri(pd)]) / (2 * sg)", tol=1e-4),
+        f"m0 <- lm({y} ~ {b} + new_merged, data = d)",
+        "lrt <- 2 * (as.numeric(logLik(m)) - as.numeric(logLik(m0, REML = TRUE)))",
+        ctx.check("LRT", st["lrt"], "lrt", tol=1e-4),
+        ctx.check_p("P (½χ²₀ + ½χ²₁)", st["p_lrt"], "0.5 * pchisq(lrt, 1, lower.tail = FALSE)", tol=1e-3)]
+
+
 def _regression(run: dict, ctx: Ctx) -> list[str] | None:
     res, c = run["result"], run["columns"]
     st, est = res["statistics"], {e["name"]: e for e in res.get("estimates") or []}
@@ -777,7 +874,7 @@ TEMPLATES: dict[str, Template] = {
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
     "stability_regression": _stability, "heritability": _heritability,
-    "alpha_lattice_anova": _alpha,
+    "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
 }
 
 

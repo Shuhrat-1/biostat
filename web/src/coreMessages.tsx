@@ -306,6 +306,46 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Not a standard split-plot: each whole plot must have one level of A and every level of B exactly once; all levels of A need the same number of whole plots.`,
     pt: `Não é um split-plot padrão: cada parcela principal deve ter um nível de A e cada nível de B exatamente uma vez; todos os níveis de A precisam do mesmo número de parcelas principais.`,
   },
+  augmented_few_checks: {
+    ru: `Нужны хотя бы два стандарта, которые есть в каждом блоке (и хотя бы два блока): ошибка опыта оценивается только по ним.`,
+    en: `At least two checks present in every block (and at least two blocks) are needed: the experimental error is estimated from them alone.`,
+    pt: `São precisas pelo menos duas testemunhas presentes em todos os blocos (e pelo menos dois blocos): o erro experimental é estimado só por elas.`,
+  },
+  augmented_no_new: {
+    ru: `Нет новых сортов — вариантов ровно с одной делянкой: это обычный RCBD.`,
+    en: `There are no new entries — treatments with exactly one plot: this is an ordinary RCBD.`,
+    pt: `Não há novas entradas — tratamentos com exatamente uma parcela: é um RCBD comum.`,
+  },
+  augmented_partial: {
+    ru: `Сорта не в каждом блоке, но и не на одной делянке: {names}. Такой план анализирует смешанная модель.`,
+    en: `Entries that are neither in every block nor on a single plot: {names}. Such a design is analyzed by the mixed model.`,
+    pt: `Entradas que não estão em todos os blocos nem numa só parcela: {names}. Este plano analisa-se com o modelo misto.`,
+  },
+  augmented_unequal_checks: {
+    ru: `У стандартов разное число делянок в блоках: такой план анализирует смешанная модель.`,
+    en: `The checks have different numbers of plots per block: such a design is analyzed by the mixed model.`,
+    pt: `As testemunhas têm números diferentes de parcelas por bloco: este plano analisa-se com o modelo misto.`,
+  },
+  augmented_few_df: {
+    ru: `У ошибки только {df} df: она оценена лишь по стандартам, сравнения грубы. Добавьте блоки или стандарты.`,
+    en: `The error has only {df} df: it is estimated from the checks alone, so comparisons are rough. Add blocks or checks.`,
+    pt: `O erro tem só {df} gl: é estimado apenas pelas testemunhas, as comparações são grosseiras. Acrescente blocos ou testemunhas.`,
+  },
+  augmented_control_default: {
+    ru: `Новые сорта сравниваются со стандартом «{control}» — у него наибольшее среднее; другой стандарт задаётся в параметрах.`,
+    en: `New entries are compared with the check “{control}”, which has the highest mean; another check can be set in the parameters.`,
+    pt: `As novas entradas comparam-se com a testemunha «{control}», que tem a maior média; outra testemunha define-se nos parâmetros.`,
+  },
+  augmented_few_new: {
+    ru: `Новых сортов меньше трёх: σ²g и BLUP не считаются.`,
+    en: `Fewer than three new entries: σ²g and BLUPs are not computed.`,
+    pt: `Menos de três novas entradas: σ²g e BLUP não são calculados.`,
+  },
+  augmented_no_variance: {
+    ru: `Оценка σ²g новых сортов не больше нуля: различий между ними не видно, BLUP не считаются — ранги по скорректированным средним.`,
+    en: `The estimate of σ²g for new entries is not above zero: no differences between them are visible, BLUPs are not computed — ranks use the adjusted means.`,
+    pt: `A estimativa de σ²g das novas entradas não é maior do que zero: não se veem diferenças entre elas, os BLUP não são calculados — as posições usam as médias ajustadas.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

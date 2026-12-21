@@ -137,10 +137,12 @@ def _standard(frame: pd.DataFrame, comps: dict, met: bool, result: StatResult) -
     return {"h2": sg2 / denom if sg2 > 0 and denom > 0 else None, "e": e, "r": r, "balanced": balanced}
 
 
-def _blups(frame: pd.DataFrame, fit: dict, zg: np.ndarray, sg2: float) -> dict:
-    """BLUP сортов ĝ = σ²g Zᵀ P y, PEV = σ²g I − σ²g² Zᵀ P Z, средняя PEV разностей."""
+def _blups(frame: pd.DataFrame, fit: dict, zg: np.ndarray, sg2: float, y: np.ndarray | None = None) -> dict:
+    """BLUP сортов ĝ = σ²g Zᵀ P y, PEV = σ²g I − σ²g² Zᵀ P Z, средняя PEV разностей.
+
+    y — отклик всей модели, если frame — только строки случайных сортов (augmented RCBD)."""
     _, p = _projection(fit["v_inv"], fit["x"])
-    y = frame["y"].to_numpy(float)
+    y = frame["y"].to_numpy(float) if y is None else y
     g_hat = sg2 * zg.T @ p @ y
     pev = sg2 * np.eye(zg.shape[1]) - sg2 ** 2 * zg.T @ p @ zg
     k = len(g_hat)

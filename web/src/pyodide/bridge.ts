@@ -248,6 +248,7 @@ const METHOD_MODULES: Record<string, string> = {
   stability_regression: "core.stats.stability",
   heritability: "core.stats.heritability",
   alpha_lattice_anova: "core.stats.alpha_lattice",
+  augmented_rcbd: "core.stats.augmented",
   frequency_table: "core.stats.frequency",
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
@@ -341,6 +342,7 @@ const STRUCTURED_METHODS = new Set([
   "stability_regression",
   "heritability",
   "alpha_lattice_anova",
+  "augmented_rcbd",
 ]);
 
 /** Методы, где все слоты — метки строк (категории, частоты как текст): гл. 18.4. */
@@ -684,7 +686,7 @@ export const R_METHODS = new Set([
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
-  "heritability", "alpha_lattice_anova",
+  "heritability", "alpha_lattice_anova", "augmented_rcbd",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -896,7 +898,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "latin_square_anova") return ["value", "factor_a", "row", "column"];
   if (method === "split_plot_anova") return ["value", "factor_a", "factor_b"];
   if (method === "strip_plot_anova") return ["value", "factor_a", "factor_b", "block"];
-  if (method === "bibd_anova" || method === "alpha_lattice_anova") return ["value", "group", "block"];
+  if (["bibd_anova", "alpha_lattice_anova", "augmented_rcbd"].includes(method)) return ["value", "group", "block"];
   if (method === "unbalanced_anova") return ["value", "factor_a"];
   if (method === "blocked_regression") return ["value", "x", "block"];
   if (method === "ancova") return ["value", "group", "covariate"];

@@ -1287,6 +1287,28 @@ def _alpha(cfg: dict) -> dict:
     return out | {"anova_table": par["anova_table"]}
 
 
+def _augmented(cfg: dict) -> dict:
+    """augmented_rcbd: таблица ANOVA (a<i>_*), статистики, SED четырёх видов (sed_<вид>), лучший новый
+    сорт (best_*), его сравнение со стандартом (cmp_*), число значимых сравнений (n_sig), план (b, c, n, N)."""
+    from core.stats.augmented import augmented_rcbd
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    blk = column(example, cfg["block"])
+    res = augmented_rcbd(y, column(example, cfg["factor"]), blk)
+    par = res.parameters
+    best = par["new_entries"][0]
+    cmp = next(r for r in par["comparisons"] if r["group2"] == best["level"])
+    out = _scalars(res.statistics) | _rows_by_term(par["anova_table"], "a")
+    out |= {f"sed_{r['kind']}": r["sed"] for r in par["augmented_sed"]}
+    out |= {f"best_{k}": v for k, v in best.items() if k != "rank"} | {f"cmp_{k}": v for k, v in _scalars(cmp).items()}
+    out |= {"b": len(set(blk)), "c": len(par["checks"]), "n": par["n_new"], "N": len(y), "control": par["control"],
+            "n_sig": sum(r["p_adjusted"] < par["alpha"] for r in par["comparisons"])}
+    # точные половины (70.235): округление до 4 знаков — одно и то же число при любых версиях numpy
+    out |= {k: round(out[k], 4) for k in ("best_mean", "best_raw_mean", "cmp_mean_diff")}
+    return out | {"anova_table": par["anova_table"]}
+
+
 def _bibd(cfg: dict) -> dict:
     """bibd_anova: внутриблочный анализ (Table 9.21), параметры плана и коэффициент SED/s (Example 9.9B);
     скорректированные и простые средние adj_<уровень>, raw_<уровень>; план (a) книги — формулой по
@@ -1907,7 +1929,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
-           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "heritability": _heritability, "alpha_lattice_anova": _alpha, "bibd_anova": _bibd, "ancova": _ancova,
+           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "heritability": _heritability, "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,

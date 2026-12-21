@@ -705,6 +705,31 @@ def alpha_layout(ctx: Context) -> Signal | None:
                   " решётка или альфа-план.")
 
 
+@rule("B1.11", "B1", "augmented_rcbd", STRONG, "предл.: Federer 1956")
+def augmented_layout(ctx: Context) -> Signal | None:
+    """Стандарты во всех блоках, остальные варианты — на одной делянке: augmented RCBD.
+
+    При двух блоках так же выглядит RCBD с пропавшими делянками: тогда новых должно быть больше,
+    чем стандартов."""
+    lay = _layout(ctx)
+    if lay is None or lay.n_factors > 1 or len(lay.blocks) < 2:
+        return None
+    plots, seen = Counter(), Counter()
+    for (t, _), n in lay.cells.items():
+        plots[t] += n
+        seen[t] += 1
+    checks = {t for t in seen if seen[t] == len(lay.blocks)}
+    new = {t for t in plots if plots[t] == 1}
+    if len(checks) < 2 or len(new) < 2 or len(checks) + len(new) < len(seen):
+        return None
+    if len({n for (t, _), n in lay.cells.items() if t in checks}) > 1:
+        return None
+    if len(lay.blocks) < 3 and len(new) <= len(checks):
+        return None
+    return Signal("{c} {c|вариант|варианта|вариантов} в каждом блоке, ещё {n} — по одной делянке: стандарты и новые"
+                  " сорта без повторностей (augmented RCBD).", {"c": len(checks), "n": len(new)})
+
+
 @rule("B1.5", "B1", "latin_square_anova", STRONG, "кн. стр. 209")
 def latin_layout(ctx: Context) -> Signal | None:
     trt, row, col = ctx.factor, ctx.role("row"), ctx.role("column")
@@ -740,7 +765,7 @@ def split_plot_layout(ctx: Context) -> Signal | None:
 @rule("B1.7", "B1", "unbalanced", STRONG, "кн. стр. 258, 427")
 def unequal_replication(ctx: Context) -> Signal | None:
     lay = _layout(ctx)
-    if lay is None:
+    if lay is None or augmented_layout(ctx):
         return None
     if len(set(lay.cells.values())) > 1 or (not lay.complete and not bibd_layout(ctx)
                                            and not alpha_layout(ctx)):

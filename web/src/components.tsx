@@ -11,6 +11,7 @@ import { CLUSTER_METHOD, ClusterTables } from "./ClusterTables";
 import { SkTables } from "./SkTables";
 import { StabilityTable } from "./StabilityTable";
 import { HeritabilityTables } from "./HeritabilityTables";
+import { AugmentedTables } from "./AugmentedTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -1839,6 +1840,7 @@ const SHOWN_ELSEWHERE = new Set([
   "letters_kind", "sk_steps", "sk_groups", "sk_r", "strip_sed", "stability_rows", "environment_index",
   "cell_means", "pooled_error", "components", "blups", "lrt", "h2_standard", "h2_cullis", "multi_environment",
   "reml", "efficiency", "sed_min", "sed_max", "sed_mean", "lsd", "letters_procedure", "treatment_name",
+  "checks", "n_new", "check_means", "new_entries", "augmented_sed", "genotype_name", "critical",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
   "column_names", "summary",
 ]);
@@ -2207,6 +2209,9 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       {Array.isArray(result.parameters?.stability_rows) && <StabilityTable params={result.parameters} />}
       {result.method === "heritability" && (
         <HeritabilityTables params={result.parameters ?? {}} statistics={result.statistics ?? {}} />
+      )}
+      {result.method === "augmented_rcbd" && Array.isArray(result.parameters?.new_entries) && (
+        <AugmentedTables params={result.parameters} />
       )}
       {MET_METHODS.includes(result.method) && onOpenMethod && (
         <p style={{ margin: "0.4rem 0 0.8rem", fontSize: "0.88rem", display: "flex", gap: "1.2rem", flexWrap: "wrap" }}>

@@ -412,6 +412,13 @@ BIOSTAT_RULES = [
           "Regression with groups: a warning when the x ranges of two groups overlap by less than half.",
           "Regressão com grupos: aviso quando as amplitudes de x de dois grupos se sobrepõem menos de "
           "metade."),
+    _rule(["_MIN_DF = 10  # меньше df ошибки — SED и Даннетт грубы"],
+          "Новые сорта без повторностей (augmented RCBD): если у ошибки, оценённой по стандартам, меньше 10 df, "
+          "результат сопровождается предупреждением, что SED и сравнения грубы.",
+          "Unreplicated new entries (augmented RCBD): if the error estimated from the checks has fewer than 10 df, "
+          "the result carries a note that SEDs and comparisons are rough.",
+          "Novas entradas sem repetição (augmented RCBD): se o erro estimado pelas testemunhas tiver menos de 10 gl, "
+          "o resultado traz um aviso de que os SED e as comparações são grosseiros."),
 ]
 
 

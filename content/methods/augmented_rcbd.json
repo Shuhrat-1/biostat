@@ -1,0 +1,448 @@
+{
+ "id": "augmented_rcbd",
+ "leaf": "B1.augmented",
+ "example": {
+  "data": "biostat_augmented",
+  "response": "урожай",
+  "factor": "сорт",
+  "block": "блок"
+ },
+ "ru": {
+  "description": "Augmented RCBD: стандарты в каждом блоке, новые сорта по одной делянке — поправка на блоки, четыре вида SED, сравнение с выбранным стандартом по Даннетту, BLUP и рейтинг новых сортов; место на карте BioStat.",
+  "summary": "отбирает новые сорта, когда семян хватает на одну делянку, а ошибку опыта дают стандарты",
+  "lead": "На раннем этапе селекции новых линий десятки, а семян — на одну делянку каждой. Повторить их нельзя, но можно поставить в каждый блок несколько стандартов. По ним видно, насколько блок хорош и велика ли ошибка опыта, — и этим знанием поправляют неповторённые сорта.",
+  "idea": [
+   "Стандарты образуют обычный опыт в полных блоках. Из него берут остаток с (b − 1)(c − 1) df и отклонение каждого блока; новый сорт получает поправку на свой блок [предл.: Federer 1956; Federer & Raghavarao 1975].",
+   "Разности неодинаково точны: два стандарта сравниваются по b делянкам, новый сорт — по одной. Поэтому у четырёх видов пар четыре SED.",
+   "Для отбора новые сорта считают случайной выборкой: REML оценивает их дисперсию, BLUP стягивает единственное наблюдение к среднему новых сортов [предл.: Wolfinger et al. 1997]."
+  ],
+  "formulas": [
+   {
+    "title": "Модель и поправка на блок",
+    "tex": "y_{ij} = \\mu + b_j + \\tau_i + e_{ij},\\qquad \\hat\\tau^{adj}_i = y_{ij} - (\\bar c_{\\cdot j} - \\bar c_{\\cdot\\cdot})",
+    "text_after": "Скорректированное среднее нового сорта — его значение минус отклонение стандартов этого блока от их общего среднего. В R это `lm(y ~ block + genotype)`."
+   },
+   {
+    "title": "Четыре SED",
+    "tex": "\\mathrm{SED}^2_{cc} = \\frac{2s^2}{b},\\quad \\mathrm{SED}^2_{nn} = 2s^2,\\quad \\mathrm{SED}^2_{nn'} = 2s^2\\Big(1+\\frac1c\\Big),\\quad \\mathrm{SED}^2_{nc} = s^2\\Big(1+\\frac1b+\\frac1c-\\frac1{bc}\\Big)",
+    "text_after": "По порядку: два стандарта; два новых в одном блоке; два новых в разных блоках; новый и стандарт. Формулы — для одной делянки стандарта на блок."
+   },
+   {
+    "title": "Рейтинг по BLUP",
+    "tex": "\\tau_i \\sim N(0, \\sigma^2_g),\\qquad \\mathrm{BLUP}_i = \\hat\\mu_n + \\hat\\sigma^2_g\\, z_i^{\\mathsf T} P y",
+    "text_after": "Блоки и стандарты фиксированные, новые сорта случайные. Чем меньше $\\sigma^2_g$ против ошибки, тем сильнее сжатие [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Blocks": "Блоки",
+    "Genotypes (adjusted for blocks)": "Сорта (с поправкой на блоки)",
+    "Checks": "Стандарты",
+    "New entries": "Новые сорта",
+    "New entries vs checks": "Новые против стандартов",
+    "Residual": "Остаток"
+   },
+   "format": {
+    "ss": ".2f",
+    "ms": ".2f",
+    "F": ".2f"
+   },
+   "note": "Учебный набор BioStat (имитация): ⟦c⟧ стандарта в ⟦b⟧ блоках и ⟦n⟧ новых сортов, всего ⟦N⟧ делянок. Ошибка s² = ⟦ms_resid:.2f⟧ держится на ⟦df_resid⟧ df стандартов. Новые сорта различаются (P ⟦a3_p:p⟧), σ²g = ⟦sigma2_g:.1f⟧. SED: два стандарта — ⟦sed_check_check:.2f⟧, новые в разных блоках — ⟦sed_new_diff:.2f⟧, новый и стандарт — ⟦sed_new_check:.2f⟧. Первый в рейтинге — ⟦best_level⟧: на делянке ⟦best_raw_mean:.1f⟧, с поправкой на блок ⟦best_mean:.2f⟧, BLUP ⟦best_blup:.2f⟧. Он превосходит лучший стандарт ⟦control⟧ на ⟦cmp_mean_diff:.2f⟧ (P Даннетта ⟦cmp_p_adjusted:p⟧); всего от него отличаются ⟦n_sig⟧ из ⟦n⟧."
+  },
+  "pros": [
+   "**Одна делянка на сорт:** можно испытать много линий при малом запасе семян [предл.: Federer 1956; Federer & Raghavarao 1975].",
+   "**Честная ошибка:** она измерена на повторённых стандартах, а не предположена [BioStat].",
+   "**Даннетт с точной корреляцией:** учтены и общий стандарт, и общий блок; Монте-Карло не нужен [предл.: Dunnett 1955].",
+   "**BLUP для отбора:** рейтинг не переоценивает случайно удачную делянку [предл.: Wolfinger et al. 1997]."
+  ],
+  "cons": [
+   "**Мощность мала:** у нового сорта одна делянка, поэтому значимым выйдет только большое превосходство; рейтинг — повод испытать лучших ещё раз [BioStat].",
+   "**Мало df у ошибки:** при c стандартах и b блоках их (b − 1)(c − 1); меньше 10 — BioStat предупреждает [BioStat].",
+   "**Ошибка стандартов — ошибка всех:** если новые линии изменчивее стандартов, SED занижен [предл.: Federer 1956; Federer & Raghavarao 1975].",
+   "**Нужен полный набор стандартов:** если стандарт выпал из блока, анализируйте [смешанной моделью](method:mixed_model) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Стандарты в каждом блоке",
+    "meaning": "Не меньше двух сортов есть во всех блоках.",
+    "biostat": "Определяются по данным и показываются в результате; иначе отказ."
+   },
+   {
+    "name": "Новые сорта случайно разложены по блокам",
+    "meaning": "Блок не совпадает с семьёй или происхождением линий.",
+    "biostat": "Не проверяется — это знание о закладке опыта."
+   },
+   {
+    "name": "Одинаковая ошибка",
+    "meaning": "Дисперсия делянок у новых сортов такая же, как у стандартов; эффекты складываются.",
+    "biostat": "Не проверяется: у нового сорта одна делянка."
+   }
+  ],
+  "map_intro": [
+   "Карта ведёт сюда сигналом `B1.11`: назначен блок, хотя бы два варианта есть в каждом блоке, а все остальные — ровно на одной делянке.",
+   "При двух блоках так же выглядит опыт в полных блоках с пропавшими делянками. Поэтому там сигнал срабатывает, только если новых сортов больше, чем стандартов."
+  ],
+  "neighbours": [
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "семян хватает, чтобы поставить каждый сорт в каждый блок",
+    "advantage": "Все сравнения одинаково точны",
+    "cost": "Делянок в b раз больше"
+   },
+   {
+    "method": "alpha_lattice_anova",
+    "signals": [
+     "B1.10"
+    ],
+    "when": "сортов много, но каждый можно повторить дважды и больше",
+    "advantage": "Ошибка по всем сортам, маленькие блоки",
+    "cost": "Нужны повторности всех сортов"
+   },
+   {
+    "method": "heritability",
+    "signals": [],
+    "when": "сорта повторены и нужна наследуемость",
+    "advantage": "H² по повторённым сортам, несколько сред",
+    "cost": "По одной делянке на сорт не считается"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "выпал стандарт или часть сортов повторена не везде",
+    "advantage": "Любая несбалансированность",
+    "cost": "Модель задаёте сами"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.11"
+    ],
+    "text": "Роль блока назначена; 4 стандарта есть во всех 5 блоках, 25 новых сортов — по одной делянке: сигнал срабатывает как сильный."
+   },
+   {
+    "signals": [],
+    "text": "Проверьте список стандартов в результате: новый сорт с той же меткой в разных блоках будет принят за повторённый."
+   },
+   {
+    "signals": [],
+    "text": "Стандарт по умолчанию — с наибольшим средним. Если вопрос был о конкретном сорте, укажите его до просмотра результатов."
+   }
+  ],
+  "next": "Лучшие линии повторите в опыте с **[полными блоками](method:rcbd_anova)** или, если их много, в **[альфа-плане](method:alpha_lattice_anova)**.",
+  "sources": {
+   "model": "[предл.: Federer 1956; Federer & Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].",
+   "pros_cons": "[предл.: Federer 1956; Federer & Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].",
+   "assumptions": "[предл.: Federer 1956; Federer & Raghavarao 1975]; [BioStat]."
+  },
+  "symbols": [
+   "y_aug",
+   "mu",
+   "b_tau_aug",
+   "c_mean_aug",
+   "s2_aug",
+   "b_c_aug",
+   "sigma2_g_aug",
+   "blup_aug",
+   "SED",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Augmented RCBD: checks in every block, new entries on one plot each — block adjustment, four kinds of SED, Dunnett comparison with a chosen check, BLUPs and a ranking of new entries; the place on the BioStat map.",
+  "summary": "selects new entries when there is seed for one plot only and the checks supply the experimental error",
+  "lead": "Early in a breeding program there are dozens of new lines and seed for one plot of each. They cannot be replicated, but several checks can be put in every block. The checks show how good each block is and how large the experimental error is, and this is used to adjust the unreplicated entries.",
+  "idea": [
+   "The checks form an ordinary trial in complete blocks. It supplies a residual with (b − 1)(c − 1) df and the deviation of each block; a new entry is adjusted for its own block [proposed: Federer 1956; Federer & Raghavarao 1975].",
+   "Differences are not equally precise: two checks are compared over b plots, a new entry has only one. So four kinds of pairs have four SEDs.",
+   "For selection the new entries are treated as a random sample: REML estimates their variance, and the BLUP pulls the single observation toward the mean of the new entries [proposed: Wolfinger et al. 1997]."
+  ],
+  "formulas": [
+   {
+    "title": "Model and block adjustment",
+    "tex": "y_{ij} = \\mu + b_j + \\tau_i + e_{ij},\\qquad \\hat\\tau^{adj}_i = y_{ij} - (\\bar c_{\\cdot j} - \\bar c_{\\cdot\\cdot})",
+    "text_after": "The adjusted mean of a new entry is its value minus the deviation of the checks in that block from their overall mean. In R this is `lm(y ~ block + genotype)`."
+   },
+   {
+    "title": "Four SEDs",
+    "tex": "\\mathrm{SED}^2_{cc} = \\frac{2s^2}{b},\\quad \\mathrm{SED}^2_{nn} = 2s^2,\\quad \\mathrm{SED}^2_{nn'} = 2s^2\\Big(1+\\frac1c\\Big),\\quad \\mathrm{SED}^2_{nc} = s^2\\Big(1+\\frac1b+\\frac1c-\\frac1{bc}\\Big)",
+    "text_after": "In order: two checks; two new entries in one block; two new entries in different blocks; a new entry and a check. The formulas are for one plot of each check per block."
+   },
+   {
+    "title": "Ranking by BLUP",
+    "tex": "\\tau_i \\sim N(0, \\sigma^2_g),\\qquad \\mathrm{BLUP}_i = \\hat\\mu_n + \\hat\\sigma^2_g\\, z_i^{\\mathsf T} P y",
+    "text_after": "Blocks and checks are fixed, new entries random. The smaller $\\sigma^2_g$ relative to the error, the stronger the shrinkage [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Blocks": "Blocks",
+    "Genotypes (adjusted for blocks)": "Genotypes (adjusted for blocks)",
+    "Checks": "Checks",
+    "New entries": "New entries",
+    "New entries vs checks": "New entries vs. checks",
+    "Residual": "Residual"
+   },
+   "format": {
+    "ss": ".2f",
+    "ms": ".2f",
+    "F": ".2f"
+   },
+   "note": "BioStat teaching set (simulated): ⟦c⟧ checks in ⟦b⟧ blocks and ⟦n⟧ new entries, ⟦N⟧ plots in all. The error s² = ⟦ms_resid:.2f⟧ rests on ⟦df_resid⟧ df from the checks. New entries differ (P ⟦a3_p:p⟧), σ²g = ⟦sigma2_g:.1f⟧. SED: two checks — ⟦sed_check_check:.2f⟧, new entries in different blocks — ⟦sed_new_diff:.2f⟧, a new entry and a check — ⟦sed_new_check:.2f⟧. First in the ranking is ⟦best_level⟧: ⟦best_raw_mean:.1f⟧ on the plot, ⟦best_mean:.2f⟧ adjusted for the block, BLUP ⟦best_blup:.2f⟧. It exceeds the best check ⟦control⟧ by ⟦cmp_mean_diff:.2f⟧ (Dunnett P ⟦cmp_p_adjusted:p⟧); in all, ⟦n_sig⟧ of ⟦n⟧ differ from it."
+  },
+  "pros": [
+   "**One plot per entry:** many lines can be tested with little seed [proposed: Federer 1956; Federer & Raghavarao 1975].",
+   "**An honest error:** it is measured on replicated checks, not assumed [BioStat].",
+   "**Dunnett with the exact correlation:** both the shared check and the shared block are accounted for; no Monte Carlo is needed [proposed: Dunnett 1955].",
+   "**BLUPs for selection:** the ranking does not overrate a plot that was good by chance [proposed: Wolfinger et al. 1997]."
+  ],
+  "cons": [
+   "**Low power:** a new entry has one plot, so only a large advantage will be significant; the ranking is a reason to test the best again [BioStat].",
+   "**Few error df:** with c checks and b blocks there are (b − 1)(c − 1); below 10 BioStat warns you [BioStat].",
+   "**The error of the checks is used for all:** if new lines are more variable than the checks, the SED is too small [proposed: Federer 1956; Federer & Raghavarao 1975].",
+   "**A full set of checks is needed:** if a check is missing from a block, use the [mixed model](method:mixed_model) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Checks in every block",
+    "meaning": "At least two genotypes are present in all blocks.",
+    "biostat": "Detected from the data and shown in the result; otherwise refused."
+   },
+   {
+    "name": "New entries allotted to blocks at random",
+    "meaning": "A block does not coincide with a family or origin of the lines.",
+    "biostat": "Not checked — this is knowledge about the trial layout."
+   },
+   {
+    "name": "The same error",
+    "meaning": "Plot variance is the same for new entries and checks; effects are additive.",
+    "biostat": "Not checked: a new entry has one plot."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `B1.11`: a block is assigned, at least two treatments are present in every block, and all the others are on exactly one plot.",
+   "With two blocks, a complete-block trial with lost plots looks the same. There the signal fires only if there are more new entries than checks."
+  ],
+  "neighbours": [
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "there is enough seed to put every entry in every block",
+    "advantage": "All comparisons are equally precise",
+    "cost": "b times as many plots"
+   },
+   {
+    "method": "alpha_lattice_anova",
+    "signals": [
+     "B1.10"
+    ],
+    "when": "there are many entries but each can be replicated twice or more",
+    "advantage": "The error comes from all entries, blocks are small",
+    "cost": "Needs replicates of every entry"
+   },
+   {
+    "method": "heritability",
+    "signals": [],
+    "when": "entries are replicated and heritability is needed",
+    "advantage": "H² from replicated entries, several environments",
+    "cost": "Cannot be computed with one plot per entry"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "a check is missing or some entries are replicated only in part of the blocks",
+    "advantage": "Any imbalance",
+    "cost": "You specify the model yourself"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.11"
+    ],
+    "text": "The block role is assigned; 4 checks are in all 5 blocks and 25 new entries have one plot each: the signal fires as strong."
+   },
+   {
+    "signals": [],
+    "text": "Check the list of checks in the result: a new entry with the same label in different blocks will be taken for a replicated one."
+   },
+   {
+    "signals": [],
+    "text": "The default check is the one with the highest mean. If the question was about a particular variety, enter it before looking at the results."
+   }
+  ],
+  "next": "Replicate the best lines in a trial with **[complete blocks](method:rcbd_anova)** or, if there are many, in an **[alpha design](method:alpha_lattice_anova)**.",
+  "sources": {
+   "model": "[proposed: Federer 1956; Federer & Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].",
+   "pros_cons": "[proposed: Federer 1956; Federer & Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].",
+   "assumptions": "[proposed: Federer 1956; Federer & Raghavarao 1975]; [BioStat]."
+  },
+  "symbols": [
+   "y_aug",
+   "mu",
+   "b_tau_aug",
+   "c_mean_aug",
+   "s2_aug",
+   "b_c_aug",
+   "sigma2_g_aug",
+   "blup_aug",
+   "SED",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Augmented RCBD: testemunhas em cada bloco, novas entradas numa só parcela — ajuste aos blocos, quatro tipos de SED, comparação com uma testemunha por Dunnett, BLUP e classificação das novas entradas; o lugar no mapa do BioStat.",
+  "summary": "seleciona novas entradas quando só há semente para uma parcela e as testemunhas dão o erro experimental",
+  "lead": "No início do melhoramento há dezenas de linhas novas e semente para uma só parcela de cada. Não se podem repetir, mas podem pôr-se várias testemunhas em cada bloco. Elas mostram quão bom é cada bloco e qual é o erro experimental, e com isso ajustam-se as entradas não repetidas.",
+  "idea": [
+   "As testemunhas formam um ensaio comum em blocos completos. Dele vêm o resíduo com (b − 1)(c − 1) gl e o desvio de cada bloco; a nova entrada é ajustada ao seu bloco [proposta: Federer 1956; Federer & Raghavarao 1975].",
+   "As diferenças não têm a mesma precisão: duas testemunhas comparam-se em b parcelas, uma nova entrada tem só uma. Por isso quatro tipos de pares têm quatro SED.",
+   "Para a seleção, as novas entradas são tratadas como amostra aleatória: o REML estima a sua variância e o BLUP puxa a única observação para a média das novas entradas [proposta: Wolfinger et al. 1997]."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo e ajuste ao bloco",
+    "tex": "y_{ij} = \\mu + b_j + \\tau_i + e_{ij},\\qquad \\hat\\tau^{adj}_i = y_{ij} - (\\bar c_{\\cdot j} - \\bar c_{\\cdot\\cdot})",
+    "text_after": "A média ajustada de uma nova entrada é o seu valor menos o desvio das testemunhas desse bloco face à sua média geral. No R é `lm(y ~ block + genotype)`."
+   },
+   {
+    "title": "Quatro SED",
+    "tex": "\\mathrm{SED}^2_{cc} = \\frac{2s^2}{b},\\quad \\mathrm{SED}^2_{nn} = 2s^2,\\quad \\mathrm{SED}^2_{nn'} = 2s^2\\Big(1+\\frac1c\\Big),\\quad \\mathrm{SED}^2_{nc} = s^2\\Big(1+\\frac1b+\\frac1c-\\frac1{bc}\\Big)",
+    "text_after": "Por ordem: duas testemunhas; duas novas no mesmo bloco; duas novas em blocos diferentes; uma nova e uma testemunha. As fórmulas são para uma parcela de cada testemunha por bloco."
+   },
+   {
+    "title": "Classificação por BLUP",
+    "tex": "\\tau_i \\sim N(0, \\sigma^2_g),\\qquad \\mathrm{BLUP}_i = \\hat\\mu_n + \\hat\\sigma^2_g\\, z_i^{\\mathsf T} P y",
+    "text_after": "Blocos e testemunhas fixos, novas entradas aleatórias. Quanto menor $\\sigma^2_g$ face ao erro, mais forte é o encolhimento [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Blocks": "Blocos",
+    "Genotypes (adjusted for blocks)": "Genótipos (ajustados aos blocos)",
+    "Checks": "Testemunhas",
+    "New entries": "Novas entradas",
+    "New entries vs checks": "Novas entradas vs. testemunhas",
+    "Residual": "Resíduo"
+   },
+   "format": {
+    "ss": ".2f",
+    "ms": ".2f",
+    "F": ".2f"
+   },
+   "note": "Conjunto didático do BioStat (simulado): ⟦c⟧ testemunhas em ⟦b⟧ blocos e ⟦n⟧ novas entradas, ⟦N⟧ parcelas no total. O erro s² = ⟦ms_resid:.2f⟧ assenta em ⟦df_resid⟧ gl das testemunhas. As novas entradas diferem (P ⟦a3_p:p⟧), σ²g = ⟦sigma2_g:.1f⟧. SED: duas testemunhas — ⟦sed_check_check:.2f⟧, novas em blocos diferentes — ⟦sed_new_diff:.2f⟧, uma nova e uma testemunha — ⟦sed_new_check:.2f⟧. A primeira da classificação é ⟦best_level⟧: ⟦best_raw_mean:.1f⟧ na parcela, ⟦best_mean:.2f⟧ ajustada ao bloco, BLUP ⟦best_blup:.2f⟧. Supera a melhor testemunha ⟦control⟧ em ⟦cmp_mean_diff:.2f⟧ (P de Dunnett ⟦cmp_p_adjusted:p⟧); ao todo, ⟦n_sig⟧ de ⟦n⟧ diferem dela."
+  },
+  "pros": [
+   "**Uma parcela por entrada:** podem ensaiar-se muitas linhas com pouca semente [proposta: Federer 1956; Federer & Raghavarao 1975].",
+   "**Um erro honesto:** é medido em testemunhas repetidas e não suposto [BioStat].",
+   "**Dunnett com a correlação exata:** contam a testemunha comum e o bloco comum; não é preciso Monte Carlo [proposta: Dunnett 1955].",
+   "**BLUP para a seleção:** a classificação não sobrevaloriza uma parcela boa por acaso [proposta: Wolfinger et al. 1997]."
+  ],
+  "cons": [
+   "**Pouca potência:** a nova entrada tem uma parcela, por isso só uma grande vantagem será significativa; a classificação é motivo para ensaiar de novo as melhores [BioStat].",
+   "**Poucos gl do erro:** com c testemunhas e b blocos são (b − 1)(c − 1); abaixo de 10 o BioStat avisa [BioStat].",
+   "**O erro das testemunhas serve para todas:** se as linhas novas forem mais variáveis, o SED fica subestimado [proposta: Federer 1956; Federer & Raghavarao 1975].",
+   "**É preciso o conjunto completo de testemunhas:** se faltar uma num bloco, use o [modelo misto](method:mixed_model) [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Testemunhas em cada bloco",
+    "meaning": "Pelo menos dois genótipos estão em todos os blocos.",
+    "biostat": "Detetadas pelos dados e mostradas no resultado; caso contrário, recusa."
+   },
+   {
+    "name": "Novas entradas distribuídas ao acaso pelos blocos",
+    "meaning": "Um bloco não coincide com uma família ou origem das linhas.",
+    "biostat": "Não é verificado — é conhecimento sobre a instalação do ensaio."
+   },
+   {
+    "name": "O mesmo erro",
+    "meaning": "A variância das parcelas é igual nas novas entradas e nas testemunhas; os efeitos são aditivos.",
+    "biostat": "Não é verificado: a nova entrada tem uma parcela."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz aqui com o sinal `B1.11`: está atribuído um bloco, pelo menos dois tratamentos estão em cada bloco e todos os outros estão exatamente numa parcela.",
+   "Com dois blocos, um ensaio em blocos completos com parcelas perdidas tem o mesmo aspeto. Aí o sinal só dispara se houver mais novas entradas do que testemunhas."
+  ],
+  "neighbours": [
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "há semente para pôr cada entrada em cada bloco",
+    "advantage": "Todas as comparações têm a mesma precisão",
+    "cost": "b vezes mais parcelas"
+   },
+   {
+    "method": "alpha_lattice_anova",
+    "signals": [
+     "B1.10"
+    ],
+    "when": "há muitas entradas, mas cada uma pode repetir-se duas ou mais vezes",
+    "advantage": "O erro vem de todas as entradas, os blocos são pequenos",
+    "cost": "Precisa de repetições de todas as entradas"
+   },
+   {
+    "method": "heritability",
+    "signals": [],
+    "when": "as entradas estão repetidas e é precisa a herdabilidade",
+    "advantage": "H² com entradas repetidas, vários ambientes",
+    "cost": "Não se calcula com uma parcela por entrada"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "falta uma testemunha ou parte das entradas só está repetida em alguns blocos",
+    "advantage": "Qualquer desequilíbrio",
+    "cost": "O modelo é definido por si"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.11"
+    ],
+    "text": "O papel de bloco está atribuído; 4 testemunhas estão nos 5 blocos e 25 novas entradas têm uma parcela: o sinal dispara como forte."
+   },
+   {
+    "signals": [],
+    "text": "Verifique a lista de testemunhas no resultado: uma nova entrada com o mesmo rótulo em blocos diferentes será tomada por repetida."
+   },
+   {
+    "signals": [],
+    "text": "A testemunha predefinida é a de maior média. Se a pergunta era sobre uma variedade concreta, indique-a antes de ver os resultados."
+   }
+  ],
+  "next": "Repita as melhores linhas num ensaio com **[blocos completos](method:rcbd_anova)** ou, se forem muitas, num **[plano alfa](method:alpha_lattice_anova)**.",
+  "sources": {
+   "model": "[proposta: Federer 1956; Federer & Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].",
+   "pros_cons": "[proposta: Federer 1956; Federer & Raghavarao 1975; Wolfinger et al. 1997; Dunnett 1955]; [BioStat].",
+   "assumptions": "[proposta: Federer 1956; Federer & Raghavarao 1975]; [BioStat]."
+  },
+  "symbols": [
+   "y_aug",
+   "mu",
+   "b_tau_aug",
+   "c_mean_aug",
+   "s2_aug",
+   "b_c_aug",
+   "sigma2_g_aug",
+   "blup_aug",
+   "SED",
+   "P"
+  ]
+ }
+}

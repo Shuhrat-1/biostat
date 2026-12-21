@@ -787,6 +787,23 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("stratum_1",),
     ),
     MethodSpec(
+        method="augmented_rcbd",
+        label="Новые сорта без повторностей (augmented RCBD)",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "group": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка",
+            "group": "Колонка сортов (стандарты и новые вместе)",
+            "block": "Колонка блоков",
+        },
+        params=[
+            Param("control", "Стандарт для сравнений (пусто — с наибольшим средним)", "text", ""),
+            Param("alternative", "Гипотеза", "select", "two-sided", options=["two-sided", "greater", "less"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Стандарты в каждом блоке, новые сорта по одному разу: средние с поправкой на блок, Даннетт, BLUP.",
+    ),
+    MethodSpec(
         method="replication_power",
         label="Повторность и мощность (по пилоту)",
         group="Планирование опыта",
