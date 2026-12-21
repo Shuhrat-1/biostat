@@ -207,6 +207,7 @@ const METHOD_MODULES: Record<string, string> = {
   mean_comparisons: "core.stats.multcomp",
   batch_group_comparison: "core.stats.batch",
   manova: "core.stats.manova",
+  discriminant_analysis: "core.stats.lda",
   principal_components: "core.stats.pca",
   latin_square_anova: "core.stats.designs",
   split_plot_anova: "core.stats.designs",
@@ -354,7 +355,7 @@ const MULTI_METHODS = new Set([
 /** Регрессия с группами (гл. 15): как multi, плюс колонка групп по строкам. */
 const MULTI_GROUP_METHODS = new Set(["regression_with_groups"]);
 /** Одна группировка × много откликов: метод берёт колонки откликов из таблицы сам. */
-const BATCH_METHODS = new Set(["batch_group_comparison", "manova"]);
+const BATCH_METHODS = new Set(["batch_group_comparison", "manova", "discriminant_analysis"]);
 /** Много числовых колонок без отклика (PCA): метод берёт их из таблицы, группа — по желанию. */
 const MULTIVARIATE_METHODS = new Set(["principal_components"]);
 
@@ -666,7 +667,7 @@ builtins.__biostat_last, builtins.__biostat_rows = builtins.__biostat_saved
 export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
-  "kruskal_wallis", "principal_components", "manova",
+  "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -953,6 +954,11 @@ export interface PlotBundle {
   pca?: {
     pct: number[]; eigen: number[]; stick: number[]; kaiser: number; variables: string[];
     loadings: number[][]; scores: number[][]; groups: string[] | null;
+  };
+  /** Дискриминантный анализ: счета и центроиды LD1 (× LD2), структурные коэффициенты. */
+  lda?: {
+    pct: number[]; dims: number; scores: number[][]; groups: string[]; levels: string[];
+    centroids: number[][]; structure: number[][]; variables: string[];
   };
   gge?: {
     genotypes: string[]; environments: string[]; pct: number[];

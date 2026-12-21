@@ -1,0 +1,378 @@
+{
+ "id": "discriminant_analysis",
+ "leaf": "R2.lda",
+ "example": {
+  "data": "field_trial",
+  "factor": "сорт",
+  "responses": "урожай, высота"
+ },
+ "ru": {
+  "description": "Канонический дискриминантный анализ (LDA): комбинации откликов, лучше всего разделяющие группы — доля следа, каноническая корреляция, χ² Бартлетта, коэффициенты, классификация со скользящим исключением; место на карте BioStat.",
+  "summary": "находит комбинации откликов, по которым группы различаются сильнее всего, и показывает, насколько надёжно по ним узнаётся группа",
+  "lead": "MANOVA сказала, что сорта различаются по набору признаков. Какая комбинация признаков их разделяет и можно ли по ней узнать сорт? Дискриминантный анализ строит новые оси — функции LD1, LD2, — вдоль которых группы расходятся сильнее всего.",
+  "idea": [
+   "LD1 — такая линейная комбинация откликов, при которой отношение разброса между группами к разбросу внутри групп наибольшее. LD2 — следующая, некоррелированная с LD1 внутри групп, и так далее; функций не больше min(числа откликов, числа групп − 1) [предл.: Fisher 1936].",
+   "Это та же математика, что у MANOVA (собственные значения $E^{-1}H$), но взгляд другой: не «есть ли различие», а «вдоль чего оно и насколько велико». Отсюда — график групп в плоскости LD1 × LD2.",
+   "Классификация по скользящему исключению: каждую строку относят правилом, построенным без неё. Доля верных — честная оценка того, насколько группы разделимы [предл.: Lachenbruch & Mickey 1968]."
+  ],
+  "formulas": [
+   {
+    "title": "Функции",
+    "tex": "H\\mathbf v_k = w_k\\,S_w\\mathbf v_k,\\quad S_w = \\frac{E}{N-t},\\quad \\mathbf v_k^\\top S_w\\mathbf v_k = 1;\\qquad \\ell_k = \\frac{w_k}{N-t},\\quad r_k = \\sqrt{\\frac{\\ell_k}{1+\\ell_k}}",
+    "text_after": "$\\ell_k$ — собственные значения $E^{-1}H$ (те же, что у MANOVA); доля следа — $\\ell_k/\\sum\\ell$; $r_k$ — каноническая корреляция функции с группами. Нормировка — внутригрупповая дисперсия счетов равна 1, как `MASS::lda` в R."
+   },
+   {
+    "title": "На примере: три сорта, урожай и высота",
+    "tex": "\\ell_1 = ⟦ell_1:.1f⟧\\ (⟦pct_1:.1f⟧\\,\\%),\\ r_1 = ⟦r_1:.3f⟧;\\qquad \\ell_2 = ⟦ell_2:.2f⟧\\ (⟦pct_2:.1f⟧\\,\\%),\\ r_2 = ⟦r_2:.3f⟧",
+    "text_after": "Почти всё различие — вдоль одной оси: LD1."
+   },
+   {
+    "title": "Сколько функций значимо",
+    "tex": "\\Lambda_k = \\prod_{i \\ge k}\\frac{1}{1+\\ell_i},\\qquad \\chi^2 = -\\Bigl(N - 1 - \\frac{p+t}{2}\\Bigr)\\ln\\Lambda_k,\\qquad df = (p-k+1)(t-k)",
+    "text_after": "Последовательный тест Бартлетта: $k = 1$ — есть ли различие вообще (это MANOVA по Уилксу), $k = 2$ — остаётся ли различие после LD1 и т. д. [предл.: Bartlett 1947]."
+   },
+   {
+    "title": "Коэффициенты",
+    "tex": "b_{jk} = v_{jk}\\,s_{w,j},\\qquad c_{jk} = \\operatorname{cor}(x_j, z_k)",
+    "text_after": "$b$ — стандартизованные: вклад отклика при прочих (неустойчивы, когда отклики коррелированы); $c$ — структурные: корреляция отклика со счётом функции, для толкования. Знак функции произволен: BioStat делает положительным наибольший по модулю $b$."
+   }
+  ],
+  "example_table": {
+   "note": "Пример сайта: ⟦t⟧ сорта по 6 делянок, отклики — урожай и высота. LD1 несёт ⟦pct_1:.1f⟧ % межгрупповой дисперсии (r = ⟦r_1:.3f⟧, χ²(⟦df_1:.0f⟧) = ⟦chi2_1:.1f⟧, P ⟦p_1:rel⟧); LD2 — ⟦pct_2:.1f⟧ %, но тоже значима (χ²(⟦df_2:.0f⟧) = ⟦chi2_2:.1f⟧, P ⟦p_2:rel⟧). Центроиды по LD1: пшеница ⟦cen_1_1:.1f⟧, ячмень ⟦cen_2_1:.1f⟧, овёс ⟦cen_3_1:.1f⟧. Поучительно: структурные коэффициенты урожая и высоты оба положительны (⟦str_1_1:.2f⟧ и ⟦str_2_1:.2f⟧) — LD1 это «крупнее во всём», а стандартизованные — разного знака (⟦std_1_1:.2f⟧ и ⟦std_2_1:.2f⟧): отклики сильно связаны, и вклад «при прочих» толковать нельзя. По скользящему исключению верно отнесены ⟦loo_correct⟧ из ⟦N⟧."
+  },
+  "pros": [
+   "**Показывает, вдоль чего различаются группы:** функции, их доля и график групп [предл.: Fisher 1936].",
+   "**Сколько независимых различий** — последовательный χ² Бартлетта по функциям [предл.: Bartlett 1947].",
+   "**Честная оценка разделимости** — классификация по скользящему исключению, а не точность на тех же данных [предл.: Lachenbruch & Mickey 1968].",
+   "**Два вида коэффициентов** — стандартизованные и структурные — и предупреждение, когда они расходятся [BioStat]."
+  ],
+  "cons": [
+   "**Описательный шаг после MANOVA:** значимость различия в целом лучше смотреть по [MANOVA](method:manova) (Пиллаи устойчивее χ² Бартлетта).",
+   "**Предполагает равные ковариационные матрицы групп** (как MANOVA); при сильном нарушении классификация смещается к группам с большим разбросом.",
+   "**Стандартизованные коэффициенты неустойчивы** при коррелированных откликах — толкуйте функции по структурным.",
+   "**Нужно больше строк, чем откликов**, и не меньше двух строк в группе; строки с пропусками выпадают [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Независимые наблюдения",
+    "meaning": "Каждая строка — отдельная единица.",
+    "biostat": "Не проверяется расчётом — это свойство плана."
+   },
+   {
+    "name": "Многомерная нормальность внутри групп",
+    "meaning": "Нужна для χ² и для вероятностей классификации; сами функции — описание и без неё.",
+    "biostat": "Не проверяется; нормальность каждого отклика — в его форме."
+   },
+   {
+    "name": "Равные ковариационные матрицы групп",
+    "meaning": "Линейное правило оптимально, когда разброс и корреляции в группах одинаковы.",
+    "biostat": "Тест Бокса — в результате [MANOVA](method:manova) на тех же откликах."
+   }
+  ],
+  "map_intro": [
+   "Лист «Какие комбинации откликов разделяют группы (дискриминантный анализ)» выбирает **пользователь** на развилке «Несколько откликов» (R2): сигнала нет, потому что карта рассматривает один отклик за раз. Обычно его открывают кнопкой из результата MANOVA."
+  ],
+  "neighbours": [
+   {
+    "method": "manova",
+    "signals": [],
+    "when": "нужен один тест: различаются ли группы по набору откликов",
+    "advantage": "Четыре статистики, Пиллаи устойчив; тест Бокса",
+    "cost": "Не показывает, вдоль чего различие"
+   },
+   {
+    "method": "batch_group_comparison",
+    "signals": [],
+    "when": "нужно знать, какие отклики по отдельности различают группы",
+    "advantage": "Тест на каждый отклик, P с поправкой Холма, буквы",
+    "cost": "Комбинации откликов не видны"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "групп нет или нужна структура откликов без групп",
+    "advantage": "Какие отклики идут вместе, биплот",
+    "cost": "Не ищет разделение групп"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "Колонка с числовыми кодами групп (1, 2, 3): сделайте её категорией — иначе она попадёт в отклики."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Выброс в отклике тянет функцию на себя: проверьте крайние точки на графике LD1 × LD2."
+   }
+  ],
+  "next": "Функции описывают, вдоль чего различаются группы. Проверку различия в целом с устойчивой статистикой даёт **[MANOVA](method:manova)**; какие отклики различают группы поодиночке — **[каждый отклик отдельно](method:batch_group_comparison)**.",
+  "sources": {
+   "model": "[предл.: Fisher 1936; Bartlett 1947; Lachenbruch & Mickey 1968]; Welham et al. (2015), стр. 538; нормировка — `MASS::lda` в R.",
+   "pros_cons": "[предл.: Fisher 1936; Bartlett 1947; Lachenbruch & Mickey 1968]; [BioStat].",
+   "assumptions": "[предл.: Fisher 1936]; [BioStat]."
+  },
+  "symbols": [
+   "mv_H",
+   "mv_E",
+   "lda_v",
+   "lda_Sw",
+   "mv_l",
+   "lda_r",
+   "lda_z",
+   "lda_b",
+   "lda_c",
+   "N",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Canonical discriminant analysis (LDA): the combinations of responses that best separate the groups — share of trace, canonical correlation, Bartlett's χ², coefficients, leave-one-out classification; the place on the BioStat map.",
+  "summary": "finds the combinations of responses on which the groups differ most and shows how reliably the group is recognized from them",
+  "lead": "MANOVA said the varieties differ on the set of traits. Which combination of traits separates them, and can the variety be recognized from it? Discriminant analysis builds new axes — the functions LD1, LD2 — along which the groups move apart the most.",
+  "idea": [
+   "LD1 is the linear combination of responses with the largest ratio of the between-group spread to the within-group spread. LD2 is the next one, uncorrelated with LD1 within groups, and so on; there are at most min(number of responses, number of groups − 1) functions [proposed: Fisher 1936].",
+   "It is the same mathematics as MANOVA (eigenvalues of $E^{-1}H$), but the view is different: not “is there a difference” but “along what and how large”. Hence the plot of the groups in the LD1 × LD2 plane.",
+   "Leave-one-out classification: each row is assigned by a rule built without it. The share of correct assignments is an honest estimate of how separable the groups are [proposed: Lachenbruch & Mickey 1968]."
+  ],
+  "formulas": [
+   {
+    "title": "Functions",
+    "tex": "H\\mathbf v_k = w_k\\,S_w\\mathbf v_k,\\quad S_w = \\frac{E}{N-t},\\quad \\mathbf v_k^\\top S_w\\mathbf v_k = 1;\\qquad \\ell_k = \\frac{w_k}{N-t},\\quad r_k = \\sqrt{\\frac{\\ell_k}{1+\\ell_k}}",
+    "text_after": "$\\ell_k$ are the eigenvalues of $E^{-1}H$ (the same as in MANOVA); the share of trace is $\\ell_k/\\sum\\ell$; $r_k$ is the canonical correlation of the function with the groups. Normalization — the within-group variance of the scores equals 1, as `MASS::lda` in R."
+   },
+   {
+    "title": "In the example: three varieties, yield and height",
+    "tex": "\\ell_1 = ⟦ell_1:.1f⟧\\ (⟦pct_1:.1f⟧\\,\\%),\\ r_1 = ⟦r_1:.3f⟧;\\qquad \\ell_2 = ⟦ell_2:.2f⟧\\ (⟦pct_2:.1f⟧\\,\\%),\\ r_2 = ⟦r_2:.3f⟧",
+    "text_after": "Almost all of the difference lies along one axis: LD1."
+   },
+   {
+    "title": "How many functions are significant",
+    "tex": "\\Lambda_k = \\prod_{i \\ge k}\\frac{1}{1+\\ell_i},\\qquad \\chi^2 = -\\Bigl(N - 1 - \\frac{p+t}{2}\\Bigr)\\ln\\Lambda_k,\\qquad df = (p-k+1)(t-k)",
+    "text_after": "Bartlett's sequential test: $k = 1$ — is there any difference at all (this is MANOVA by Wilks), $k = 2$ — does a difference remain after LD1, and so on [proposed: Bartlett 1947]."
+   },
+   {
+    "title": "Coefficients",
+    "tex": "b_{jk} = v_{jk}\\,s_{w,j},\\qquad c_{jk} = \\operatorname{cor}(x_j, z_k)",
+    "text_after": "$b$ are standardized: the contribution of a response given the others (unstable when the responses are correlated); $c$ are structure coefficients: the correlation of the response with the function score, for interpretation. The sign of a function is arbitrary: BioStat makes the largest absolute $b$ positive."
+   }
+  ],
+  "example_table": {
+   "note": "Site example: ⟦t⟧ varieties with 6 plots each, responses — yield and height. LD1 carries ⟦pct_1:.1f⟧ % of the between-group variance (r = ⟦r_1:.3f⟧, χ²(⟦df_1:.0f⟧) = ⟦chi2_1:.1f⟧, P ⟦p_1:rel⟧); LD2 has ⟦pct_2:.1f⟧ %, yet it is significant too (χ²(⟦df_2:.0f⟧) = ⟦chi2_2:.1f⟧, P ⟦p_2:rel⟧). Centroids on LD1: wheat ⟦cen_1_1:.1f⟧, barley ⟦cen_2_1:.1f⟧, oats ⟦cen_3_1:.1f⟧. Instructive: the structure coefficients of yield and height are both positive (⟦str_1_1:.2f⟧ and ⟦str_2_1:.2f⟧) — LD1 is “larger in everything”, while the standardized ones have opposite signs (⟦std_1_1:.2f⟧ and ⟦std_2_1:.2f⟧): the responses are strongly related and the contribution “given the others” cannot be interpreted. Leave-one-out assigns ⟦loo_correct⟧ of ⟦N⟧ correctly."
+  },
+  "pros": [
+   "**Shows along what the groups differ:** the functions, their shares and a plot of the groups [proposed: Fisher 1936].",
+   "**How many independent differences** — Bartlett's sequential χ² by function [proposed: Bartlett 1947].",
+   "**An honest estimate of separability** — leave-one-out classification, not the accuracy on the same data [proposed: Lachenbruch & Mickey 1968].",
+   "**Two kinds of coefficients** — standardized and structure — and a warning when they disagree [BioStat]."
+  ],
+  "cons": [
+   "**A descriptive step after MANOVA:** the significance of the difference as a whole is better judged by [MANOVA](method:manova) (Pillai is more robust than Bartlett's χ²).",
+   "**Assumes equal covariance matrices of the groups** (as MANOVA); under a strong violation the classification shifts toward groups with a larger spread.",
+   "**Standardized coefficients are unstable** with correlated responses — interpret the functions by the structure coefficients.",
+   "**Needs more rows than responses** and at least two rows per group; rows with missing values drop out [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Independent observations",
+    "meaning": "Each row is a separate unit.",
+    "biostat": "Not checked by calculation — it is a property of the design."
+   },
+   {
+    "name": "Multivariate normality within groups",
+    "meaning": "Needed for χ² and for classification probabilities; the functions themselves are a description even without it.",
+    "biostat": "Not checked; the normality of each response is in its form."
+   },
+   {
+    "name": "Equal covariance matrices of the groups",
+    "meaning": "The linear rule is optimal when the spread and correlations are the same in the groups.",
+    "biostat": "Box's test — in the result of [MANOVA](method:manova) on the same responses."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Which combinations of responses separate the groups (discriminant analysis)” is chosen by the **user** at the fork “Several responses” (R2): there is no signal, because the map considers one response at a time. It is usually opened by the button in the MANOVA result."
+  ],
+  "neighbours": [
+   {
+    "method": "manova",
+    "signals": [],
+    "when": "one test is needed: do the groups differ on the set of responses",
+    "advantage": "Four statistics, Pillai is robust; Box's test",
+    "cost": "Does not show along what the difference lies"
+   },
+   {
+    "method": "batch_group_comparison",
+    "signals": [],
+    "when": "you need to know which responses separate the groups one by one",
+    "advantage": "A test for each response, Holm-adjusted P, letters",
+    "cost": "Combinations of responses are not visible"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "there are no groups or the structure of the responses without groups is needed",
+    "advantage": "Which responses go together, biplot",
+    "cost": "Does not look for separation of groups"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "A column with numeric group codes (1, 2, 3): make it a category — otherwise it ends up among the responses."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "An outlier in a response pulls the function toward itself: check the extreme points on the LD1 × LD2 plot."
+   }
+  ],
+  "next": "The functions describe along what the groups differ. A test of the difference as a whole with a robust statistic is given by **[MANOVA](method:manova)**; which responses separate the groups one by one — **[each response separately](method:batch_group_comparison)**.",
+  "sources": {
+   "model": "[proposed: Fisher 1936; Bartlett 1947; Lachenbruch & Mickey 1968]; Welham et al. (2015), p. 538; normalization — `MASS::lda` in R.",
+   "pros_cons": "[proposed: Fisher 1936; Bartlett 1947; Lachenbruch & Mickey 1968]; [BioStat].",
+   "assumptions": "[proposed: Fisher 1936]; [BioStat]."
+  },
+  "symbols": [
+   "mv_H",
+   "mv_E",
+   "lda_v",
+   "lda_Sw",
+   "mv_l",
+   "lda_r",
+   "lda_z",
+   "lda_b",
+   "lda_c",
+   "N",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Análise discriminante canónica (LDA): as combinações de respostas que melhor separam os grupos — parte do traço, correlação canónica, χ² de Bartlett, coeficientes, classificação leave-one-out; o lugar no mapa do BioStat.",
+  "summary": "encontra as combinações de respostas em que os grupos mais diferem e mostra com que fiabilidade se reconhece o grupo a partir delas",
+  "lead": "A MANOVA disse que as variedades diferem no conjunto de características. Que combinação de características as separa, e pode reconhecer-se a variedade a partir dela? A análise discriminante constrói novos eixos — as funções LD1, LD2 — ao longo dos quais os grupos mais se afastam.",
+  "idea": [
+   "LD1 é a combinação linear das respostas com a maior razão entre a dispersão entre grupos e a dispersão dentro dos grupos. LD2 é a seguinte, não correlacionada com LD1 dentro dos grupos, e assim por diante; há no máximo min(número de respostas, número de grupos − 1) funções [proposta: Fisher 1936].",
+   "É a mesma matemática da MANOVA (valores próprios de $E^{-1}H$), mas o olhar é outro: não «há diferença», mas «ao longo de quê e de que tamanho». Daí o gráfico dos grupos no plano LD1 × LD2.",
+   "Classificação leave-one-out: cada linha é atribuída por uma regra construída sem ela. A parte de atribuições certas é uma estimativa honesta de quão separáveis são os grupos [proposta: Lachenbruch & Mickey 1968]."
+  ],
+  "formulas": [
+   {
+    "title": "Funções",
+    "tex": "H\\mathbf v_k = w_k\\,S_w\\mathbf v_k,\\quad S_w = \\frac{E}{N-t},\\quad \\mathbf v_k^\\top S_w\\mathbf v_k = 1;\\qquad \\ell_k = \\frac{w_k}{N-t},\\quad r_k = \\sqrt{\\frac{\\ell_k}{1+\\ell_k}}",
+    "text_after": "$\\ell_k$ são os valores próprios de $E^{-1}H$ (os mesmos da MANOVA); a parte do traço é $\\ell_k/\\sum\\ell$; $r_k$ é a correlação canónica da função com os grupos. Normalização — a variância dentro dos grupos dos scores é 1, como `MASS::lda` no R."
+   },
+   {
+    "title": "No exemplo: três variedades, produção e altura",
+    "tex": "\\ell_1 = ⟦ell_1:.1f⟧\\ (⟦pct_1:.1f⟧\\,\\%),\\ r_1 = ⟦r_1:.3f⟧;\\qquad \\ell_2 = ⟦ell_2:.2f⟧\\ (⟦pct_2:.1f⟧\\,\\%),\\ r_2 = ⟦r_2:.3f⟧",
+    "text_after": "Quase toda a diferença está ao longo de um eixo: LD1."
+   },
+   {
+    "title": "Quantas funções são significativas",
+    "tex": "\\Lambda_k = \\prod_{i \\ge k}\\frac{1}{1+\\ell_i},\\qquad \\chi^2 = -\\Bigl(N - 1 - \\frac{p+t}{2}\\Bigr)\\ln\\Lambda_k,\\qquad df = (p-k+1)(t-k)",
+    "text_after": "Teste sequencial de Bartlett: $k = 1$ — há alguma diferença (é a MANOVA por Wilks), $k = 2$ — resta diferença após LD1, e assim por diante [proposta: Bartlett 1947]."
+   },
+   {
+    "title": "Coeficientes",
+    "tex": "b_{jk} = v_{jk}\\,s_{w,j},\\qquad c_{jk} = \\operatorname{cor}(x_j, z_k)",
+    "text_after": "$b$ são padronizados: o contributo de uma resposta dadas as outras (instáveis quando as respostas estão correlacionadas); $c$ são de estrutura: a correlação da resposta com o score da função, para a interpretação. O sinal de uma função é arbitrário: o BioStat torna positivo o maior $b$ em valor absoluto."
+   }
+  ],
+  "example_table": {
+   "note": "Exemplo do site: ⟦t⟧ variedades com 6 parcelas cada, respostas — produção e altura. LD1 transporta ⟦pct_1:.1f⟧ % da variância entre grupos (r = ⟦r_1:.3f⟧, χ²(⟦df_1:.0f⟧) = ⟦chi2_1:.1f⟧, P ⟦p_1:rel⟧); LD2 tem ⟦pct_2:.1f⟧ %, mas também é significativa (χ²(⟦df_2:.0f⟧) = ⟦chi2_2:.1f⟧, P ⟦p_2:rel⟧). Centroides em LD1: trigo ⟦cen_1_1:.1f⟧, cevada ⟦cen_2_1:.1f⟧, aveia ⟦cen_3_1:.1f⟧. Instrutivo: os coeficientes de estrutura da produção e da altura são ambos positivos (⟦str_1_1:.2f⟧ e ⟦str_2_1:.2f⟧) — LD1 é «maior em tudo», enquanto os padronizados têm sinais opostos (⟦std_1_1:.2f⟧ e ⟦std_2_1:.2f⟧): as respostas estão fortemente relacionadas e o contributo «dadas as outras» não pode ser interpretado. O leave-one-out atribui bem ⟦loo_correct⟧ de ⟦N⟧."
+  },
+  "pros": [
+   "**Mostra ao longo de quê os grupos diferem:** as funções, as suas partes e um gráfico dos grupos [proposta: Fisher 1936].",
+   "**Quantas diferenças independentes** — χ² sequencial de Bartlett por função [proposta: Bartlett 1947].",
+   "**Uma estimativa honesta da separabilidade** — classificação leave-one-out, não a exatidão nos mesmos dados [proposta: Lachenbruch & Mickey 1968].",
+   "**Dois tipos de coeficientes** — padronizados e de estrutura — e um aviso quando discordam [BioStat]."
+  ],
+  "cons": [
+   "**Um passo descritivo após a MANOVA:** a significância da diferença como um todo julga-se melhor pela [MANOVA](method:manova) (Pillai é mais robusto do que o χ² de Bartlett).",
+   "**Pressupõe matrizes de covariância iguais nos grupos** (como a MANOVA); com uma violação forte a classificação desloca-se para os grupos com maior dispersão.",
+   "**Os coeficientes padronizados são instáveis** com respostas correlacionadas — interprete as funções pelos coeficientes de estrutura.",
+   "**Precisa de mais linhas do que respostas** e de pelo menos duas linhas por grupo; as linhas com valores em falta saem [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Observações independentes",
+    "meaning": "Cada linha é uma unidade separada.",
+    "biostat": "Não é verificado por cálculo — é uma propriedade do delineamento."
+   },
+   {
+    "name": "Normalidade multivariada dentro dos grupos",
+    "meaning": "Necessária para o χ² e para as probabilidades de classificação; as funções em si são uma descrição mesmo sem ela.",
+    "biostat": "Não é verificado; a normalidade de cada resposta está no seu formulário."
+   },
+   {
+    "name": "Matrizes de covariância iguais nos grupos",
+    "meaning": "A regra linear é ótima quando a dispersão e as correlações são as mesmas nos grupos.",
+    "biostat": "Teste de Box — no resultado da [MANOVA](method:manova) nas mesmas respostas."
+   }
+  ],
+  "map_intro": [
+   "A folha «Que combinações de respostas separam os grupos (análise discriminante)» é escolhida pelo **utilizador** na bifurcação «Várias respostas» (R2): não há sinal, porque o mapa considera uma resposta de cada vez. Abre-se normalmente com o botão no resultado da MANOVA."
+  ],
+  "neighbours": [
+   {
+    "method": "manova",
+    "signals": [],
+    "when": "é preciso um teste: os grupos diferem no conjunto de respostas",
+    "advantage": "Quatro estatísticas, Pillai é robusto; teste de Box",
+    "cost": "Não mostra ao longo de quê está a diferença"
+   },
+   {
+    "method": "batch_group_comparison",
+    "signals": [],
+    "when": "é preciso saber que respostas separam os grupos uma a uma",
+    "advantage": "Um teste por resposta, P corrigido por Holm, letras",
+    "cost": "As combinações de respostas não se veem"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "não há grupos ou é precisa a estrutura das respostas sem grupos",
+    "advantage": "Que respostas andam juntas, biplot",
+    "cost": "Não procura a separação dos grupos"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B2.6"
+    ],
+    "text": "Uma coluna com códigos numéricos de grupos (1, 2, 3): torne-a categoria — senão acaba entre as respostas."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Um valor atípico numa resposta puxa a função para si: verifique os pontos extremos no gráfico LD1 × LD2."
+   }
+  ],
+  "next": "As funções descrevem ao longo de quê os grupos diferem. Um teste da diferença como um todo com uma estatística robusta dá-o **[a MANOVA](method:manova)**; que respostas separam os grupos uma a uma — **[cada resposta em separado](method:batch_group_comparison)**.",
+  "sources": {
+   "model": "[proposta: Fisher 1936; Bartlett 1947; Lachenbruch & Mickey 1968]; Welham et al. (2015), p. 538; normalização — `MASS::lda` no R.",
+   "pros_cons": "[proposta: Fisher 1936; Bartlett 1947; Lachenbruch & Mickey 1968]; [BioStat].",
+   "assumptions": "[proposta: Fisher 1936]; [BioStat]."
+  },
+  "symbols": [
+   "mv_H",
+   "mv_E",
+   "lda_v",
+   "lda_Sw",
+   "mv_l",
+   "lda_r",
+   "lda_z",
+   "lda_b",
+   "lda_c",
+   "N",
+   "P"
+  ]
+ }
+}

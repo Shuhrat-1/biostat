@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Дискриминантный анализ (канонический, LDA) — BioStat</title>
+    <meta name="description" content="Канонический дискриминантный анализ (LDA): комбинации откликов, лучше всего разделяющие группы — доля следа, каноническая корреляция, χ² Бартлетта, коэффициенты, классификация со скользящим исключением; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/discriminant_analysis/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/discriminant_analysis/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/discriminant_analysis/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/discriminant_analysis/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Дискриминантный анализ (канонический, LDA)</nav>
+  <h1>Дискриминантный анализ (канонический, LDA)</h1>
+  <p class="lead">MANOVA сказала, что сорта различаются по набору признаков. Какая комбинация признаков их разделяет и можно ли по ней узнать сорт? Дискриминантный анализ строит новые оси — функции LD1, LD2, — вдоль которых группы расходятся сильнее всего.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>LD1 — такая линейная комбинация откликов, при которой отношение разброса между группами к разбросу внутри групп наибольшее. LD2 — следующая, некоррелированная с LD1 внутри групп, и так далее; функций не больше min(числа откликов, числа групп − 1) [предл.: Fisher 1936].</p>
+    <p>Это та же математика, что у MANOVA (собственные значения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span>), но взгляд другой: не «есть ли различие», а «вдоль чего оно и насколько велико». Отсюда — график групп в плоскости LD1 × LD2.</p>
+    <p>Классификация по скользящему исключению: каждую строку относят правилом, построенным без неё. Доля верных — честная оценка того, насколько группы разделимы [предл.: Lachenbruch &amp; Mickey 1968].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span></td><td>матрица гипотезы: разброс средних групп (многомерный аналог SS групп)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span></td><td>матрица ошибки: разброс внутри групп (многомерный аналог SS ошибки)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf v_k</annotation></semantics></math></span></td><td>вектор коэффициентов функции <i>k</i> (сырые коэффициенты)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>w</mi></msub></mrow><annotation encoding="application/x-tex">S_w</annotation></semantics></math></span></td><td>общая внутригрупповая ковариационная матрица откликов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell_i</annotation></semantics></math></span></td><td>собственные значения матрицы <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> — из них собираются все четыре статистики</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">r_k</annotation></semantics></math></span></td><td>каноническая корреляция функции <i>k</i> с группами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">z_k</annotation></semantics></math></span></td><td>счёт строки по функции <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_{jk}</annotation></semantics></math></span></td><td>стандартизованный коэффициент отклика <i>j</i> в функции <i>k</i>: вклад при прочих откликах</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">c_{jk}</annotation></semantics></math></span></td><td>структурный коэффициент: корреляция отклика <i>j</i> со счётом функции <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>всего наблюдений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Функции</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>H</mi><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub><mo>=</mo><msub><mi>w</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>S</mi><mi>w</mi></msub><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mi>S</mi><mi>w</mi></msub><mo>=</mo><mfrac><mi>E</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msubsup><mi mathvariant="bold">v</mi><mi>k</mi><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>S</mi><mi>w</mi></msub><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub><mo>=</mo><mfrac><msub><mi>w</mi><mi>k</mi></msub><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msub><mi>r</mi><mi>k</mi></msub><mo>=</mo><msqrt><mfrac><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub></mrow></mfrac></msqrt></mrow><annotation encoding="application/x-tex">H\mathbf v_k = w_k\,S_w\mathbf v_k,\quad S_w = \frac{E}{N-t},\quad \mathbf v_k^\top S_w\mathbf v_k = 1;\qquad \ell_k = \frac{w_k}{N-t},\quad r_k = \sqrt{\frac{\ell_k}{1+\ell_k}}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\ell_k</annotation></semantics></math></span> — собственные значения <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> (те же, что у MANOVA); доля следа — <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub><mi mathvariant="normal">/</mi><mo>∑</mo><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell_k/\sum\ell</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">r_k</annotation></semantics></math></span> — каноническая корреляция функции с группами. Нормировка — внутригрупповая дисперсия счетов равна 1, как <span class="sig">MASS::lda</span> в R.</p>
+    <h3>На примере: три сорта, урожай и высота</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>=</mo><mn>128.9</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>98.9</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mn>1</mn></msub><mo>=</mo><mn>0.996</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi mathvariant="normal">ℓ</mi><mn>2</mn></msub><mo>=</mo><mn>1.37</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>1.1</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mn>2</mn></msub><mo>=</mo><mn>0.760</mn></mrow><annotation encoding="application/x-tex">\ell_1 = 128.9\ (98.9\,\%),\ r_1 = 0.996;\qquad \ell_2 = 1.37\ (1.1\,\%),\ r_2 = 0.760</annotation></semantics></math></span></div>
+    <p>Почти всё различие — вдоль одной оси: LD1.</p>
+    <h3>Сколько функций значимо</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">Λ</mi><mi>k</mi></msub><mo>=</mo><munder><mo>∏</mo><mrow><mi>i</mi><mo>≥</mo><mi>k</mi></mrow></munder><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo>−</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi>p</mi><mo>+</mo><mi>t</mi></mrow><mn>2</mn></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mi>ln</mi><mo>⁡</mo><msub><mi mathvariant="normal">Λ</mi><mi>k</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Lambda_k = \prod_{i \ge k}\frac{1}{1+\ell_i},\qquad \chi^2 = -\Bigl(N - 1 - \frac{p+t}{2}\Bigr)\ln\Lambda_k,\qquad df = (p-k+1)(t-k)</annotation></semantics></math></span></div>
+    <p>Последовательный тест Бартлетта: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1</annotation></semantics></math></span> — есть ли различие вообще (это MANOVA по Уилксу), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k = 2</annotation></semantics></math></span> — остаётся ли различие после LD1 и т. д. [предл.: Bartlett 1947].</p>
+    <h3>Коэффициенты</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>b</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>s</mi><mrow><mi>w</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">cor</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo separator="true">,</mo><msub><mi>z</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">b_{jk} = v_{jk}\,s_{w,j},\qquad c_{jk} = \operatorname{cor}(x_j, z_k)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> — стандартизованные: вклад отклика при прочих (неустойчивы, когда отклики коррелированы); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> — структурные: корреляция отклика со счётом функции, для толкования. Знак функции произволен: BioStat делает положительным наибольший по модулю <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span>.</p>
+    <h3>На примере</h3>
+    <p class="note">Пример сайта: 3 сорта по 6 делянок, отклики — урожай и высота. LD1 несёт 98.9 % межгрупповой дисперсии (r = 0.996, χ²(4) = 83.1, P &lt; 0.001); LD2 — 1.1 %, но тоже значима (χ²(1) = 12.5, P &lt; 0.001). Центроиды по LD1: пшеница 14.5, ячмень −5.2, овёс −9.3. Поучительно: структурные коэффициенты урожая и высоты оба положительны (0.83 и 0.95) — LD1 это «крупнее во всём», а стандартизованные — разного знака (−4.84 и 5.14): отклики сильно связаны, и вклад «при прочих» толковать нельзя. По скользящему исключению верно отнесены 18 из 18.</p>
+    <p class="src">[предл.: Fisher 1936; Bartlett 1947; Lachenbruch &amp; Mickey 1968]; Welham et al. (2015), стр. 538; нормировка — <span class="sig">MASS::lda</span> в R.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Показывает, вдоль чего различаются группы:</b> функции, их доля и график групп [предл.: Fisher 1936].</li>
+      <li><b>Сколько независимых различий</b> — последовательный χ² Бартлетта по функциям [предл.: Bartlett 1947].</li>
+      <li><b>Честная оценка разделимости</b> — классификация по скользящему исключению, а не точность на тех же данных [предл.: Lachenbruch &amp; Mickey 1968].</li>
+      <li><b>Два вида коэффициентов</b> — стандартизованные и структурные — и предупреждение, когда они расходятся [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Описательный шаг после MANOVA:</b> значимость различия в целом лучше смотреть по <a class="mlink" href="/ru/methods/manova/" title="Открыть описание метода">MANOVA</a> (Пиллаи устойчивее χ² Бартлетта).</li>
+      <li><b>Предполагает равные ковариационные матрицы групп</b> (как MANOVA); при сильном нарушении классификация смещается к группам с большим разбросом.</li>
+      <li><b>Стандартизованные коэффициенты неустойчивы</b> при коррелированных откликах — толкуйте функции по структурным.</li>
+      <li><b>Нужно больше строк, чем откликов</b>, и не меньше двух строк в группе; строки с пропусками выпадают [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Fisher 1936; Bartlett 1947; Lachenbruch &amp; Mickey 1968]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Независимые наблюдения</td><td>Каждая строка — отдельная единица.</td><td>Не проверяется расчётом — это свойство плана.</td></tr>
+<tr><td>Многомерная нормальность внутри групп</td><td>Нужна для χ² и для вероятностей классификации; сами функции — описание и без неё.</td><td>Не проверяется; нормальность каждого отклика — в его форме.</td></tr>
+<tr><td>Равные ковариационные матрицы групп</td><td>Линейное правило оптимально, когда разброс и корреляции в группах одинаковы.</td><td>Тест Бокса — в результате <a class="mlink" href="/ru/methods/manova/" title="Открыть описание метода">MANOVA</a> на тех же откликах.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Fisher 1936]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Несколько откликов</span>›<span class="here">Какие комбинации откликов разделяют группы (дискриминантный анализ)</span></div>
+    <p>Лист «Какие комбинации откликов разделяют группы (дискриминантный анализ)» выбирает <b>пользователь</b> на развилке «Несколько откликов» (R2): сигнала нет, потому что карта рассматривает один отклик за раз. Обычно его открывают кнопкой из результата MANOVA.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/manova/" title="Открыть описание метода">MANOVA: группы по набору откликов совместно</a></td><td>нужен один тест: различаются ли группы по набору откликов</td><td>Четыре статистики, Пиллаи устойчив; тест Бокса</td><td>Не показывает, вдоль чего различие</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">Сравнение групп по многим откликам (сводная таблица)</a></td><td>нужно знать, какие отклики по отдельности различают группы</td><td>Тест на каждый отклик, P с поправкой Холма, буквы</td><td>Комбинации откликов не видны</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/principal_components/" title="Открыть описание метода">Главные компоненты (PCA)</a></td><td>групп нет или нужна структура откликов без групп</td><td>Какие отклики идут вместе, биплот</td><td>Не ищет разделение групп</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B2.6</span> (подсказка) Колонка с числовыми кодами групп (1, 2, 3): сделайте её категорией — иначе она попадёт в отклики.</li>
+      <li><span class="sig">DIAG.1</span> Выброс в отклике тянет функцию на себя: проверьте крайние точки на графике LD1 × LD2.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>Функции описывают, вдоль чего различаются группы. Проверку различия в целом с устойчивой статистикой даёт <b><a class="mlink" href="/ru/methods/manova/" title="Открыть описание метода">MANOVA</a></b>; какие отклики различают группы поодиночке — <b><a class="mlink" href="/ru/methods/batch_group_comparison/" title="Открыть описание метода">каждый отклик отдельно</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: Welham et al. (2015), стр. 538; предл.: Fisher 1936</li>
+      <li>Тестов, вызывающих метод: 4</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R MASS (lda, lda(CV = TRUE)), 21.12.2026): функции — обобщённая задача собственных значений (scipy); доля следа, коэффициенты, центроиды и классификация ЛОО сверяются с MASS::lda в R-шаблоне; λ, каноническая r и χ² Бартлетта — с матрицами H и E в R</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=discriminant_analysis&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/manova/"><small>← Предыдущий</small>MANOVA: группы по набору откликов совместно</a><a class="next" href="/ru/methods/mean_comparisons/"><small>Следующий →</small>Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=discriminant_analysis&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#discriminant_analysis">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#discriminant_analysis" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

@@ -656,6 +656,18 @@ CATALOG: list[MethodSpec] = [
         description="Один тест на все отклики сразу: след Пиллаи, Уилкс, Хотеллинг–Лоули, Рой; тест Бокса.",
     ),
     MethodSpec(
+        method="discriminant_analysis",
+        label="Дискриминантный анализ (канонический, LDA)",
+        group="Сравнение нескольких групп",
+        slots={"group": _FACTOR},
+        slot_labels={"group": "Колонка групп"},
+        params=[
+            Param("responses", "Отклики через запятую (пусто — все числовые)", "text", ""),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Комбинации откликов, лучше всего разделяющие группы; классификация со скользящим исключением.",
+    ),
+    MethodSpec(
         method="mean_comparisons",
         label="Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)",
         group="Сравнение нескольких групп",

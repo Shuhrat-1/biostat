@@ -75,6 +75,9 @@ export function ManovaTables({ result, onOpenMethod }: {
           <button type="button" style={link}
             onClick={() => onOpenMethod("batch_group_comparison", cols, { responses })}>{t("manova.toBatch")}</button>
           <button type="button" style={link}
+            onClick={() => onOpenMethod("discriminant_analysis", { group: cols.group }, { responses })}>
+            {t("manova.toLda")}</button>
+          <button type="button" style={link}
             onClick={() => onOpenMethod("principal_components", { group: cols.group }, { variables: responses })}>
             {t("manova.toPca")}</button>
         </div>

@@ -736,6 +736,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out.update(_gge(params))
     if method == "principal_components" and params.get("eigen"):
         out["pca"] = _pca(params)
+    if method == "discriminant_analysis" and params.get("functions"):
+        out["lda"] = _lda(params)
     if method == "ammi_analysis" and "scores" in params:
         out["ammi"] = {k: params[k] for k in ("genotypes", "environments", "genotype_means",
                                                "environment_means", "grand_mean", "scores")}
@@ -766,6 +768,17 @@ def _pca(params: dict) -> dict:
             "loadings": [[row["PC1"], row.get("PC2", 0.0)] for row in params["loadings"]] if two else [],
             "scores": pts if two else [], "groups": [s["group"] for s in params["scores"]]
             if params["scores"] and "group" in params["scores"][0] else None}
+
+
+def _lda(params: dict) -> dict:
+    """Счета LD1 (× LD2), центроиды групп и структурные коэффициенты — для графика функций."""
+    dims = min(2, len(params["functions"]))
+    lds = [f"LD{k + 1}" for k in range(dims)]
+    return {"pct": [f["percent"] for f in params["functions"]], "dims": dims,
+            "scores": [[s[c] for c in lds] for s in params["scores"]],
+            "groups": [s["group"] for s in params["scores"]], "levels": params["levels"],
+            "centroids": [[c[k] for k in lds] for c in params["centroids"]],
+            "structure": [[r[k] for k in lds] for r in params["structure"]], "variables": params["variables"]}
 
 
 def _gge(params: dict) -> dict:

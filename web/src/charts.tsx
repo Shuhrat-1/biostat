@@ -29,7 +29,7 @@ import { useEffect, useRef, useState } from "react";
 import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
 import { ammiItems, ammiSummary, ggeItems, ggeSummary } from "./ggeCharts";
-import { pcaItems, pcaSummary } from "./pcaCharts";
+import { ldaItems, ldaSummary, pcaItems, pcaSummary } from "./pcaCharts";
 import type { PlotBundle } from "./pyodide/bridge";
 import { c, chart, groupColor, seriesStyle } from "./styles";
 import { downloadBlob } from "./download";
@@ -1462,7 +1462,7 @@ function extraItems(bundle: PlotBundle, t: T, summary: boolean): Item[] {
 /** Графики-итоги идут первыми: это вывод анализа; диагностика — следом. */
 function summaryItems(bundle: PlotBundle, t: T): Item[] {
   const items: Item[] = bundle.gge ? ggeItems(bundle.gge, t) : bundle.ammi ? ammiItems(bundle.ammi, t)
-    : bundle.pca ? pcaItems(bundle.pca, t) : [];
+    : bundle.pca ? pcaItems(bundle.pca, t) : bundle.lda ? ldaItems(bundle.lda, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
     items.push({ key: "interaction", title: `${t("plots.interaction")} (${g.factor_a} × ${g.factor_b})`,
@@ -1598,6 +1598,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
   if (key.startsWith("gge_") && bundle.gge) return ggeSummary(key, bundle.gge, t);
   if (key.startsWith("ammi") && bundle.ammi) return ammiSummary(key, bundle.ammi, t);
   if (key.startsWith("pca_") && bundle.pca) return pcaSummary(key, bundle.pca, t);
+  if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
   const n = (k: string, v: number) => t(k).replace("{n}", String(v));
   switch (key) {
     case "boxplot": {
@@ -1660,7 +1661,8 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "predictive") notes.push(t("plots.note.predictive"));
   if (key === "partial_0") notes.push(t("plots.note.partial"));
   if (key === "vif") notes.push(t("plots.note.vif"));
-  if (key.startsWith("gge_") || key.startsWith("ammi") || key.startsWith("pca_")) notes.push(t(`plots.note.${key}`));
+  if (key.startsWith("gge_") || key.startsWith("ammi") || key.startsWith("pca_")
+    || key.startsWith("lda_")) notes.push(t(`plots.note.${key}`));
   if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));
   if (key === "differences" && bundle.differences?.kind === "ratio") notes.push(t("plots.note.ratioLog"));
   if (key === "differences" && bundle.differences?.axis === "axis.rankDiff") notes.push(t("plots.note.rankDiff"));

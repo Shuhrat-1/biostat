@@ -422,11 +422,62 @@ def _manova(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+SSCP_R = """sscp <- function(Y, g) {
+  m <- colMeans(Y)
+  H <- Reduce(`+`, lapply(levels(g), function(l) nrow(Y[g == l, , drop = FALSE]) *
+    tcrossprod(colMeans(Y[g == l, , drop = FALSE]) - m)))
+  E <- Reduce(`+`, lapply(levels(g), function(l) crossprod(scale(Y[g == l, , drop = FALSE], scale = FALSE))))
+  list(H = H, E = E)
+}"""
+
+
+def _lda(run: dict, ctx: Ctx) -> list[str] | None:
+    """MASS::lda: доля следа, коэффициенты (знак — по правилу BioStat), центроиды, ЛОО;
+    λ, каноническая r и χ² Бартлетта — из матриц H и E."""
+    res, c = run["result"], run["columns"]
+    par = res["parameters"]
+    if not par.get("functions"):
+        return None
+    ctx.packages.add("MASS")
+    g = c["group"]
+    n_fn = len(par["functions"])
+    lines = [f"Y <- as.matrix(d[{_vec(par['variables'])}])", f"keep <- complete.cases(Y) & !is.na(d[[{_str(g)}]])",
+             "Ym <- Y[keep, , drop = FALSE]", f"g <- droplevels(factor(d[[{_str(g)}]][keep]))",
+             "fit <- MASS::lda(Ym, grouping = g)", "print(fit)", "x <- predict(fit)$x",
+             SSCP_R, "m2 <- sscp(Ym, g); N <- nrow(Ym); t <- nlevels(g); p <- ncol(Ym)",
+             f"ell <- sort(Re(eigen(solve(m2$E) %*% m2$H)$values), decreasing = TRUE)[1:{n_fn}]",
+             "sw <- sqrt(diag(m2$E / (N - t)))", f"# {ctx.t['lda_sign']}",
+             "sgn <- function(k) { b <- fit$scaling[, k] * sw; sign(b[which.max(abs(b))]) }",
+             ctx.check("n", res["n"], "N")]
+    for k, f in enumerate(par["functions"], start=1):
+        lines += [ctx.check(f"LD{k}: ℓ", f["eigenvalue"], f"ell[{k}]"),
+                  ctx.check(f"LD{k}: % {ctx.t['lda_trace']}", f["percent"], f"100 * fit$svd[{k}]^2 / sum(fit$svd^2)"),
+                  ctx.check(f"LD{k}: {ctx.t['lda_cancor']}", f["cancor"], f"sqrt(ell[{k}] / (1 + ell[{k}]))"),
+                  ctx.check(f"LD{k}: χ²", f["chi2"], f"-(N - 1 - (p + t) / 2) * log(prod(1 / (1 + ell[{k}:{n_fn}])))"),
+                  ctx.check_p(f"LD{k}: P", f["p"], f"pchisq(-(N - 1 - (p + t) / 2) * log(prod(1 / (1 + ell[{k}:{n_fn}]))),"
+                              f" (p - {k - 1}) * (t - {k}), lower.tail = FALSE)")]
+        if k > 2:
+            continue
+        for st, sr in zip(par["standardized"], par["structure"]):
+            v = _str(st["variable"])
+            lines += [ctx.check(f"LD{k} {ctx.t['lda_std']}: {st['variable']}", st[f"LD{k}"],
+                                f"sgn({k}) * fit$scaling[{v}, {k}] * sw[{v}]"),
+                      ctx.check(f"LD{k} {ctx.t['lda_struct']}: {sr['variable']}", sr[f"LD{k}"],
+                                f"sgn({k}) * cor(Ym[, {v}], x[, {k}])")]
+        for cen in par["centroids"]:
+            lines.append(ctx.check(f"LD{k} {ctx.t['lda_centroid']} {cen['group']}", cen[f"LD{k}"],
+                                   f"sgn({k}) * mean(x[g == {_str(cen['group'])}, {k}])"))
+    lines += [f"# {ctx.t['lda_loo']}", "cv <- MASS::lda(Ym, grouping = g, CV = TRUE)", "print(table(g, cv$class))",
+              ctx.check(ctx.t["lda_correct"], par["loo_correct"], "sum(cv$class == g)")]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
+    "discriminant_analysis": _lda,
 }
 
 

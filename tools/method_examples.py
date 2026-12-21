@@ -1762,6 +1762,28 @@ def _manova(cfg: dict) -> dict:
     return out
 
 
+def _lda(cfg: dict) -> dict:
+    """discriminant_analysis: функции (ell_k, pct_k, r_k, chi2_k, df_k, p_k), коэффициенты
+    std_<j>_<k> и str_<j>_<k>, центроиды cen_<группа>_<k>, ЛОО (loo_correct, loo_pct)."""
+    from core.stats.lda import discriminant_analysis
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    text = "\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n"
+    res = discriminant_analysis(parse_file(text.encode("utf-8")), cfg["factor"], responses=cfg["responses"])
+    par = res.parameters
+    out = {"N": res.n, "m": len(par["variables"]), "t": len(par["levels"]), "loo_correct": par["loo_correct"],
+           "loo_pct": 100 * par["loo_accuracy"]}
+    for k, f in enumerate(par["functions"], start=1):
+        out |= {f"ell_{k}": f["eigenvalue"], f"pct_{k}": f["percent"], f"r_{k}": f["cancor"],
+                f"chi2_{k}": f["chi2"], f"df_{k}": f["df"], f"p_{k}": f["p"]}
+        for j, (st, sr) in enumerate(zip(par["standardized"], par["structure"]), start=1):
+            out |= {f"std_{j}_{k}": st[f"LD{k}"], f"str_{j}_{k}": sr[f"LD{k}"]}
+        for i, c in enumerate(par["centroids"], start=1):
+            out[f"cen_{i}_{k}"] = c[f"LD{k}"]
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1792,7 +1814,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "replication_power": _replication, "sampling_scheme_power": _sampling,
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
-           "principal_components": _pca, "manova": _manova}
+           "principal_components": _pca, "manova": _manova,
+           "discriminant_analysis": _lda}
 
 
 def example_values(method: str, cfg: dict) -> dict:

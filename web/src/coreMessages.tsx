@@ -666,6 +666,21 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Box's test: the covariance matrices of the groups differ (P < {alpha}). This is why Pillai is the primary statistic: it is more robust than the others; Box's test is very sensitive with large n and to non-normality.`,
     pt: `Teste de Box: as matrizes de covariância dos grupos diferem (P < {alpha}). Por isso a estatística principal é Pillai: é mais robusta do que as outras; o teste de Box é muito sensível com n grande e à não normalidade.`,
   },
+  lda_few_responses: {
+    ru: `Нужно хотя бы 2 отклика.`,
+    en: `At least 2 responses are needed.`,
+    pt: `São precisas pelo menos 2 respostas.`,
+  },
+  lda_small_groups: {
+    ru: `Нужно хотя бы 2 группы по 2 строки.`,
+    en: `At least 2 groups of 2 rows are needed.`,
+    pt: `São precisos pelo menos 2 grupos de 2 linhas.`,
+  },
+  lda_singular: {
+    ru: `Внутригрупповая матрица вырождена: строк {n}, откликов {p} (или отклики линейно связаны).`,
+    en: `The within-group matrix is singular: {n} rows, {p} responses (or the responses are linearly related).`,
+    pt: `A matriz dentro dos grupos é singular: {n} linhas, {p} respostas (ou as respostas estão linearmente relacionadas).`,
+  },
   split_power_not_reached: {
     ru: `Целевая мощность не достигнута до m = {n_max} для сравнений: {which}.`,
     en: `The target power is not reached up to m = {n_max} for the comparisons: {which}.`,

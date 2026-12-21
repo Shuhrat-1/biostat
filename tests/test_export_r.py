@@ -22,7 +22,8 @@ TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encodin
 KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
         "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
-        "kruskal_wallis": "many_groups", "principal_components": "multivariate", "manova": "batch"}
+        "kruskal_wallis": "many_groups", "principal_components": "multivariate", "manova": "batch",
+        "discriminant_analysis": "batch"}
 
 
 def _example(name: str):
@@ -186,3 +187,9 @@ def test_manova_checks_four_statistics_and_box_with_optional_block() -> None:
     text = _script("field_trial", [("manova", {"group": "сорт"}, {"responses": "урожай, высота"})])
     assert "fit <- manova(Ym ~ `сорт`, data = dd)" in text and text.count("summary(fit, test =") == 4
     assert "box_m <- function" in text and 'bx["chi2"]' in text and "heplots::boxM" in text
+
+
+def test_lda_checks_functions_coefficients_centroids_and_loo() -> None:
+    text = _script("field_trial", [("discriminant_analysis", {"group": "сорт"}, {"responses": "урожай, высота"})])
+    assert "MASS::lda(Ym, grouping = g)" in text and "lda(Ym, grouping = g, CV = TRUE)" in text
+    assert text.count("fit$svd[") == 2 and text.count("sgn(2) * cor(Ym") == 2 and "sum(cv$class == g)" in text

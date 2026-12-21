@@ -111,3 +111,63 @@ export function pcaSummary(key: string, p: Pca, t: T): string | null {
     .sort((a, b) => b.r - a.r).slice(0, 4).map((x) => x.v).join(", ");
   return key === "pca_biplot" || key === "pca_circle" ? `${pct}. ${t("plots.sum.pcaLong")}: ${top}` : null;
 }
+
+/* ------------------------- Дискриминантный анализ ------------------------- */
+
+export type Lda = NonNullable<PlotBundle["lda"]>;
+const ldName = (l: Lda, i: number) => `LD${i + 1} (${(l.pct[i] ?? 0).toFixed(1)}%)`;
+
+function ldGroups(l: Lda, value: (row: number[], r: number) => number[]) {
+  return l.levels.map((g, i) => ({
+    name: g, type: "scatter", symbolSize: 5, symbol: seriesStyle(i).symbol,
+    itemStyle: { color: seriesStyle(i).color, opacity: 0.7 },
+    data: l.scores.map((v, r) => [v, r] as const).filter(([, r]) => l.groups[r] === g)
+      .map(([v, r]) => ({ value: value(v, r), name: g })),
+  }));
+}
+
+/** LD1 × LD2: точки по группам, центроиды крупно, стрелки структурных коэффициентов. */
+function ldPlane(l: Lda): Option {
+  const reach = Math.max(...l.scores.flat().map(Math.abs), 1e-9);
+  const k = 0.8 * reach;
+  const base = square({ pct: l.pct } as Pca, l.scores) as any;
+  base.xAxis.name = ldName(l, 0);
+  base.yAxis.name = ldName(l, 1);
+  const centroids = { type: "scatter", symbol: "diamond", symbolSize: 16, z: 6,
+    data: l.centroids.map((c, i) => ({ value: c, name: l.levels[i],
+      itemStyle: { color: seriesStyle(i).color, borderColor: "#fff", borderWidth: 1.5 } })),
+    label: { show: true, position: "top", fontWeight: 700, color: chart.fit, formatter: (q: any) => q.name } };
+  const arrows = { type: "scatter", symbolSize: 0, z: 5, silent: true,
+    data: l.structure.map((s, j) => ({ value: [s[0] * k, s[1] * k], name: l.variables[j] })),
+    label: { show: true, fontSize: 10, color: chart.ref, position: "right", formatter: (q: any) => q.name },
+    labelLayout: { moveOverlap: "shiftY" },
+    markLine: { silent: true, symbol: ["none", "arrow"], symbolSize: 6, label: { show: false },
+      lineStyle: { color: chart.ref, type: "solid", width: 1 },
+      data: l.structure.map((s) => [{ coord: [0, 0] }, { coord: [s[0] * k, s[1] * k] }]) } };
+  return { ...base, legend: { top: 0, textStyle: { color: chart.axis } },
+    series: [...ldGroups(l, (v) => v), arrows, centroids] };
+}
+
+/** Одна функция (две группы): LD1 по горизонтали, группы — по строкам с разбросом. */
+function ldLine(l: Lda): Option {
+  const jitter = (r: number) => ((r * 7919) % 100) / 100 * 0.5 - 0.25;
+  return { animation: false, grid: { left: 80, right: 20, top: 30, bottom: 44 },
+    legend: { top: 0, textStyle: { color: chart.axis } },
+    tooltip: { trigger: "item", formatter: (q: any) => (q.name ? esc(String(q.name)) : "") },
+    xAxis: { type: "value", name: ldName(l, 0), nameLocation: "middle", nameGap: 26, ...AXIS },
+    yAxis: { type: "value", min: -0.6, max: l.levels.length - 0.4, interval: 1, ...AXIS,
+      axisLabel: { color: chart.axis, formatter: (v: number) => l.levels[v] ?? "" } },
+    series: ldGroups(l, (v, r) => [v[0], l.levels.indexOf(l.groups[r]) + jitter(r)]) };
+}
+
+export function ldaItems(l: Lda, t: T): PcaItem[] {
+  return l.dims >= 2
+    ? [{ key: "lda_plane", title: t("plots.lda_plane"), option: ldPlane(l), height: side() + 90 }]
+    : [{ key: "lda_line", title: t("plots.lda_line"), option: ldLine(l), height: 120 + 40 * l.levels.length }];
+}
+
+export function ldaSummary(key: string, l: Lda): string | null {
+  const pct = `LD1 = ${fmt(l.pct[0] ?? 0)}%` + (l.dims >= 2 ? `, LD2 = ${fmt(l.pct[1] ?? 0)}%` : "");
+  const cents = l.centroids.map((c, i) => `${l.levels[i]} (${c.map(fmt).join("; ")})`).join(", ");
+  return key.startsWith("lda_") ? `${pct}. ${cents}` : null;
+}

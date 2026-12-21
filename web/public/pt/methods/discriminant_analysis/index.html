@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Análise discriminante (canónica, LDA) — BioStat</title>
+    <meta name="description" content="Análise discriminante canónica (LDA): as combinações de respostas que melhor separam os grupos — parte do traço, correlação canónica, χ² de Bartlett, coeficientes, classificação leave-one-out; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/discriminant_analysis/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/discriminant_analysis/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/discriminant_analysis/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/discriminant_analysis/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/discriminant_analysis/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Análise discriminante (canónica, LDA)</nav>
+  <h1>Análise discriminante (canónica, LDA)</h1>
+  <p class="lead">A MANOVA disse que as variedades diferem no conjunto de características. Que combinação de características as separa, e pode reconhecer-se a variedade a partir dela? A análise discriminante constrói novos eixos — as funções LD1, LD2 — ao longo dos quais os grupos mais se afastam.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>LD1 é a combinação linear das respostas com a maior razão entre a dispersão entre grupos e a dispersão dentro dos grupos. LD2 é a seguinte, não correlacionada com LD1 dentro dos grupos, e assim por diante; há no máximo min(número de respostas, número de grupos − 1) funções [proposta: Fisher 1936].</p>
+    <p>É a mesma matemática da MANOVA (valores próprios de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span>), mas o olhar é outro: não «há diferença», mas «ao longo de quê e de que tamanho». Daí o gráfico dos grupos no plano LD1 × LD2.</p>
+    <p>Classificação leave-one-out: cada linha é atribuída por uma regra construída sem ela. A parte de atribuições certas é uma estimativa honesta de quão separáveis são os grupos [proposta: Lachenbruch &amp; Mickey 1968].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span></td><td>matriz da hipótese: a dispersão das médias dos grupos (análogo multivariado da SQ dos grupos)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span></td><td>matriz do erro: a dispersão dentro dos grupos (análogo multivariado da SQ do erro)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf v_k</annotation></semantics></math></span></td><td>vetor de coeficientes da função <i>k</i> (coeficientes brutos)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>w</mi></msub></mrow><annotation encoding="application/x-tex">S_w</annotation></semantics></math></span></td><td>matriz de covariância dentro dos grupos comum das respostas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\ell_i</annotation></semantics></math></span></td><td>valores próprios da matriz <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> — as quatro estatísticas constroem-se a partir deles</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">r_k</annotation></semantics></math></span></td><td>correlação canónica da função <i>k</i> com os grupos</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">z_k</annotation></semantics></math></span></td><td>score de uma linha na função <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_{jk}</annotation></semantics></math></span></td><td>coeficiente padronizado da resposta <i>j</i> na função <i>k</i>: o contributo dadas as outras respostas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">c_{jk}</annotation></semantics></math></span></td><td>coeficiente de estrutura: a correlação da resposta <i>j</i> com o score da função <i>k</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>número total de observações</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Funções</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>H</mi><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub><mo>=</mo><msub><mi>w</mi><mi>k</mi></msub><mtext> </mtext><msub><mi>S</mi><mi>w</mi></msub><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub><mo separator="true">,</mo><mspace width="1em"/><msub><mi>S</mi><mi>w</mi></msub><mo>=</mo><mfrac><mi>E</mi><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msubsup><mi mathvariant="bold">v</mi><mi>k</mi><mi mathvariant="normal">⊤</mi></msubsup><msub><mi>S</mi><mi>w</mi></msub><msub><mi mathvariant="bold">v</mi><mi>k</mi></msub><mo>=</mo><mn>1</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub><mo>=</mo><mfrac><msub><mi>w</mi><mi>k</mi></msub><mrow><mi>N</mi><mo>−</mo><mi>t</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="1em"/><msub><mi>r</mi><mi>k</mi></msub><mo>=</mo><msqrt><mfrac><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub></mrow></mfrac></msqrt></mrow><annotation encoding="application/x-tex">H\mathbf v_k = w_k\,S_w\mathbf v_k,\quad S_w = \frac{E}{N-t},\quad \mathbf v_k^\top S_w\mathbf v_k = 1;\qquad \ell_k = \frac{w_k}{N-t},\quad r_k = \sqrt{\frac{\ell_k}{1+\ell_k}}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\ell_k</annotation></semantics></math></span> são os valores próprios de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi>H</mi></mrow><annotation encoding="application/x-tex">E^{-1}H</annotation></semantics></math></span> (os mesmos da MANOVA); a parte do traço é <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mi>k</mi></msub><mi mathvariant="normal">/</mi><mo>∑</mo><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell_k/\sum\ell</annotation></semantics></math></span>; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">r_k</annotation></semantics></math></span> é a correlação canónica da função com os grupos. Normalização — a variância dentro dos grupos dos scores é 1, como <span class="sig">MASS::lda</span> no R.</p>
+    <h3>No exemplo: três variedades, produção e altura</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mn>1</mn></msub><mo>=</mo><mn>128.9</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>98.9</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mn>1</mn></msub><mo>=</mo><mn>0.996</mn><mo separator="true">;</mo><mspace width="2em"/><msub><mi mathvariant="normal">ℓ</mi><mn>2</mn></msub><mo>=</mo><mn>1.37</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>1.1</mn><mtext> </mtext><mi mathvariant="normal">%</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mn>2</mn></msub><mo>=</mo><mn>0.760</mn></mrow><annotation encoding="application/x-tex">\ell_1 = 128.9\ (98.9\,\%),\ r_1 = 0.996;\qquad \ell_2 = 1.37\ (1.1\,\%),\ r_2 = 0.760</annotation></semantics></math></span></div>
+    <p>Quase toda a diferença está ao longo de um eixo: LD1.</p>
+    <h3>Quantas funções são significativas</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">Λ</mi><mi>k</mi></msub><mo>=</mo><munder><mo>∏</mo><mrow><mi>i</mi><mo>≥</mo><mi>k</mi></mrow></munder><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msub><mi mathvariant="normal">ℓ</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo>−</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi>p</mi><mo>+</mo><mi>t</mi></mrow><mn>2</mn></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mi>ln</mi><mo>⁡</mo><msub><mi mathvariant="normal">Λ</mi><mi>k</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>d</mi><mi>f</mi><mo>=</mo><mo stretchy="false">(</mo><mi>p</mi><mo>−</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mi>k</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Lambda_k = \prod_{i \ge k}\frac{1}{1+\ell_i},\qquad \chi^2 = -\Bigl(N - 1 - \frac{p+t}{2}\Bigr)\ln\Lambda_k,\qquad df = (p-k+1)(t-k)</annotation></semantics></math></span></div>
+    <p>Teste sequencial de Bartlett: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k = 1</annotation></semantics></math></span> — há alguma diferença (é a MANOVA por Wilks), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">k = 2</annotation></semantics></math></span> — resta diferença após LD1, e assim por diante [proposta: Bartlett 1947].</p>
+    <h3>Coeficientes</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>b</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>v</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mtext> </mtext><msub><mi>s</mi><mrow><mi>w</mi><mo separator="true">,</mo><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>c</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>=</mo><mi mathvariant="normal">cor</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>x</mi><mi>j</mi></msub><mo separator="true">,</mo><msub><mi>z</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">b_{jk} = v_{jk}\,s_{w,j},\qquad c_{jk} = \operatorname{cor}(x_j, z_k)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> são padronizados: o contributo de uma resposta dadas as outras (instáveis quando as respostas estão correlacionadas); <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> são de estrutura: a correlação da resposta com o score da função, para a interpretação. O sinal de uma função é arbitrário: o BioStat torna positivo o maior <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> em valor absoluto.</p>
+    <h3>No exemplo</h3>
+    <p class="note">Exemplo do site: 3 variedades com 6 parcelas cada, respostas — produção e altura. LD1 transporta 98.9 % da variância entre grupos (r = 0.996, χ²(4) = 83.1, P &lt; 0.001); LD2 tem 1.1 %, mas também é significativa (χ²(1) = 12.5, P &lt; 0.001). Centroides em LD1: trigo 14.5, cevada −5.2, aveia −9.3. Instrutivo: os coeficientes de estrutura da produção e da altura são ambos positivos (0.83 e 0.95) — LD1 é «maior em tudo», enquanto os padronizados têm sinais opostos (−4.84 e 5.14): as respostas estão fortemente relacionadas e o contributo «dadas as outras» não pode ser interpretado. O leave-one-out atribui bem 18 de 18.</p>
+    <p class="src">[proposta: Fisher 1936; Bartlett 1947; Lachenbruch &amp; Mickey 1968]; Welham et al. (2015), p. 538; normalização — <span class="sig">MASS::lda</span> no R.</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Mostra ao longo de quê os grupos diferem:</b> as funções, as suas partes e um gráfico dos grupos [proposta: Fisher 1936].</li>
+      <li><b>Quantas diferenças independentes</b> — χ² sequencial de Bartlett por função [proposta: Bartlett 1947].</li>
+      <li><b>Uma estimativa honesta da separabilidade</b> — classificação leave-one-out, não a exatidão nos mesmos dados [proposta: Lachenbruch &amp; Mickey 1968].</li>
+      <li><b>Dois tipos de coeficientes</b> — padronizados e de estrutura — e um aviso quando discordam [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Um passo descritivo após a MANOVA:</b> a significância da diferença como um todo julga-se melhor pela <a class="mlink" href="/pt/methods/manova/" title="Abrir a descrição do método">MANOVA</a> (Pillai é mais robusto do que o χ² de Bartlett).</li>
+      <li><b>Pressupõe matrizes de covariância iguais nos grupos</b> (como a MANOVA); com uma violação forte a classificação desloca-se para os grupos com maior dispersão.</li>
+      <li><b>Os coeficientes padronizados são instáveis</b> com respostas correlacionadas — interprete as funções pelos coeficientes de estrutura.</li>
+      <li><b>Precisa de mais linhas do que respostas</b> e de pelo menos duas linhas por grupo; as linhas com valores em falta saem [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Fisher 1936; Bartlett 1947; Lachenbruch &amp; Mickey 1968]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Observações independentes</td><td>Cada linha é uma unidade separada.</td><td>Não é verificado por cálculo — é uma propriedade do delineamento.</td></tr>
+<tr><td>Normalidade multivariada dentro dos grupos</td><td>Necessária para o χ² e para as probabilidades de classificação; as funções em si são uma descrição mesmo sem ela.</td><td>Não é verificado; a normalidade de cada resposta está no seu formulário.</td></tr>
+<tr><td>Matrizes de covariância iguais nos grupos</td><td>A regra linear é ótima quando a dispersão e as correlações são as mesmas nos grupos.</td><td>Teste de Box — no resultado da <a class="mlink" href="/pt/methods/manova/" title="Abrir a descrição do método">MANOVA</a> nas mesmas respostas.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Fisher 1936]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Várias respostas</span>›<span class="here">Que combinações de respostas separam os grupos (análise discriminante)</span></div>
+    <p>A folha «Que combinações de respostas separam os grupos (análise discriminante)» é escolhida pelo <b>utilizador</b> na bifurcação «Várias respostas» (R2): não há sinal, porque o mapa considera uma resposta de cada vez. Abre-se normalmente com o botão no resultado da MANOVA.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/manova/" title="Abrir a descrição do método">MANOVA: grupos num conjunto de respostas em conjunto</a></td><td>é preciso um teste: os grupos diferem no conjunto de respostas</td><td>Quatro estatísticas, Pillai é robusto; teste de Box</td><td>Não mostra ao longo de quê está a diferença</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/batch_group_comparison/" title="Abrir a descrição do método">Comparação de grupos em muitas respostas (tabela resumo)</a></td><td>é preciso saber que respostas separam os grupos uma a uma</td><td>Um teste por resposta, P corrigido por Holm, letras</td><td>As combinações de respostas não se veem</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/principal_components/" title="Abrir a descrição do método">Componentes principais (PCA)</a></td><td>não há grupos ou é precisa a estrutura das respostas sem grupos</td><td>Que respostas andam juntas, biplot</td><td>Não procura a separação dos grupos</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">B2.6</span> (sugestão) Uma coluna com códigos numéricos de grupos (1, 2, 3): torne-a categoria — senão acaba entre as respostas.</li>
+      <li><span class="sig">DIAG.1</span> Um valor atípico numa resposta puxa a função para si: verifique os pontos extremos no gráfico LD1 × LD2.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>As funções descrevem ao longo de quê os grupos diferem. Um teste da diferença como um todo com uma estatística robusta dá-o <b><a class="mlink" href="/pt/methods/manova/" title="Abrir a descrição do método">a MANOVA</a></b>; que respostas separam os grupos uma a uma — <b><a class="mlink" href="/pt/methods/batch_group_comparison/" title="Abrir a descrição do método">cada resposta em separado</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: Welham et al. (2015), p. 538; proposta: Fisher 1936</li>
+      <li>Testes que chamam o método: 4</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R MASS (lda, lda(CV = TRUE)), 21.12.2026): funções — problema de valores próprios generalizado (scipy); parte do traço, coeficientes, centroides e classificação LOO verificados com MASS::lda no modelo R; λ, r canónica e χ² de Bartlett — com as matrizes H e E no R</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=discriminant_analysis&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/manova/"><small>← Anterior</small>MANOVA: grupos num conjunto de respostas em conjunto</a><a class="next" href="/pt/methods/mean_comparisons/"><small>Seguinte →</small>Comparações de médias com correção (Tukey, Dunnett, Holm, FDR)</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=discriminant_analysis&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#discriminant_analysis">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#discriminant_analysis" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

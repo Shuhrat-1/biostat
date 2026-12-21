@@ -160,6 +160,7 @@ def test_catalog_params_match_function_signatures():
         "batch_group_comparison": "core.stats.batch",
         "principal_components": "core.stats.pca",
         "manova": "core.stats.manova",
+        "discriminant_analysis": "core.stats.lda",
         "latin_square_anova": "core.stats.designs",
         "split_plot_anova": "core.stats.designs",
         "bibd_anova": "core.stats.designs",
