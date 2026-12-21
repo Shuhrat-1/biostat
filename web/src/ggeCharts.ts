@@ -195,3 +195,59 @@ export function ggeSummary(key: string, g: Gge, t: T): string | null {
   }
   return null;
 }
+
+/* ------------------------ Регрессия стабильности ------------------------ */
+
+export type Stability = NonNullable<PlotBundle["stability"]>;
+const VALUE_AXIS = { ...AXIS, axisLabel: { color: chart.axis }, axisLine: { onZero: false, lineStyle: { color: chart.axisLine } } };
+
+/** Финли–Уилкинсон: средние сорта по средам против индекса среды и линия mᵢ + bᵢI;
+ *  пунктир — b = 1 (среднее всех сортов). Подписаны сорта с крайними b. */
+function fwLines(st: Stability, t: T): Option {
+  const lo = Math.min(...st.index), hi = Math.max(...st.index);
+  const order = st.b.map((b, i) => ({ b, i })).sort((x, y) => x.b - y.b);
+  const marked = new Set([order[0].i, order[order.length - 1].i]);
+  const lines = st.genotypes.map((g, i) => ({
+    type: "line", name: g, symbol: "none", z: marked.has(i) ? 4 : 2,
+    lineStyle: { width: marked.has(i) ? 2 : 1, color: marked.has(i) ? c.accent : chart.ref },
+    data: [[lo, st.mean[i] + st.b[i] * lo], [hi, st.mean[i] + st.b[i] * hi]],
+    endLabel: { show: marked.has(i), formatter: g, color: c.text, fontSize: 11 },
+  }));
+  const points = { type: "scatter", symbolSize: 4, z: 3, itemStyle: { color: chart.ref, opacity: 0.6 },
+    data: st.cell_means.flatMap((row, i) => row.map((y, j) => ({
+      value: [st.index[j], y], name: `${st.genotypes[i]} · ${st.environments[j]}` }))) };
+  const ref = { type: "line", symbol: "none", silent: true, z: 1, lineStyle: { color: chart.fit, type: "dashed" },
+    data: [[lo, st.grand_mean + lo], [hi, st.grand_mean + hi]] };
+  return { grid: { left: 56, right: 90, top: 20, bottom: 48 }, animation: false,
+    tooltip: { trigger: "item", formatter: (p: any) => (p.name ? esc(String(p.name)) : "") },
+    xAxis: { type: "value", scale: true, name: t("axis.envIndex"), nameLocation: "middle", nameGap: 28, ...VALUE_AXIS },
+    yAxis: { type: "value", scale: true, name: t("axis.mean"), nameLocation: "middle", nameGap: 40, ...VALUE_AXIS },
+    series: [ref, points, ...lines] };
+}
+
+/** bᵢ против среднего сорта: пунктиры — b = 1 и общее среднее; правый верх — отзывчивые урожайные. */
+function bMean(st: Stability, t: T): Option {
+  const ref = { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: chart.ref, type: "dashed" },
+    data: [{ yAxis: 1 }, { xAxis: st.grand_mean }] };
+  return { grid: { left: 56, right: 70, top: 20, bottom: 48 }, animation: false,
+    tooltip: { trigger: "item", formatter: (p: any) => (p.name ? `${esc(String(p.name))}: b = ${fmt(p.value[1])}` : "") },
+    xAxis: { type: "value", scale: true, name: t("axis.mean"), nameLocation: "middle", nameGap: 28, ...VALUE_AXIS },
+    yAxis: { type: "value", scale: true, name: "b", nameLocation: "middle", nameGap: 40, ...VALUE_AXIS },
+    series: [{ type: "scatter", symbolSize: 6, itemStyle: { color: c.accent }, labelLayout: { moveOverlap: "shiftY" },
+      label: { ...LABEL, position: "right", color: c.text, formatter: (p: any) => p.name },
+      data: st.genotypes.map((g, i) => ({ value: [st.mean[i], st.b[i]], name: g })), markLine: ref }] };
+}
+
+export function stabilityItems(st: Stability, t: T): GgeItem[] {
+  return [
+    { key: "stab_fw", title: t("plots.stab_fw"), option: fwLines(st, t), height: 420 },
+    { key: "stab_bmean", title: t("plots.stab_bmean"), option: bMean(st, t), height: 400 },
+  ];
+}
+
+export function stabilitySummary(key: string, st: Stability, t: T): string | null {
+  const order = st.b.map((b, i) => ({ b, g: st.genotypes[i] })).sort((x, y) => x.b - y.b);
+  const lo = order[0], hi = order[order.length - 1];
+  return key === "stab_fw" || key === "stab_bmean"
+    ? `${t("plots.sum.stabRange")}: ${lo.g} (b = ${fmt(lo.b)}) — ${hi.g} (b = ${fmt(hi.b)})` : null;
+}

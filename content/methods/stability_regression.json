@@ -1,0 +1,332 @@
+{
+ "id": "stability_regression",
+ "leaf": "B1.stab",
+ "example": {
+  "data": "agricolae_plrv",
+  "response": "Yield",
+  "factor_a": "Genotype",
+  "factor_b": "Locality",
+  "block": "Rep"
+ },
+ "ru": {
+  "description": "Регрессия стабильности сортов: наклон bᵢ Финли–Уилкинсона по индексу среды и дисперсия отклонений S²d Эберхарта–Расселла, ANOVA на средних ячеек; место на карте BioStat.",
+  "summary": "показывает, как сорт откликается на улучшение условий (наклон b) и насколько предсказуемо (отклонения от линии S²d)",
+  "lead": "Один сорт хорош только на богатых участках, другой держит урожай и в плохой год. Регрессия стабильности описывает это двумя числами: насколько сорт отзывчив к среде и насколько его поведение предсказуемо.",
+  "idea": [
+   "Индекс среды — насколько её среднее выше общего. Средние сорта по средам регрессируют на этот индекс: наклон bᵢ = 1 — сорт ведёт себя как среднее всех сортов, > 1 — отзывчив к хорошим условиям, < 1 — устойчив к плохим [предл.: Finlay & Wilkinson 1963].",
+   "Эберхарт и Расселл добавили второй параметр — разброс средних сорта вокруг его линии за вычетом ошибки опыта (S²d). Стабильный сорт: высокое среднее, b ≈ 1 и S²d ≈ 0 [предл.: Eberhart & Russell 1966].",
+   "Без повторностей внутри сред ошибки опыта нет: bᵢ и отклонения от линии считаются, а F-тест для S²d — нет [BioStat]."
+  ],
+  "formulas": [
+   {
+    "title": "Индекс среды и наклон",
+    "tex": "I_j = \\bar y_{\\cdot j} - \\bar y_{\\cdot\\cdot},\\qquad \\bar y_{ij} = \\bar y_{i\\cdot} + b_i I_j + \\delta_{ij},\\qquad b_i = \\frac{\\sum_j \\bar y_{ij} I_j}{\\sum_j I_j^2}",
+    "text_after": "$b_i$ — МНК-наклон средних сорта по индексу; среднее наклонов всех сортов равно 1."
+   },
+   {
+    "title": "Отклонения и тесты",
+    "tex": "S^2_{d_i} = \\frac{\\sum_j \\delta_{ij}^2}{e-2} - \\frac{s^2}{r},\\qquad F = \\frac{\\sum_j \\delta_{ij}^2/(e-2)}{s^2/r},\\qquad t = \\frac{b_i - 1}{\\mathrm{SE}(b_i)}",
+    "text_after": "$s^2$ — средний квадрат ошибки двухфакторного ANOVA по повторностям, $r$ — число повторностей. F проверяет, больше ли отклонения сорта от линии, чем ошибка опыта; t — отличается ли наклон от 1 (df $e - 2$). ANOVA на средних ячеек — как metan::ge_reg в R [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "agricolae::plrv: ⟦n_g⟧ клонов картофеля × ⟦n_e⟧ сред × ⟦reps⟧ повторности = ⟦N⟧ делянок. Наклоны различаются (сорт × среда линейно: F = ⟦F_gelin:.2f⟧, P ⟦p_gelin:p⟧): от ⟦b_lo:.2f⟧ у ⟦g_lo⟧ (среднее ⟦m_lo:.1f⟧) до ⟦b_hi:.2f⟧ у ⟦g_hi⟧ (⟦m_hi:.1f⟧) — урожайный клон и самый отзывчивый. Наклон отличается от 1 у ⟦n_b⟧ клонов, отклонения от линии больше ошибки опыта (S²d > 0) — у ⟦n_s2d⟧: их поведение по средам линией описывается плохо."
+  },
+  "pros": [
+   "**Два понятных числа на сорт:** отзывчивость b и предсказуемость S²d — то, что селекционер спрашивает о сорте [предл.: Eberhart & Russell 1966].",
+   "**Классика литературы** рядом с AMMI и GGE: результаты сравнимы со статьями, где стабильность описана так [BioStat].",
+   "**Работает и без повторностей:** наклоны и отклонения считаются по средним ячеек [BioStat]."
+  ],
+  "cons": [
+   "**Индекс среды зависит от набора сортов:** он посчитан по тем же данным, поэтому b и среда не независимы [предл.: Freeman & Perkins 1971].",
+   "**Линия — только одна ось взаимодействия:** нелинейные или перекрёстные реакции описывают [AMMI](method:ammi_analysis) и [GGE](method:gge_biplot).",
+   "**Мало сред — неустойчивые b:** у наклона df $e - 2$; при 4–5 средах доверительные интервалы широки [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Полная таблица сорт × среда",
+    "meaning": "Каждый сорт в каждой среде; не меньше трёх сортов и трёх сред.",
+    "biostat": "Проверяется; иначе отказ."
+   },
+   {
+    "name": "Равная повторность",
+    "meaning": "Для теста S²d нужна общая ошибка опыта.",
+    "biostat": "При разной повторности или без неё — без F для S²d, с заметкой."
+   },
+   {
+    "name": "Линейный отклик на среду",
+    "meaning": "Средние сорта лежат около прямой по индексу.",
+    "biostat": "R² и S²d каждого сорта показывают, насколько это так."
+   }
+  ],
+  "map_intro": [
+   "Лист «Сорта в нескольких средах: отзывчивость и стабильность» выбирает **пользователь** на развилке «Структура единиц» (B1), рядом с GGE-биплотом и AMMI; с их результатов можно перейти сюда кнопкой «Регрессия стабильности на тех же данных»."
+  ],
+  "neighbours": [
+   {
+    "method": "ammi_analysis",
+    "signals": [],
+    "when": "взаимодействие нелинейное: сорта меняются местами по средам",
+    "advantage": "Несколько осей взаимодействия (IPCA), стабильность ASV",
+    "cost": "Компоненты труднее объяснять, чем наклон"
+   },
+   {
+    "method": "gge_biplot",
+    "signals": [],
+    "when": "главный вопрос — кто где лучший и какие среды похожи",
+    "advantage": "Мега-среды, идеальный сорт, сравнение сред",
+    "cost": "Не даёт числа отзывчивости на сорт"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "таблица неполная или повторность неравная",
+    "advantage": "REML при пропусках",
+    "cost": "Стабильность — через дисперсии, а не наклоны"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "Если у многих сортов S²d значимо больше нуля, одной линии мало — посмотрите [AMMI](method:ammi_analysis)."
+   },
+   {
+    "signals": [],
+    "text": "Сорт с b > 1 хорош только там, где среднее выше: для бедных участков выбирают сорта с b ≤ 1 и высоким средним."
+   }
+  ],
+  "next": "Взаимодействие сорт × среда по нескольким осям — **[AMMI](method:ammi_analysis)**; кто где выиграл — **[GGE-биплот](method:gge_biplot)**.",
+  "sources": {
+   "model": "[предл.: Finlay & Wilkinson 1963; Eberhart & Russell 1966]; [BioStat].",
+   "pros_cons": "[предл.: Eberhart & Russell 1966; Freeman & Perkins 1971]; [BioStat].",
+   "assumptions": "[предл.: Eberhart & Russell 1966]; [BioStat]."
+  },
+  "symbols": [
+   "y_ij_met",
+   "I_env",
+   "b_fw",
+   "delta_ij",
+   "S2d",
+   "s2_r",
+   "e_g_met",
+   "SE",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Variety stability regression: the Finlay–Wilkinson slope bᵢ on the environmental index and the Eberhart–Russell deviation variance S²d, ANOVA on cell means; the place on the BioStat map.",
+  "summary": "shows how a variety responds to better conditions (slope b) and how predictably (deviations from the line S²d)",
+  "lead": "One variety is good only on rich plots, another keeps its yield in a bad year too. Stability regression describes this with two numbers: how responsive the variety is to the environment and how predictable its behavior is.",
+  "idea": [
+   "The environmental index is how far an environment's mean is above the grand mean. A variety's means across environments are regressed on this index: slope bᵢ = 1 — the variety behaves like the average of all varieties, > 1 — responsive to good conditions, < 1 — tolerant of poor ones [proposed: Finlay & Wilkinson 1963].",
+   "Eberhart and Russell added a second parameter — the scatter of the variety's means around its line minus the trial error (S²d). A stable variety: a high mean, b ≈ 1 and S²d ≈ 0 [proposed: Eberhart & Russell 1966].",
+   "Without replicates within environments there is no trial error: bᵢ and deviations from the line are computed, but no F test for S²d [BioStat]."
+  ],
+  "formulas": [
+   {
+    "title": "Environmental index and slope",
+    "tex": "I_j = \\bar y_{\\cdot j} - \\bar y_{\\cdot\\cdot},\\qquad \\bar y_{ij} = \\bar y_{i\\cdot} + b_i I_j + \\delta_{ij},\\qquad b_i = \\frac{\\sum_j \\bar y_{ij} I_j}{\\sum_j I_j^2}",
+    "text_after": "$b_i$ is the least-squares slope of the variety's means on the index; the mean slope of all varieties equals 1."
+   },
+   {
+    "title": "Deviations and tests",
+    "tex": "S^2_{d_i} = \\frac{\\sum_j \\delta_{ij}^2}{e-2} - \\frac{s^2}{r},\\qquad F = \\frac{\\sum_j \\delta_{ij}^2/(e-2)}{s^2/r},\\qquad t = \\frac{b_i - 1}{\\mathrm{SE}(b_i)}",
+    "text_after": "$s^2$ is the error mean square of the two-way ANOVA over replicates, $r$ the number of replicates. F tests whether the variety's deviations from the line exceed the trial error; t — whether the slope differs from 1 (df $e - 2$). ANOVA on cell means — as metan::ge_reg in R [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "agricolae::plrv: ⟦n_g⟧ potato clones × ⟦n_e⟧ environments × ⟦reps⟧ replicates = ⟦N⟧ plots. The slopes differ (genotype × environment linear: F = ⟦F_gelin:.2f⟧, P ⟦p_gelin:p⟧): from ⟦b_lo:.2f⟧ for ⟦g_lo⟧ (mean ⟦m_lo:.1f⟧) to ⟦b_hi:.2f⟧ for ⟦g_hi⟧ (⟦m_hi:.1f⟧) — the high-yielding clone is also the most responsive. The slope differs from 1 for ⟦n_b⟧ clones, and deviations from the line exceed the trial error (S²d > 0) for ⟦n_s2d⟧: a line describes their behavior across environments poorly."
+  },
+  "pros": [
+   "**Two clear numbers per variety:** responsiveness b and predictability S²d — what a breeder asks about a variety [proposed: Eberhart & Russell 1966].",
+   "**A literature classic** next to AMMI and GGE: results are comparable with papers that describe stability this way [BioStat].",
+   "**Works without replicates too:** slopes and deviations are computed from cell means [BioStat]."
+  ],
+  "cons": [
+   "**The environmental index depends on the set of varieties:** it is computed from the same data, so b and the environment are not independent [proposed: Freeman & Perkins 1971].",
+   "**A line is only one axis of interaction:** nonlinear or crossover responses are described by [AMMI](method:ammi_analysis) and [GGE](method:gge_biplot).",
+   "**Few environments — unstable b:** the slope has $e - 2$ df; with 4–5 environments the confidence intervals are wide [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A complete variety × environment table",
+    "meaning": "Every variety in every environment; at least three varieties and three environments.",
+    "biostat": "Checked; otherwise refused."
+   },
+   {
+    "name": "Equal replication",
+    "meaning": "The S²d test needs a common trial error.",
+    "biostat": "With unequal or no replication — no F for S²d, with a note."
+   },
+   {
+    "name": "A linear response to the environment",
+    "meaning": "The variety's means lie near a straight line on the index.",
+    "biostat": "R² and S²d of each variety show how far this holds."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Varieties across several environments: responsiveness and stability” is chosen by the **user** at the fork “Structure of units” (B1), next to the GGE biplot and AMMI; from their results you can come here with the button “Stability regression on the same data”."
+  ],
+  "neighbours": [
+   {
+    "method": "ammi_analysis",
+    "signals": [],
+    "when": "the interaction is nonlinear: varieties change ranks across environments",
+    "advantage": "Several interaction axes (IPCA), ASV stability",
+    "cost": "Components are harder to explain than a slope"
+   },
+   {
+    "method": "gge_biplot",
+    "signals": [],
+    "when": "the main question is which won where and which environments are alike",
+    "advantage": "Mega-environments, the ideal variety, comparison of environments",
+    "cost": "Gives no responsiveness number per variety"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "the table is incomplete or replication is unequal",
+    "advantage": "REML with missing data",
+    "cost": "Stability through variances, not slopes"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "If S²d is significantly above zero for many varieties, one line is not enough — look at [AMMI](method:ammi_analysis)."
+   },
+   {
+    "signals": [],
+    "text": "A variety with b > 1 is good only where the mean is higher: for poor sites choose varieties with b ≤ 1 and a high mean."
+   }
+  ],
+  "next": "Genotype × environment interaction along several axes — **[AMMI](method:ammi_analysis)**; which won where — the **[GGE biplot](method:gge_biplot)**.",
+  "sources": {
+   "model": "[proposed: Finlay & Wilkinson 1963; Eberhart & Russell 1966]; [BioStat].",
+   "pros_cons": "[proposed: Eberhart & Russell 1966; Freeman & Perkins 1971]; [BioStat].",
+   "assumptions": "[proposed: Eberhart & Russell 1966]; [BioStat]."
+  },
+  "symbols": [
+   "y_ij_met",
+   "I_env",
+   "b_fw",
+   "delta_ij",
+   "S2d",
+   "s2_r",
+   "e_g_met",
+   "SE",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Regressão de estabilidade de cultivares: o declive bᵢ de Finlay–Wilkinson sobre o índice ambiental e a variância dos desvios S²d de Eberhart–Russell, ANOVA sobre as médias das células; o lugar no mapa do BioStat.",
+  "summary": "mostra como o cultivar responde a melhores condições (declive b) e com que previsibilidade (desvios da reta S²d)",
+  "lead": "Um cultivar só é bom em talhões ricos, outro mantém a produção também num ano mau. A regressão de estabilidade descreve isto com dois números: quão responsivo é o cultivar ao ambiente e quão previsível é o seu comportamento.",
+  "idea": [
+   "O índice ambiental é quanto a média de um ambiente está acima da média geral. As médias do cultivar nos ambientes são regredidas sobre este índice: declive bᵢ = 1 — o cultivar comporta-se como a média de todos, > 1 — responsivo a boas condições, < 1 — tolerante a más [proposta: Finlay & Wilkinson 1963].",
+   "Eberhart e Russell acrescentaram um segundo parâmetro — a dispersão das médias do cultivar em torno da sua reta menos o erro do ensaio (S²d). Um cultivar estável: média alta, b ≈ 1 e S²d ≈ 0 [proposta: Eberhart & Russell 1966].",
+   "Sem repetições dentro dos ambientes não há erro do ensaio: bᵢ e os desvios da reta são calculados, mas não há teste F para S²d [BioStat]."
+  ],
+  "formulas": [
+   {
+    "title": "Índice ambiental e declive",
+    "tex": "I_j = \\bar y_{\\cdot j} - \\bar y_{\\cdot\\cdot},\\qquad \\bar y_{ij} = \\bar y_{i\\cdot} + b_i I_j + \\delta_{ij},\\qquad b_i = \\frac{\\sum_j \\bar y_{ij} I_j}{\\sum_j I_j^2}",
+    "text_after": "$b_i$ é o declive de mínimos quadrados das médias do cultivar sobre o índice; a média dos declives de todos os cultivares é 1."
+   },
+   {
+    "title": "Desvios e testes",
+    "tex": "S^2_{d_i} = \\frac{\\sum_j \\delta_{ij}^2}{e-2} - \\frac{s^2}{r},\\qquad F = \\frac{\\sum_j \\delta_{ij}^2/(e-2)}{s^2/r},\\qquad t = \\frac{b_i - 1}{\\mathrm{SE}(b_i)}",
+    "text_after": "$s^2$ é o quadrado médio do erro da ANOVA de dois fatores com repetições, $r$ o número de repetições. O F testa se os desvios do cultivar da reta excedem o erro do ensaio; o t — se o declive difere de 1 (gl $e - 2$). ANOVA sobre as médias das células — como metan::ge_reg no R [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "agricolae::plrv: ⟦n_g⟧ clones de batata × ⟦n_e⟧ ambientes × ⟦reps⟧ repetições = ⟦N⟧ parcelas. Os declives diferem (genótipo × ambiente linear: F = ⟦F_gelin:.2f⟧, P ⟦p_gelin:p⟧): de ⟦b_lo:.2f⟧ em ⟦g_lo⟧ (média ⟦m_lo:.1f⟧) a ⟦b_hi:.2f⟧ em ⟦g_hi⟧ (⟦m_hi:.1f⟧) — o clone mais produtivo é também o mais responsivo. O declive difere de 1 em ⟦n_b⟧ clones e os desvios da reta excedem o erro do ensaio (S²d > 0) em ⟦n_s2d⟧: uma reta descreve mal o seu comportamento nos ambientes."
+  },
+  "pros": [
+   "**Dois números claros por cultivar:** a resposta b e a previsibilidade S²d — o que o melhorador pergunta sobre um cultivar [proposta: Eberhart & Russell 1966].",
+   "**Um clássico da literatura** ao lado de AMMI e GGE: os resultados comparam-se com artigos que descrevem assim a estabilidade [BioStat].",
+   "**Funciona também sem repetições:** declives e desvios calculam-se pelas médias das células [BioStat]."
+  ],
+  "cons": [
+   "**O índice ambiental depende do conjunto de cultivares:** é calculado com os mesmos dados, por isso b e o ambiente não são independentes [proposta: Freeman & Perkins 1971].",
+   "**Uma reta é só um eixo da interação:** respostas não lineares ou cruzadas descrevem-se com [AMMI](method:ammi_analysis) e [GGE](method:gge_biplot).",
+   "**Poucos ambientes — b instáveis:** o declive tem $e - 2$ gl; com 4–5 ambientes os intervalos de confiança são largos [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Tabela cultivar × ambiente completa",
+    "meaning": "Cada cultivar em cada ambiente; pelo menos três cultivares e três ambientes.",
+    "biostat": "Verificado; caso contrário, recusa."
+   },
+   {
+    "name": "Repetição igual",
+    "meaning": "O teste de S²d precisa de um erro do ensaio comum.",
+    "biostat": "Com repetição desigual ou sem ela — sem F para S²d, com nota."
+   },
+   {
+    "name": "Resposta linear ao ambiente",
+    "meaning": "As médias do cultivar ficam perto de uma reta sobre o índice.",
+    "biostat": "O R² e o S²d de cada cultivar mostram até que ponto isso se verifica."
+   }
+  ],
+  "map_intro": [
+   "A folha «Cultivares em vários ambientes: resposta e estabilidade» é escolhida pelo **utilizador** na bifurcação «Estrutura das unidades» (B1), ao lado do biplot GGE e do AMMI; a partir dos seus resultados pode vir para aqui com o botão «Regressão de estabilidade nos mesmos dados»."
+  ],
+  "neighbours": [
+   {
+    "method": "ammi_analysis",
+    "signals": [],
+    "when": "a interação não é linear: os cultivares trocam de posição nos ambientes",
+    "advantage": "Vários eixos de interação (IPCA), estabilidade ASV",
+    "cost": "As componentes são mais difíceis de explicar do que um declive"
+   },
+   {
+    "method": "gge_biplot",
+    "signals": [],
+    "when": "a questão principal é quem ganhou onde e que ambientes se parecem",
+    "advantage": "Mega-ambientes, cultivar ideal, comparação de ambientes",
+    "cost": "Não dá um número de resposta por cultivar"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "a tabela está incompleta ou a repetição é desigual",
+    "advantage": "REML com dados em falta",
+    "cost": "Estabilidade por variâncias, não por declives"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [],
+    "text": "Se o S²d for significativamente maior do que zero em muitos cultivares, uma reta não chega — veja o [AMMI](method:ammi_analysis)."
+   },
+   {
+    "signals": [],
+    "text": "Um cultivar com b > 1 só é bom onde a média é mais alta: para locais pobres escolhem-se cultivares com b ≤ 1 e média alta."
+   }
+  ],
+  "next": "Interação genótipo × ambiente em vários eixos — **[AMMI](method:ammi_analysis)**; quem ganhou onde — o **[biplot GGE](method:gge_biplot)**.",
+  "sources": {
+   "model": "[proposta: Finlay & Wilkinson 1963; Eberhart & Russell 1966]; [BioStat].",
+   "pros_cons": "[proposta: Eberhart & Russell 1966; Freeman & Perkins 1971]; [BioStat].",
+   "assumptions": "[proposta: Eberhart & Russell 1966]; [BioStat]."
+  },
+  "symbols": [
+   "y_ij_met",
+   "I_env",
+   "b_fw",
+   "delta_ij",
+   "S2d",
+   "s2_r",
+   "e_g_met",
+   "SE",
+   "P"
+  ]
+ }
+}

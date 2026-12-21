@@ -306,6 +306,21 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Not a standard split-plot: each whole plot must have one level of A and every level of B exactly once; all levels of A need the same number of whole plots.`,
     pt: `Não é um split-plot padrão: cada parcela principal deve ter um nível de A e cada nível de B exatamente uma vez; todos os níveis de A precisam do mesmo número de parcelas principais.`,
   },
+  stab_no_reps: {
+    ru: `Повторностей нет: bᵢ и отклонения от линии считаются, а F для S²d не строится — нужна ошибка повторностей.`,
+    en: `There are no replicates: bᵢ and deviations from the line are computed, but no F test for S²d — it needs the replicate error.`,
+    pt: `Não há repetições: bᵢ e os desvios da reta são calculados, mas não há teste F para S²d — é preciso o erro das repetições.`,
+  },
+  stab_unequal_reps: {
+    ru: `Число повторностей в ячейках разное: анализ по средним ячеек, F для S²d не строится.`,
+    en: `The number of replicates differs between cells: the analysis uses cell means and no F test for S²d is made.`,
+    pt: `O número de repetições difere entre células: a análise usa as médias das células e não há teste F para S²d.`,
+  },
+  stab_no_index: {
+    ru: `Среды не различаются по среднему — индекса среды нет, наклоны не определены.`,
+    en: `The environments do not differ in mean — there is no environmental index and the slopes are undefined.`,
+    pt: `Os ambientes não diferem na média — não há índice ambiental e os declives ficam indefinidos.`,
+  },
   strip_plot_blocks: {
     ru: `Для полос нужно хотя бы два блока: ошибки полос — это взаимодействия блоков с A и с B.`,
     en: `A strip-plot needs at least two blocks: the strip errors are the interactions of blocks with A and with B.`,

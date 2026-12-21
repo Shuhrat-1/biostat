@@ -165,6 +165,7 @@ def test_catalog_params_match_function_signatures():
         "latin_square_anova": "core.stats.designs",
         "split_plot_anova": "core.stats.designs",
         "strip_plot_anova": "core.stats.strip_plot",
+        "stability_regression": "core.stats.stability",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

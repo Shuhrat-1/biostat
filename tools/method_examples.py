@@ -1167,6 +1167,28 @@ def _latin(cfg: dict) -> dict:
 
 
 
+def _stability(cfg: dict) -> dict:
+    """stability_regression: N, сорта, среды, повторности; F и P строк ANOVA (Genotype, GxE_lin, dev);
+    сорта с наименьшим и наибольшим b (b_lo, g_lo, b_hi, g_hi); число сортов с b ≠ 1 и S²d > 0 при α."""
+    from core.stats.stability import stability_regression
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    cols = [column(example, cfg[k]) for k in ("factor_a", "factor_b")]
+    block = column(example, cfg["block"]) if cfg.get("block") else None
+    res = stability_regression(y, *cols, block=block)
+    rows = res.parameters["stability_rows"]
+    anova = {r["term"]: r for r in res.parameters["anova_table"]}
+    lo, hi = min(rows, key=lambda r: r["b"]), max(rows, key=lambda r: r["b"])
+    err = res.parameters["pooled_error"] or {}
+    return {"N": len(y), "n_g": len(rows), "n_e": len(res.parameters["environments"]), "reps": err.get("r", 1),
+            "F_gelin": anova["G×E (linear)"]["F"], "p_gelin": anova["G×E (linear)"]["p"],
+            "F_dev": anova["Pooled deviation"].get("F"), "p_dev": anova["Pooled deviation"].get("p"),
+            "b_lo": lo["b"], "g_lo": lo["genotype"], "m_lo": lo["mean"], "b_hi": hi["b"], "g_hi": hi["genotype"],
+            "m_hi": hi["mean"], "n_b": sum(1 for r in rows if r["p_b1"] < 0.05),
+            "n_s2d": sum(1 for r in rows if r["p_dev"] is not None and r["p_dev"] < 0.05)}
+
+
 def _strip(cfg: dict) -> dict:
     """strip_plot_anova: таблица ANOVA (anova_table), F и P по члену (a<i>_*), SED и df пяти видов
     сравнения (sed_<вид>, sdf_<вид>), r, a, b, N; средние сочетаний m_<A>_<B> по уровням."""
@@ -1846,7 +1868,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
-           "split_plot_anova": _split, "strip_plot_anova": _strip, "bibd_anova": _bibd, "ancova": _ancova,
+           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,

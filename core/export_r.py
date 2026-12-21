@@ -212,6 +212,50 @@ def _strip_sed(res: dict, c: dict, ctx: Ctx) -> list[str]:
     return out + [f"}} else cat({_str(ctx.t['strip_no_lmer'])}, \"\\n\")"]
 
 
+def _stability(run: dict, ctx: Ctx) -> list[str] | None:
+    """Регрессия стабильности: средние ячеек и индекс среды в R, lm(средние ~ индекс) по сортам —
+    b, SE, P (b = 1), MS отклонений; s² — остаток aov по повторностям; S²d и F; ANOVA по средним.
+    При установленном metan — печать metan::ge_reg."""
+    res, c = run["result"], run["columns"]
+    par = res["parameters"]
+    rows = par.get("stability_rows") or []
+    if not rows:
+        return None
+    y, g, e = (_col(c[s]) for s in ("value", "factor_a", "factor_b"))
+    lines = [f"m <- tapply(d[[{_str(c['value'])}]], list(d[[{_str(c['factor_a'])}]], d[[{_str(c['factor_b'])}]]), mean)",
+             "I <- colMeans(m) - mean(m); ne <- ncol(m)",
+             "fw <- function(k) summary(lm(m[k, ] ~ I))", ctx.check(ctx.t["stab_index"], par["environment_index"][0], "I[1]")]
+    err = par.get("pooled_error")
+    if err:
+        block = f" + {_col(c['block'])} %in% {e}" if c.get("block") else ""
+        lines += [f"fit <- aov({y} ~ {e}{block} + {g} + {g}:{e}, data = d)",
+                  "s2r <- deviance(fit) / df.residual(fit) / " + str(err["r"]),
+                  ctx.check(ctx.t["stab_error"], err["ms"], "deviance(fit) / df.residual(fit)")]
+    for row in rows[:5]:
+        k, gname = _str(row["genotype"]), row["genotype"]
+        lines += [f"s <- fw({k}); msd <- s$sigma^2",
+                  ctx.check(f"{gname}: b", row["b"], "s$coefficients[2, 1]"),
+                  ctx.check(f"{gname}: SE b", row["se_b"], "s$coefficients[2, 2]"),
+                  ctx.check_p(f"{gname}: P (b = 1)", row["p_b1"],
+                              "2 * pt(-abs((s$coefficients[2, 1] - 1) / s$coefficients[2, 2]), ne - 2)"),
+                  ctx.check(f"{gname}: R²", row["r2"], "s$r.squared")]
+        if err:
+            lines += [ctx.check(f"{gname}: S²d", row["s2d"], "msd - s2r"),
+                      ctx.check_p(f"{gname}: P (S²d)", row["p_dev"], "pf(msd / s2r, ne - 2, df.residual(fit), lower.tail = FALSE)")]
+        else:
+            lines.append(ctx.check(f"{gname}: MS {ctx.t['stab_dev']}", row["ms_dev"], "msd"))
+    anova = {r["term"]: r for r in par["anova_table"]}
+    lines += ["ssd <- sum(sapply(rownames(m), function(k) deviance(lm(m[k, ] ~ I))))",
+              ctx.check(f"{ctx.t['stab_pooled']}: SS", anova["Pooled deviation"]["ss"], "ssd"),
+              ctx.check(f"{ctx.t['stab_gelin']}: SS", anova["G×E (linear)"]["ss"],
+                        "sum(sapply(rownames(m), function(k) sum(m[k, ] * I)^2 / sum(I^2))) - nrow(m) * sum(I^2)"),
+              ctx.check(f"{ctx.t['stab_gen']}: SS", anova["Genotype"]["ss"], "ne * sum((rowMeans(m) - mean(m))^2)")]
+    if c.get("block"):  # metan::ge_reg требует повторностей
+        lines.append(f'if (requireNamespace("metan", quietly = TRUE)) try(print(metan::ge_reg(d, {e}, {g}, '
+                     f'{_col(c["block"])}, {y})))')
+    return lines
+
+
 def _regression(run: dict, ctx: Ctx) -> list[str] | None:
     res, c = run["result"], run["columns"]
     st, est = res["statistics"], {e["name"]: e for e in res.get("estimates") or []}
@@ -635,6 +679,7 @@ TEMPLATES: dict[str, Template] = {
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
+    "stability_regression": _stability,
 }
 
 

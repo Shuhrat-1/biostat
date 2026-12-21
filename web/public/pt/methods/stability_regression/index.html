@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Regressão de estabilidade (Eberhart–Russell) — BioStat</title>
+    <meta name="description" content="Regressão de estabilidade de cultivares: o declive bᵢ de Finlay–Wilkinson sobre o índice ambiental e a variância dos desvios S²d de Eberhart–Russell, ANOVA sobre as médias das células; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/stability_regression/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/stability_regression/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/stability_regression/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/stability_regression/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/stability_regression/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/stability_regression/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/stability_regression/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/stability_regression/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Regressão de estabilidade (Eberhart–Russell)</nav>
+  <h1>Regressão de estabilidade (Eberhart–Russell)</h1>
+  <p class="lead">Um cultivar só é bom em talhões ricos, outro mantém a produção também num ano mau. A regressão de estabilidade descreve isto com dois números: quão responsivo é o cultivar ao ambiente e quão previsível é o seu comportamento.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>O índice ambiental é quanto a média de um ambiente está acima da média geral. As médias do cultivar nos ambientes são regredidas sobre este índice: declive bᵢ = 1 — o cultivar comporta-se como a média de todos, &gt; 1 — responsivo a boas condições, &lt; 1 — tolerante a más [proposta: Finlay &amp; Wilkinson 1963].</p>
+    <p>Eberhart e Russell acrescentaram um segundo parâmetro — a dispersão das médias do cultivar em torno da sua reta menos o erro do ensaio (S²d). Um cultivar estável: média alta, b ≈ 1 e S²d ≈ 0 [proposta: Eberhart &amp; Russell 1966].</p>
+    <p>Sem repetições dentro dos ambientes não há erro do ensaio: bᵢ e os desvios da reta são calculados, mas não há teste F para S²d [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij}</annotation></semantics></math></span></td><td>média do cultivar <i>i</i> no ambiente <i>j</i> (nas repetições)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">I_j</annotation></semantics></math></span></td><td>índice do ambiente <i>j</i>: desvio da sua média em relação à média geral</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span></td><td>declive do cultivar <i>i</i> sobre o índice ambiental: 1 — como o cultivar médio, &gt; 1 — responsivo, &lt; 1 — tolerante</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math></span></td><td>desvio da média do cultivar <i>i</i> no ambiente <i>j</i> em relação à sua reta</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><msub><mi>d</mi><mi>i</mi></msub><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">S^2_{d_i}</annotation></semantics></math></span></td><td>variância dos desvios do cultivar <i>i</i> em relação à reta menos o erro do ensaio (Eberhart–Russell)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">s^2,\ r</annotation></semantics></math></span></td><td>quadrado médio do erro do ensaio e número de repetições por célula</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span></td><td>número de ambientes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>erro padrão da média</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probabilidade de uma estatística (F, t …) pelo menos tão extrema como a observada quando <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> é verdadeira</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Índice ambiental e declive</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>I</mi><mi>j</mi></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><msub><mi>I</mi><mi>j</mi></msub><mo>+</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>I</mi><mi>j</mi></msub></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>I</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">I_j = \bar y_{\cdot j} - \bar y_{\cdot\cdot},\qquad \bar y_{ij} = \bar y_{i\cdot} + b_i I_j + \delta_{ij},\qquad b_i = \frac{\sum_j \bar y_{ij} I_j}{\sum_j I_j^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span> é o declive de mínimos quadrados das médias do cultivar sobre o índice; a média dos declives de todos os cultivares é 1.</p>
+    <h3>Desvios e testes</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>S</mi><msub><mi>d</mi><mi>i</mi></msub><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><mrow><mi>e</mi><mo>−</mo><mn>2</mn></mrow></mfrac><mo>−</mo><mfrac><msup><mi>s</mi><mn>2</mn></msup><mi>r</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>F</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>e</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><mrow><msup><mi>s</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mi>r</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>t</mi><mo>=</mo><mfrac><mrow><msub><mi>b</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msub><mi>b</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">S^2_{d_i} = \frac{\sum_j \delta_{ij}^2}{e-2} - \frac{s^2}{r},\qquad F = \frac{\sum_j \delta_{ij}^2/(e-2)}{s^2/r},\qquad t = \frac{b_i - 1}{\mathrm{SE}(b_i)}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> é o quadrado médio do erro da ANOVA de dois fatores com repetições, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> o número de repetições. O F testa se os desvios do cultivar da reta excedem o erro do ensaio; o t — se o declive difere de 1 (gl <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">e - 2</annotation></semantics></math></span>). ANOVA sobre as médias das células — como metan::ge_reg no R [BioStat].</p>
+    <h3>No exemplo</h3>
+    <p class="note">agricolae::plrv: 28 clones de batata × 6 ambientes × 3 repetições = 504 parcelas. Os declives diferem (genótipo × ambiente linear: F = 4.38, P &lt; 0.001): de 0.23 em Desiree (média 16.2) a 1.58 em 319.20 (38.8) — o clone mais produtivo é também o mais responsivo. O declive difere de 1 em 8 clones e os desvios da reta excedem o erro do ensaio (S²d &gt; 0) em 11: uma reta descreve mal o seu comportamento nos ambientes.</p>
+    <p class="src">[proposta: Finlay &amp; Wilkinson 1963; Eberhart &amp; Russell 1966]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Dois números claros por cultivar:</b> a resposta b e a previsibilidade S²d — o que o melhorador pergunta sobre um cultivar [proposta: Eberhart &amp; Russell 1966].</li>
+      <li><b>Um clássico da literatura</b> ao lado de AMMI e GGE: os resultados comparam-se com artigos que descrevem assim a estabilidade [BioStat].</li>
+      <li><b>Funciona também sem repetições:</b> declives e desvios calculam-se pelas médias das células [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>O índice ambiental depende do conjunto de cultivares:</b> é calculado com os mesmos dados, por isso b e o ambiente não são independentes [proposta: Freeman &amp; Perkins 1971].</li>
+      <li><b>Uma reta é só um eixo da interação:</b> respostas não lineares ou cruzadas descrevem-se com <a class="mlink" href="/pt/methods/ammi_analysis/" title="Abrir a descrição do método">AMMI</a> e <a class="mlink" href="/pt/methods/gge_biplot/" title="Abrir a descrição do método">GGE</a>.</li>
+      <li><b>Poucos ambientes — b instáveis:</b> o declive tem <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">e - 2</annotation></semantics></math></span> gl; com 4–5 ambientes os intervalos de confiança são largos [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Eberhart &amp; Russell 1966; Freeman &amp; Perkins 1971]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Tabela cultivar × ambiente completa</td><td>Cada cultivar em cada ambiente; pelo menos três cultivares e três ambientes.</td><td>Verificado; caso contrário, recusa.</td></tr>
+<tr><td>Repetição igual</td><td>O teste de S²d precisa de um erro do ensaio comum.</td><td>Com repetição desigual ou sem ela — sem F para S²d, com nota.</td></tr>
+<tr><td>Resposta linear ao ambiente</td><td>As médias do cultivar ficam perto de uma reta sobre o índice.</td><td>O R² e o S²d de cada cultivar mostram até que ponto isso se verifica.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Eberhart &amp; Russell 1966]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span>Unidades independentes</span>›<span class="here">Cultivares em vários ambientes</span></div>
+    <p>A folha «Cultivares em vários ambientes: resposta e estabilidade» é escolhida pelo <b>utilizador</b> na bifurcação «Estrutura das unidades» (B1), ao lado do biplot GGE e do AMMI; a partir dos seus resultados pode vir para aqui com o botão «Regressão de estabilidade nos mesmos dados».</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/ammi_analysis/" title="Abrir a descrição do método">AMMI: genótipo × ambiente</a></td><td>a interação não é linear: os cultivares trocam de posição nos ambientes</td><td>Vários eixos de interação (IPCA), estabilidade ASV</td><td>As componentes são mais difíceis de explicar do que um declive</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/gge_biplot/" title="Abrir a descrição do método">Biplot GGE: cultivares em vários ambientes</a></td><td>a questão principal é quem ganhou onde e que ambientes se parecem</td><td>Mega-ambientes, cultivar ideal, comparação de ambientes</td><td>Não dá um número de resposta por cultivar</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/mixed_model/" title="Abrir a descrição do método">Modelo misto (REML)</a></td><td><span class="sig">B1.9</span> a tabela está incompleta ou a repetição é desigual</td><td>REML com dados em falta</td><td>Estabilidade por variâncias, não por declives</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li> Se o S²d for significativamente maior do que zero em muitos cultivares, uma reta não chega — veja o <a class="mlink" href="/pt/methods/ammi_analysis/" title="Abrir a descrição do método">AMMI</a>.</li>
+      <li> Um cultivar com b &gt; 1 só é bom onde a média é mais alta: para locais pobres escolhem-se cultivares com b ≤ 1 e média alta.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Interação genótipo × ambiente em vários eixos — <b><a class="mlink" href="/pt/methods/ammi_analysis/" title="Abrir a descrição do método">AMMI</a></b>; quem ganhou onde — o <b><a class="mlink" href="/pt/methods/gge_biplot/" title="Abrir a descrição do método">biplot GGE</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Finlay &amp; Wilkinson 1963; Eberhart &amp; Russell 1966</li>
+      <li>Testes que chamam o método: 2</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R stats (lm, aov); metan::ge_reg, 21.12.2026): b, EP, P (b = 1), R² — lm das médias das células sobre o índice ambiental; erro do ensaio — aov nas repetições; S²d, F e SQ da ANOVA por fórmula; impressão de metan::ge_reg</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=stability_regression&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/ammi_analysis/"><small>← Anterior</small>AMMI: genótipo × ambiente</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=stability_regression&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#stability_regression">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#stability_regression" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

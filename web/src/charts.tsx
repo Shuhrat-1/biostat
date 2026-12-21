@@ -28,7 +28,7 @@ import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
-import { ammiItems, ammiSummary, ggeItems, ggeSummary } from "./ggeCharts";
+import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stabilitySummary } from "./ggeCharts";
 import { clusterItems, clusterSummary, ldaItems, ldaSummary, pcaItems, pcaSummary } from "./pcaCharts";
 import type { PlotBundle } from "./pyodide/bridge";
 import { c, chart, groupColor, seriesStyle } from "./styles";
@@ -1463,7 +1463,8 @@ function extraItems(bundle: PlotBundle, t: T, summary: boolean): Item[] {
 function summaryItems(bundle: PlotBundle, t: T): Item[] {
   const items: Item[] = bundle.gge ? ggeItems(bundle.gge, t) : bundle.ammi ? ammiItems(bundle.ammi, t)
     : bundle.pca ? pcaItems(bundle.pca, t) : bundle.lda ? ldaItems(bundle.lda, t)
-    : bundle.cluster ? clusterItems(bundle.cluster, t) : [];
+    : bundle.cluster ? clusterItems(bundle.cluster, t)
+    : bundle.stability ? stabilityItems(bundle.stability, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
     items.push({ key: "interaction", title: `${t("plots.interaction")} (${g.factor_a} × ${g.factor_b})`,
@@ -1598,6 +1599,7 @@ function listed(labels: string[], values: number[]): string {
 export function chartSummary(key: string, bundle: PlotBundle, t: T): string | null {
   if (key.startsWith("gge_") && bundle.gge) return ggeSummary(key, bundle.gge, t);
   if (key.startsWith("ammi") && bundle.ammi) return ammiSummary(key, bundle.ammi, t);
+  if (key.startsWith("stab_") && bundle.stability) return stabilitySummary(key, bundle.stability, t);
   if (key.startsWith("pca_") && bundle.pca) return pcaSummary(key, bundle.pca, t);
   if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
   if (key.startsWith("cluster_") && bundle.cluster) return clusterSummary(key, bundle.cluster);

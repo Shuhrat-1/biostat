@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stability regression (Eberhart–Russell) — BioStat</title>
+    <meta name="description" content="Variety stability regression: the Finlay–Wilkinson slope bᵢ on the environmental index and the Eberhart–Russell deviation variance S²d, ANOVA on cell means; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/stability_regression/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/stability_regression/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/stability_regression/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/stability_regression/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/stability_regression/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/stability_regression/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/stability_regression/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/stability_regression/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-several-groups">Multi-group comparison</a> › Stability regression (Eberhart–Russell)</nav>
+  <h1>Stability regression (Eberhart–Russell)</h1>
+  <p class="lead">One variety is good only on rich plots, another keeps its yield in a bad year too. Stability regression describes this with two numbers: how responsive the variety is to the environment and how predictable its behavior is.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The environmental index is how far an environment&#x27;s mean is above the grand mean. A variety&#x27;s means across environments are regressed on this index: slope bᵢ = 1 — the variety behaves like the average of all varieties, &gt; 1 — responsive to good conditions, &lt; 1 — tolerant of poor ones [proposed: Finlay &amp; Wilkinson 1963].</p>
+    <p>Eberhart and Russell added a second parameter — the scatter of the variety&#x27;s means around its line minus the trial error (S²d). A stable variety: a high mean, b ≈ 1 and S²d ≈ 0 [proposed: Eberhart &amp; Russell 1966].</p>
+    <p>Without replicates within environments there is no trial error: bᵢ and deviations from the line are computed, but no F test for S²d [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\bar y_{ij}</annotation></semantics></math></span></td><td>mean of variety <i>i</i> in environment <i>j</i> (over replicates)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">I_j</annotation></semantics></math></span></td><td>index of environment <i>j</i>: deviation of its mean from the grand mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span></td><td>slope of variety <i>i</i> on the environmental index: 1 — like the average variety, &gt; 1 — responsive, &lt; 1 — tolerant</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math></span></td><td>deviation of the mean of variety <i>i</i> in environment <i>j</i> from its line</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>S</mi><msub><mi>d</mi><mi>i</mi></msub><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">S^2_{d_i}</annotation></semantics></math></span></td><td>variance of the deviations of variety <i>i</i> from its line minus the trial error (Eberhart–Russell)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">s^2,\ r</annotation></semantics></math></span></td><td>trial error mean square and the number of replicates per cell</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi></mrow><annotation encoding="application/x-tex">e</annotation></semantics></math></span></td><td>number of environments</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><annotation encoding="application/x-tex">\mathrm{SE}</annotation></semantics></math></span></td><td>standard error of a mean</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>probability of a test statistic (F, t …) at least as extreme as the observed one when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span> is true</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Environmental index and slope</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>I</mi><mi>j</mi></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mi>j</mi></mrow></msub><mo>−</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mo>⋅</mo><mo>⋅</mo></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mo>⋅</mo></mrow></msub><mo>+</mo><msub><mi>b</mi><mi>i</mi></msub><msub><mi>I</mi><mi>j</mi></msub><mo>+</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>b</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msub><mover accent="true"><mi>y</mi><mo>ˉ</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>I</mi><mi>j</mi></msub></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>I</mi><mi>j</mi><mn>2</mn></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">I_j = \bar y_{\cdot j} - \bar y_{\cdot\cdot},\qquad \bar y_{ij} = \bar y_{i\cdot} + b_i I_j + \delta_{ij},\qquad b_i = \frac{\sum_j \bar y_{ij} I_j}{\sum_j I_j^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">b_i</annotation></semantics></math></span> is the least-squares slope of the variety&#x27;s means on the index; the mean slope of all varieties equals 1.</p>
+    <h3>Deviations and tests</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>S</mi><msub><mi>d</mi><mi>i</mi></msub><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow><mrow><mi>e</mi><mo>−</mo><mn>2</mn></mrow></mfrac><mo>−</mo><mfrac><msup><mi>s</mi><mn>2</mn></msup><mi>r</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>F</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>e</mi><mo>−</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><mrow><msup><mi>s</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><mi>r</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>t</mi><mo>=</mo><mfrac><mrow><msub><mi>b</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow><mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false">(</mo><msub><mi>b</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">S^2_{d_i} = \frac{\sum_j \delta_{ij}^2}{e-2} - \frac{s^2}{r},\qquad F = \frac{\sum_j \delta_{ij}^2/(e-2)}{s^2/r},\qquad t = \frac{b_i - 1}{\mathrm{SE}(b_i)}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">s^2</annotation></semantics></math></span> is the error mean square of the two-way ANOVA over replicates, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> the number of replicates. F tests whether the variety&#x27;s deviations from the line exceed the trial error; t — whether the slope differs from 1 (df <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">e - 2</annotation></semantics></math></span>). ANOVA on cell means — as metan::ge_reg in R [BioStat].</p>
+    <h3>On the example</h3>
+    <p class="note">agricolae::plrv: 28 potato clones × 6 environments × 3 replicates = 504 plots. The slopes differ (genotype × environment linear: F = 4.38, P &lt; 0.001): from 0.23 for Desiree (mean 16.2) to 1.58 for 319.20 (38.8) — the high-yielding clone is also the most responsive. The slope differs from 1 for 8 clones, and deviations from the line exceed the trial error (S²d &gt; 0) for 11: a line describes their behavior across environments poorly.</p>
+    <p class="src">[proposed: Finlay &amp; Wilkinson 1963; Eberhart &amp; Russell 1966]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Two clear numbers per variety:</b> responsiveness b and predictability S²d — what a breeder asks about a variety [proposed: Eberhart &amp; Russell 1966].</li>
+      <li><b>A literature classic</b> next to AMMI and GGE: results are comparable with papers that describe stability this way [BioStat].</li>
+      <li><b>Works without replicates too:</b> slopes and deviations are computed from cell means [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>The environmental index depends on the set of varieties:</b> it is computed from the same data, so b and the environment are not independent [proposed: Freeman &amp; Perkins 1971].</li>
+      <li><b>A line is only one axis of interaction:</b> nonlinear or crossover responses are described by <a class="mlink" href="/methods/ammi_analysis/" title="Open the method description">AMMI</a> and <a class="mlink" href="/methods/gge_biplot/" title="Open the method description">GGE</a>.</li>
+      <li><b>Few environments — unstable b:</b> the slope has <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">e - 2</annotation></semantics></math></span> df; with 4–5 environments the confidence intervals are wide [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Eberhart &amp; Russell 1966; Freeman &amp; Perkins 1971]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>A complete variety × environment table</td><td>Every variety in every environment; at least three varieties and three environments.</td><td>Checked; otherwise refused.</td></tr>
+<tr><td>Equal replication</td><td>The S²d test needs a common trial error.</td><td>With unequal or no replication — no F for S²d, with a note.</td></tr>
+<tr><td>A linear response to the environment</td><td>The variety&#x27;s means lie near a straight line on the index.</td><td>R² and S²d of each variety show how far this holds.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Eberhart &amp; Russell 1966]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Differences</span>›<span>Independent units</span>›<span class="here">Varieties across several environments</span></div>
+    <p>The leaf “Varieties across several environments: responsiveness and stability” is chosen by the <b>user</b> at the fork “Structure of units” (B1), next to the GGE biplot and AMMI; from their results you can come here with the button “Stability regression on the same data”.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/ammi_analysis/" title="Open the method description">AMMI: genotype × environment</a></td><td>the interaction is nonlinear: varieties change ranks across environments</td><td>Several interaction axes (IPCA), ASV stability</td><td>Components are harder to explain than a slope</td></tr>
+<tr><td><a class="mlink" href="/methods/gge_biplot/" title="Open the method description">GGE biplot: varieties across environments</a></td><td>the main question is which won where and which environments are alike</td><td>Mega-environments, the ideal variety, comparison of environments</td><td>Gives no responsiveness number per variety</td></tr>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B1.9</span> the table is incomplete or replication is unequal</td><td>REML with missing data</td><td>Stability through variances, not slopes</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li> If S²d is significantly above zero for many varieties, one line is not enough — look at <a class="mlink" href="/methods/ammi_analysis/" title="Open the method description">AMMI</a>.</li>
+      <li> A variety with b &gt; 1 is good only where the mean is higher: for poor sites choose varieties with b ≤ 1 and a high mean.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>Genotype × environment interaction along several axes — <b><a class="mlink" href="/methods/ammi_analysis/" title="Open the method description">AMMI</a></b>; which won where — the <b><a class="mlink" href="/methods/gge_biplot/" title="Open the method description">GGE biplot</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Finlay &amp; Wilkinson 1963; Eberhart &amp; Russell 1966</li>
+      <li>Tests that call the method: 2</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R stats (lm, aov); metan::ge_reg, 2026-12-21): b, SE, P (b = 1), R² — lm of cell means on the environmental index; trial error — aov over replicates; S²d, F and ANOVA SS by formula; metan::ge_reg printed</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=stability_regression&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/ammi_analysis/"><small>← Previous</small>AMMI: genotype × environment</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=stability_regression&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#stability_regression">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#stability_regression" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

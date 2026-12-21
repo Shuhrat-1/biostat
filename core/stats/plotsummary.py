@@ -740,6 +740,12 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "stability_regression" and params.get("stability_rows"):
+        rows = params["stability_rows"]
+        out["stability"] = {"genotypes": params["genotypes"], "environments": params["environments"],
+                            "index": params["environment_index"], "cell_means": params["cell_means"],
+                            "grand_mean": params["grand_mean"], "b": [r["b"] for r in rows],
+                            "mean": [r["mean"] for r in rows]}
     if method == "ammi_analysis" and "scores" in params:
         out["ammi"] = {k: params[k] for k in ("genotypes", "environments", "genotype_means",
                                                "environment_means", "grand_mean", "scores")}

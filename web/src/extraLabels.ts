@@ -471,7 +471,7 @@ interface StatDict {
 const STATS: Record<Lang, StatDict> = {
   ru: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", b_min: "Наименьший b", b_max: "Наибольший b", ms_error: "MS ошибки опыта", df_error: "df ошибки опыта", replicates: "Повторностей в ячейке", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Компонент в модели AMMI", n_ipca_gollob: "Значимых IPCA (Голлоб)", n_ipca_cornelius: "Значимых IPCA (Корнелиус)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Филлер)", n: "n", n_total: "n, всего", n_groups: "Число групп",
@@ -572,7 +572,7 @@ const STATS: Record<Lang, StatDict> = {
   },
   en: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", b_min: "Smallest b", b_max: "Largest b", ms_error: "Trial error MS", df_error: "Trial error df", replicates: "Replicates per cell", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Components in the AMMI model", n_ipca_gollob: "Significant IPCA (Gollob)", n_ipca_cornelius: "Significant IPCA (Cornelius)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Number of groups",
@@ -670,7 +670,7 @@ const STATS: Record<Lang, StatDict> = {
   },
   pt: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", b_min: "Menor b", b_max: "Maior b", ms_error: "QM do erro do ensaio", df_error: "gl do erro do ensaio", replicates: "Repetições por célula", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Componentes no modelo AMMI", n_ipca_gollob: "IPCA significativas (Gollob)", n_ipca_cornelius: "IPCA significativas (Cornelius)",
       df: "gl", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Número de grupos",
@@ -783,6 +783,9 @@ const TERMS: Record<Lang, Dict> = {
     "trt (between blocks)": "Варианты (между блоками)", "Block residual": "Остаток блоков",
     "WholePlot residual": "Остаток главных делянок", "Within plots": "Внутри делянок",
     "StripA residual": "Остаток полос A (блок × A)", "StripB residual": "Остаток полос B (блок × B)",
+    "Environment + G×E": "Среды + сорт × среда", "Environment (linear)": "Среды (линейно)",
+    "G×E (linear)": "Сорт × среда (линейно)", "Pooled deviation": "Отклонения от линий (вместе)",
+    Deviation: "Отклонения", "Pooled error": "Ошибка опыта (s²/r)",
     Model: "Модель", Regression: "Регрессия", Remainder: "Остальное", Linear: "Линейный",
     Quadratic: "Квадратичный", row: "Строки", col: "Столбцы",
     Environment: "Среды", Genotype: "Сорта", "Genotype × Environment": "Сорт × среда",
@@ -794,6 +797,9 @@ const TERMS: Record<Lang, Dict> = {
     "trt (between blocks)": "Treatments (between blocks)", "Block residual": "Block residual",
     "WholePlot residual": "Whole-plot residual", "Within plots": "Within plots",
     "StripA residual": "Strip-A residual (block × A)", "StripB residual": "Strip-B residual (block × B)",
+    "Environment + G×E": "Environments + genotype × environment", "Environment (linear)": "Environments (linear)",
+    "G×E (linear)": "Genotype × environment (linear)", "Pooled deviation": "Deviations from the lines (pooled)",
+    Deviation: "Deviations", "Pooled error": "Trial error (s²/r)",
     Model: "Model", Regression: "Regression", Remainder: "Remainder", Linear: "Linear",
     Quadratic: "Quadratic", row: "Rows", col: "Columns",
     Environment: "Environments", Genotype: "Genotypes", "Genotype × Environment": "Genotype × environment",
@@ -805,6 +811,9 @@ const TERMS: Record<Lang, Dict> = {
     "trt (between blocks)": "Tratamentos (entre blocos)", "Block residual": "Resíduo dos blocos",
     "WholePlot residual": "Resíduo das parcelas principais", "Within plots": "Dentro das parcelas",
     "StripA residual": "Resíduo das faixas A (bloco × A)", "StripB residual": "Resíduo das faixas B (bloco × B)",
+    "Environment + G×E": "Ambientes + genótipo × ambiente", "Environment (linear)": "Ambientes (linear)",
+    "G×E (linear)": "Genótipo × ambiente (linear)", "Pooled deviation": "Desvios das retas (conjunto)",
+    Deviation: "Desvios", "Pooled error": "Erro do ensaio (s²/r)",
     Model: "Modelo", Regression: "Regressão", Remainder: "Restante", Linear: "Linear",
     Quadratic: "Quadrático", row: "Linhas", col: "Colunas",
     Environment: "Ambientes", Genotype: "Genótipos", "Genotype × Environment": "Genótipo × ambiente",
@@ -814,6 +823,8 @@ const TERMS: Record<Lang, Dict> = {
 
 /** Подпись строки таблицы ANOVA (аудит 04-02). */
 export function termLabel(term: string, lang: Lang): string {
+  const dev = /^Deviation: (.+)$/.exec(term);  // отклонения сорта в регрессии стабильности
+  if (dev) return `${TERMS[lang].Deviation}: ${dev[1]}`;
   return TERMS[lang][term] ?? term;
 }
 

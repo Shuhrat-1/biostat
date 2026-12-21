@@ -245,6 +245,7 @@ const METHOD_MODULES: Record<string, string> = {
   contingency_test: "core.stats.categorical",
   gge_biplot: "core.stats.gge",
   ammi_analysis: "core.stats.ammi",
+  stability_regression: "core.stats.stability",
   frequency_table: "core.stats.frequency",
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
@@ -335,6 +336,7 @@ const STRUCTURED_METHODS = new Set([
   "nonlinear_in_blocks",
   "gge_biplot",
   "ammi_analysis",
+  "stability_regression",
 ]);
 
 /** Методы, где все слоты — метки строк (категории, частоты как текст): гл. 18.4. */
@@ -677,7 +679,7 @@ export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
-  "cluster_analysis", "strip_plot_anova",
+  "cluster_analysis", "strip_plot_anova", "stability_regression",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -899,7 +901,9 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
-  if (method === "gge_biplot" || method === "ammi_analysis") return ["value", "factor_a", "factor_b"];
+  if (method === "gge_biplot" || method === "ammi_analysis" || method === "stability_regression") {
+    return ["value", "factor_a", "factor_b"];
+  }
   if (NO_DATA_METHODS.has(method)) return [];
   if (method === "curve_in_blocks" || method === "nonlinear_in_blocks") return ["value", "x"];
   if (method === "ordinal_regression" || method === "frequency_table") return ["response"];
@@ -989,6 +993,11 @@ export interface PlotBundle {
   ammi?: {
     genotypes: string[]; environments: string[]; genotype_means: number[]; environment_means: number[];
     grand_mean: number; pct: number[]; scores: { genotypes: number[][]; environments: number[][] };
+  };
+  /** Регрессия стабильности: индекс сред, средние ячеек (сорт × среда), наклоны b и средние сортов. */
+  stability?: {
+    genotypes: string[]; environments: string[]; index: number[]; cell_means: number[][];
+    grand_mean: number; b: number[]; mean: number[];
   };
   /** SuperPlot: points [x, y, повторность, строка]; units [x, среднее, повторность, метка];
    *  means [индекс варианта, среднее по единицам, SE, число единиц]. */

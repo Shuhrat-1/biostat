@@ -1521,6 +1521,21 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("block",),
     ),
     MethodSpec(
+        method="stability_regression",
+        label="Регрессия стабильности (Эберхарт–Расселл)",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "factor_a": _FACTOR, "factor_b": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка (урожай, признак)",
+            "factor_a": "Сорт (генотип)",
+            "factor_b": "Среда (место, год)",
+            "block": "Повторность внутри среды (необязательно)",
+        },
+        params=[Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2)],
+        description="Отзывчивость сорта на среду (наклон bᵢ Финли–Уилкинсона) и отклонения от линии S²d.",
+        optional_slots=("block",),
+    ),
+    MethodSpec(
         method="contingency_test",
         label="Таблица сопряжённости: χ² и точный тест Фишера",
         group="Связь переменных",
