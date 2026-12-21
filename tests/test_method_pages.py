@@ -392,7 +392,8 @@ def test_welch_widget_n_slider_keeps_mean_and_sd() -> None:
 DEFAULT_METHODS = {"one_way_anova", "two_sample_t", "paired_t"}
 
 # Листья, которые пользователь выбирает сам — шаг «После ANOVA» (B5), разбор взаимодействия
-# (B2.simple), цель «доказать отсутствие различий» (B6), диагностика (DIAG): сигнал за них
+# (B2.simple), цель «доказать отсутствие различий» (B6), диагностика (DIAG), несколько откликов
+# по отдельности (R2.batch): сигнал за них
 # не обязателен, но ни один сигнал на данных примера не должен уводить к соседу.
 MONTHS = list(range(1, 13))  # месяцы 1–12 примера температуры (Welham, Table 17.5)
 CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd", "mean_comparisons", "equivalence_test", "bartlett_test",
@@ -405,7 +406,7 @@ CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd",
                   "nonlinear_regression", "curve_comparison", "model_cross_validation",
                   "blocked_regression", "response_surface", "simple_effects", "treatment_contrasts",
                   "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
-                  "scheffe_test", "replication_power"}
+                  "scheffe_test", "replication_power", "batch_group_comparison"}
 
 # Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
 # нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).
@@ -493,6 +494,11 @@ def _example_signals(cfg: dict) -> list[dict]:
         names, roles = [cfg["before"], cfg["after"]], {"before": cfg["before"], "after": cfg["after"]}
         cols = [[repr(v) for v in me.numbers(me.column(example, n))] for n in names]
         rows = list(zip(*cols))
+    elif "responses" in cfg:  # пакетный режим: фактор в роли group и отклики без роли
+        names = [cfg["factor"], *(n.strip() for n in cfg["responses"].split(","))]
+        cols = [me.column(example, names[0])] + [[repr(v) for v in me.numbers(me.column(example, n))]
+                                                  for n in names[1:]]
+        rows, roles = list(zip(*cols)), {"group": cfg["factor"]}
     else:  # отклик и фактор; структура — блоки, делянки (unit), ряды и колонки (col), члены групп; ковариата
         main = "member" if "member" in cfg else "factor"
         slots = [k for k in ("block", "unit", "row", "col", "group", "covariate") if k in cfg and k != main]

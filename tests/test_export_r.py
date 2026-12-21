@@ -21,7 +21,7 @@ BRIDGE = (ROOT / "web" / "src" / "pyodide" / "bridge.ts").read_text(encoding="ut
 TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encoding="utf-8"))["nodes"]
 KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
-        "mean_comparisons": "structured", "simple_linear_regression": "xy"}
+        "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch"}
 
 
 def _example(name: str):
@@ -118,3 +118,31 @@ def test_dead_end_scripts_name_the_map_columns(leaf: str) -> None:
         assert 'GROUP <- "кальций"' in text and "manova(" in text
     else:
         assert 'RESPONSE <- "длина"' in text
+
+
+@pytest.mark.parametrize("test, call", [("welch", "oneway.test("), ("f", "summary(aov("),
+                                        ("kw", "kruskal.test(")])
+def test_batch_checks_every_response_and_the_holm_adjustment(test: str, call: str) -> None:
+    """Пакетный режим: тест каждого отклика, η² (ε²) и p.adjust с методом поправки сайта."""
+    text = _script("field_trial", [("batch_group_comparison", {"group": "сорт"},
+                                    {"test": test, "correction": "holm"})])
+    assert text.count(call) == 3 and 'p.adjust(ps, method = "holm")' in text
+    for name in ("урожай", "высота", "площадь"):
+        assert f'padj["{name}"]' in text and f'"{name}: P"' in text
+    assert ("ε²" in text) == (test == "kw")
+    assert RT["ru"]["no_template"] not in text and RT["ru"]["unsupported"] not in text
+
+
+def test_batch_with_blocks_uses_the_rcbd_model_and_fdr_is_bh() -> None:
+    d = json.loads((ROOT / "content" / "examples" / "field_trial.json").read_text(encoding="utf-8"))
+    rows = [[*r, str(i % 6 + 1)] for i, r in enumerate(d["rows"])]  # 6 блоков: каждый сорт по разу
+    raw = "\n".join(["\t".join([*d["columns"], "блок"])] + ["\t".join(r) for r in rows]).encode()
+    table = parse_file(raw)
+    res = run_method(table, "batch_group_comparison", {"group": "сорт", "block": "блок"},
+                     {"correction": "fdr", "responses": "урожай, высота"}, module="core.stats.batch",
+                     kind="batch").to_dict()
+    run = {"method": "batch_group_comparison", "columns": {"group": "сорт", "block": "блок"},
+           "params": {}, "result": res, "label": "batch"}
+    text = r_script(table, raw, [run], {"file": "f", "rows": 18}, "en")
+    assert "aov(`урожай` ~ `блок` + `сорт`" in text and 'method = "BH"' in text
+    assert res["parameters"]["test"] == "rcbd" and text.count("aov(") == 2

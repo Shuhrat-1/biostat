@@ -218,10 +218,52 @@ def _comparisons(run: dict, ctx: Ctx) -> list[str] | None:
     return lines if len(lines) > 5 else None
 
 
+_P_ADJUST = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}
+
+
+def _batch_test(test: str, y: str, g: str, block: str | None) -> list[str]:
+    """R-вызов одного отклика: статистика s, df знаменателя df2, P p и η² (ε²) e."""
+    if test == "kw":
+        return [f"k <- kruskal.test({y} ~ {g}, data = d)", "n <- sum(!is.na(d[[Y]]) & !is.na(d[[G]]))",
+                "s <- k$statistic; df2 <- NA; p <- k$p.value; e <- s * (n + 1) / (n^2 - 1)"]
+    if test == "rcbd":
+        return [f"tab <- summary(aov({y} ~ {block} + {g}, data = d))[[1]]",
+                "rownames(tab) <- trimws(rownames(tab))", "s <- tab[G, \"F value\"]; df2 <- tab[\"Residuals\", \"Df\"]",
+                "p <- tab[G, \"Pr(>F)\"]; e <- tab[G, \"Sum Sq\"] / sum(tab$`Sum Sq`)"]
+    aov_lines = [f"tab <- summary(aov({y} ~ {g}, data = d))[[1]]", "e <- tab$`Sum Sq`[1] / sum(tab$`Sum Sq`)"]
+    if test == "f":
+        return aov_lines + ["s <- tab$`F value`[1]; df2 <- tab$Df[2]; p <- tab$`Pr(>F)`[1]"]
+    return aov_lines + [f"w <- oneway.test({y} ~ {g}, data = d, var.equal = FALSE)",
+                        "s <- w$statistic; df2 <- w$parameter[2]; p <- w$p.value"]
+
+
+def _batch(run: dict, ctx: Ctx) -> list[str] | None:
+    """Пакетный режим: тест каждого отклика, η² (ε²) и P с поправкой p.adjust на число откликов."""
+    par, c = run["result"]["parameters"], run["columns"]
+    rows = [r for r in par.get("rows") or [] if r.get("p") is not None]
+    if not rows or par.get("correction") not in _P_ADJUST:
+        return None
+    test, g, block = par.get("test"), _col(c["group"]), _col(c["block"]) if c.get("block") else None
+    lines, stat = ["ps <- c()"], {"kw": "H", "rcbd": "F", "f": "F", "welch": ctx.t["welch_f"]}[test]
+    for r in rows:
+        name = r["response"]
+        lines += [f"# {name}", f"Y <- {_str(name)}; G <- {_str(c['group'])}",
+                  *_batch_test(test, _col(name), g, block), "ps[Y] <- p",
+                  ctx.check(f"{name}: {stat}", r["stat"], "s")]
+        if r.get("df2") is not None:
+            lines.append(ctx.check(f"{name}: {ctx.t['df_den']}", r["df2"], "df2"))
+        lines += [ctx.check_p(f"{name}: P", r["p"], "p"),
+                  ctx.check(f"{name}: {'ε²' if test == 'kw' else 'η²'}", r["effect"], "e")]
+    lines += [f"padj <- p.adjust(ps, method = {_str(_P_ADJUST[par['correction']])})", f"# {ctx.t['batch_adj']}"]
+    lines += [ctx.check_p(f"{r['response']}: P {ctx.t['adjusted']}", r["p_adj"], f"padj[{_str(r['response'])}]")
+              for r in rows]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
-    "tukey_hsd": _tukey, "mean_comparisons": _comparisons,
+    "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
 }
 
 

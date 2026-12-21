@@ -205,6 +205,7 @@ const METHOD_MODULES: Record<string, string> = {
   treatment_contrasts: "core.stats.contrasts",
   polynomial_contrasts: "core.stats.contrasts",
   mean_comparisons: "core.stats.multcomp",
+  batch_group_comparison: "core.stats.batch",
   latin_square_anova: "core.stats.designs",
   split_plot_anova: "core.stats.designs",
   bibd_anova: "core.stats.designs",
@@ -350,6 +351,8 @@ const MULTI_METHODS = new Set([
 
 /** Регрессия с группами (гл. 15): как multi, плюс колонка групп по строкам. */
 const MULTI_GROUP_METHODS = new Set(["regression_with_groups"]);
+/** Одна группировка × много откликов: метод берёт колонки откликов из таблицы сам. */
+const BATCH_METHODS = new Set(["batch_group_comparison"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -501,6 +504,8 @@ export function methodKind(method: string): string {
         ? "multi"
       : MULTI_GROUP_METHODS.has(method)
         ? "multi_group"
+      : BATCH_METHODS.has(method)
+        ? "batch"
       : GROUPED_METHODS.has(method)
         ? method === "two_sample_t" || method === "mann_whitney"
           ? "two_groups"
@@ -653,7 +658,7 @@ builtins.__biostat_last, builtins.__biostat_rows = builtins.__biostat_saved
 /** Методы с R-шаблоном (core/export_r.py, TEMPLATES): у их результата активна кнопка «R-скрипт». */
 export const R_METHODS = new Set([
   "one_way_anova", "welch_anova", "two_sample_t", "rcbd_anova", "factorial_anova",
-  "simple_linear_regression", "tukey_hsd", "mean_comparisons",
+  "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -857,6 +862,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (XY_METHODS.has(method)) return ["x", "y"];
   if (MULTI_METHODS.has(method)) return ["y"];
   if (MULTI_GROUP_METHODS.has(method)) return ["y", "group"];
+  if (BATCH_METHODS.has(method)) return ["group"];
   if (method === "rcbd_subsampling_anova") return ["value", "group", "block", "unit"];
   if (method === "factorial_anova") return ["value", "factor_a", "factor_b"];
   if (method === "nested_anova") return ["value", "group", "member"];

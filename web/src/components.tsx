@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { NumberField } from "./NumberField";
+import { BatchTable } from "./BatchTable";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -1102,6 +1103,7 @@ export function MethodPanel({
             onChange={(v) => setParams({ ...params, [p.name]: v })}
             summaryValues={summaryValues}
             selectedColumn={columns.value}
+            taken={Object.values(columns).filter((v): v is string => Boolean(v))}
             hint={hints[p.name]}
           />
         ))}
@@ -1176,12 +1178,52 @@ function optionLabel(t: (key: string) => string, param: string, value: string): 
   return label === key ? value : label;
 }
 
+/**
+ * Отклики пакетного режима: чипы числовых колонок. Пусто («все числовые») — ядро берёт все
+ * числовые колонки, кроме групп и блоков; выбор — по строке на отклик (в имени бывает запятая).
+ */
+function ResponsesField({ numeric, value, onChange }: {
+  numeric: string[]; value: string; onChange: (v: string) => void;
+}) {
+  const t = useT();
+  const picked = value.trim() ? value.split("\n").filter((x) => numeric.includes(x)) : numeric;
+  const all = !value.trim() || picked.length === numeric.length;
+  const toggle = (col: string) => {
+    const next = picked.includes(col) ? picked.filter((x) => x !== col) : [...picked, col];
+    if (!next.length) return; // последний отклик не снимается: пусто значило бы «все»
+    const ordered = numeric.filter((x) => next.includes(x));
+    onChange(ordered.length === numeric.length ? "" : ordered.join("\n"));
+  };
+  const chip = (on: boolean) => ({
+    border: `1px ${on ? "solid" : "dashed"} ${on ? c.accent : c.borderInput}`, borderRadius: 999,
+    background: on ? c.selectedBg : c.panel, color: c.text, padding: "0.15rem 0.6rem", minHeight: 28,
+    fontSize: "0.82rem", cursor: "pointer",
+  });
+  return (
+    <fieldset style={{ flexBasis: "100%", border: "none", padding: 0, margin: 0 }}>
+      <legend style={s.label}>{t("param.responses").replace("{n}", String(picked.length))}</legend>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+        {numeric.map((col) => (
+          <button key={col} type="button" aria-pressed={picked.includes(col)} onClick={() => toggle(col)}
+            style={chip(picked.includes(col))}>
+            {col}{picked.includes(col) ? " ✓" : ""}
+          </button>
+        ))}
+        <button type="button" aria-pressed={all} onClick={() => onChange("")} style={chip(false)}>
+          {t("param.responsesAll")}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
 function ParamField({
   param,
   value,
   onChange,
   summaryValues,
   selectedColumn,
+  taken = [],
   hint,
 }: {
   param: MethodParam;
@@ -1189,6 +1231,8 @@ function ParamField({
   onChange: (v: unknown) => void;
   summaryValues: Record<string, Record<string, number>>;
   selectedColumn?: string;
+  /** Колонки, занятые ролями формы (группы, блоки): не отклики. */
+  taken?: string[];
   /** Значение из журнала анализа: видно под полем, подставляется по клику. */
   hint?: FormHint;
 }) {
@@ -1197,6 +1241,11 @@ function ParamField({
   const id = useId();
   // Источник подстановки: "" = ручной ввод, иначе имя колонки.
   const [source, setSource] = useState<string>("");
+
+  if (param.name === "responses") {
+    const numeric = Object.keys(summaryValues).filter((col) => !taken.includes(col));
+    return <ResponsesField numeric={numeric} value={String(value ?? "")} onChange={onChange} />;
+  }
 
   if (param.kind === "text") {
     return (
@@ -1975,8 +2024,10 @@ function ExtraTables({ params, method }: { params: Raw; method: string }) {
 const P_METHODS = new Set(["exact", "normal"]);
 
 export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [], plan = null,
-  onRScript }: {
+  onRScript, onOpenMethod }: {
   result: StatResult;
+  /** Пакетный режим: имя отклика открывает форму метода для него (те же группы и блоки). */
+  onOpenMethod?: (method: string, columns: ColumnSelection) => void;
   /** R-скрипт журнала (независимая перепроверка); активен для методов с R-шаблоном. */
   onRScript?: () => Promise<void>;
   context: Context;
@@ -2007,7 +2058,9 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
   const experimental = result.warnings.some((w) => EXPERIMENTAL_CODES.has(w.code));
   // Размеры эффекта показаны блоком выше — в плашках их не повторяем (аудит 04-02).
   const effectKeys = new Set(effectRows(result.statistics).map((r) => r.key));
-  const stats = Object.entries(result.statistics).filter(
+  // Пакетный режим: число откликов и значимых — в строке вывода под сводной таблицей.
+  const batch = result.method === "batch_group_comparison";
+  const stats = batch ? [] : Object.entries(result.statistics).filter(
     ([k, v]) => !(anova && duplicatesAnova(k, v, anova)) && !effectKeys.has(k),
   );
   const alpha = alphaOf(result);
@@ -2110,7 +2163,8 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       {anova && <AnovaTable rows={anova} />}
       <ComparisonsBlock params={result.parameters ?? {}} />
       <PredictionsBlock params={result.parameters ?? {}} />
-      <ExtraTables params={result.parameters ?? {}} method={result.method} />
+      {batch ? <BatchTable result={result} onOpenMethod={onOpenMethod} />
+        : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />
 

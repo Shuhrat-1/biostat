@@ -7,6 +7,7 @@
  * Ячейки CSV проходят csvCell (защита от формул, аудит 03-04).
  */
 
+import { batchExportRows } from "./BatchTable";
 import { alphaOf, conclusionLine } from "./conclusion";
 import { csvCell } from "./escape";
 import { columnLabel, estimateLabel, extraTitle, statLabel, termLabel } from "./extraLabels";
@@ -99,6 +100,9 @@ export function resultSections(result: StatResult, t: T, lang: Lang, methodLabel
   if (isRows(params.anova_table)) {
     const rows = params.anova_table.map((r) => ({ ...r, term: termLabel(String(r.term), lang) }));
     out.push({ title: t("export.anova"), rows: rowsTable(rows, lang) });
+  }
+  if (result.method === "batch_group_comparison") {
+    return [...out, { title: t("batch.export"), rows: batchExportRows(result, t) }];
   }
   for (const [k, v] of Object.entries(params)) {
     if (!NOT_TABLES.has(k)) out.push(...sectionsOf(v, tableTitle(k, result.method, t, lang), lang));

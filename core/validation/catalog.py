@@ -622,6 +622,22 @@ CATALOG: list[MethodSpec] = [
         optional_slots=("block",),
     ),
     MethodSpec(
+        method="batch_group_comparison",
+        label="Сравнение групп по многим откликам (сводная таблица)",
+        group="Сравнение нескольких групп",
+        slots={"group": _FACTOR, "block": _FACTOR},
+        slot_labels={"group": "Колонка групп", "block": "Колонка блоков (необязательно)"},
+        optional_slots=("block",),
+        params=[
+            Param("responses", "Отклики через запятую (пусто — все числовые)", "text", ""),
+            Param("test", "Тест", "select", "welch", options=["welch", "f", "kw"]),
+            Param("correction", "Поправка на число откликов", "select", "holm",
+                  options=["holm", "bonferroni", "fdr"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Каждый отклик — своим тестом; P с поправкой на число откликов, η², буквы.",
+    ),
+    MethodSpec(
         method="mean_comparisons",
         label="Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)",
         group="Сравнение нескольких групп",

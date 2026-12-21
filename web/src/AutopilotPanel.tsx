@@ -305,7 +305,8 @@ function Details(props: AutopilotProps & { report: AutopilotReport }) {
       <summary style={{ cursor: "pointer", color: c.accent }}>{t("ap.details")}</summary>
       {props.report.steps.map((st, i) => (
         <ResultPanel key={i} result={st.result} context={props.context as any}
-          methodLabel={props.methodLabel(st.method)} />
+          methodLabel={props.methodLabel(st.method)}
+          onOpenMethod={(method, columns) => props.toManual(method, {}, columns)} />
       ))}
     </details>
   );

@@ -101,3 +101,37 @@ def test_responses_list_and_errors() -> None:
         _batch(table, FIELD, responses="сорт")
     with pytest.raises(ValueError):
         _batch(table, FIELD, test="t")
+
+
+def test_site_form_sends_one_response_per_line_names_may_hold_commas() -> None:
+    """Форма сайта шлёт отклики по строке: имя «масса, г» не режется на два."""
+    text = "сорт;масса, г;высота\nA;1,0;10\nA;1,2;11\nA;0,9;12\nB;2,0;15\nB;2,2;16\nB;1,9;18\n"
+    table = parse_file(text.encode("utf-8"))
+    out = _batch(table, {"group": "сорт"}, responses="масса, г\nвысота")
+    assert {r["response"] for r in out["parameters"]["rows"]} == {"масса, г", "высота"}
+    assert out["parameters"]["group"] == "сорт" and out["parameters"]["block"] is None
+
+
+WEB = ROOT / "web" / "src"
+
+
+def test_front_texts_messages_and_methods_exist() -> None:
+    """Ключи BatchTable и формы — на трёх языках; заметки ядра — в coreMessages; методы строк — в каталоге."""
+    import re
+
+    from core.validation.catalog import CATALOG
+
+    i18n = (WEB / "i18n.tsx").read_text(encoding="utf-8")
+    src = (WEB / "BatchTable.tsx").read_text(encoding="utf-8")
+    keys = set(re.findall(r't\("([\w.]+)"\)', src)) | {"batch.export", "param.responses", "param.responsesAll",
+                                                       "map.eachResponse", "map.eachResponseHint"}
+    keys |= {f"batch.{k}.{v}" for k, vs in {"stat": ("welch", "f", "kw", "rcbd"),
+                                             "corr": ("holm", "bonferroni", "fdr"),
+                                             "letters": ("welch", "f", "rcbd")}.items() for v in vs}
+    assert all(i18n.count(f'"{k}": ') == 3 for k in keys), [k for k in keys if i18n.count(f'"{k}": ') != 3]
+    messages = (WEB / "coreMessages.tsx").read_text(encoding="utf-8")
+    batch_src = (ROOT / "core" / "stats" / "batch.py").read_text(encoding="utf-8")
+    assert all(f"  {code}: {{" in messages for code in set(re.findall(r'add_warning\("(batch_\w+)"', batch_src)))
+    single = dict(re.findall(r'(\w+): "(\w+)"', src[src.index("BATCH_SINGLE"):src.index("};", src.index("BATCH_SINGLE"))]))
+    from core.stats.batch import TESTS
+    assert single == {k: v[0] for k, v in TESTS.items()} and set(single.values()) <= {m.method for m in CATALOG}

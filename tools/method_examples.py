@@ -1699,6 +1699,27 @@ def _splitplan(cfg: dict) -> dict:
     return out
 
 
+def _batch(cfg: dict) -> dict:
+    """batch_group_comparison: строки откликов cfg["responses"] (по порядку: _1, _2, …) и Бонферрони."""
+    from core.stats.batch import batch_group_comparison
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    text = "\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n"
+    table = parse_file(text.encode("utf-8"))
+    res = batch_group_comparison(table, cfg["factor"], responses=cfg["responses"])
+    bonf = batch_group_comparison(table, cfg["factor"], responses=cfg["responses"], correction="bonferroni")
+    rows = {r["response"]: r for r in res.parameters["rows"]}
+    out = _scalars(res.statistics) | {"m": len(rows), "t": len(res.parameters["levels"]),
+                                      "N": table.n_rows}
+    for k, name in enumerate(x.strip() for x in cfg["responses"].split(",")):
+        r = rows[name]
+        out |= {f"{key}_{k + 1}": r[key] for key in ("stat", "df1", "df2", "p", "p_adj", "effect")}
+        out[f"letters_{k + 1}"] = len(set(r["letters"].values()))
+        out[f"p_bonf_{k + 1}"] = next(b["p_adj"] for b in bonf.parameters["rows"] if b["response"] == name)
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1728,7 +1749,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
            "replication_power": _replication, "sampling_scheme_power": _sampling,
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
-           "split_plot_plan": _splitplan}
+           "split_plot_plan": _splitplan, "batch_group_comparison": _batch}
 
 
 def example_values(method: str, cfg: dict) -> dict:

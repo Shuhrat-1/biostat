@@ -42,20 +42,24 @@ def batch_group_comparison(table: Any, group: str, block: str | None = None, res
     _adjust(rows, correction)
     rows.sort(key=lambda r: -(r["effect"] if r["effect"] is not None else -1))
     result.parameters.update({"rows": rows, "levels": _levels(table, names[0], group),
-                              "test": key, "correction": correction, "alpha": alpha})
+                              "test": key, "correction": correction, "alpha": alpha,
+                              "group": group, "block": block})
     result.statistics.update({"n_responses": len(rows),
-                              "n_significant": sum(1 for r in rows if r["p_adj"] is not None
-                                                   and r["p_adj"] < alpha)})
+                              "n_significant_responses": sum(1 for r in rows if r["p_adj"] is not None
+                                                             and r["p_adj"] < alpha)})
+    result.n = max((r["n"] for r in rows if r["n"]), default=0)
     _notes(result, key, len(rows))
     return result
 
 
 def _responses(table: Any, text: str, skip: set) -> list[str]:
-    """Отклики из списка через запятую или «;»; пусто — все числовые, кроме групп и блоков."""
+    """Отклики через запятую или «;» (форма сайта — по строке на отклик: в имени бывает запятая);
+    пусто — все числовые, кроме групп и блоков."""
     numeric = [p.name for p in table.profiles if p.detected_type.value == "numeric"]
     if not text.strip():
         return [n for n in numeric if n not in skip]
-    asked = [x.strip() for x in text.replace(";", ",").split(",") if x.strip()]
+    parts = text.split("\n") if "\n" in text else text.replace(";", ",").split(",")
+    asked = [x.strip() for x in parts if x.strip()]
     unknown = [x for x in asked if x not in numeric]
     if unknown:
         raise ValueError(f"Не числовые колонки: {', '.join(unknown)}")

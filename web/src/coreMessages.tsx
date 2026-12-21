@@ -596,6 +596,26 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Enter a background variation above zero; %CV also needs an expected mean above zero.`,
     pt: `Indique uma variação residual acima de zero; o %CV também precisa de uma média esperada acima de zero.`,
   },
+  batch_response_failed: {
+    ru: `«{response}»: метод не посчитал — строка пустая.`,
+    en: `“{response}”: the method could not compute — the row is empty.`,
+    pt: `«{response}»: o método não calculou — a linha fica vazia.`,
+  },
+  batch_not_multivariate: {
+    ru: `{m} отдельных тестов не заменяют совместного анализа откликов: корреляции между откликами не учтены (MANOVA).`,
+    en: `{m} separate tests do not replace a joint analysis of the responses: correlations between responses are ignored (MANOVA).`,
+    pt: `{m} testes separados não substituem uma análise conjunta das respostas: as correlações entre respostas são ignoradas (MANOVA).`,
+  },
+  batch_kw_no_letters: {
+    ru: `Попарных сравнений после Краскела–Уоллиса на сайте нет: буквы не ставятся, размер эффекта — ε².`,
+    en: `The site has no pairwise comparisons after Kruskal–Wallis: no letters are shown, the effect size is ε².`,
+    pt: `O site não tem comparações par a par após Kruskal–Wallis: não há letras, o tamanho do efeito é ε².`,
+  },
+  batch_no_responses: {
+    ru: `Нет числовых откликов для сравнения.`,
+    en: `No numeric responses to compare.`,
+    pt: `Não há respostas numéricas para comparar.`,
+  },
   split_power_not_reached: {
     ru: `Целевая мощность не достигнута до m = {n_max} для сравнений: {which}.`,
     en: `The target power is not reached up to m = {n_max} for the comparisons: {which}.`,

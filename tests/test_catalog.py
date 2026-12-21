@@ -157,6 +157,7 @@ def test_catalog_params_match_function_signatures():
         "treatment_contrasts": "core.stats.contrasts",
         "polynomial_contrasts": "core.stats.contrasts",
         "mean_comparisons": "core.stats.multcomp",
+        "batch_group_comparison": "core.stats.batch",
         "latin_square_anova": "core.stats.designs",
         "split_plot_anova": "core.stats.designs",
         "bibd_anova": "core.stats.designs",

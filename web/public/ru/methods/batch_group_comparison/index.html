@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Сравнение групп по многим откликам (сводная таблица) — BioStat</title>
+    <meta name="description" content="Сравнение групп по многим откликам сразу: тест для каждого отклика, P с поправкой на число откликов (Холм), η² и буквы — идея, формулы, допущения и место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/batch_group_comparison/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/batch_group_comparison/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/batch_group_comparison/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/batch_group_comparison/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/batch_group_comparison/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/batch_group_comparison/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/batch_group_comparison/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/batch_group_comparison/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Сравнение групп по многим откликам (сводная таблица)</nav>
+  <h1>Сравнение групп по многим откликам (сводная таблица)</h1>
+  <p class="lead">В опыте измерили десять признаков — урожай, высоту, массу зерна… Различаются ли сорта по каждому из них? Метод проверяет каждый отклик своим тестом и поправляет P на число откликов: одна таблица вместо десяти прогонов.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Каждая строка таблицы — обычное сравнение групп по одному отклику: <a class="mlink" href="/ru/methods/welch_anova/" title="Открыть описание метода">ANOVA Уэлча</a> по умолчанию, классический F или <a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Краскел–Уоллис</a>; с колонкой блоков — <a class="mlink" href="/ru/methods/rcbd_anova/" title="Открыть описание метода">блочный ANOVA</a>. Это те же расчёты, что у формы метода для одного отклика.</p>
+    <p>Новое — поправка на множественность. Если откликов десять и все различия на самом деле нулевые, хотя бы один P &lt; 0.05 появится с вероятностью около 40 %. Поправка Холма держит эту вероятность для всего набора откликов не выше 5 % и при этом мощнее Бонферрони (Welham, стр. 195–197) [предл.: Holm 1979].</p>
+    <p>Это <b>не совместный</b> анализ: связи между откликами (урожай и масса зерна коррелированы) не учитываются. Совместный вопрос «различаются ли сорта по набору признаков» — MANOVA, в BioStat её пока нет.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span></td><td>число откликов в таблице (тестов в наборе)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">F_W</annotation></semantics></math></span></td><td>статистика Уэлча для трёх и более групп</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span></td><td>статистика Краскела–Уоллиса</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>P</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msup></mrow><annotation encoding="application/x-tex">P^{adj}</annotation></semantics></math></span></td><td>P с поправкой на число тестов в наборе (Холм, Бонферрони, FDR); сравнивается с α как обычный P</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>f</mi></msub></mrow><annotation encoding="application/x-tex">\alpha_f</annotation></semantics></math></span></td><td>вероятность хотя бы одной ошибки I рода на весь набор сравнений</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>η</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\eta^2</annotation></semantics></math></span></td><td>эта-квадрат: доля <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">SS_T</annotation></semantics></math></span>, объяснённая группами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msub><mi>S</mi><mi>T</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>B</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><msub><mi>S</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">SS_T,\ SS_B,\ SS_W</annotation></semantics></math></span></td><td>суммы квадратов: общая, между группами (between), внутри групп (within)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>ε</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\varepsilon^2</annotation></semantics></math></span></td><td>эпсилон-квадрат: размер эффекта Краскела–Уоллиса, доля дисперсии рангов, объяснённая группами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mo>∑</mo><msub><mi>n</mi><mi>i</mi></msub></mstyle></mrow><annotation encoding="application/x-tex">N = \textstyle\sum n_i</annotation></semantics></math></span></td><td>всего наблюдений</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Тест для каждого отклика</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>m</mi><mo>:</mo><mspace width="2em"/><msub><mi>P</mi><mi>k</mi></msub><mtext> из </mtext><msub><mi>F</mi><mrow><mi>W</mi><mo separator="true">,</mo><mi>k</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>F</mi><mi>k</mi></msub><mtext> или </mtext><msub><mi>H</mi><mi>k</mi></msub><mo separator="true">;</mo><mspace width="2em"/><msub><mi>F</mi><mrow><mi>W</mi><mo separator="true">,</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>47.2</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mn>1</mn></msub><mo>=</mo><mn>1.1</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><mo separator="true">;</mo><mspace width="1em"/><msub><mi>F</mi><mrow><mi>W</mi><mo separator="true">,</mo><mn>2</mn></mrow></msub><mo>=</mo><mn>124.2</mn><mo separator="true">,</mo><mtext> </mtext><msub><mi>P</mi><mn>2</mn></msub><mo>=</mo><mn>1.0</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup></mrow><annotation encoding="application/x-tex">k = 1,\dots,m:\qquad P_k \text{ из } F_{W,k},\ F_k \text{ или } H_k;\qquad F_{W,1} = 47.2,\ P_1 = 1.1\cdot10^{-5};\quad F_{W,2} = 124.2,\ P_2 = 1.0\cdot10^{-7}</annotation></semantics></math></span></div>
+    <p>Уэлч — по умолчанию: дисперсии групп у разных признаков редко одинаковы. Тест выбирают один на всю таблицу — до анализа, а не по результату [BioStat].</p>
+    <h3>Поправка Холма на число откликов</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msub><mo>≤</mo><mo>⋯</mo><mo>≤</mo><msub><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></msub><mo>:</mo><mspace width="2em"/><msubsup><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msubsup><mo>=</mo><munder><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mi>j</mi><mo>≤</mo><mi>i</mi></mrow></munder><mtext> </mtext><mi>min</mi><mo>⁡</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mo stretchy="false">(</mo><mi>m</mi><mo>−</mo><mi>j</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><msub><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow></msub><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">P_{(1)} \le \dots \le P_{(m)}:\qquad P^{adj}_{(i)} = \max_{j \le i}\,\min\{1,\ (m-j+1)\,P_{(j)}\}</annotation></semantics></math></span></div>
+    <p>Бонферрони: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>P</mi><mi>k</mi><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msubsup><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>m</mi><msub><mi>P</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P^{adj}_k = \min(1,\ m P_k)</annotation></semantics></math></span> (Welham, стр. 196). FDR Бенджамини–Хохберга: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msubsup><mo>=</mo><msub><mrow><mi>min</mi><mo>⁡</mo></mrow><mrow><mi>j</mi><mo>≥</mo><mi>i</mi></mrow></msub><mi>min</mi><mo>⁡</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mtext> </mtext><mi>m</mi><msub><mi>P</mi><mrow><mo stretchy="false">(</mo><mi>j</mi><mo stretchy="false">)</mo></mrow></msub><mi mathvariant="normal">/</mi><mi>j</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">P^{adj}_{(i)} = \min_{j \ge i} \min\{1,\ m P_{(j)}/j\}</annotation></semantics></math></span> (Welham, стр. 197–198).</p>
+    <h3>На примере: два отклика</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>P</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msubsup><mo>=</mo><mn>2</mn><mo>⋅</mo><mn>1.0</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup><mo>=</mo><mn>2.0</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>P</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><mrow><mi>a</mi><mi>d</mi><mi>j</mi></mrow></msubsup><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>2.0</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>7</mn></mrow></msup><mo separator="true">,</mo><mtext> </mtext><mn>1</mn><mo>⋅</mo><mn>1.1</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><mo stretchy="false">)</mo><mo>=</mo><mn>1.1</mn><mo>⋅</mo><mn>1</mn><msup><mn>0</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">P^{adj}_{(1)} = 2 \cdot 1.0\cdot10^{-7} = 2.0\cdot10^{-7},\qquad P^{adj}_{(2)} = \max(2.0\cdot10^{-7},\ 1 \cdot 1.1\cdot10^{-5}) = 1.1\cdot10^{-5}</annotation></semantics></math></span></div>
+    <p>Меньший P умножается на 2, следующий — на 1, но не может стать меньше предыдущего. Бонферрони умножил бы оба на 2.</p>
+    <h3>Размер эффекта</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>η</mi><mi>k</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mi>S</mi><msub><mi>S</mi><mrow><mi>B</mi><mo separator="true">,</mo><mi>k</mi></mrow></msub></mrow><mrow><mi>S</mi><msub><mi>S</mi><mrow><mi>T</mi><mo separator="true">,</mo><mi>k</mi></mrow></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msubsup><mi>ε</mi><mi>k</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><msub><mi>H</mi><mi>k</mi></msub><mtext> </mtext><mo stretchy="false">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><msup><mi>N</mi><mn>2</mn></msup><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">;</mo><mspace width="2em"/><msubsup><mi>η</mi><mn>1</mn><mn>2</mn></msubsup><mo>=</mo><mn>0.87</mn><mo separator="true">,</mo><mspace width="1em"/><msubsup><mi>η</mi><mn>2</mn><mn>2</mn></msubsup><mo>=</mo><mn>0.95</mn></mrow><annotation encoding="application/x-tex">\eta^2_k = \frac{SS_{B,k}}{SS_{T,k}},\qquad \varepsilon^2_k = \frac{H_k\,(N+1)}{N^2-1};\qquad \eta^2_1 = 0.87,\quad \eta^2_2 = 0.95</annotation></semantics></math></span></div>
+    <p>η² — из классического ANOVA того же отклика (и для Уэлча); с блоками знаменатель — сумма SS вариантов, блоков и остатка. У Краскела–Уоллиса — ε² [предл.: Tomczak &amp; Tomczak 2014].</p>
+    <h3>Ошибка на весь набор без поправки</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>α</mi><mi>f</mi></msub><mo>≤</mo><mn>1</mn><mo>−</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>α</mi><msup><mo stretchy="false">)</mo><mi>m</mi></msup></mrow><annotation encoding="application/x-tex">\alpha_f \le 1 - (1-\alpha)^m</annotation></semantics></math></span></div>
+    <p>Для независимых тестов; при m = 10 и α = 0.05 это около 0.40 (Welham, стр. 195–196).</p>
+    <h3>На примере</h3>
+    <p class="note">Пример сайта: 3 сорта по 6 делянок (N = 18), отклики — урожай и высота (m = 2), тест Уэлча. Урожай: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">F_W</annotation></semantics></math></span> = 47.2 на (2; 9.6) df, P = 1.1·10⁻⁵, по Холму 1.1·10⁻⁵ (Бонферрони 2.1·10⁻⁵), η² = 0.87. Высота: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>W</mi></msub></mrow><annotation encoding="application/x-tex">F_W</annotation></semantics></math></span> = 124.2 на (2; 9.9) df, P = 1.0·10⁻⁷, по Холму 2.0·10⁻⁷, η² = 0.95. Значимы после поправки 2 из 2; у обоих откликов сравнения Геймса–Хауэлла дают 3 разные буквы — все сорта различаются попарно.</p>
+    <p class="src">Welham et al. (2015), стр. 195–198; [предл.: Welch 1951; Kruskal &amp; Wallis 1952; Holm 1979; Tomczak &amp; Tomczak 2014].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Одна таблица вместо десятков прогонов:</b> средние групп с буквами, статистика, df, P, P с поправкой и η² для каждого отклика [BioStat].</li>
+      <li><b>Поправка на число откликов</b> — Холм по умолчанию, Бонферрони или FDR: вероятность хотя бы одной ложной находки на весь набор под контролем (Welham, стр. 195–198) [предл.: Holm 1979].</li>
+      <li><b>Каждая строка — сверенный метод сайта</b> (Уэлч, ANOVA, Краскел–Уоллис, ANOVA с блоками): числа строки совпадают с формой метода для этого отклика.</li>
+      <li><b>Строки упорядочены по η²:</b> сначала признаки, по которым группы различаются сильнее всего [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Не совместный анализ.</b> Корреляции между откликами не учтены; вопрос «различаются ли группы по набору признаков в целом» — MANOVA, в BioStat её пока нет [BioStat].</li>
+      <li><b>Допущения каждого отклика не проверяются по отдельности:</b> нормальность и выбросы смотрят в форме метода для нужного отклика [BioStat].</li>
+      <li><b>Один тест на всю таблицу.</b> Отклики с разной природой (баллы и непрерывные величины) лучше разделить на две таблицы [BioStat].</li>
+      <li><b>После Краскела–Уоллиса букв нет:</b> попарного теста Данна на сайте пока нет [предл.: Dunn 1964].</li>
+      <li><b>Поправка снижает мощность</b> для каждого отдельного отклика: признак, ради которого ставили опыт, честнее анализировать отдельно, как главный (Welham, стр. 201).</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">Welham et al. (2015), стр. 195–198, 201; [предл.: Holm 1979; Dunn 1964]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Допущения выбранного теста — для каждого отклика</td><td>Уэлч: независимость и нормальность внутри групп; классический F — ещё и равные дисперсии; Краскел–Уоллис — независимость и одинаковая форма распределений.</td><td>Не проверяются построчно. Сводная таблица — обзор; отклик, по которому делаете вывод, откройте в форме его метода с диагностикой.</td></tr>
+<tr><td>Набор откликов выбран заранее</td><td>Поправка верна для набора, который определён до анализа, а не для отобранных по результату признаков (Welham, стр. 201).</td><td>Не проверяется. По умолчанию берутся все числовые колонки, кроме групп и блоков.</td></tr>
+<tr><td>Независимость или положительная зависимость тестов (для FDR)</td><td>Бенджамини–Хохберг верен для независимых или положительно зависимых тестов (Welham, стр. 197–198); Холм и Бонферрони верны при любой зависимости.</td><td>Не проверяется; поэтому по умолчанию — Холм.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">Welham et al. (2015), стр. 197–198, 201.</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span class="here">Несколько откликов по отдельности</span></div>
+    <p>Лист «Несколько откликов по отдельности» (R2) выбирает <b>пользователь</b>: сигнала нет, потому что карта рассматривает один отклик за раз. Рядом — тупик «Несколько откликов совместно» (MANOVA, главные компоненты): там кнопка «Каждый отклик отдельно» ведёт сюда.</p>
+    <p>Автопилот запускает этот метод, когда для цели «Сравнить группы» выбрано несколько откликов.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/describe_by_group/" title="Открыть описание метода">Описательная статистика по группам</a></td><td>нужны только средние и SD групп по каждому отклику, без тестов</td><td>Описание без множественных P</td><td>Нет проверки различий</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/welch_anova/" title="Открыть описание метода">ANOVA Уэлча (неравные дисперсии)</a></td><td><span class="sig">B4.5</span> главный отклик, дисперсии групп неоднородны</td><td>Полная диагностика и сравнения Геймса–Хауэлла для этого отклика</td><td>Один отклик за прогон</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Тест Краскела-Уоллиса (непараметрический)</a></td><td><span class="sig">B4.8</span> (подсказка) главный отклик — баллы</td><td>Ранговый тест с полной диагностикой</td><td>Один отклик; нет попарных сравнений</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/rcbd_anova/" title="Открыть описание метода">Блочный ANOVA (RCBD)</a></td><td><span class="sig">B1.2</span> / <span class="sig">B1.8</span> (подсказка) каждый вариант по разу в каждом блоке</td><td>Блоки убирают из ошибки; в этом методе — колонка блоков</td><td>Нужна колонка блоков</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B1.2</span> / <span class="sig">B1.8</span> (подсказка) Структура с блоками: задайте колонку блоков — каждая строка станет блочным ANOVA.</li>
+      <li><span class="sig">B4.5</span> Неоднородные дисперсии одного отклика — повод оставить Уэлча по умолчанию.</li>
+      <li><span class="sig">B4.8</span> (подсказка) Отклик — немного целых значений (баллы): для таблицы таких откликов — Краскел–Уоллис.</li>
+      <li><span class="sig">DIAG.1</span> Выброс в отклике: строка таблицы его не покажет — проверьте отклик в форме его метода.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>Признак из таблицы, по которому делаете вывод, откройте отдельно: <b><a class="mlink" href="/ru/methods/welch_anova/" title="Открыть описание метода">ANOVA Уэлча</a></b> или <b><a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">сравнения средних</a></b> с диагностикой и ДИ разностей. Вопрос о наборе признаков в целом — многомерный: тупик карты «Несколько откликов совместно» даёт R-скрипт с MANOVA и главными компонентами.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: Welham et al. (2015), стр. 538; предл.: Holm 1979</li>
+      <li>Тестов, вызывающих метод: 0</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R stats (oneway.test, aov, kruskal.test, p.adjust), 21.12.2026): каждая строка — метод сайта, уже сверенный с R; поправки Холма, Бонферрони и FDR — по определению в тестах; вся таблица — R-шаблон пакетного режима (oneway.test, aov, kruskal.test, p.adjust)</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=batch_group_comparison&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/polynomial_contrasts/"><small>← Предыдущий</small>Полиномиальный тренд по уровням</a><a class="next" href="/ru/methods/mean_comparisons/"><small>Следующий →</small>Сравнения средних с поправкой (Тьюки, Даннет, Холм, FDR)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=batch_group_comparison&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#batch_group_comparison">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#batch_group_comparison" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

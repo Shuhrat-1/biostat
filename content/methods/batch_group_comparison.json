@@ -1,0 +1,477 @@
+{
+ "id": "batch_group_comparison",
+ "leaf": "R2.batch",
+ "example": {
+  "data": "field_trial",
+  "factor": "сорт",
+  "responses": "урожай, высота"
+ },
+ "ru": {
+  "description": "Сравнение групп по многим откликам сразу: тест для каждого отклика, P с поправкой на число откликов (Холм), η² и буквы — идея, формулы, допущения и место на карте BioStat.",
+  "summary": "сравнивает группы по каждому из многих откликов и собирает одну таблицу: P с поправкой на число откликов, η², буквы",
+  "lead": "В опыте измерили десять признаков — урожай, высоту, массу зерна… Различаются ли сорта по каждому из них? Метод проверяет каждый отклик своим тестом и поправляет P на число откликов: одна таблица вместо десяти прогонов.",
+  "idea": [
+   "Каждая строка таблицы — обычное сравнение групп по одному отклику: [ANOVA Уэлча](method:welch_anova) по умолчанию, классический F или [Краскел–Уоллис](method:kruskal_wallis); с колонкой блоков — [блочный ANOVA](method:rcbd_anova). Это те же расчёты, что у формы метода для одного отклика.",
+   "Новое — поправка на множественность. Если откликов десять и все различия на самом деле нулевые, хотя бы один P < 0.05 появится с вероятностью около 40 %. Поправка Холма держит эту вероятность для всего набора откликов не выше 5 % и при этом мощнее Бонферрони (Welham, стр. 195–197) [предл.: Holm 1979].",
+   "Это **не совместный** анализ: связи между откликами (урожай и масса зерна коррелированы) не учитываются. Совместный вопрос «различаются ли сорта по набору признаков» — MANOVA, в BioStat её пока нет."
+  ],
+  "formulas": [
+   {
+    "title": "Тест для каждого отклика",
+    "tex": "k = 1,\\dots,m:\\qquad P_k \\text{ из } F_{W,k},\\ F_k \\text{ или } H_k;\\qquad F_{W,1} = ⟦stat_1:.1f⟧,\\ P_1 = ⟦p_1:sci1⟧;\\quad F_{W,2} = ⟦stat_2:.1f⟧,\\ P_2 = ⟦p_2:sci1⟧",
+    "text_after": "Уэлч — по умолчанию: дисперсии групп у разных признаков редко одинаковы. Тест выбирают один на всю таблицу — до анализа, а не по результату [BioStat]."
+   },
+   {
+    "title": "Поправка Холма на число откликов",
+    "tex": "P_{(1)} \\le \\dots \\le P_{(m)}:\\qquad P^{adj}_{(i)} = \\max_{j \\le i}\\,\\min\\{1,\\ (m-j+1)\\,P_{(j)}\\}",
+    "text_after": "Бонферрони: $P^{adj}_k = \\min(1,\\ m P_k)$ (Welham, стр. 196). FDR Бенджамини–Хохберга: $P^{adj}_{(i)} = \\min_{j \\ge i} \\min\\{1,\\ m P_{(j)}/j\\}$ (Welham, стр. 197–198)."
+   },
+   {
+    "title": "На примере: два отклика",
+    "tex": "P^{adj}_{(1)} = 2 \\cdot ⟦p_2:sci1⟧ = ⟦p_adj_2:sci1⟧,\\qquad P^{adj}_{(2)} = \\max(⟦p_adj_2:sci1⟧,\\ 1 \\cdot ⟦p_1:sci1⟧) = ⟦p_adj_1:sci1⟧",
+    "text_after": "Меньший P умножается на 2, следующий — на 1, но не может стать меньше предыдущего. Бонферрони умножил бы оба на 2."
+   },
+   {
+    "title": "Размер эффекта",
+    "tex": "\\eta^2_k = \\frac{SS_{B,k}}{SS_{T,k}},\\qquad \\varepsilon^2_k = \\frac{H_k\\,(N+1)}{N^2-1};\\qquad \\eta^2_1 = ⟦effect_1:.2f⟧,\\quad \\eta^2_2 = ⟦effect_2:.2f⟧",
+    "text_after": "η² — из классического ANOVA того же отклика (и для Уэлча); с блоками знаменатель — сумма SS вариантов, блоков и остатка. У Краскела–Уоллиса — ε² [предл.: Tomczak & Tomczak 2014]."
+   },
+   {
+    "title": "Ошибка на весь набор без поправки",
+    "tex": "\\alpha_f \\le 1 - (1-\\alpha)^m",
+    "text_after": "Для независимых тестов; при m = 10 и α = 0.05 это около 0.40 (Welham, стр. 195–196)."
+   }
+  ],
+  "example_table": {
+   "note": "Пример сайта: ⟦t⟧ сорта по 6 делянок (N = ⟦N⟧), отклики — урожай и высота (m = ⟦m⟧), тест Уэлча. Урожай: $F_W$ = ⟦stat_1:.1f⟧ на (⟦df1_1:.0f⟧; ⟦df2_1:.1f⟧) df, P = ⟦p_1:sci1⟧, по Холму ⟦p_adj_1:sci1⟧ (Бонферрони ⟦p_bonf_1:sci1⟧), η² = ⟦effect_1:.2f⟧. Высота: $F_W$ = ⟦stat_2:.1f⟧ на (⟦df1_2:.0f⟧; ⟦df2_2:.1f⟧) df, P = ⟦p_2:sci1⟧, по Холму ⟦p_adj_2:sci1⟧, η² = ⟦effect_2:.2f⟧. Значимы после поправки ⟦n_significant_responses⟧ из ⟦m⟧; у обоих откликов сравнения Геймса–Хауэлла дают ⟦letters_1⟧ разные буквы — все сорта различаются попарно."
+  },
+  "pros": [
+   "**Одна таблица вместо десятков прогонов:** средние групп с буквами, статистика, df, P, P с поправкой и η² для каждого отклика [BioStat].",
+   "**Поправка на число откликов** — Холм по умолчанию, Бонферрони или FDR: вероятность хотя бы одной ложной находки на весь набор под контролем (Welham, стр. 195–198) [предл.: Holm 1979].",
+   "**Каждая строка — сверенный метод сайта** (Уэлч, ANOVA, Краскел–Уоллис, ANOVA с блоками): числа строки совпадают с формой метода для этого отклика.",
+   "**Строки упорядочены по η²:** сначала признаки, по которым группы различаются сильнее всего [BioStat]."
+  ],
+  "cons": [
+   "**Не совместный анализ.** Корреляции между откликами не учтены; вопрос «различаются ли группы по набору признаков в целом» — MANOVA, в BioStat её пока нет [BioStat].",
+   "**Допущения каждого отклика не проверяются по отдельности:** нормальность и выбросы смотрят в форме метода для нужного отклика [BioStat].",
+   "**Один тест на всю таблицу.** Отклики с разной природой (баллы и непрерывные величины) лучше разделить на две таблицы [BioStat].",
+   "**После Краскела–Уоллиса букв нет:** попарного теста Данна на сайте пока нет [предл.: Dunn 1964].",
+   "**Поправка снижает мощность** для каждого отдельного отклика: признак, ради которого ставили опыт, честнее анализировать отдельно, как главный (Welham, стр. 201)."
+  ],
+  "assumptions": [
+   {
+    "name": "Допущения выбранного теста — для каждого отклика",
+    "meaning": "Уэлч: независимость и нормальность внутри групп; классический F — ещё и равные дисперсии; Краскел–Уоллис — независимость и одинаковая форма распределений.",
+    "biostat": "Не проверяются построчно. Сводная таблица — обзор; отклик, по которому делаете вывод, откройте в форме его метода с диагностикой."
+   },
+   {
+    "name": "Набор откликов выбран заранее",
+    "meaning": "Поправка верна для набора, который определён до анализа, а не для отобранных по результату признаков (Welham, стр. 201).",
+    "biostat": "Не проверяется. По умолчанию берутся все числовые колонки, кроме групп и блоков."
+   },
+   {
+    "name": "Независимость или положительная зависимость тестов (для FDR)",
+    "meaning": "Бенджамини–Хохберг верен для независимых или положительно зависимых тестов (Welham, стр. 197–198); Холм и Бонферрони верны при любой зависимости.",
+    "biostat": "Не проверяется; поэтому по умолчанию — Холм."
+   }
+  ],
+  "map_intro": [
+   "Лист «Несколько откликов по отдельности» (R2) выбирает **пользователь**: сигнала нет, потому что карта рассматривает один отклик за раз. Рядом — тупик «Несколько откликов совместно» (MANOVA, главные компоненты): там кнопка «Каждый отклик отдельно» ведёт сюда.",
+   "Автопилот запускает этот метод, когда для цели «Сравнить группы» выбрано несколько откликов."
+  ],
+  "neighbours": [
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "нужны только средние и SD групп по каждому отклику, без тестов",
+    "advantage": "Описание без множественных P",
+    "cost": "Нет проверки различий"
+   },
+   {
+    "method": "welch_anova",
+    "signals": [
+     "B4.5"
+    ],
+    "when": "главный отклик, дисперсии групп неоднородны",
+    "advantage": "Полная диагностика и сравнения Геймса–Хауэлла для этого отклика",
+    "cost": "Один отклик за прогон"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "главный отклик — баллы",
+    "advantage": "Ранговый тест с полной диагностикой",
+    "cost": "Один отклик; нет попарных сравнений"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "when": "каждый вариант по разу в каждом блоке",
+    "advantage": "Блоки убирают из ошибки; в этом методе — колонка блоков",
+    "cost": "Нужна колонка блоков"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "text": "Структура с блоками: задайте колонку блоков — каждая строка станет блочным ANOVA."
+   },
+   {
+    "signals": [
+     "B4.5"
+    ],
+    "text": "Неоднородные дисперсии одного отклика — повод оставить Уэлча по умолчанию."
+   },
+   {
+    "signals": [
+     "B4.8"
+    ],
+    "text": "Отклик — немного целых значений (баллы): для таблицы таких откликов — Краскел–Уоллис."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Выброс в отклике: строка таблицы его не покажет — проверьте отклик в форме его метода."
+   }
+  ],
+  "next": "Признак из таблицы, по которому делаете вывод, откройте отдельно: **[ANOVA Уэлча](method:welch_anova)** или **[сравнения средних](method:mean_comparisons)** с диагностикой и ДИ разностей. Вопрос о наборе признаков в целом — многомерный: тупик карты «Несколько откликов совместно» даёт R-скрипт с MANOVA и главными компонентами.",
+  "sources": {
+   "model": "Welham et al. (2015), стр. 195–198; [предл.: Welch 1951; Kruskal & Wallis 1952; Holm 1979; Tomczak & Tomczak 2014].",
+   "pros_cons": "Welham et al. (2015), стр. 195–198, 201; [предл.: Holm 1979; Dunn 1964]; [BioStat].",
+   "assumptions": "Welham et al. (2015), стр. 197–198, 201."
+  },
+  "symbols": [
+   "m_resp",
+   "F_W",
+   "H_KW",
+   "P",
+   "P_adj",
+   "alpha_f",
+   "eta2",
+   "SS",
+   "eps2_kw",
+   "N"
+  ]
+ },
+ "en": {
+  "description": "Comparison of groups across many responses at once: a test for each response, P adjusted for the number of responses (Holm), η² and letters — idea, formulas, assumptions and the place on the BioStat map.",
+  "summary": "compares groups on each of many responses and collects one table: P adjusted for the number of responses, η², letters",
+  "lead": "Ten traits were measured in the trial — yield, height, grain weight… Do the varieties differ on each of them? The method tests every response with its own test and adjusts P for the number of responses: one table instead of ten runs.",
+  "idea": [
+   "Each row of the table is an ordinary comparison of groups on one response: [Welch's ANOVA](method:welch_anova) by default, the classical F or [Kruskal–Wallis](method:kruskal_wallis); with a block column — [randomized block ANOVA](method:rcbd_anova). These are the same calculations as in the method form for a single response.",
+   "What is new is the multiplicity correction. With ten responses and no real differences at all, at least one P < 0.05 appears with a probability of about 40 %. Holm's correction keeps this probability for the whole set of responses at 5 % or less and is more powerful than Bonferroni (Welham, p. 195–197) [proposed: Holm 1979].",
+   "This is **not a joint** analysis: relations between responses (yield and grain weight are correlated) are ignored. The joint question “do the varieties differ on the set of traits” is MANOVA, which BioStat does not have yet."
+  ],
+  "formulas": [
+   {
+    "title": "A test for each response",
+    "tex": "k = 1,\\dots,m:\\qquad P_k \\text{ from } F_{W,k},\\ F_k \\text{ or } H_k;\\qquad F_{W,1} = ⟦stat_1:.1f⟧,\\ P_1 = ⟦p_1:sci1⟧;\\quad F_{W,2} = ⟦stat_2:.1f⟧,\\ P_2 = ⟦p_2:sci1⟧",
+    "text_after": "Welch is the default: group variances are rarely equal across different traits. One test is chosen for the whole table — before the analysis, not from the result [BioStat]."
+   },
+   {
+    "title": "Holm's correction for the number of responses",
+    "tex": "P_{(1)} \\le \\dots \\le P_{(m)}:\\qquad P^{adj}_{(i)} = \\max_{j \\le i}\\,\\min\\{1,\\ (m-j+1)\\,P_{(j)}\\}",
+    "text_after": "Bonferroni: $P^{adj}_k = \\min(1,\\ m P_k)$ (Welham, p. 196). Benjamini–Hochberg FDR: $P^{adj}_{(i)} = \\min_{j \\ge i} \\min\\{1,\\ m P_{(j)}/j\\}$ (Welham, p. 197–198)."
+   },
+   {
+    "title": "In the example: two responses",
+    "tex": "P^{adj}_{(1)} = 2 \\cdot ⟦p_2:sci1⟧ = ⟦p_adj_2:sci1⟧,\\qquad P^{adj}_{(2)} = \\max(⟦p_adj_2:sci1⟧,\\ 1 \\cdot ⟦p_1:sci1⟧) = ⟦p_adj_1:sci1⟧",
+    "text_after": "The smaller P is multiplied by 2, the next one by 1, but it cannot become smaller than the previous one. Bonferroni would multiply both by 2."
+   },
+   {
+    "title": "Effect size",
+    "tex": "\\eta^2_k = \\frac{SS_{B,k}}{SS_{T,k}},\\qquad \\varepsilon^2_k = \\frac{H_k\\,(N+1)}{N^2-1};\\qquad \\eta^2_1 = ⟦effect_1:.2f⟧,\\quad \\eta^2_2 = ⟦effect_2:.2f⟧",
+    "text_after": "η² comes from the classical ANOVA of the same response (also for Welch); with blocks the denominator is the sum of the treatment, block and residual SS. For Kruskal–Wallis it is ε² [proposed: Tomczak & Tomczak 2014]."
+   },
+   {
+    "title": "Error over the whole set without correction",
+    "tex": "\\alpha_f \\le 1 - (1-\\alpha)^m",
+    "text_after": "For independent tests; with m = 10 and α = 0.05 it is about 0.40 (Welham, p. 195–196)."
+   }
+  ],
+  "example_table": {
+   "note": "Site example: ⟦t⟧ varieties with 6 plots each (N = ⟦N⟧), responses — yield and height (m = ⟦m⟧), Welch's test. Yield: $F_W$ = ⟦stat_1:.1f⟧ on (⟦df1_1:.0f⟧; ⟦df2_1:.1f⟧) df, P = ⟦p_1:sci1⟧, Holm ⟦p_adj_1:sci1⟧ (Bonferroni ⟦p_bonf_1:sci1⟧), η² = ⟦effect_1:.2f⟧. Height: $F_W$ = ⟦stat_2:.1f⟧ on (⟦df1_2:.0f⟧; ⟦df2_2:.1f⟧) df, P = ⟦p_2:sci1⟧, Holm ⟦p_adj_2:sci1⟧, η² = ⟦effect_2:.2f⟧. Significant after correction: ⟦n_significant_responses⟧ of ⟦m⟧; for both responses the Games–Howell comparisons give ⟦letters_1⟧ different letters — all varieties differ pairwise."
+  },
+  "pros": [
+   "**One table instead of dozens of runs:** group means with letters, statistic, df, P, adjusted P and η² for each response [BioStat].",
+   "**Correction for the number of responses** — Holm by default, Bonferroni or FDR: the probability of at least one false finding over the whole set is controlled (Welham, p. 195–198) [proposed: Holm 1979].",
+   "**Each row is a verified method of the site** (Welch, ANOVA, Kruskal–Wallis, block ANOVA): the numbers of a row match the method form for that response.",
+   "**Rows are ordered by η²:** first the traits on which the groups differ most [BioStat]."
+  ],
+  "cons": [
+   "**Not a joint analysis.** Correlations between responses are ignored; the question “do the groups differ on the set of traits as a whole” is MANOVA, which BioStat does not have yet [BioStat].",
+   "**The assumptions of each response are not checked one by one:** normality and outliers are examined in the method form for the response of interest [BioStat].",
+   "**One test for the whole table.** Responses of different nature (scores and continuous measurements) are better split into two tables [BioStat].",
+   "**No letters after Kruskal–Wallis:** the site has no pairwise Dunn test yet [proposed: Dunn 1964].",
+   "**The correction lowers the power** for each single response: the trait the trial was designed for is more honestly analyzed separately, as the primary one (Welham, p. 201)."
+  ],
+  "assumptions": [
+   {
+    "name": "Assumptions of the chosen test — for each response",
+    "meaning": "Welch: independence and normality within groups; the classical F also needs equal variances; Kruskal–Wallis needs independence and the same shape of distributions.",
+    "biostat": "Not checked row by row. The summary table is an overview; open the response you draw conclusions from in its method form with diagnostics."
+   },
+   {
+    "name": "The set of responses is chosen in advance",
+    "meaning": "The correction is valid for a set defined before the analysis, not for traits picked from the result (Welham, p. 201).",
+    "biostat": "Not checked. By default all numeric columns except groups and blocks are taken."
+   },
+   {
+    "name": "Independence or positive dependence of the tests (for FDR)",
+    "meaning": "Benjamini–Hochberg is valid for independent or positively dependent tests (Welham, p. 197–198); Holm and Bonferroni are valid under any dependence.",
+    "biostat": "Not checked; this is why Holm is the default."
+   }
+  ],
+  "map_intro": [
+   "The leaf “Several responses one by one” (R2) is chosen by the **user**: there is no signal, because the map considers one response at a time. Next to it is the dead end “Several responses jointly” (MANOVA, principal components): there the button “Each response separately” leads here.",
+   "The autopilot runs this method when several responses are chosen for the goal “Compare groups”."
+  ],
+  "neighbours": [
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "only group means and SDs for each response are needed, without tests",
+    "advantage": "Description without multiple P values",
+    "cost": "No test of differences"
+   },
+   {
+    "method": "welch_anova",
+    "signals": [
+     "B4.5"
+    ],
+    "when": "the primary response, group variances are heterogeneous",
+    "advantage": "Full diagnostics and Games–Howell comparisons for this response",
+    "cost": "One response per run"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "the primary response is a score",
+    "advantage": "Rank test with full diagnostics",
+    "cost": "One response; no pairwise comparisons"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "when": "each treatment once in each block",
+    "advantage": "Blocks are removed from the error; in this method — the block column",
+    "cost": "Needs a block column"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "text": "Structure with blocks: set the block column — each row becomes a randomized block ANOVA."
+   },
+   {
+    "signals": [
+     "B4.5"
+    ],
+    "text": "Heterogeneous variances of a response are a reason to keep Welch as the default."
+   },
+   {
+    "signals": [
+     "B4.8"
+    ],
+    "text": "A response with few integer values (scores): for a table of such responses use Kruskal–Wallis."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "An outlier in a response: the table row will not show it — check the response in its method form."
+   }
+  ],
+  "next": "Open the trait from the table that you draw conclusions from separately: **[Welch's ANOVA](method:welch_anova)** or **[adjusted mean comparisons](method:mean_comparisons)** with diagnostics and CIs of differences. The question about the set of traits as a whole is multivariate: the map's dead end “Several responses jointly” gives an R script with MANOVA and principal components.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 195–198; [proposed: Welch 1951; Kruskal & Wallis 1952; Holm 1979; Tomczak & Tomczak 2014].",
+   "pros_cons": "Welham et al. (2015), p. 195–198, 201; [proposed: Holm 1979; Dunn 1964]; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 197–198, 201."
+  },
+  "symbols": [
+   "m_resp",
+   "F_W",
+   "H_KW",
+   "P",
+   "P_adj",
+   "alpha_f",
+   "eta2",
+   "SS",
+   "eps2_kw",
+   "N"
+  ]
+ },
+ "pt": {
+  "description": "Comparação de grupos em muitas respostas de uma vez: um teste para cada resposta, P corrigido para o número de respostas (Holm), η² e letras — ideia, fórmulas, pressupostos e o lugar no mapa do BioStat.",
+  "summary": "compara grupos em cada uma de muitas respostas e reúne uma tabela: P corrigido para o número de respostas, η², letras",
+  "lead": "No ensaio mediram-se dez características — produção, altura, peso do grão… As variedades diferem em cada uma delas? O método testa cada resposta com o seu teste e corrige o P para o número de respostas: uma tabela em vez de dez execuções.",
+  "idea": [
+   "Cada linha da tabela é uma comparação habitual de grupos numa resposta: [a ANOVA de Welch](method:welch_anova) por omissão, o F clássico ou [Kruskal–Wallis](method:kruskal_wallis); com uma coluna de blocos — [a ANOVA em blocos](method:rcbd_anova). São os mesmos cálculos do formulário do método para uma só resposta.",
+   "O que é novo é a correção para a multiplicidade. Com dez respostas e nenhuma diferença real, pelo menos um P < 0.05 aparece com probabilidade de cerca de 40 %. A correção de Holm mantém esta probabilidade para todo o conjunto de respostas em 5 % ou menos e é mais potente do que Bonferroni (Welham, p. 195–197) [proposta: Holm 1979].",
+   "Esta **não é uma análise conjunta**: as relações entre respostas (produção e peso do grão estão correlacionados) são ignoradas. A pergunta conjunta «as variedades diferem no conjunto de características» é a MANOVA, que o BioStat ainda não tem."
+  ],
+  "formulas": [
+   {
+    "title": "Um teste para cada resposta",
+    "tex": "k = 1,\\dots,m:\\qquad P_k \\text{ de } F_{W,k},\\ F_k \\text{ ou } H_k;\\qquad F_{W,1} = ⟦stat_1:.1f⟧,\\ P_1 = ⟦p_1:sci1⟧;\\quad F_{W,2} = ⟦stat_2:.1f⟧,\\ P_2 = ⟦p_2:sci1⟧",
+    "text_after": "Welch é o teste por omissão: as variâncias dos grupos raramente são iguais em características diferentes. Escolhe-se um teste para toda a tabela — antes da análise, não a partir do resultado [BioStat]."
+   },
+   {
+    "title": "Correção de Holm para o número de respostas",
+    "tex": "P_{(1)} \\le \\dots \\le P_{(m)}:\\qquad P^{adj}_{(i)} = \\max_{j \\le i}\\,\\min\\{1,\\ (m-j+1)\\,P_{(j)}\\}",
+    "text_after": "Bonferroni: $P^{adj}_k = \\min(1,\\ m P_k)$ (Welham, p. 196). FDR de Benjamini–Hochberg: $P^{adj}_{(i)} = \\min_{j \\ge i} \\min\\{1,\\ m P_{(j)}/j\\}$ (Welham, p. 197–198)."
+   },
+   {
+    "title": "No exemplo: duas respostas",
+    "tex": "P^{adj}_{(1)} = 2 \\cdot ⟦p_2:sci1⟧ = ⟦p_adj_2:sci1⟧,\\qquad P^{adj}_{(2)} = \\max(⟦p_adj_2:sci1⟧,\\ 1 \\cdot ⟦p_1:sci1⟧) = ⟦p_adj_1:sci1⟧",
+    "text_after": "O P menor é multiplicado por 2, o seguinte por 1, mas não pode ficar menor do que o anterior. Bonferroni multiplicaria ambos por 2."
+   },
+   {
+    "title": "Tamanho do efeito",
+    "tex": "\\eta^2_k = \\frac{SS_{B,k}}{SS_{T,k}},\\qquad \\varepsilon^2_k = \\frac{H_k\\,(N+1)}{N^2-1};\\qquad \\eta^2_1 = ⟦effect_1:.2f⟧,\\quad \\eta^2_2 = ⟦effect_2:.2f⟧",
+    "text_after": "η² vem da ANOVA clássica da mesma resposta (também para Welch); com blocos o denominador é a soma das SQ de tratamentos, blocos e resíduo. Para Kruskal–Wallis é ε² [proposta: Tomczak & Tomczak 2014]."
+   },
+   {
+    "title": "Erro em todo o conjunto sem correção",
+    "tex": "\\alpha_f \\le 1 - (1-\\alpha)^m",
+    "text_after": "Para testes independentes; com m = 10 e α = 0.05 é cerca de 0.40 (Welham, p. 195–196)."
+   }
+  ],
+  "example_table": {
+   "note": "Exemplo do site: ⟦t⟧ variedades com 6 parcelas cada (N = ⟦N⟧), respostas — produção e altura (m = ⟦m⟧), teste de Welch. Produção: $F_W$ = ⟦stat_1:.1f⟧ com (⟦df1_1:.0f⟧; ⟦df2_1:.1f⟧) gl, P = ⟦p_1:sci1⟧, Holm ⟦p_adj_1:sci1⟧ (Bonferroni ⟦p_bonf_1:sci1⟧), η² = ⟦effect_1:.2f⟧. Altura: $F_W$ = ⟦stat_2:.1f⟧ com (⟦df1_2:.0f⟧; ⟦df2_2:.1f⟧) gl, P = ⟦p_2:sci1⟧, Holm ⟦p_adj_2:sci1⟧, η² = ⟦effect_2:.2f⟧. Significativas após a correção: ⟦n_significant_responses⟧ de ⟦m⟧; nas duas respostas as comparações de Games–Howell dão ⟦letters_1⟧ letras diferentes — todas as variedades diferem duas a duas."
+  },
+  "pros": [
+   "**Uma tabela em vez de dezenas de execuções:** médias dos grupos com letras, estatística, gl, P, P corrigido e η² para cada resposta [BioStat].",
+   "**Correção para o número de respostas** — Holm por omissão, Bonferroni ou FDR: a probabilidade de pelo menos uma falsa descoberta em todo o conjunto fica controlada (Welham, p. 195–198) [proposta: Holm 1979].",
+   "**Cada linha é um método verificado do site** (Welch, ANOVA, Kruskal–Wallis, ANOVA em blocos): os números de uma linha coincidem com o formulário do método para essa resposta.",
+   "**As linhas estão ordenadas por η²:** primeiro as características em que os grupos mais diferem [BioStat]."
+  ],
+  "cons": [
+   "**Não é uma análise conjunta.** As correlações entre respostas são ignoradas; a pergunta «os grupos diferem no conjunto de características como um todo» é a MANOVA, que o BioStat ainda não tem [BioStat].",
+   "**Os pressupostos de cada resposta não são verificados um a um:** a normalidade e os valores atípicos examinam-se no formulário do método para a resposta de interesse [BioStat].",
+   "**Um teste para toda a tabela.** Respostas de natureza diferente (pontuações e medições contínuas) devem separar-se em duas tabelas [BioStat].",
+   "**Sem letras após Kruskal–Wallis:** o site ainda não tem o teste de Dunn par a par [proposta: Dunn 1964].",
+   "**A correção reduz a potência** para cada resposta isolada: a característica para a qual o ensaio foi planeado analisa-se com mais honestidade em separado, como a principal (Welham, p. 201)."
+  ],
+  "assumptions": [
+   {
+    "name": "Pressupostos do teste escolhido — para cada resposta",
+    "meaning": "Welch: independência e normalidade dentro dos grupos; o F clássico exige ainda variâncias iguais; Kruskal–Wallis exige independência e a mesma forma das distribuições.",
+    "biostat": "Não são verificados linha a linha. A tabela resumo é uma visão geral; abra a resposta de que tira conclusões no formulário do seu método, com diagnóstico."
+   },
+   {
+    "name": "O conjunto de respostas é escolhido antecipadamente",
+    "meaning": "A correção é válida para um conjunto definido antes da análise, não para características escolhidas a partir do resultado (Welham, p. 201).",
+    "biostat": "Não é verificado. Por omissão usam-se todas as colunas numéricas, exceto grupos e blocos."
+   },
+   {
+    "name": "Independência ou dependência positiva dos testes (para o FDR)",
+    "meaning": "Benjamini–Hochberg é válido para testes independentes ou positivamente dependentes (Welham, p. 197–198); Holm e Bonferroni são válidos com qualquer dependência.",
+    "biostat": "Não é verificado; por isso Holm é a opção por omissão."
+   }
+  ],
+  "map_intro": [
+   "A folha «Várias respostas uma a uma» (R2) é escolhida pelo **utilizador**: não há sinal, porque o mapa considera uma resposta de cada vez. Ao lado está o beco «Várias respostas em conjunto» (MANOVA, componentes principais): aí o botão «Cada resposta em separado» conduz aqui.",
+   "O piloto automático executa este método quando se escolhem várias respostas para o objetivo «Comparar grupos»."
+  ],
+  "neighbours": [
+   {
+    "method": "describe_by_group",
+    "signals": [],
+    "when": "só são precisas as médias e os DP dos grupos para cada resposta, sem testes",
+    "advantage": "Descrição sem P múltiplos",
+    "cost": "Sem teste de diferenças"
+   },
+   {
+    "method": "welch_anova",
+    "signals": [
+     "B4.5"
+    ],
+    "when": "a resposta principal, variâncias dos grupos heterogéneas",
+    "advantage": "Diagnóstico completo e comparações de Games–Howell para esta resposta",
+    "cost": "Uma resposta por execução"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "a resposta principal é uma pontuação",
+    "advantage": "Teste de postos com diagnóstico completo",
+    "cost": "Uma resposta; sem comparações par a par"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "when": "cada tratamento uma vez em cada bloco",
+    "advantage": "Os blocos saem do erro; neste método — a coluna de blocos",
+    "cost": "Exige uma coluna de blocos"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.2",
+     "B1.8"
+    ],
+    "text": "Estrutura com blocos: indique a coluna de blocos — cada linha passa a ser uma ANOVA em blocos."
+   },
+   {
+    "signals": [
+     "B4.5"
+    ],
+    "text": "Variâncias heterogéneas de uma resposta são razão para manter Welch por omissão."
+   },
+   {
+    "signals": [
+     "B4.8"
+    ],
+    "text": "Uma resposta com poucos valores inteiros (pontuações): para uma tabela destas respostas use Kruskal–Wallis."
+   },
+   {
+    "signals": [
+     "DIAG.1"
+    ],
+    "text": "Um valor atípico numa resposta: a linha da tabela não o mostra — verifique a resposta no formulário do seu método."
+   }
+  ],
+  "next": "Abra em separado a característica da tabela de que tira conclusões: **[a ANOVA de Welch](method:welch_anova)** ou **[as comparações de médias](method:mean_comparisons)** com diagnóstico e IC das diferenças. A pergunta sobre o conjunto de características como um todo é multivariada: o beco do mapa «Várias respostas em conjunto» dá um script R com MANOVA e componentes principais.",
+  "sources": {
+   "model": "Welham et al. (2015), p. 195–198; [proposta: Welch 1951; Kruskal & Wallis 1952; Holm 1979; Tomczak & Tomczak 2014].",
+   "pros_cons": "Welham et al. (2015), p. 195–198, 201; [proposta: Holm 1979; Dunn 1964]; [BioStat].",
+   "assumptions": "Welham et al. (2015), p. 197–198, 201."
+  },
+  "symbols": [
+   "m_resp",
+   "F_W",
+   "H_KW",
+   "P",
+   "P_adj",
+   "alpha_f",
+   "eta2",
+   "SS",
+   "eps2_kw",
+   "N"
+  ]
+ }
+}

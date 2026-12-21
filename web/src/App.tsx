@@ -507,6 +507,7 @@ function AppInner({
             journal={journal}
             plan={plan}
             onRScript={table ? exportRScript : undefined}
+            onOpenMethod={(method, columns) => map.requestMethod(method, undefined, columns)}
           />
         )}
       </div>
