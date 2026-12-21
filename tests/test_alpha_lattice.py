@@ -124,3 +124,29 @@ def test_replicate_in_stratum_slot_is_not_a_mixed_model_hint(data) -> None:
                                                          "stratum_1": "повторность"})
     ids = [f["id"] for f in out["fired"]]
     assert "B1.10" in ids and "B1.9" not in ids
+
+
+@pytest.mark.parametrize(("case", "f", "df", "sed12", "sed_mean"), [
+    ("full", 11.886, 22.2057, 0.8907249, 0.9076309),
+    ("norep", 12.075, 21.27039, 0.8925222, 0.9099959),
+    ("missing", 12.101, 20.03966, 0.8051737, 0.8552609)])
+def test_kenward_roger_matches_r(data, case: str, f: float, df: float, sed12: float, sed_mean: float) -> None:
+    """F и df — lmerTest (ddf = "Kenward-Roger"), SED — emmeans: числа из r-check16 (21.12.2026)."""
+    d = data.drop(index=[5, 6]) if case == "missing" else data
+    rep = None if case == "norep" else d["повторность"].tolist()
+    res = alpha_lattice_anova(d["урожай"].tolist(), d["сорт"].tolist(), d["блок"].tolist(), rep).to_dict()
+    st, par = res["statistics"], res["parameters"]
+    assert st["F_reml"] == pytest.approx(f, abs=6e-4) and st["df_reml"] == pytest.approx(df, rel=1e-5)
+    assert par["comparisons"][0]["sed"] == pytest.approx(sed12, rel=1e-6)
+    assert par["sed_mean"] == pytest.approx(sed_mean, rel=1e-6)
+
+
+def test_no_block_variance_stays_finite(data) -> None:
+    """Блоки без собственного разброса: оценка σ²блока ≤ 0 — предупреждение, числа конечны."""
+    noise = pd.Series(np.random.default_rng(1).normal(50, 1, len(data)))
+    y = noise - 0.9 * (noise.groupby(data["блок"]).transform("mean") - 50)  # блоки ровнее случайного
+    res = alpha_lattice_anova(y.tolist(), data["сорт"].tolist(), data["блок"].tolist(),
+                              data["повторность"].tolist()).to_dict()
+    assert "alpha_no_block_variance" in [w["code"] for w in res["warnings"]]
+    par = res["parameters"]
+    assert np.isfinite([par["reml"]["F"], par["reml"]["df2"], par["sed_mean"]]).all() and par["sed_min"] > 0

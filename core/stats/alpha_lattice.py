@@ -6,7 +6,7 @@
 - внутриблочный (блоки фиксированные): повторность, блоки внутри повторности, варианты с
   поправкой на блоки, остаток — F вариантов против остатка;
 - REML (блоки случайные, повторность фиксированная): межблочная информация восстанавливается,
-  скорректированные средние — BLUE, F с df Кенварда–Роджера; средний SED, LSD и буквы
+  скорректированные средние — BLUE; F, df и ковариация средних — по Кенварду–Роджеру (как pbkrtest); средний SED, LSD и буквы
   (Тьюки или Скотт–Нотт) — по этому анализу.
 
 Эффективность против RCBD: средний SED² полных блоков (2·MS(блоки внутри повт. + остаток)/r)
@@ -26,7 +26,7 @@ from core.report.schema import Severity, StatResult
 from core.stats.designs import _line, _sequential, _total_ss
 from core.stats.guards import refuse_constant
 from core.stats.levels import natural_key
-from core.stats.reml import kenward_roger_df, reml_fit, wald
+from core.stats.reml import kenward_roger, reml_fit
 
 
 def alpha_lattice_anova(values: list[float], group: list[str], block: list[str],
@@ -133,9 +133,9 @@ def _reml(frame: pd.DataFrame, has_rep: bool, result: StatResult):
     q = len(levels) - 1
     contrast = np.zeros((x.shape[1], q))
     contrast[x.shape[1] - q:, :] = np.eye(q)
-    w = wald(fit, contrast)
-    ddf = kenward_roger_df(fit, contrast)
-    f = w / q
+    kr = kenward_roger(fit, contrast)
+    f, ddf = kr["F"], kr["df"]
+    fit["phi_kr"] = kr["phi"]
     result.parameters["reml"] = {"sigma2_block": sb2, "sigma2": s2, "F": f, "df1": q, "df2": ddf,
                                  "p": float(stats.f.sf(f, q, ddf))}
     result.statistics.update({"sigma2_block": sb2, "sigma2": s2, "F_reml": f, "df_reml": ddf,
@@ -155,7 +155,7 @@ def _means(fit: dict, x: np.ndarray, frame: pd.DataFrame, levels: list[str], has
     for i in range(1, t):
         rows_l[i, x.shape[1] - (t - 1) + i - 1] = 1.0
     means = rows_l @ fit["beta"]
-    cov = rows_l @ fit["phi"] @ rows_l.T
+    cov = rows_l @ fit["phi_kr"] @ rows_l.T
     df = result.parameters["reml"]["df2"]
     t_crit = float(stats.t.ppf(1 - alpha / 2, df))
     raw = frame.groupby("t")["y"].mean()

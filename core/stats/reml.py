@@ -10,6 +10,9 @@ REML (Patterson, Thompson, 1971); отрицательные оценки доп
 как в GenStat, на котором построена книга: df считаются по матрице средней
 информации (average information). В сбалансированных дизайнах F и df
 совпадают с многострато́вой ANOVA (Example 16.1E).
+
+kenward_roger — полная процедура статьи 1997 г. (как pbkrtest в R): ожидаемая информация,
+ковариация Φ_A с поправкой на оценивание компонент и масштаб λ у F.
 """
 
 from __future__ import annotations
@@ -105,19 +108,37 @@ def kenward_roger_df(fit: dict, contrast: np.ndarray) -> float:
     x, v_inv, phi, vs = fit["x"], fit["v_inv"], fit["phi"], fit["vs"]
     w = np.linalg.pinv(fit["ai"])
     p_mats = [-(x.T @ v_inv @ v @ v_inv @ x) for v in vs]
-    q = contrast.shape[1]
+    return _kr_m(*_kr_traces(phi, p_mats, w, contrast), contrast.shape[1])[0]
+
+
+def kenward_roger(fit: dict, contrast: np.ndarray) -> dict:
+    """Полный Кенвард–Роджер: Φ_A, F = λ·W_A/q и df; V линейна по компонентам (вторые производные — 0)."""
+    x, v_inv, phi, vs = fit["x"], fit["v_inv"], fit["phi"], fit["vs"]
+    w, r, q = np.linalg.pinv(fit["info"]), range(len(vs)), contrast.shape[1]
+    vx = [v_inv @ v @ v_inv @ x for v in vs]
+    p_mats = [-(x.T @ a) for a in vx]
+    u = sum(w[i, j] * (vx[i].T @ sum(t * v for t, v in zip(fit["theta"], vs)) @ vx[j] - p_mats[i] @ phi @ p_mats[j])
+            for i in r for j in r)
+    phi_a = phi + 2 * phi @ u @ phi
+    df, scale = _kr_m(*_kr_traces(phi, p_mats, w, contrast), q)
+    b = contrast.T @ fit["beta"]
+    f = scale * float(b @ np.linalg.pinv(contrast.T @ phi_a @ contrast) @ b) / q
+    return {"phi": phi_a, "F": f, "df": df}
+
+
+def _kr_traces(phi: np.ndarray, p_mats: list[np.ndarray], w: np.ndarray, contrast: np.ndarray) -> tuple[float, float]:
+    """A1 и A2 статьи: ΣW_ij tr(ΘΦP_iΦ) tr(ΘΦP_jΦ) и ΣW_ij tr(ΘΦP_iΦ ΘΦP_jΦ)."""
     theta_m = contrast @ np.linalg.pinv(contrast.T @ phi @ contrast) @ contrast.T
     m = [theta_m @ phi @ pm @ phi for pm in p_mats]
-    r = range(len(vs))
-    a1 = sum(w[i, j] * np.trace(m[i]) * np.trace(m[j]) for i in r for j in r)
-    a2 = sum(w[i, j] * np.trace(m[i] @ m[j]) for i in r for j in r)
-    return _kr_m(a1, a2, q)
+    r = range(len(p_mats))
+    return (sum(w[i, j] * np.trace(m[i]) * np.trace(m[j]) for i in r for j in r),
+            sum(w[i, j] * np.trace(m[i] @ m[j]) for i in r for j in r))
 
 
-def _kr_m(a1: float, a2: float, q: int) -> float:
-    """Формулы Kenward & Roger (1997) для оценки df знаменателя."""
+def _kr_m(a1: float, a2: float, q: int) -> tuple[float, float]:
+    """Формулы Kenward & Roger (1997): df знаменателя и масштаб λ."""
     if a2 <= 0:
-        return float("inf")
+        return float("inf"), 1.0
     b = (a1 + 6 * a2) / (2 * q)
     g = ((q + 1) * a1 - (q + 4) * a2) / ((q + 2) * a2)
     d = 3 * q + 2 * (1 - g)
@@ -126,7 +147,10 @@ def _kr_m(a1: float, a2: float, q: int) -> float:
     v_star = (2 / q) * (1 + c1 * b) / ((1 - c2 * b) ** 2 * (1 - c3 * b))
     rho = v_star / (2 * e_star ** 2)
     denom = q * rho - 1
-    return float(4 + (q + 2) / denom) if abs(denom) > 1e-12 else float("inf")
+    if abs(denom) <= 1e-12:
+        return float("inf"), 1.0
+    df = float(4 + (q + 2) / denom)
+    return df, float(df / (e_star * (df - 2))) if df != 2 else 1.0
 
 
 def wald(fit: dict, contrast: np.ndarray) -> float:
