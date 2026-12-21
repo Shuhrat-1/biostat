@@ -1270,6 +1270,23 @@ def _split(cfg: dict) -> dict:
     return out | {"anova_table": res.parameters["anova_table"]}
 
 
+def _alpha(cfg: dict) -> dict:
+    """alpha_lattice_anova: внутриблочная таблица (a<i>_*), статистики REML и SED, план (t, k, r, N),
+    эффективность против RCBD (eff, sed_rcbd)."""
+    from core.stats.alpha_lattice import alpha_lattice_anova
+
+    example = load_example(cfg["data"])
+    y = numbers(column(example, cfg["response"]))
+    g, blk, rep = (column(example, cfg[k]) for k in ("factor", "block", "replicate"))
+    res = alpha_lattice_anova(y, g, blk, rep)
+    par = res.parameters
+    out = _scalars(res.statistics) | _rows_by_term(par["anova_table"], "a")
+    out |= {"N": len(y), "t": len(set(g)), "r": len(set(rep)), "k": len(y) // len(set(zip(rep, blk))),
+            "sed_min": par["sed_min"], "sed_max": par["sed_max"],
+            "eff": par["efficiency"]["vs_rcbd"], "sed_rcbd": par["efficiency"]["sed_rcbd"]}
+    return out | {"anova_table": par["anova_table"]}
+
+
 def _bibd(cfg: dict) -> dict:
     """bibd_anova: внутриблочный анализ (Table 9.21), параметры плана и коэффициент SED/s (Example 9.9B);
     скорректированные и простые средние adj_<уровень>, raw_<уровень>; план (a) книги — формулой по
@@ -1890,7 +1907,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "regression_with_groups": _groups, "blocked_regression": _blocked, "response_surface": _surface,
            "factorial_anova": _factorial, "simple_effects": _simple, "unbalanced_anova": _unbalanced,
            "nested_anova": _nested, "rcbd_subsampling_anova": _subsampling, "latin_square_anova": _latin,
-           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "heritability": _heritability, "bibd_anova": _bibd, "ancova": _ancova,
+           "split_plot_anova": _split, "strip_plot_anova": _strip, "stability_regression": _stability, "heritability": _heritability, "alpha_lattice_anova": _alpha, "bibd_anova": _bibd, "ancova": _ancova,
            "rm_anova": _rm, "friedman": _friedman, "mixed_model": _mixed,
            "treatment_contrasts": _contrasts, "polynomial_contrasts": _poly, "scheffe_test": _scheffe,
            "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,

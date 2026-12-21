@@ -1,0 +1,431 @@
+{
+ "id": "alpha_lattice_anova",
+ "leaf": "B1.alpha",
+ "example": {
+  "data": "biostat_lattice",
+  "response": "урожай",
+  "factor": "сорт",
+  "block": "блок",
+  "replicate": "повторность"
+ },
+ "ru": {
+  "description": "Решётки и альфа-планы: неполные блоки внутри повторностей без баланса пар — внутриблочный ANOVA, REML с блоками случайными, скорректированные средние, SED каждой пары, эффективность против полных блоков; место на карте BioStat.",
+  "summary": "сравнивает много сортов, когда блок вмещает лишь часть из них, а пары сортов встречаются в блоках неодинаково",
+  "lead": "В сортоиспытании 16, 50 или 300 сортов: полный блок такого размера на поле неоднороден. Каждую повторность делят на маленькие неполные блоки — так устроены решётки и альфа-планы. Средние сортов поправляют на блоки, иначе сорт, попавший на хороший участок, выглядит лучше, чем он есть.",
+  "idea": [
+   "Каждая повторность — полный набор сортов, разбитый на блоки по k < t делянок (план разрешимый). Решётка — частный случай с t = k²; альфа-план строит такие блоки для любых t и k [предл.: Patterson & Williams 1976].",
+   "Внутриблочный анализ сравнивает сорта только внутри блоков: SS сортов считают после повторностей и блоков, как последовательная модель `lm(y ~ rep + rep:block + variety)`.",
+   "REML считает блоки случайными и добавляет межблоковую информацию: средние сортов — BLUE, у каждой пары свой SED — точнее у пар, встретившихся в одном блоке [предл.: John & Williams 1995]."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "y_{rbi} = \\mu + \\rho_r + \\beta_{b(r)} + \\tau_i + e_{rbi},\\qquad \\beta_{b(r)} \\sim N(0, \\sigma^2_b)",
+    "text_after": "$\\rho_r$ — повторность (фиксированная), $\\beta_{b(r)}$ — блок внутри повторности (случайный), $\\tau_i$ — сорт. Это `lme4::lmer(y ~ rep + variety + (1 | rep:block))` в R."
+   },
+   {
+    "title": "F по REML",
+    "tex": "F = \\frac{\\hat\\tau^{\\mathsf T} L\\,(L^{\\mathsf T} \\hat V_{\\beta} L)^{-1} L^{\\mathsf T}\\hat\\tau}{t-1},\\qquad \\nu_2 = \\nu_{KR}",
+    "text_after": "F Вальда для сортов по оценкам REML; df знаменателя — по Кенварду–Роджеру. Внутриблочный F из таблицы ANOVA — его консервативный вариант без межблоковой информации [BioStat]."
+   },
+   {
+    "title": "Эффективность",
+    "tex": "E = \\frac{\\mathrm{SED}^2_{RCBD}}{\\overline{\\mathrm{SED}^2}},\\qquad \\mathrm{SED}^2_{RCBD} = \\frac{2\\,MS_{RCBD}}{r}",
+    "text_after": "$MS_{RCBD}$ — остаток того же опыта, проанализированного как полные блоки (повторности). $E > 1$: неполные блоки сэкономили повторности — их понадобилось бы примерно в $E$ раз больше [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Replicate": "Повторности",
+    "Blocks within replicates": "Блоки внутри повторностей",
+    "Treatment (adjusted for blocks)": "Сорта (с поправкой на блоки)",
+    "Residual": "Остаток внутри блоков"
+   },
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "Учебный набор BioStat (имитация): тройная решётка — ⟦t⟧ сортов × ⟦r⟧ повторности, блоки по ⟦k⟧ делянки, всего ⟦N⟧. Блоки внутри повторностей различаются сильно: MS ⟦a1_ms:.2f⟧ против остатка ⟦a3_ms:.3f⟧; REML даёт σ²блока = ⟦sigma2_block:.2f⟧ и σ² = ⟦sigma2:.3f⟧. Сорта различаются: F по REML = ⟦F_reml:.2f⟧ (df ⟦df_reml:.1f⟧), P ⟦p_value:p⟧. Средняя SED ⟦sed_mean:.3f⟧ (от ⟦sed_min:.3f⟧ до ⟦sed_max:.3f⟧) против ⟦sed_rcbd:.3f⟧ при анализе полными блоками: эффективность ⟦eff:.2f⟧."
+  },
+  "pros": [
+   "**Мелкие блоки однородны:** неоднородность поля уходит в блоки, остаток меньше — сравнения точнее [предл.: Patterson & Williams 1976].",
+   "**Межблоковая информация:** REML использует и различия между блоками, а не только внутри них [предл.: John & Williams 1995].",
+   "**Эффективность в числах:** видно, сколько повторностей сэкономили неполные блоки [BioStat].",
+   "**Буквы по Тьюки или Скотту–Нотту** по скорректированным средним с SED каждой пары [BioStat]."
+  ],
+  "cons": [
+   "**SED разные у разных пар:** одна LSD — лишь средняя; для отдельной пары смотрите её SED [BioStat].",
+   "**F по REML приближённый:** df Кенварда–Роджера — приближение; при немногих блоках F внутриблочного анализа надёжнее [предл.: John & Williams 1995].",
+   "**Нужен заложенный план:** блоки должны быть частью рандомизации, а не группировкой, придуманной после опыта [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "План неполных блоков",
+    "meaning": "Блоки меньше числа сортов, каждый сорт в блоке не больше раза.",
+    "biostat": "Проверяется; иначе отказ."
+   },
+   {
+    "name": "Разрешимость",
+    "meaning": "Каждая повторность — полный набор сортов.",
+    "biostat": "Проверяется; без неё нет эффективности против полных блоков."
+   },
+   {
+    "name": "Нормальные ошибки и эффекты блоков",
+    "meaning": "Остатки и эффекты блоков нормальны, дисперсия остатков одна.",
+    "biostat": "Не проверяется отдельно."
+   }
+  ],
+  "map_intro": [
+   "Карта ведёт сюда сигналом `B1.10`: назначен блок, блоки меньше числа вариантов, каждый вариант в блоке не больше раза и не меньше двух раз в опыте, но пары встречаются вместе неодинаково часто — это не BIBD.",
+   "Если пары встречаются одинаково — `B1.4` и [BIBD](method:bibd_anova). Если метки блоков повторяются в разных повторностях, назначьте колонку повторностей — иначе блок R1 и блок R2 с одной меткой сольются."
+  ],
+  "neighbours": [
+   {
+    "method": "bibd_anova",
+    "signals": [
+     "B1.4"
+    ],
+    "when": "каждая пара вариантов встречается в блоках одинаково часто",
+    "advantage": "Один SED на все пары, простые формулы",
+    "cost": "Сбалансированный план есть не для любых t и k"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "сортов мало и полный блок однороден",
+    "advantage": "Самый простой анализ",
+    "cost": "Большой блок собирает неоднородность поля"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "есть пропуски, несколько сред или другие случайные эффекты",
+    "advantage": "Любая структура случайных эффектов",
+    "cost": "Модель задаёте сами"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.10"
+    ],
+    "text": "Роль блока назначена; 16 сортов в блоках по 4 внутри трёх повторностей, пары встречаются вместе 0 или 1 раз — сигнал срабатывает как сильный."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "Сравнения — по модели с блоками: скорректированные средние, SED и буквы уже в результате метода."
+   },
+   {
+    "signals": [],
+    "text": "Если эффективность близка к 1, блоки почти не различались — результат почти совпадёт с анализом полными блоками."
+   }
+  ],
+  "next": "Отберите сорта по **[сравнениям средних](method:mean_comparisons)** или оцените **[наследуемость](method:heritability)**, если сорта — выборка из популяции.",
+  "sources": {
+   "model": "[предл.: Patterson & Williams 1976; John & Williams 1995]; [BioStat].",
+   "pros_cons": "[предл.: Patterson & Williams 1976; John & Williams 1995]; [BioStat].",
+   "assumptions": "[предл.: Patterson & Williams 1976; John & Williams 1995]; [BioStat]."
+  },
+  "symbols": [
+   "y_alpha",
+   "mu",
+   "rho_beta_alpha",
+   "tau_i",
+   "sigma2_b_alpha",
+   "e_alpha",
+   "t_k_r_alpha",
+   "F_KR",
+   "SED",
+   "eff_alpha",
+   "LSD",
+   "P"
+  ]
+ },
+ "en": {
+  "description": "Lattice and alpha designs: incomplete blocks within replicates without pair balance — intra-block ANOVA, REML with random blocks, adjusted means, the SED of each pair, efficiency relative to complete blocks; the place on the BioStat map.",
+  "summary": "compares many varieties when a block holds only some of them and pairs of varieties meet in blocks unequally",
+  "lead": "A variety trial has 16, 50 or 300 entries: a complete block that large is not homogeneous in the field. Each replicate is split into small incomplete blocks — this is how lattice and alpha designs work. Variety means are adjusted for blocks, otherwise a variety that landed on a good patch looks better than it is.",
+  "idea": [
+   "Each replicate is a complete set of varieties split into blocks of k < t plots (a resolvable design). A lattice is the special case t = k²; an alpha design builds such blocks for any t and k [proposed: Patterson & Williams 1976].",
+   "The intra-block analysis compares varieties only within blocks: the variety SS is computed after replicates and blocks, as the sequential model `lm(y ~ rep + rep:block + variety)`.",
+   "REML treats blocks as random and adds the inter-block information: variety means are BLUEs, each pair has its own SED — smaller for pairs that met in a block [proposed: John & Williams 1995]."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "y_{rbi} = \\mu + \\rho_r + \\beta_{b(r)} + \\tau_i + e_{rbi},\\qquad \\beta_{b(r)} \\sim N(0, \\sigma^2_b)",
+    "text_after": "$\\rho_r$ is the replicate (fixed), $\\beta_{b(r)}$ the block within the replicate (random), $\\tau_i$ the variety. This is `lme4::lmer(y ~ rep + variety + (1 | rep:block))` in R."
+   },
+   {
+    "title": "REML F",
+    "tex": "F = \\frac{\\hat\\tau^{\\mathsf T} L\\,(L^{\\mathsf T} \\hat V_{\\beta} L)^{-1} L^{\\mathsf T}\\hat\\tau}{t-1},\\qquad \\nu_2 = \\nu_{KR}",
+    "text_after": "The Wald F for varieties from the REML estimates; the denominator df by Kenward–Roger. The intra-block F of the ANOVA table is its conservative version without the inter-block information [BioStat]."
+   },
+   {
+    "title": "Efficiency",
+    "tex": "E = \\frac{\\mathrm{SED}^2_{RCBD}}{\\overline{\\mathrm{SED}^2}},\\qquad \\mathrm{SED}^2_{RCBD} = \\frac{2\\,MS_{RCBD}}{r}",
+    "text_after": "$MS_{RCBD}$ is the residual of the same trial analyzed as complete blocks (replicates). $E > 1$: the incomplete blocks saved replicates — about $E$ times as many would be needed [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Replicate": "Replicates",
+    "Blocks within replicates": "Blocks within replicates",
+    "Treatment (adjusted for blocks)": "Varieties (adjusted for blocks)",
+    "Residual": "Intra-block residual"
+   },
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "BioStat teaching set (simulated): a triple lattice — ⟦t⟧ varieties × ⟦r⟧ replicates, blocks of ⟦k⟧ plots, ⟦N⟧ in all. Blocks within replicates differ strongly: MS ⟦a1_ms:.2f⟧ against the residual ⟦a3_ms:.3f⟧; REML gives σ²block = ⟦sigma2_block:.2f⟧ and σ² = ⟦sigma2:.3f⟧. Varieties differ: REML F = ⟦F_reml:.2f⟧ (df ⟦df_reml:.1f⟧), P ⟦p_value:p⟧. The average SED is ⟦sed_mean:.3f⟧ (from ⟦sed_min:.3f⟧ to ⟦sed_max:.3f⟧) against ⟦sed_rcbd:.3f⟧ when analyzed as complete blocks: efficiency ⟦eff:.2f⟧."
+  },
+  "pros": [
+   "**Small blocks are homogeneous:** field variation goes into blocks, the residual is smaller — comparisons are more precise [proposed: Patterson & Williams 1976].",
+   "**Inter-block information:** REML also uses differences between blocks, not only within them [proposed: John & Williams 1995].",
+   "**Efficiency as a number:** you see how many replicates the incomplete blocks saved [BioStat].",
+   "**Tukey or Scott–Knott letters** on adjusted means with the SED of each pair [BioStat]."
+  ],
+  "cons": [
+   "**SEDs differ between pairs:** a single LSD is only an average; for a given pair look at its SED [BioStat].",
+   "**The REML F is approximate:** Kenward–Roger df are an approximation; with few blocks the intra-block F is more reliable [proposed: John & Williams 1995].",
+   "**Needs a planned design:** blocks must be part of the randomization, not a grouping invented after the trial [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Incomplete-block design",
+    "meaning": "Blocks are smaller than the number of varieties, each variety at most once in a block.",
+    "biostat": "Checked; otherwise refused."
+   },
+   {
+    "name": "Resolvability",
+    "meaning": "Each replicate is a complete set of varieties.",
+    "biostat": "Checked; without it there is no efficiency relative to complete blocks."
+   },
+   {
+    "name": "Normal errors and block effects",
+    "meaning": "Residuals and block effects are normal, with one residual variance.",
+    "biostat": "Not checked separately."
+   }
+  ],
+  "map_intro": [
+   "The map leads here with the signal `B1.10`: a block is assigned, blocks are smaller than the number of treatments, each treatment is at most once in a block and at least twice in the trial, but pairs meet unequally often — this is not a BIBD.",
+   "If pairs meet equally often — `B1.4` and [BIBD](method:bibd_anova). If block labels repeat across replicates, assign the replicate column — otherwise block R1 and block R2 with one label merge."
+  ],
+  "neighbours": [
+   {
+    "method": "bibd_anova",
+    "signals": [
+     "B1.4"
+    ],
+    "when": "every pair of treatments meets in blocks equally often",
+    "advantage": "One SED for all pairs, simple formulas",
+    "cost": "A balanced design does not exist for every t and k"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "there are few varieties and a complete block is homogeneous",
+    "advantage": "The simplest analysis",
+    "cost": "A large block collects field variation"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "there are missing plots, several environments or other random effects",
+    "advantage": "Any structure of random effects",
+    "cost": "You specify the model yourself"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.10"
+    ],
+    "text": "The block role is assigned; 16 varieties in blocks of 4 within three replicates, pairs meet 0 or 1 times — the signal fires as strong."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "Comparisons use the model with blocks: adjusted means, SEDs and letters are already in the result of the method."
+   },
+   {
+    "signals": [],
+    "text": "If the efficiency is close to 1, the blocks hardly differed — the result nearly matches the analysis with complete blocks."
+   }
+  ],
+  "next": "Select varieties by **[mean comparisons](method:mean_comparisons)** or estimate **[heritability](method:heritability)** if the varieties are a sample from a population.",
+  "sources": {
+   "model": "[proposed: Patterson & Williams 1976; John & Williams 1995]; [BioStat].",
+   "pros_cons": "[proposed: Patterson & Williams 1976; John & Williams 1995]; [BioStat].",
+   "assumptions": "[proposed: Patterson & Williams 1976; John & Williams 1995]; [BioStat]."
+  },
+  "symbols": [
+   "y_alpha",
+   "mu",
+   "rho_beta_alpha",
+   "tau_i",
+   "sigma2_b_alpha",
+   "e_alpha",
+   "t_k_r_alpha",
+   "F_KR",
+   "SED",
+   "eff_alpha",
+   "LSD",
+   "P"
+  ]
+ },
+ "pt": {
+  "description": "Látices e planos alfa: blocos incompletos dentro das repetições sem equilíbrio de pares — ANOVA intrablocos, REML com blocos aleatórios, médias ajustadas, o SED de cada par, eficiência relativa aos blocos completos; o lugar no mapa do BioStat.",
+  "summary": "compara muitas variedades quando um bloco só comporta parte delas e os pares de variedades se encontram nos blocos de forma desigual",
+  "lead": "Um ensaio de variedades tem 16, 50 ou 300 entradas: um bloco completo desse tamanho não é homogéneo no campo. Cada repetição divide-se em pequenos blocos incompletos — é assim que funcionam os látices e os planos alfa. As médias das variedades são ajustadas aos blocos; caso contrário, uma variedade que calhou numa boa zona parece melhor do que é.",
+  "idea": [
+   "Cada repetição é um conjunto completo de variedades dividido em blocos de k < t parcelas (plano resolúvel). O látice é o caso particular t = k²; o plano alfa constrói esses blocos para quaisquer t e k [proposta: Patterson & Williams 1976].",
+   "A análise intrablocos compara as variedades só dentro dos blocos: a SQ das variedades calcula-se depois das repetições e dos blocos, como o modelo sequencial `lm(y ~ rep + rep:block + variety)`.",
+   "O REML trata os blocos como aleatórios e acrescenta a informação entre blocos: as médias das variedades são BLUE, cada par tem o seu SED — menor para pares que se encontraram num bloco [proposta: John & Williams 1995]."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "y_{rbi} = \\mu + \\rho_r + \\beta_{b(r)} + \\tau_i + e_{rbi},\\qquad \\beta_{b(r)} \\sim N(0, \\sigma^2_b)",
+    "text_after": "$\\rho_r$ é a repetição (fixa), $\\beta_{b(r)}$ o bloco dentro da repetição (aleatório), $\\tau_i$ a variedade. É `lme4::lmer(y ~ rep + variety + (1 | rep:block))` no R."
+   },
+   {
+    "title": "F por REML",
+    "tex": "F = \\frac{\\hat\\tau^{\\mathsf T} L\\,(L^{\\mathsf T} \\hat V_{\\beta} L)^{-1} L^{\\mathsf T}\\hat\\tau}{t-1},\\qquad \\nu_2 = \\nu_{KR}",
+    "text_after": "O F de Wald das variedades a partir das estimativas REML; os gl do denominador por Kenward–Roger. O F intrablocos da tabela ANOVA é a sua versão conservadora sem a informação entre blocos [BioStat]."
+   },
+   {
+    "title": "Eficiência",
+    "tex": "E = \\frac{\\mathrm{SED}^2_{RCBD}}{\\overline{\\mathrm{SED}^2}},\\qquad \\mathrm{SED}^2_{RCBD} = \\frac{2\\,MS_{RCBD}}{r}",
+    "text_after": "$MS_{RCBD}$ é o resíduo do mesmo ensaio analisado como blocos completos (repetições). $E > 1$: os blocos incompletos pouparam repetições — seriam precisas cerca de $E$ vezes mais [BioStat]."
+   }
+  ],
+  "example_table": {
+   "labels": {
+    "Replicate": "Repetições",
+    "Blocks within replicates": "Blocos dentro das repetições",
+    "Treatment (adjusted for blocks)": "Variedades (ajustadas aos blocos)",
+    "Residual": "Resíduo intrablocos"
+   },
+   "format": {
+    "ss": ".3f",
+    "ms": ".3f",
+    "F": ".2f"
+   },
+   "note": "Conjunto didático do BioStat (simulado): um látice triplo — ⟦t⟧ variedades × ⟦r⟧ repetições, blocos de ⟦k⟧ parcelas, ⟦N⟧ no total. Os blocos dentro das repetições diferem muito: QM ⟦a1_ms:.2f⟧ contra o resíduo ⟦a3_ms:.3f⟧; o REML dá σ²bloco = ⟦sigma2_block:.2f⟧ e σ² = ⟦sigma2:.3f⟧. As variedades diferem: F por REML = ⟦F_reml:.2f⟧ (gl ⟦df_reml:.1f⟧), P ⟦p_value:p⟧. O SED médio é ⟦sed_mean:.3f⟧ (de ⟦sed_min:.3f⟧ a ⟦sed_max:.3f⟧) contra ⟦sed_rcbd:.3f⟧ na análise com blocos completos: eficiência ⟦eff:.2f⟧."
+  },
+  "pros": [
+   "**Blocos pequenos são homogéneos:** a variação do campo vai para os blocos, o resíduo é menor — as comparações são mais precisas [proposta: Patterson & Williams 1976].",
+   "**Informação entre blocos:** o REML usa também as diferenças entre blocos e não só dentro deles [proposta: John & Williams 1995].",
+   "**Eficiência em números:** vê-se quantas repetições os blocos incompletos pouparam [BioStat].",
+   "**Letras de Tukey ou de Scott–Knott** nas médias ajustadas com o SED de cada par [BioStat]."
+  ],
+  "cons": [
+   "**Os SED diferem entre pares:** uma única LSD é só uma média; para um par concreto veja o seu SED [BioStat].",
+   "**O F por REML é aproximado:** os gl de Kenward–Roger são uma aproximação; com poucos blocos o F intrablocos é mais fiável [proposta: John & Williams 1995].",
+   "**Precisa de um plano instalado:** os blocos têm de fazer parte da aleatorização e não ser um agrupamento inventado depois do ensaio [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Plano de blocos incompletos",
+    "meaning": "Os blocos são menores do que o número de variedades, cada variedade no máximo uma vez num bloco.",
+    "biostat": "Verificado; caso contrário, recusa."
+   },
+   {
+    "name": "Resolubilidade",
+    "meaning": "Cada repetição é um conjunto completo de variedades.",
+    "biostat": "Verificado; sem ela não há eficiência relativa aos blocos completos."
+   },
+   {
+    "name": "Erros e efeitos de bloco normais",
+    "meaning": "Os resíduos e os efeitos dos blocos são normais, com uma variância residual.",
+    "biostat": "Não é verificado separadamente."
+   }
+  ],
+  "map_intro": [
+   "O mapa conduz aqui com o sinal `B1.10`: está atribuído um bloco, os blocos são menores do que o número de tratamentos, cada tratamento aparece no máximo uma vez num bloco e pelo menos duas vezes no ensaio, mas os pares encontram-se com frequências desiguais — não é um BIBD.",
+   "Se os pares se encontrarem com igual frequência — `B1.4` e o [BIBD](method:bibd_anova). Se os rótulos dos blocos se repetirem entre repetições, atribua a coluna das repetições — caso contrário o bloco R1 e o bloco R2 com o mesmo rótulo fundem-se."
+  ],
+  "neighbours": [
+   {
+    "method": "bibd_anova",
+    "signals": [
+     "B1.4"
+    ],
+    "when": "cada par de tratamentos encontra-se nos blocos com igual frequência",
+    "advantage": "Um SED para todos os pares, fórmulas simples",
+    "cost": "Não existe plano equilibrado para quaisquer t e k"
+   },
+   {
+    "method": "rcbd_anova",
+    "signals": [
+     "B1.2"
+    ],
+    "when": "há poucas variedades e o bloco completo é homogéneo",
+    "advantage": "A análise mais simples",
+    "cost": "Um bloco grande acumula a variação do campo"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B1.9"
+    ],
+    "when": "há parcelas em falta, vários ambientes ou outros efeitos aleatórios",
+    "advantage": "Qualquer estrutura de efeitos aleatórios",
+    "cost": "O modelo é definido por si"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B1.10"
+    ],
+    "text": "O papel de bloco está atribuído; 16 variedades em blocos de 4 dentro de três repetições, os pares encontram-se 0 ou 1 vez — o sinal dispara como forte."
+   },
+   {
+    "signals": [
+     "B5.4"
+    ],
+    "text": "As comparações usam o modelo com blocos: as médias ajustadas, os SED e as letras já estão no resultado do método."
+   },
+   {
+    "signals": [],
+    "text": "Se a eficiência for próxima de 1, os blocos quase não diferiram — o resultado quase coincide com a análise com blocos completos."
+   }
+  ],
+  "next": "Selecione variedades pelas **[comparações de médias](method:mean_comparisons)** ou estime a **[heritabilidade](method:heritability)** se as variedades forem uma amostra de uma população.",
+  "sources": {
+   "model": "[proposta: Patterson & Williams 1976; John & Williams 1995]; [BioStat].",
+   "pros_cons": "[proposta: Patterson & Williams 1976; John & Williams 1995]; [BioStat].",
+   "assumptions": "[proposta: Patterson & Williams 1976; John & Williams 1995]; [BioStat]."
+  },
+  "symbols": [
+   "y_alpha",
+   "mu",
+   "rho_beta_alpha",
+   "tau_i",
+   "sigma2_b_alpha",
+   "e_alpha",
+   "t_k_r_alpha",
+   "F_KR",
+   "SED",
+   "eff_alpha",
+   "LSD",
+   "P"
+  ]
+ }
+}

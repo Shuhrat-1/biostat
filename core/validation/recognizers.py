@@ -687,6 +687,24 @@ def bibd_layout(ctx: Context) -> Signal | None:
     return None
 
 
+@rule("B1.10", "B1", "alpha_lattice_anova", STRONG, "предл.: Patterson & Williams 1976")
+def alpha_layout(ctx: Context) -> Signal | None:
+    """Неполные блоки без баланса BIBD: каждый вариант не больше раза в блоке, блоки меньше числа
+    вариантов, у каждого варианта ≥ 2 повторностей — решётка или альфа-план."""
+    lay = _layout(ctx)
+    if lay is None or lay.n_factors > 1 or set(lay.cells.values()) != {1} or bibd_layout(ctx):
+        return None
+    by_block: dict[str, set] = {}
+    reps: Counter = Counter()
+    for (t, b) in lay.cells:
+        by_block.setdefault(b, set()).add(t)
+        reps[t] += 1
+    if max(len(s) for s in by_block.values()) >= len(lay.treatments) or min(reps.values()) < 2:
+        return None
+    return Signal("Блоки меньше числа вариантов, пары вариантов встречаются в блоках неодинаково:"
+                  " решётка или альфа-план.")
+
+
 @rule("B1.5", "B1", "latin_square_anova", STRONG, "кн. стр. 209")
 def latin_layout(ctx: Context) -> Signal | None:
     trt, row, col = ctx.factor, ctx.role("row"), ctx.role("column")
@@ -724,7 +742,8 @@ def unequal_replication(ctx: Context) -> Signal | None:
     lay = _layout(ctx)
     if lay is None:
         return None
-    if len(set(lay.cells.values())) > 1 or (not lay.complete and not bibd_layout(ctx)):
+    if len(set(lay.cells.values())) > 1 or (not lay.complete and not bibd_layout(ctx)
+                                           and not alpha_layout(ctx)):
         return Signal("Повторность в ячейках блок × вариант неравная или есть пустые"
                       " ячейки: несбалансированный анализ или смешанная модель.")
     return None
@@ -843,6 +862,8 @@ def random_grouping_continuous(ctx: Context) -> Signal | None:
     """
     stratum = ctx.role("stratum_1")
     if stratum is None or _response_values(ctx) is None or _discrete_response(ctx):
+        return None
+    if alpha_layout(ctx):  # повторность решётки: блоки и так случайные в REML метода (B1.10)
         return None
     k = len(_levels(ctx, stratum))
     if k >= _MIN_RANDOM_LEVELS:

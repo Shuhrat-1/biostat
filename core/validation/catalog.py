@@ -769,6 +769,24 @@ CATALOG: list[MethodSpec] = [
         description="Блок меньше числа вариантов: внутриблочные средние, эффективность EF.",
     ),
     MethodSpec(
+        method="alpha_lattice_anova",
+        label="Решётки и альфа-планы (неполные блоки)",
+        group="Сравнение нескольких групп",
+        slots={"value": _NUM, "group": _FACTOR, "block": _FACTOR, "stratum_1": _FACTOR},
+        slot_labels={
+            "value": "Числовая колонка",
+            "group": "Колонка вариантов",
+            "block": "Неполный блок",
+            "stratum_1": "Повторность (полный набор вариантов; необязательно)",
+        },
+        params=[
+            Param("letters", "Буквы", "select", "tukey", options=["tukey", "scott_knott"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Разрешимые неполные блоки: внутриблочный ANOVA и REML, скорректированные средние, эффективность против RCBD.",
+        optional_slots=("stratum_1",),
+    ),
+    MethodSpec(
         method="replication_power",
         label="Повторность и мощность (по пилоту)",
         group="Планирование опыта",

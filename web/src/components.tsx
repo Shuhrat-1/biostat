@@ -1838,6 +1838,7 @@ const SHOWN_ELSEWHERE = new Set([
   "anova_table", "tables", "comparisons", "ratios", "intercept_differences", "letters", "letters_adjusted",
   "letters_kind", "sk_steps", "sk_groups", "sk_r", "strip_sed", "stability_rows", "environment_index",
   "cell_means", "pooled_error", "components", "blups", "lrt", "h2_standard", "h2_cullis", "multi_environment",
+  "reml", "efficiency", "sed_min", "sed_max", "sed_mean", "lsd", "letters_procedure", "treatment_name",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
   "column_names", "summary",
 ]);

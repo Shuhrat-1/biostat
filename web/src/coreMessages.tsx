@@ -306,6 +306,36 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Not a standard split-plot: each whole plot must have one level of A and every level of B exactly once; all levels of A need the same number of whole plots.`,
     pt: `Não é um split-plot padrão: cada parcela principal deve ter um nível de A e cada nível de B exatamente uma vez; todos os níveis de A precisam do mesmo número de parcelas principais.`,
   },
+  alpha_too_small: {
+    ru: `Нужно не меньше трёх вариантов и двух блоков.`,
+    en: `At least three treatments and two blocks are needed.`,
+    pt: `São precisos pelo menos três tratamentos e dois blocos.`,
+  },
+  alpha_repeat_in_block: {
+    ru: `Вариант повторяется внутри блока: это не неполные блоки (или метки блоков повторяются в разных повторностях — укажите колонку повторностей).`,
+    en: `A treatment repeats within a block: these are not incomplete blocks (or block labels repeat across replicates — select the replicate column).`,
+    pt: `Um tratamento repete-se dentro de um bloco: não são blocos incompletos (ou os rótulos dos blocos repetem-se entre repetições — indique a coluna das repetições).`,
+  },
+  alpha_complete_blocks: {
+    ru: `Блоки полные (в блоке все варианты) — это RCBD.`,
+    en: `The blocks are complete (every treatment in each block) — this is an RCBD.`,
+    pt: `Os blocos são completos (todos os tratamentos em cada bloco) — é um RCBD.`,
+  },
+  alpha_not_resolvable: {
+    ru: `В повторности не все варианты по одному разу: план не разрешимый — анализ верен, эффективность против RCBD не считается.`,
+    en: `Not every treatment appears once per replicate: the design is not resolvable — the analysis is valid, but efficiency relative to RCBD is not computed.`,
+    pt: `Nem todos os tratamentos aparecem uma vez por repetição: o plano não é resolúvel — a análise é válida, mas a eficiência face ao RCBD não é calculada.`,
+  },
+  alpha_unequal_blocks: {
+    ru: `Блоки разного размера — анализ верен, средние скорректированы.`,
+    en: `Blocks differ in size — the analysis is valid and the means are adjusted.`,
+    pt: `Os blocos têm tamanhos diferentes — a análise é válida e as médias são ajustadas.`,
+  },
+  alpha_no_block_variance: {
+    ru: `Дисперсия блоков не больше нуля: неполные блоки не уменьшили ошибку, REML совпадает с анализом без блоков.`,
+    en: `The block variance is not above zero: the incomplete blocks did not reduce the error, and REML matches the analysis without blocks.`,
+    pt: `A variância dos blocos não é maior do que zero: os blocos incompletos não reduziram o erro e o REML coincide com a análise sem blocos.`,
+  },
   h2_no_genetic_variance: {
     ru: `Оценка σ²g не больше нуля: генотипической изменчивости по этим данным не видно, H² не определена.`,
     en: `The σ²g estimate is not above zero: these data show no genotypic variation, and H² is undefined.`,

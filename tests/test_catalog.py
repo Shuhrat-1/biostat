@@ -167,6 +167,7 @@ def test_catalog_params_match_function_signatures():
         "strip_plot_anova": "core.stats.strip_plot",
         "stability_regression": "core.stats.stability",
         "heritability": "core.stats.heritability",
+        "alpha_lattice_anova": "core.stats.alpha_lattice",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

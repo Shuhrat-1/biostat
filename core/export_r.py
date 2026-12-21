@@ -19,7 +19,7 @@ from core.export_r_texts import RT
 from core.stats.levels import natural_key
 from core.validation.parser import is_missing, parse_number
 
-FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b")
+FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
 Template = Callable[[dict, "Ctx"], list[str] | None]
 
 
@@ -297,6 +297,57 @@ def _heritability(run: dict, ctx: Ctx) -> list[str] | None:
     lines += [reduced, "lrt <- 2 * (as.numeric(logLik(m)) - as.numeric(logLik(m0, REML = TRUE)))",
               ctx.check("LRT", st["lrt"], "lrt", tol=1e-4),
               ctx.check_p("P (½χ²₀ + ½χ²₁)", st["p_value"], "0.5 * pchisq(lrt, 1, lower.tail = FALSE)", tol=1e-3)]
+    return lines
+
+
+def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
+    """Решётка / альфа-план: внутриблочный ANOVA — последовательные SS lm (повторность, блок в
+    повторности, вариант, остаток); REML — lme4::lmer с блоком случайным: компоненты, F Вальда по
+    vcov; средние и SED — emmeans; df Кенварда–Роджера — lmerTest (+ pbkrtest); эффективность — RCBD lm."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    rows = {r["term"]: r for r in par.get("anova_table") or []}
+    if not rows or not par.get("means") or not _plain(run):
+        return None
+    ctx.packages.update(("lme4", "emmeans"))
+    y, g, b = (_col(c[s]) for s in ("value", "group", "block"))
+    rep = _col(c["stratum_1"]) if c.get("stratum_1") else None
+    blk = f"{rep}:{b}" if rep else b
+    lines = [f"tab <- anova(lm({y} ~ {rep + ' + ' if rep else ''}{blk} + {g}, data = d))", "print(tab)"]
+    terms = (["Replicate", "Blocks within replicates"] if rep else ["Blocks"]) + [
+        "Treatment (adjusted for blocks)", "Residual"]
+    lines += [ctx.check(f"{t}: SS", rows[t]["ss"], f"tab$`Sum Sq`[{i}]") for i, t in enumerate(terms, 1)]
+    k = len(terms) - 1
+    lines += [ctx.check("F", st["F_intra"], f"tab$`F value`[{k}]"),
+              ctx.check_p("P", st["p_intra"], f"tab$`Pr(>F)`[{k}]"),
+              f"m <- lme4::lmer({y} ~ {rep + ' + ' if rep else ''}{g} + (1 | {blk}), data = d, REML = TRUE)",
+              "print(summary(m))", "vc <- as.data.frame(lme4::VarCorr(m))",
+              ctx.check("σ²block", st["sigma2_block"], "vc$vcov[1]", tol=1e-4),
+              ctx.check("σ²", st["sigma2"], "vc$vcov[2]", tol=1e-4),
+              f"L <- startsWith(names(lme4::fixef(m)), {_str(c['group'])})",
+              "bt <- lme4::fixef(m)[L]; Vt <- as.matrix(vcov(m))[L, L]",
+              ctx.check("F (REML, Wald)", st["F_reml"], "drop(t(bt) %*% solve(Vt, bt)) / sum(L)", tol=1e-4)]
+    em = [f"  em <- as.data.frame(emmeans::emmeans(m, ~ {g}))",
+          f"  pr <- as.data.frame(pairs(emmeans::emmeans(m, ~ {g}), adjust = \"none\"))", "  print(em)"]
+    for r in par["means"][:4]:
+        em.append("  " + ctx.check(f"{r['level']}: {ctx.t['alpha_mean']}", r["mean"],
+                                   f"em$emmean[em[[{_str(c['group'])}]] == {_str(r['level'])}]", tol=1e-4))
+    first = par["comparisons"][0]
+    em += ["  " + ctx.check(f"SED {first['group1']}–{first['group2']}", first["sed"],
+                            f"pr$SE[pr$contrast == {_str(first['group1'] + ' - ' + first['group2'])}]", tol=1e-4),
+           "  " + ctx.check(ctx.t["alpha_sed"], st["sed_mean"], "sqrt(mean(pr$SE^2))", tol=1e-4)]
+    lines += ['if (requireNamespace("emmeans", quietly = TRUE)) {', *em,
+              f"}} else cat({_str(ctx.t['alpha_no_emmeans'])}, \"\\n\")",
+              'if (requireNamespace("lmerTest", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) {',
+              "  kr <- anova(lmerTest::as_lmerModLmerTest(m), ddf = \"Kenward-Roger\")", "  print(kr)",
+              "  " + ctx.check("df (Kenward–Roger)", st["df_reml"], f"kr[{_str(c['group'])}, \"DenDF\"]", tol=1e-3),
+              "}"]
+    eff = par.get("efficiency")
+    if eff and rep:
+        lines += [f"rc <- lm({y} ~ {rep} + {g}, data = d)",
+                  f"sed_rc <- sqrt(2 * sigma(rc)^2 / nlevels(factor(d[[{_str(c['stratum_1'])}]])))",
+                  ctx.check(ctx.t["alpha_sed_rcbd"], eff["sed_rcbd"], "sed_rc"),
+                  ctx.check(ctx.t["alpha_eff"], eff["vs_rcbd"], f"sed_rc^2 / {st['sed_mean']!r}^2")]
     return lines
 
 
@@ -724,6 +775,7 @@ TEMPLATES: dict[str, Template] = {
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
     "stability_regression": _stability, "heritability": _heritability,
+    "alpha_lattice_anova": _alpha,
 }
 
 

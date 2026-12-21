@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Решётки и альфа-планы (неполные блоки) — BioStat</title>
+    <meta name="description" content="Решётки и альфа-планы: неполные блоки внутри повторностей без баланса пар — внутриблочный ANOVA, REML с блоками случайными, скорректированные средние, SED каждой пары, эффективность против полных блоков; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/alpha_lattice_anova/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/alpha_lattice_anova/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/alpha_lattice_anova/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/alpha_lattice_anova/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/alpha_lattice_anova/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/alpha_lattice_anova/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/alpha_lattice_anova/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/alpha_lattice_anova/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Решётки и альфа-планы (неполные блоки)</nav>
+  <h1>Решётки и альфа-планы (неполные блоки)</h1>
+  <p class="lead">В сортоиспытании 16, 50 или 300 сортов: полный блок такого размера на поле неоднороден. Каждую повторность делят на маленькие неполные блоки — так устроены решётки и альфа-планы. Средние сортов поправляют на блоки, иначе сорт, попавший на хороший участок, выглядит лучше, чем он есть.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Каждая повторность — полный набор сортов, разбитый на блоки по k &lt; t делянок (план разрешимый). Решётка — частный случай с t = k²; альфа-план строит такие блоки для любых t и k [предл.: Patterson &amp; Williams 1976].</p>
+    <p>Внутриблочный анализ сравнивает сорта только внутри блоков: SS сортов считают после повторностей и блоков, как последовательная модель <span class="sig">lm(y ~ rep + rep:block + variety)</span>.</p>
+    <p>REML считает блоки случайными и добавляет межблоковую информацию: средние сортов — BLUE, у каждой пары свой SED — точнее у пар, встретившихся в одном блоке [предл.: John &amp; Williams 1995].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>b</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">y_{rbi}</annotation></semantics></math></span></td><td>отклик сорта <i>i</i> в блоке <i>b</i> повторности <i>r</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td><td>общее среднее (в генеральной совокупности)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>r</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>β</mi><mrow><mi>b</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\rho_r,\ \beta_{b(r)}</annotation></semantics></math></span></td><td>эффект повторности <i>r</i> (фиксированный) и блока <i>b</i> внутри неё (случайный)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span></td><td>эффект группы <i>i</i>: отклонение её среднего от <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>b</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma^2_b</annotation></semantics></math></span></td><td>дисперсия эффектов блоков внутри повторностей</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>r</mi><mi>b</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">e_{rbi}</annotation></semantics></math></span></td><td>отклонение делянки внутри блока</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi><mo separator="true">,</mo><mtext> </mtext><mi>r</mi></mrow><annotation encoding="application/x-tex">t,\ k,\ r</annotation></semantics></math></span></td><td>число сортов, размер блока и число повторностей</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>ν</mi><mrow><mi>K</mi><mi>R</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F,\ \nu_{KR}</annotation></semantics></math></span></td><td>приближённый F-тест Кенварда–Роджера и его знаменательные df — обычно не целые</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{SED}</annotation></semantics></math></span></td><td>стандартная ошибка разности двух средних (<i>i</i> и <i>k</i>)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span></td><td>эффективность неполных блоков против полных: отношение квадратов SED</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">D</mi></mrow><annotation encoding="application/x-tex">\mathrm{LSD}</annotation></semantics></math></span></td><td>наименьшая существенная разность на уровне 5 %</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span></td><td>вероятность получить статистику (F, t …) не менее крайнюю, чем наблюдённая, при верной <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">H_0</annotation></semantics></math></span></td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Модель</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mrow><mi>r</mi><mi>b</mi><mi>i</mi></mrow></msub><mo>=</mo><mi>μ</mi><mo>+</mo><msub><mi>ρ</mi><mi>r</mi></msub><mo>+</mo><msub><mi>β</mi><mrow><mi>b</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow></msub><mo>+</mo><msub><mi>τ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>r</mi><mi>b</mi><mi>i</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>β</mi><mrow><mi>b</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>b</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">y_{rbi} = \mu + \rho_r + \beta_{b(r)} + \tau_i + e_{rbi},\qquad \beta_{b(r)} \sim N(0, \sigma^2_b)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>r</mi></msub></mrow><annotation encoding="application/x-tex">\rho_r</annotation></semantics></math></span> — повторность (фиксированная), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mrow><mi>b</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">\beta_{b(r)}</annotation></semantics></math></span> — блок внутри повторности (случайный), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\tau_i</annotation></semantics></math></span> — сорт. Это <span class="sig">lme4::lmer(y ~ rep + variety + (1 | rep:block))</span> в R.</p>
+    <h3>F по REML</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><msup><mover accent="true"><mi>τ</mi><mo>^</mo></mover><mi mathvariant="sans-serif">T</mi></msup><mi>L</mi><mtext> </mtext><mo stretchy="false">(</mo><msup><mi>L</mi><mi mathvariant="sans-serif">T</mi></msup><msub><mover accent="true"><mi>V</mi><mo>^</mo></mover><mi>β</mi></msub><mi>L</mi><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><mn>1</mn></mrow></msup><msup><mi>L</mi><mi mathvariant="sans-serif">T</mi></msup><mover accent="true"><mi>τ</mi><mo>^</mo></mover></mrow><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>ν</mi><mn>2</mn></msub><mo>=</mo><msub><mi>ν</mi><mrow><mi>K</mi><mi>R</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F = \frac{\hat\tau^{\mathsf T} L\,(L^{\mathsf T} \hat V_{\beta} L)^{-1} L^{\mathsf T}\hat\tau}{t-1},\qquad \nu_2 = \nu_{KR}</annotation></semantics></math></span></div>
+    <p>F Вальда для сортов по оценкам REML; df знаменателя — по Кенварду–Роджеру. Внутриблочный F из таблицы ANOVA — его консервативный вариант без межблоковой информации [BioStat].</p>
+    <h3>Эффективность</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>R</mi><mi>C</mi><mi>B</mi><mi>D</mi></mrow><mn>2</mn></msubsup><mover accent="true"><msup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mn>2</mn></msup><mo stretchy="true">‾</mo></mover></mfrac><mo separator="true">,</mo><mspace width="2em"/><msubsup><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">E</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi>R</mi><mi>C</mi><mi>B</mi><mi>D</mi></mrow><mn>2</mn></msubsup><mo>=</mo><mfrac><mrow><mn>2</mn><mtext> </mtext><mi>M</mi><msub><mi>S</mi><mrow><mi>R</mi><mi>C</mi><mi>B</mi><mi>D</mi></mrow></msub></mrow><mi>r</mi></mfrac></mrow><annotation encoding="application/x-tex">E = \frac{\mathrm{SED}^2_{RCBD}}{\overline{\mathrm{SED}^2}},\qquad \mathrm{SED}^2_{RCBD} = \frac{2\,MS_{RCBD}}{r}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><msub><mi>S</mi><mrow><mi>R</mi><mi>C</mi><mi>B</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">MS_{RCBD}</annotation></semantics></math></span> — остаток того же опыта, проанализированного как полные блоки (повторности). <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">E &gt; 1</annotation></semantics></math></span>: неполные блоки сэкономили повторности — их понадобилось бы примерно в <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span> раз больше [BioStat].</p>
+    <h3>На примере</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Источник</th><th>df</th><th>SS</th><th>MS</th><th>F</th><th>P</th></tr></thead>
+      <tbody>
+<tr><td>Повторности</td><td>2</td><td>394.757</td><td>197.379</td><td></td><td></td></tr>
+<tr><td>Блоки внутри повторностей</td><td>9</td><td>86.574</td><td>9.619</td><td></td><td></td></tr>
+<tr><td>Сорта (с поправкой на блоки)</td><td>15</td><td>174.24</td><td>11.616</td><td>12.07</td><td>&lt; 0.001</td></tr>
+<tr><td>Остаток внутри блоков</td><td>21</td><td>20.203</td><td>0.962</td><td></td><td></td></tr>
+</tbody>
+    </table></div>
+    <p class="note">Учебный набор BioStat (имитация): тройная решётка — 16 сортов × 3 повторности, блоки по 4 делянки, всего 48. Блоки внутри повторностей различаются сильно: MS 9.62 против остатка 0.962; REML даёт σ²блока = 2.17 и σ² = 0.962. Сорта различаются: F по REML = 12.07 (df 22.2), P &lt; 0.001. Средняя SED 0.898 (от 0.883 до 0.921) против 1.342 при анализе полными блоками: эффективность 2.23.</p>
+    <p class="src">[предл.: Patterson &amp; Williams 1976; John &amp; Williams 1995]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Мелкие блоки однородны:</b> неоднородность поля уходит в блоки, остаток меньше — сравнения точнее [предл.: Patterson &amp; Williams 1976].</li>
+      <li><b>Межблоковая информация:</b> REML использует и различия между блоками, а не только внутри них [предл.: John &amp; Williams 1995].</li>
+      <li><b>Эффективность в числах:</b> видно, сколько повторностей сэкономили неполные блоки [BioStat].</li>
+      <li><b>Буквы по Тьюки или Скотту–Нотту</b> по скорректированным средним с SED каждой пары [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>SED разные у разных пар:</b> одна LSD — лишь средняя; для отдельной пары смотрите её SED [BioStat].</li>
+      <li><b>F по REML приближённый:</b> df Кенварда–Роджера — приближение; при немногих блоках F внутриблочного анализа надёжнее [предл.: John &amp; Williams 1995].</li>
+      <li><b>Нужен заложенный план:</b> блоки должны быть частью рандомизации, а не группировкой, придуманной после опыта [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Patterson &amp; Williams 1976; John &amp; Williams 1995]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>План неполных блоков</td><td>Блоки меньше числа сортов, каждый сорт в блоке не больше раза.</td><td>Проверяется; иначе отказ.</td></tr>
+<tr><td>Разрешимость</td><td>Каждая повторность — полный набор сортов.</td><td>Проверяется; без неё нет эффективности против полных блоков.</td></tr>
+<tr><td>Нормальные ошибки и эффекты блоков</td><td>Остатки и эффекты блоков нормальны, дисперсия остатков одна.</td><td>Не проверяется отдельно.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Patterson &amp; Williams 1976; John &amp; Williams 1995]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span>Независимые единицы</span>›<span class="here">Неполные блоки без баланса</span></div>
+    <p>Карта ведёт сюда сигналом <span class="sig">B1.10</span>: назначен блок, блоки меньше числа вариантов, каждый вариант в блоке не больше раза и не меньше двух раз в опыте, но пары встречаются вместе неодинаково часто — это не BIBD.</p>
+    <p>Если пары встречаются одинаково — <span class="sig">B1.4</span> и <a class="mlink" href="/ru/methods/bibd_anova/" title="Открыть описание метода">BIBD</a>. Если метки блоков повторяются в разных повторностях, назначьте колонку повторностей — иначе блок R1 и блок R2 с одной меткой сольются.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/bibd_anova/" title="Открыть описание метода">Неполные блоки (BIBD)</a></td><td><span class="sig">B1.4</span> каждая пара вариантов встречается в блоках одинаково часто</td><td>Один SED на все пары, простые формулы</td><td>Сбалансированный план есть не для любых t и k</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/rcbd_anova/" title="Открыть описание метода">Блочный ANOVA (RCBD)</a></td><td><span class="sig">B1.2</span> сортов мало и полный блок однороден</td><td>Самый простой анализ</td><td>Большой блок собирает неоднородность поля</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/mixed_model/" title="Открыть описание метода">Смешанная модель (REML)</a></td><td><span class="sig">B1.9</span> есть пропуски, несколько сред или другие случайные эффекты</td><td>Любая структура случайных эффектов</td><td>Модель задаёте сами</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B1.10</span> Роль блока назначена; 16 сортов в блоках по 4 внутри трёх повторностей, пары встречаются вместе 0 или 1 раз — сигнал срабатывает как сильный.</li>
+      <li><span class="sig">B5.4</span> (подсказка) Сравнения — по модели с блоками: скорректированные средние, SED и буквы уже в результате метода.</li>
+      <li> Если эффективность близка к 1, блоки почти не различались — результат почти совпадёт с анализом полными блоками.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>Отберите сорта по <b><a class="mlink" href="/ru/methods/mean_comparisons/" title="Открыть описание метода">сравнениям средних</a></b> или оцените <b><a class="mlink" href="/ru/methods/heritability/" title="Открыть описание метода">наследуемость</a></b>, если сорта — выборка из популяции.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Patterson &amp; Williams 1976; John &amp; Williams 1995</li>
+      <li>Тестов, вызывающих метод: 7</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R, lm + lme4 (lmer, REML), emmeans, lmerTest, 21.12.2026): внутриблочные SS — последовательный lm; σ²блока, σ², F Вальда — lme4::lmer; скорректированные средние и SED — emmeans; df Кенварда–Роджера — lmerTest; эффективность — остаток lm с полными блоками</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=alpha_lattice_anova&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/bibd_anova/"><small>← Предыдущий</small>Неполные блоки (BIBD)</a><a class="next" href="/ru/methods/equivalence_test/"><small>Следующий →</small>Тест эквивалентности (TOST)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=alpha_lattice_anova&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#alpha_lattice_anova">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#alpha_lattice_anova" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

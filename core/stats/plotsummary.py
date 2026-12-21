@@ -222,7 +222,7 @@ def _model_tables(params: dict) -> dict[str, Any]:
     return out
 
 
-_COMPARISONS = {"tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "rcbd_anova",
+_COMPARISONS = {"alpha_lattice_anova", "tukey_hsd", "scheffe_test", "welch_anova", "treatment_means", "rcbd_anova",
                 "rcbd_subsampling_anova", "bibd_anova", "mean_comparisons", "rm_anova",
                 "simple_effects", "two_proportions", "mcnemar_test"}
 _BLOCKED = {"rcbd_anova", "rcbd_subsampling_anova"}
@@ -526,7 +526,7 @@ def _comparison_plots(method: str, result: dict) -> dict[str, Any]:
         out["differences"] = diff
     if method in _TABLES:
         out.update(_model_tables(params))
-    if method in ("mean_comparisons", "polynomial_contrasts"):
+    if method in ("mean_comparisons", "polynomial_contrasts", "alpha_lattice_anova"):
         means = means_from_rows(params.get("means", []), back=False, label_key="level")
         if means:
             out["means_ci"] = _numeric_levels(means) if method == "polynomial_contrasts" else means
