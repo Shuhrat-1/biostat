@@ -241,6 +241,7 @@ const METHOD_MODULES: Record<string, string> = {
   describe_by_group: "core.stats.group_summary",
   sampling_scheme_power: "core.stats.sampling",
   replication_plan: "core.stats.power_plan",
+  split_plot_plan: "core.stats.power_plan",
   curve_in_blocks: "core.stats.curve_designs",
   nonlinear_in_blocks: "core.stats.curve_designs",
   unbalanced_anova: "core.stats.unbalanced",
@@ -480,12 +481,15 @@ export function unpackColumnLists(
   } as ParsedTable;
 }
 
+/** Методы планирования без файла: вызов без колонок. */
+const NO_DATA_METHODS = new Set(["sampling_scheme_power", "replication_plan", "split_plot_plan"]);
+
 /** Вид вызова метода в core/runner.py: как роли превращаются в аргументы функции. */
 export function methodKind(method: string): string {
   return (
     method === "describe_all"
       ? "summary"
-      : method === "sampling_scheme_power" || method === "replication_plan"
+      : NO_DATA_METHODS.has(method)
         ? "planning"
       : BLOCKED_METHODS.has(method)
         ? "blocked"
@@ -750,7 +754,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "gge_biplot" || method === "ammi_analysis") return ["value", "factor_a", "factor_b"];
-  if (method === "sampling_scheme_power" || method === "replication_plan") return [];
+  if (NO_DATA_METHODS.has(method)) return [];
   if (method === "curve_in_blocks" || method === "nonlinear_in_blocks") return ["value", "x"];
   if (method === "ordinal_regression" || method === "frequency_table") return ["response"];
   if (STRUCTURED_METHODS.has(method)) return ["value", "group"];
@@ -921,6 +925,8 @@ export interface PlotBundle {
     diagonal?: boolean;
     /** Подписи точек для подсказки (состав подмножества). */
     labels?: string[];
+    /** Несколько линий с легендой (мощность сравнений split-plot); имя — ключ сравнения. */
+    series?: { name: string; points: number[][] }[];
   }[];
   /** Горизонтальные столбцы (MSEP моделей); best — подпись лучшей. */
   bars?: { kind: "msep" | "steps_aic" | "steps_f" | "power"; items: { label: string; value: number }[];

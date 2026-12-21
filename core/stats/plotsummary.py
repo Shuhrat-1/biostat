@@ -430,6 +430,19 @@ def _power_curve(params: dict) -> dict | None:
             "x_name": "", "line": True}
 
 
+def _split_power_curves(params: dict) -> dict | None:
+    """Split-plot: мощность четырёх сравнений против m и целевая мощность (Example 10.2)."""
+    rows = params.get("split_plot_table") or []
+    series = [{"name": key, "points": _pairs([r.get("m") for r in rows],
+                                             [r.get(f"{key}_power") for r in rows])}
+              for key in ("a_in_b", "a", "b", "b_in_a")]
+    if any(len(s["points"]) < 2 for s in series):
+        return None
+    target = params.get("target_power")
+    return {"kind": "power_vs_n", "points": series[0]["points"], "series": series,
+            "ref": [target] if _ok(target) else [], "x_name": "", "line": True}
+
+
 def _subset_scatters(params: dict) -> list[dict]:
     """Все подмножества: Cp (с линией Cp = p) и R²adj против числа параметров p."""
     subsets = (params.get("subsets") or [])[:MAX_SUBSETS]
@@ -568,6 +581,8 @@ def _model_plots(method: str, result: dict) -> dict[str, Any]:
         out.update({"group_curves": curves, "scatter": None})
     extra = _extra_scatters(params) + _subset_scatters(params)
     if method in ("replication_power", "replication_plan") and (power := _power_curve(params)):
+        extra.append(power)
+    if method == "split_plot_plan" and (power := _split_power_curves(params)):
         extra.append(power)
     if extra:
         out["extra_scatter"] = extra

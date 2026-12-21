@@ -30,7 +30,7 @@ LABELS = json.loads((WEB / "treeLabels.json").read_text(encoding="utf-8"))
 BY_ID = {n["id"]: n for n in TREE}
 SPECS = {s.method: s for s in CATALOG}
 KINDS = {"choice", "test", "pre", "leaf", "post"}
-DEAD_ENDS = {"P.splitpower", "R2.censored", "R2.multivariate", "DIAG.serial"}
+DEAD_ENDS = {"R2.censored", "R2.multivariate", "DIAG.serial"}
 
 
 def _children(node_id: str) -> list[dict]:
@@ -158,12 +158,11 @@ def test_every_dead_end_has_its_own_text(lang):
     assert len(set(texts.values())) == len(dead) and all(len(t) > 80 for t in texts.values())
 
 
-def test_split_plot_power_dead_end_does_not_send_away_for_a_missing_method():
-    """Расчёт в ядре есть (core/stats/power.py), нет только формы — текст об этом."""
-    from core.stats.power import split_plot_power
-
-    assert callable(split_plot_power)
-    assert "в ядре BioStat уже есть" in LABELS["ru"]["dead"]["P.splitpower"]
+def test_split_plot_power_leaf_is_a_method_now():
+    """Бывший тупик P.splitpower: у расчёта ядра (Table 10.4) появилась форма split_plot_plan."""
+    leaf = next(n for n in TREE if n["id"] == "P.splitpower")
+    assert leaf["method"] == "split_plot_plan" and "status" not in leaf
+    assert all("P.splitpower" not in LABELS[lang]["dead"] for lang in LABELS)
 
 
 CONTEXTS = {"experiment", "observation", "unknown"}

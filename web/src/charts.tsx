@@ -1148,6 +1148,7 @@ function extraScatterOption(e: NonNullable<PlotBundle["extra_scatter"]>[number],
     series.push({ type: "line", data: [[lo, lo], [hi, hi]], symbol: "none", silent: true,
       lineStyle: { color: chart.ref, type: "dashed" } });
   }
+  if (e.series) return seriesOption(e, xName, t(yKey), t);
   const ys = e.points.map((p) => p[1]).concat(e.ref);
   const tip = (p: any) => {
     const [x, y, row] = e.points[p.dataIndex] ?? [];
@@ -1162,6 +1163,25 @@ function extraScatterOption(e: NonNullable<PlotBundle["extra_scatter"]>[number],
     yAxis: { type: "value", name: t(yKey), ...AXIS_STYLE,
       ...(e.kind === "power_vs_n" ? { min: 0, max: 1 } : bounds(ys)) },
     series,
+  };
+}
+
+/** Несколько линий мощности с легендой (split-plot): цвета групп, опорная — цель. */
+function seriesOption(e: NonNullable<PlotBundle["extra_scatter"]>[number], xName: string, yName: string,
+  t: T): Option {
+  const named = (e.series ?? []).map((sr) => ({ ...sr, label: t(`plots.series.${sr.name}`) }));
+  return {
+    grid: { ...BASE_GRID, top: 56 },
+    color: [...chart.categorical],
+    legend: { top: 8, textStyle: { color: c.muted } },
+    tooltip: { trigger: "axis", valueFormatter: (v: number) => fmt(v) },
+    xAxis: { type: "value", scale: true, name: xName, minInterval: 1, ...AXIS_STYLE },
+    yAxis: { type: "value", name: yName, min: 0, max: 1, ...AXIS_STYLE },
+    series: named.map((sr, i) => ({
+      type: "line", name: sr.label, data: sr.points, symbolSize: 5,
+      markLine: i === 0 && e.ref.length ? { silent: true, symbol: "none", label: { show: false },
+        lineStyle: { color: chart.ref, type: "dashed" }, data: e.ref.map((y) => ({ yAxis: y })) } : undefined,
+    })),
   };
 }
 

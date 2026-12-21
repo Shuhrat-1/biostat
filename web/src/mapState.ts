@@ -172,7 +172,7 @@ const NO_CAUSAL_READING = new Set([
   "describe_all", "describe_by_group", "frequency_table", "mean_ci", "chi2_goodness_of_fit",
   "normality_test", "bartlett_test", "anova_residuals",
   "one_proportion", "one_sample_t", "one_sample_wilcoxon",
-  "replication_power", "replication_plan", "sampling_scheme_power",
+  "replication_power", "replication_plan", "sampling_scheme_power", "split_plot_plan",
 ]);
 
 /** Результату метода в наблюдательном исследовании нужна оговорка [кн. стр. 3]. */

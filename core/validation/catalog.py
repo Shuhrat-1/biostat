@@ -753,6 +753,30 @@ CATALOG: list[MethodSpec] = [
         description="Сколько повторностей нужно, если пилотных данных нет: вариация задаётся числом.",
     ),
     MethodSpec(
+        method="split_plot_plan",
+        label="Мощность split-plot: повторность для главного фактора и подфактора",
+        group="Планирование опыта",
+        slots={},
+        slot_labels={},
+        params=[
+            # Пример — Example 10.2 книги (t_A = 3, s² = 0.25, σ²_W = 0.1·s², δ = 0.8; Table 10.4).
+            Param("n_a", "Уровней главного фактора A (на делянках)", "number", 3, min=2, max=100),
+            Param("n_b", "Уровней фактора B (на поделянках)", "number", 4, min=2, max=100),
+            Param("variation_kind", "Как задана вариация поделянок", "select", "s2",
+                  options=["s2", "sd", "cv", "range"]),
+            Param("variation", "Вариация поделянок (s², SD, %CV или размах max − min)", "float", 0.0,
+                  min=0.0, max=1e12),
+            Param("mean", "Ожидаемое среднее (для %CV)", "float", 0.0, min=0.0, max=1e12),
+            Param("sigma2_w", "Вариация между делянками σ²_W (компонент; часто 0.1–1 × s²)", "float",
+                  0.0, min=0.0, max=1e12),
+            Param("delta", "Разность, которую нужно обнаружить (δ)", "float", 0.0, min=0.0, max=1e9),
+            Param("target_power", "Целевая мощность", "float", 0.8, min=0.5, max=0.99),
+            Param("n_max", "Максимум повторностей m", "number", 20, min=3, max=200),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Сколько блоков нужно в split-plot: мощность сравнений A и B на делянках и поделянках.",
+    ),
+    MethodSpec(
         method="equivalence_test",
         label="Тест эквивалентности (TOST)",
         group="Сравнение нескольких групп",
@@ -1521,7 +1545,7 @@ def _slot_satisfiable(
     have_numeric = len(by_type.get(_NUM, []))
     if spec.method == "describe_all":
         return have_numeric >= 1
-    if spec.method in ("sampling_scheme_power", "replication_plan"):  # планирование без данных
+    if spec.method in ("sampling_scheme_power", "replication_plan", "split_plot_plan"):  # без данных
         return True
     if spec.method in _MULTI_VARIATE:  # отклик и не меньше двух x (гл. 14)
         return have_numeric >= 3

@@ -1,0 +1,264 @@
+{
+ "id": "split_plot_plan",
+ "leaf": "P.splitpower",
+ "example": {
+  "t_a": 3,
+  "t_b": 4,
+  "s2": 0.25,
+  "ratio": 0.1,
+  "delta": 0.8,
+  "n_max": 8
+ },
+ "ru": {
+  "description": "Мощность split-plot без пилотных данных: сколько блоков m нужно, чтобы обнаружить разность δ в четырёх сравнениях — A внутри уровня B, главный эффект A, главный эффект B и B внутри уровня A — идея, формулы, допущения и как карта BioStat выбирает этот метод.",
+  "summary": "сколько блоков нужно в опыте с расщеплёнными делянками, когда вариация известна из прошлых опытов",
+  "lead": "В split-plot у фактора A своя, обычно бо́льшая ошибка — разброс целых делянок, у фактора B — разброс субделянок. Поэтому одно и то же число блоков m даёт разную мощность разным сравнениям. Метод перебирает m и показывает SED, df и мощность каждого.",
+  "idea": [
+   "Задают вариацию субделянок $s^2$ (как в [повторности без пилота](method:replication_plan): $s^2$, SD, %CV со средним или размах) и компонент дисперсии между целыми делянками $\\sigma_W^2$. Средний квадрат делянок — $s_w^2 = s^2 + t_B\\sigma_W^2$ (Welham, стр. 251).",
+   "Для каждого m считаются SED и df четырёх сравнений и мощность по нецентральному t. Сравнения A используют ошибку делянок: при малом m у них мало df, и мощность падает сильнее всего (Welham, стр. 250–252). Сравнения B идут по остатку субделянок [BioStat].",
+   "Пример — Welham, Example 10.2: $t_A$ = ⟦t_a⟧, $t_B$ = ⟦t_b⟧, $s^2$ = ⟦s2:.2f⟧, $\\sigma_W^2$ = ⟦sigma2_w:.3f⟧ (0.1·$s^2$), δ = ⟦delta:.1f⟧. Мощность 0.8 для A внутри уровня B достигается при m = ⟦m_a_in_b⟧, для главного эффекта A — при m = ⟦m_a⟧, для главного эффекта B — при m = ⟦m_b⟧ (Welham, Table 10.4)."
+  ],
+  "formulas": [
+   {
+    "title": "Сравнения фактора A (ошибка делянок)",
+    "tex": "\\mathrm{SED}_{A|B} = \\sqrt{\\frac{2\\,[\\,s_w^2 + (t_B - 1)\\,s^2\\,]}{t_B\\,m}},\\qquad \\mathrm{SED}_{A} = \\sqrt{\\frac{2\\,s_w^2}{t_B\\,m}},\\qquad s_w^2 = s^2 + t_B\\,\\sigma_W^2",
+    "text_after": "Для A внутри уровня B ошибка собрана из двух страт, df — по Саттертуэйту $\\nu$ (Welham, стр. 251). При m = 6: SED ⟦r6_a_in_b_sed:.2f⟧, $\\nu$ = ⟦r6_a_in_b_df:.2f⟧; у главного A — SED ⟦r6_a_sed:.2f⟧ и $(t_A - 1)(m - 1)$ = ⟦r6_a_df:.0f⟧ df (Welham, Table 10.4)."
+   },
+   {
+    "title": "Сравнения фактора B (остаток субделянок)",
+    "tex": "\\mathrm{SED}_{B} = \\sqrt{\\frac{2\\,s^2}{t_A\\,m}},\\qquad \\mathrm{SED}_{B|A} = \\sqrt{\\frac{2\\,s^2}{m}},\\qquad \\mathrm{df} = t_A\\,(t_B - 1)\\,(m - 1)",
+    "text_after": "При m = 6: SED ⟦r6_b_sed:.3f⟧ и ⟦r6_b_in_a_sed:.3f⟧, ⟦r6_b_df:.0f⟧ df [BioStat]."
+   },
+   {
+    "title": "Мощность двустороннего теста",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\nu}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\nu\\right) + F_t\\!\\left(-t_{\\nu}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\nu\\right)",
+    "text_after": "При m = 6 мощность A внутри B ⟦r6_a_in_b_power:.3f⟧, главного A ⟦r6_a_power:.3f⟧ (Welham, Table 10.4), главного B ⟦r6_b_power:.3f⟧, B внутри A ⟦r6_b_in_a_power:.3f⟧."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 10.2 и Table 10.4: $t_A$ = ⟦t_a⟧, $t_B$ = ⟦t_b⟧, $s^2$ = ⟦s2:.2f⟧, $\\sigma_W^2$ = ⟦sigma2_w:.3f⟧, δ = ⟦delta:.1f⟧, $\\alpha_s$ = 0.05. m = 3: A внутри B — SED ⟦r3_a_in_b_sed:.2f⟧, $\\nu$ ⟦r3_a_in_b_df:.2f⟧, мощность ⟦r3_a_in_b_power:.3f⟧; главный A — SED ⟦r3_a_sed:.2f⟧, ⟦r3_a_df:.0f⟧ df, мощность ⟦r3_a_power:.3f⟧. m = 6: ⟦r6_a_in_b_power:.3f⟧ и ⟦r6_a_power:.3f⟧."
+  },
+  "pros": [
+   "**Четыре сравнения сразу:** видно, какое из них требует больше всего блоков (Welham, стр. 250–252) [BioStat].",
+   "**Ошибка делянок учтена:** главный A получает свои $(t_A - 1)(m - 1)$ df, а не df остатка (Welham, стр. 251).",
+   "**Без пилота:** вариация субделянок — $s^2$, SD, %CV или размах, как в расчёте повторности (Welham, стр. 243–245).",
+   "**Заметка о малом числе df делянок:** правило 10–20 df для оценки $s_w^2$ (Welham, стр. 245)."
+  ],
+  "cons": [
+   "**Нужен $\\sigma_W^2$:** его редко знают; результат сильно зависит от этого числа — проверьте диапазон (Welham, стр. 251).",
+   "**Мощность — для сравнения двух средних:** не для F-теста фактора и без поправки на множественные сравнения (Welham, стр. 248–249).",
+   "**Полные блоки и равная повторность:** неполные и несбалансированные планы — отдельно (Welham, стр. 250).",
+   "**B главный и B внутри A — не из таблицы книги:** формулы стандартные, сверка — с R [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Вариация переносится на новый опыт",
+    "meaning": "$s^2$ и $\\sigma_W^2$ взяты из опытов с теми же делянками, условиями и методикой (Welham, стр. 245).",
+    "biostat": "Не проверяется: вариацию задают в форме."
+   },
+   {
+    "name": "Допущения модели split-plot",
+    "meaning": "Нормальные отклонения, одна дисперсия в каждой страте, независимые делянки и субделянки (Welham, стр. 250).",
+    "biostat": "Не проверяется: данных нет."
+   }
+  ],
+  "map_intro": [
+   "Карта ведёт сюда с первой развилки: «Что нужно сделать?» → «Спланировать опыт» → «Мощность split-plot». Сигнала за лист нет: данных ещё нет."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_plan",
+    "signals": [],
+    "when": "один фактор или факторы на делянках одного размера",
+    "advantage": "Одна ошибка — проще и без $\\sigma_W^2$",
+    "cost": "Не различает ошибки делянок и субделянок"
+   }
+  ],
+  "checks": [],
+  "next": "В отчёте о плане — откуда взяты $s^2$ и $\\sigma_W^2$, δ и $\\alpha_s$, выбранное m и мощность каждого сравнения (Welham, стр. 243, 248–252). После опыта его $s^2$ и $s_w^2$ из [split-plot ANOVA](method:split_plot_anova) можно сравнить с заданными.",
+  "sources": {
+   "model": "Welham et al. (2015), стр. 241–252 (Example 10.2, Table 10.4).",
+   "pros_cons": "Welham et al. (2015), стр. 243–252; [BioStat].",
+   "assumptions": "Welham et al. (2015), стр. 245, 250."
+  },
+  "symbols": [
+   "m_tA_tB",
+   "s2_w_s2",
+   "sigma2_W",
+   "d_delta_plan",
+   "alpha_s",
+   "SED",
+   "nu_satt",
+   "F_nct",
+   "power_beta"
+  ]
+ },
+ "en": {
+  "description": "Split-plot power without pilot data: how many blocks m are needed to detect a difference δ in four comparisons — A within a level of B, the main effect of A, the main effect of B and B within a level of A — idea, formulas, assumptions and how the BioStat map chooses this method.",
+  "summary": "how many blocks a split-plot experiment needs when the variation is known from earlier experiments",
+  "lead": "In a split-plot, factor A has its own, usually larger error — the variation of whole plots — while factor B has the subplot variation. So the same number of blocks m gives different power to different comparisons. The method steps through m and shows the SED, df and power of each.",
+  "idea": [
+   "You enter the subplot variation $s^2$ (as in [replication without pilot data](method:replication_plan): $s^2$, SD, %CV with a mean, or range) and the variance component between whole plots $\\sigma_W^2$. The whole-plot mean square is $s_w^2 = s^2 + t_B\\sigma_W^2$ (Welham, p. 251).",
+   "For each m the SED and df of the four comparisons and the power from the non-central t are computed. Comparisons of A use the whole-plot error: with small m they have few df and lose the most power (Welham, pp. 250–252). Comparisons of B use the subplot residual [BioStat].",
+   "Example — Welham, Example 10.2: $t_A$ = ⟦t_a⟧, $t_B$ = ⟦t_b⟧, $s^2$ = ⟦s2:.2f⟧, $\\sigma_W^2$ = ⟦sigma2_w:.3f⟧ (0.1·$s^2$), δ = ⟦delta:.1f⟧. Power 0.8 for A within a level of B is reached at m = ⟦m_a_in_b⟧, for the main effect of A at m = ⟦m_a⟧, for the main effect of B at m = ⟦m_b⟧ (Welham, Table 10.4)."
+  ],
+  "formulas": [
+   {
+    "title": "Comparisons of factor A (whole-plot error)",
+    "tex": "\\mathrm{SED}_{A|B} = \\sqrt{\\frac{2\\,[\\,s_w^2 + (t_B - 1)\\,s^2\\,]}{t_B\\,m}},\\qquad \\mathrm{SED}_{A} = \\sqrt{\\frac{2\\,s_w^2}{t_B\\,m}},\\qquad s_w^2 = s^2 + t_B\\,\\sigma_W^2",
+    "text_after": "For A within a level of B the error combines two strata, with Satterthwaite df $\\nu$ (Welham, p. 251). At m = 6: SED ⟦r6_a_in_b_sed:.2f⟧, $\\nu$ = ⟦r6_a_in_b_df:.2f⟧; for the main effect of A — SED ⟦r6_a_sed:.2f⟧ and $(t_A - 1)(m - 1)$ = ⟦r6_a_df:.0f⟧ df (Welham, Table 10.4)."
+   },
+   {
+    "title": "Comparisons of factor B (subplot residual)",
+    "tex": "\\mathrm{SED}_{B} = \\sqrt{\\frac{2\\,s^2}{t_A\\,m}},\\qquad \\mathrm{SED}_{B|A} = \\sqrt{\\frac{2\\,s^2}{m}},\\qquad \\mathrm{df} = t_A\\,(t_B - 1)\\,(m - 1)",
+    "text_after": "At m = 6: SED ⟦r6_b_sed:.3f⟧ and ⟦r6_b_in_a_sed:.3f⟧, ⟦r6_b_df:.0f⟧ df [BioStat]."
+   },
+   {
+    "title": "Power of the two-sided test",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\nu}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\nu\\right) + F_t\\!\\left(-t_{\\nu}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\nu\\right)",
+    "text_after": "At m = 6 the power is ⟦r6_a_in_b_power:.3f⟧ for A within B and ⟦r6_a_power:.3f⟧ for the main effect of A (Welham, Table 10.4), ⟦r6_b_power:.3f⟧ for the main effect of B and ⟦r6_b_in_a_power:.3f⟧ for B within A."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 10.2 and Table 10.4: $t_A$ = ⟦t_a⟧, $t_B$ = ⟦t_b⟧, $s^2$ = ⟦s2:.2f⟧, $\\sigma_W^2$ = ⟦sigma2_w:.3f⟧, δ = ⟦delta:.1f⟧, $\\alpha_s$ = 0.05. m = 3: A within B — SED ⟦r3_a_in_b_sed:.2f⟧, $\\nu$ ⟦r3_a_in_b_df:.2f⟧, power ⟦r3_a_in_b_power:.3f⟧; main effect of A — SED ⟦r3_a_sed:.2f⟧, ⟦r3_a_df:.0f⟧ df, power ⟦r3_a_power:.3f⟧. m = 6: ⟦r6_a_in_b_power:.3f⟧ and ⟦r6_a_power:.3f⟧."
+  },
+  "pros": [
+   "**Four comparisons at once:** you see which needs the most blocks (Welham, pp. 250–252) [BioStat].",
+   "**The whole-plot error is respected:** the main effect of A gets its own $(t_A - 1)(m - 1)$ df, not the residual df (Welham, p. 251).",
+   "**No pilot needed:** the subplot variation is entered as $s^2$, SD, %CV or range, as in the replication calculation (Welham, pp. 243–245).",
+   "**Note on few whole-plot df:** the 10–20 df rule for estimating $s_w^2$ (Welham, p. 245)."
+  ],
+  "cons": [
+   "**Needs $\\sigma_W^2$:** it is seldom known and the result depends strongly on it — check a range (Welham, p. 251).",
+   "**Power is for comparing two means:** not for the F test of a factor and without a multiple-comparison correction (Welham, pp. 248–249).",
+   "**Complete blocks and equal replication:** incomplete or unbalanced designs need a separate calculation (Welham, p. 250).",
+   "**Main effect of B and B within A are not in the book's table:** the formulas are standard, checked against R [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The variation carries over to the new experiment",
+    "meaning": "$s^2$ and $\\sigma_W^2$ come from experiments with the same plots, conditions and methods (Welham, p. 245).",
+    "biostat": "Not checked: the variation is entered in the form."
+   },
+   {
+    "name": "Split-plot model assumptions",
+    "meaning": "Normal deviations, one variance within each stratum, independent whole plots and subplots (Welham, p. 250).",
+    "biostat": "Not checked: there are no data."
+   }
+  ],
+  "map_intro": [
+   "The map leads here from the first branch: “What do you need?” → “Plan an experiment” → “Split-plot power”. The leaf has no signal: there are no data yet."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_plan",
+    "signals": [],
+    "when": "one factor, or all factors on plots of the same size",
+    "advantage": "A single error — simpler and no $\\sigma_W^2$",
+    "cost": "Does not separate whole-plot and subplot errors"
+   }
+  ],
+  "checks": [],
+  "next": "In the plan report — where $s^2$ and $\\sigma_W^2$ came from, δ and $\\alpha_s$, the chosen m and the power of each comparison (Welham, pp. 243, 248–252). After the experiment, its $s^2$ and $s_w^2$ from the [split-plot ANOVA](method:split_plot_anova) can be compared with the planned values.",
+  "sources": {
+   "model": "Welham et al. (2015), pp. 241–252 (Example 10.2, Table 10.4).",
+   "pros_cons": "Welham et al. (2015), pp. 243–252; [BioStat].",
+   "assumptions": "Welham et al. (2015), pp. 245, 250."
+  },
+  "symbols": [
+   "m_tA_tB",
+   "s2_w_s2",
+   "sigma2_W",
+   "d_delta_plan",
+   "alpha_s",
+   "SED",
+   "nu_satt",
+   "F_nct",
+   "power_beta"
+  ]
+ },
+ "pt": {
+  "description": "Potência em parcelas subdivididas sem dados piloto: quantos blocos m são necessários para detetar uma diferença δ em quatro comparações — A dentro de um nível de B, efeito principal de A, efeito principal de B e B dentro de um nível de A — ideia, fórmulas, pressupostos e como o mapa do BioStat escolhe este método.",
+  "summary": "quantos blocos um ensaio em parcelas subdivididas precisa quando a variação é conhecida de ensaios anteriores",
+  "lead": "Em parcelas subdivididas, o fator A tem o seu próprio erro, em geral maior — a variação das parcelas principais —, e o fator B tem a variação das subparcelas. Por isso o mesmo número de blocos m dá potências diferentes a comparações diferentes. O método percorre m e mostra o EPD, os gl e a potência de cada uma.",
+  "idea": [
+   "Indica-se a variação das subparcelas $s^2$ (como na [repetição sem dados piloto](method:replication_plan): $s^2$, DP, %CV com a média ou amplitude) e a componente de variância entre parcelas principais $\\sigma_W^2$. O quadrado médio das parcelas é $s_w^2 = s^2 + t_B\\sigma_W^2$ (Welham, p. 251).",
+   "Para cada m calculam-se o EPD e os gl das quatro comparações e a potência pela t não central. As comparações de A usam o erro das parcelas: com m pequeno têm poucos gl e perdem mais potência (Welham, pp. 250–252). As comparações de B usam o resíduo das subparcelas [BioStat].",
+   "Exemplo — Welham, Example 10.2: $t_A$ = ⟦t_a⟧, $t_B$ = ⟦t_b⟧, $s^2$ = ⟦s2:.2f⟧, $\\sigma_W^2$ = ⟦sigma2_w:.3f⟧ (0.1·$s^2$), δ = ⟦delta:.1f⟧. A potência 0.8 para A dentro de um nível de B atinge-se com m = ⟦m_a_in_b⟧, para o efeito principal de A com m = ⟦m_a⟧ e para o efeito principal de B com m = ⟦m_b⟧ (Welham, Table 10.4)."
+  ],
+  "formulas": [
+   {
+    "title": "Comparações do fator A (erro das parcelas)",
+    "tex": "\\mathrm{SED}_{A|B} = \\sqrt{\\frac{2\\,[\\,s_w^2 + (t_B - 1)\\,s^2\\,]}{t_B\\,m}},\\qquad \\mathrm{SED}_{A} = \\sqrt{\\frac{2\\,s_w^2}{t_B\\,m}},\\qquad s_w^2 = s^2 + t_B\\,\\sigma_W^2",
+    "text_after": "Para A dentro de um nível de B o erro combina dois estratos, com gl de Satterthwaite $\\nu$ (Welham, p. 251). Com m = 6: EPD ⟦r6_a_in_b_sed:.2f⟧, $\\nu$ = ⟦r6_a_in_b_df:.2f⟧; para o efeito principal de A — EPD ⟦r6_a_sed:.2f⟧ e $(t_A - 1)(m - 1)$ = ⟦r6_a_df:.0f⟧ gl (Welham, Table 10.4)."
+   },
+   {
+    "title": "Comparações do fator B (resíduo das subparcelas)",
+    "tex": "\\mathrm{SED}_{B} = \\sqrt{\\frac{2\\,s^2}{t_A\\,m}},\\qquad \\mathrm{SED}_{B|A} = \\sqrt{\\frac{2\\,s^2}{m}},\\qquad \\mathrm{df} = t_A\\,(t_B - 1)\\,(m - 1)",
+    "text_after": "Com m = 6: EPD ⟦r6_b_sed:.3f⟧ e ⟦r6_b_in_a_sed:.3f⟧, ⟦r6_b_df:.0f⟧ gl [BioStat]."
+   },
+   {
+    "title": "Potência do teste bilateral",
+    "tex": "1 - \\beta_s = 1 - F_t\\!\\left(t_{\\nu}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\nu\\right) + F_t\\!\\left(-t_{\\nu}[\\alpha_s/2],\\ \\frac{\\delta}{\\mathrm{SED}},\\ \\nu\\right)",
+    "text_after": "Com m = 6 a potência é ⟦r6_a_in_b_power:.3f⟧ para A dentro de B e ⟦r6_a_power:.3f⟧ para o efeito principal de A (Welham, Table 10.4), ⟦r6_b_power:.3f⟧ para o efeito principal de B e ⟦r6_b_in_a_power:.3f⟧ para B dentro de A."
+   }
+  ],
+  "example_table": {
+   "note": "Welham, Example 10.2 e Table 10.4: $t_A$ = ⟦t_a⟧, $t_B$ = ⟦t_b⟧, $s^2$ = ⟦s2:.2f⟧, $\\sigma_W^2$ = ⟦sigma2_w:.3f⟧, δ = ⟦delta:.1f⟧, $\\alpha_s$ = 0.05. m = 3: A dentro de B — EPD ⟦r3_a_in_b_sed:.2f⟧, $\\nu$ ⟦r3_a_in_b_df:.2f⟧, potência ⟦r3_a_in_b_power:.3f⟧; efeito principal de A — EPD ⟦r3_a_sed:.2f⟧, ⟦r3_a_df:.0f⟧ gl, potência ⟦r3_a_power:.3f⟧. m = 6: ⟦r6_a_in_b_power:.3f⟧ e ⟦r6_a_power:.3f⟧."
+  },
+  "pros": [
+   "**Quatro comparações de uma vez:** vê-se qual precisa de mais blocos (Welham, pp. 250–252) [BioStat].",
+   "**O erro das parcelas é respeitado:** o efeito principal de A tem os seus $(t_A - 1)(m - 1)$ gl, não os gl do resíduo (Welham, p. 251).",
+   "**Sem piloto:** a variação das subparcelas é indicada como $s^2$, DP, %CV ou amplitude, como no cálculo da repetição (Welham, pp. 243–245).",
+   "**Nota sobre poucos gl das parcelas:** a regra de 10–20 gl para estimar $s_w^2$ (Welham, p. 245)."
+  ],
+  "cons": [
+   "**É preciso $\\sigma_W^2$:** raramente é conhecido e o resultado depende muito dele — verifique um intervalo (Welham, p. 251).",
+   "**A potência é para comparar duas médias:** não para o teste F de um fator e sem correção para comparações múltiplas (Welham, pp. 248–249).",
+   "**Blocos completos e repetição igual:** delineamentos incompletos ou desequilibrados precisam de um cálculo à parte (Welham, p. 250).",
+   "**O efeito principal de B e B dentro de A não estão na tabela do livro:** as fórmulas são padrão, verificadas com o R [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A variação transfere-se para o novo ensaio",
+    "meaning": "$s^2$ e $\\sigma_W^2$ vêm de ensaios com as mesmas parcelas, condições e métodos (Welham, p. 245).",
+    "biostat": "Não verificado: a variação é indicada no formulário."
+   },
+   {
+    "name": "Pressupostos do modelo de parcelas subdivididas",
+    "meaning": "Desvios normais, uma variância em cada estrato, parcelas e subparcelas independentes (Welham, p. 250).",
+    "biostat": "Não verificado: não há dados."
+   }
+  ],
+  "map_intro": [
+   "O mapa chega aqui a partir da primeira bifurcação: «O que é preciso fazer?» → «Planear um ensaio» → «Potência split-plot». A folha não tem sinal: ainda não há dados."
+  ],
+  "neighbours": [
+   {
+    "method": "replication_plan",
+    "signals": [],
+    "when": "um fator, ou todos os fatores em parcelas do mesmo tamanho",
+    "advantage": "Um só erro — mais simples e sem $\\sigma_W^2$",
+    "cost": "Não separa os erros das parcelas e das subparcelas"
+   }
+  ],
+  "checks": [],
+  "next": "No relatório do plano — de onde vêm $s^2$ e $\\sigma_W^2$, δ e $\\alpha_s$, o m escolhido e a potência de cada comparação (Welham, pp. 243, 248–252). Depois do ensaio, o seu $s^2$ e $s_w^2$ da [ANOVA em parcelas subdivididas](method:split_plot_anova) podem comparar-se com os valores planeados.",
+  "sources": {
+   "model": "Welham et al. (2015), pp. 241–252 (Example 10.2, Table 10.4).",
+   "pros_cons": "Welham et al. (2015), pp. 243–252; [BioStat].",
+   "assumptions": "Welham et al. (2015), pp. 245, 250."
+  },
+  "symbols": [
+   "m_tA_tB",
+   "s2_w_s2",
+   "sigma2_W",
+   "d_delta_plan",
+   "alpha_s",
+   "SED",
+   "nu_satt",
+   "F_nct",
+   "power_beta"
+  ]
+ }
+}

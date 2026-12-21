@@ -596,6 +596,16 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Enter a background variation above zero; %CV also needs an expected mean above zero.`,
     pt: `Indique uma variação residual acima de zero; o %CV também precisa de uma média esperada acima de zero.`,
   },
+  split_power_not_reached: {
+    ru: `Целевая мощность не достигнута до m = {n_max} для сравнений: {which}.`,
+    en: `The target power is not reached up to m = {n_max} for the comparisons: {which}.`,
+    pt: `A potência pretendida não é atingida até m = {n_max} para as comparações: {which}.`,
+  },
+  split_few_wp_df: {
+    ru: `У главного фактора A при m = {m} всего {df} df делянок: s² делянок оценится неточно (правило 10–20 df).`,
+    en: `Main factor A has only {df} main-plot df at m = {m}: the main-plot s² will be estimated imprecisely (10–20 df rule).`,
+    pt: `O fator principal A tem só {df} gl de parcelas com m = {m}: o s² das parcelas será estimado com pouca precisão (regra de 10–20 gl).`,
+  },
   plan_worst_unreached: {
     ru: `При неблагоприятной вариации цель не достигается до n = {n_max}.`,
     en: `With the unfavorable variation the target is not reached up to n = {n_max}.`,

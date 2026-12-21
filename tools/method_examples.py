@@ -1685,6 +1685,20 @@ def _replan(cfg: dict) -> dict:
                   "cv_mean": mean, "cv_s2": cv["s2_planning"], "cv_n_recommended": cv["n_recommended"]}
 
 
+def _splitplan(cfg: dict) -> dict:
+    """split_plot_plan: строки r<m>_* при t_A, t_B, s², σ²_W = ratio·s² и δ из cfg (Table 10.4)."""
+    from core.stats.power_plan import split_plot_plan
+
+    s2 = cfg["s2"]
+    res = split_plot_plan(cfg["t_a"], cfg["t_b"], "s2", s2, sigma2_w=cfg["ratio"] * s2,
+                          delta=cfg["delta"], n_max=cfg.get("n_max", 8))
+    out = _scalars(res.statistics) | {k: cfg[k] for k in ("t_a", "t_b", "s2", "ratio", "delta")}
+    out["sigma2_w"] = cfg["ratio"] * s2
+    for row in res.parameters["split_plot_table"]:
+        out |= {f"r{row['m']}_{k}": v for k, v in row.items() if isinstance(v, (int, float))}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1713,7 +1727,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "glm_analysis": _glm, "count_regression": _counts, "beta_regression": _beta, "ordinal_regression": _ordinal,
            "curve_in_blocks": _curve_blocks, "nonlinear_in_blocks": _nonlinear_blocks, "glmm_analysis": _glmm,
            "replication_power": _replication, "sampling_scheme_power": _sampling,
-           "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan}
+           "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
+           "split_plot_plan": _splitplan}
 
 
 def example_values(method: str, cfg: dict) -> dict:
