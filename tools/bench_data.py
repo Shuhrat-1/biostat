@@ -160,6 +160,7 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "smooth_curve": ("main", CURVE, {}),
     "curve_comparison": ("main", CURVE, {}),
     "multiple_regression": ("main", {"y": "ylin"}, MULTI),
+    "cochran_q": ("main", {"response": "yn", "condition": "cond", "subject": "subj"}, {"success": "yes"}),
     "bland_altman": ("main", {"rater_a": "y", "rater_b": "ylin"}, {}),
     "icc": ("main", {}, {"measures": "y, ylin"}),
     "cohen_kappa": ("main", {"rater_a": "yn", "rater_b": "yn2"}, {}),

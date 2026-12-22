@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Q de Cochran (sim/não, medidas repetidas) — BioStat</title>
+    <meta name="description" content="Q de Cochran: comparação das proporções de «sim» nas mesmas unidades em três ou mais condições, P exato, pares de condições por McNemar com correção de Holm, IC das diferenças e letras; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/cochran_q/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/cochran_q/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/cochran_q/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/cochran_q/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/cochran_q/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/cochran_q/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/cochran_q/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/cochran_q/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-several-groups">Comparação de vários grupos</a> › Q de Cochran (sim/não, medidas repetidas)</nav>
+  <h1>Q de Cochran (sim/não, medidas repetidas)</h1>
+  <p class="lead">Cada provador provou três variedades de maçã e disse de cada uma se a compraria. O χ² habitual não serve aqui: supõe que se perguntou a pessoas diferentes sobre cada variedade. Mas uma pessoa diz «sim» a quase tudo e outra a quase nada. O Q de Cochran compara as variedades dentro de cada pessoa.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Para cada unidade vê-se em que condições respondeu «sim». Quem respondeu sempre o mesmo nada diz sobre a diferença entre condições e não influencia Q [proposta: Cochran 1950].</p>
+    <p>Nas restantes verifica-se se os «sim» se juntam nas mesmas condições. Se as condições fossem iguais, os «sim» de cada unidade cairiam em qualquer delas com igual probabilidade.</p>
+    <p>O BioStat percorre todas essas disposições e obtém um P exato. Quando há dados demais para isso, usa-se a aproximação χ² [proposta: Tate &amp; Brown 1970].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>T</mi></mrow><annotation encoding="application/x-tex">G_j,\ L_i,\ T</annotation></semantics></math></span></td><td>número de «sim»: na condição <i>j</i>, na unidade <i>i</i> e no total</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">k,\ n</annotation></semantics></math></span></td><td>número de condições e número de unidades</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>Q</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">Q,\ Q^{*}</annotation></semantics></math></span></td><td>estatística dos dados e de uma disposição ao acaso das respostas dentro das unidades</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>d</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">b,\ c,\ \hat d</annotation></semantics></math></span></td><td>unidades que passaram de «não» a «sim» e de «sim» a «não», e a diferença de proporções</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Q de Cochran</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Q</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>k</mi><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>G</mi><mi>j</mi><mn>2</mn></msubsup><mo>−</mo><msup><mi>T</mi><mn>2</mn></msup><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><mrow><mi>k</mi><mtext> </mtext><mi>T</mi><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>L</mi><mi>i</mi><mn>2</mn></msubsup></mrow></mfrac><mo>∼</mo><msubsup><mi>χ</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">Q = \frac{(k - 1)\,\bigl(k\sum_j G_j^2 - T^2\bigr)}{k\,T - \sum_i L_i^2} \sim \chi^2_{k-1}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">G_j</annotation></semantics></math></span> é o número de «sim» na condição <i>j</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_i</annotation></semantics></math></span> na unidade <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span> no total [proposta: Cochran 1950]. Em zeros e uns é o mesmo que o teste de Friedman, e com duas condições é o de McNemar.</p>
+    <h3>P exato</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msup><mi>Q</mi><mo lspace="0em" rspace="0em">∗</mo></msup><mo>≥</mo><mi>Q</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">P = \Pr\bigl(Q^{*} \ge Q\bigr)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Q</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">Q^{*}</annotation></semantics></math></span> é o valor de Q quando os «sim» se distribuem ao acaso dentro de cada unidade; o número de «sim» da unidade não muda.</p>
+    <h3>Pares de condições</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>d</mi><mo>^</mo></mover><mo>=</mo><mfrac><mrow><mi>b</mi><mo>−</mo><mi>c</mi></mrow><mi>n</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>b</mi><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\hat d = \frac{b - c}{n},\qquad b \sim \mathrm{Bin}\bigl(b + c,\ \tfrac12\bigr)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> unidades passaram de «não» a «sim», <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> ao contrário. O P é exato, com correção de Holm; o IC da diferença soma uma unidade a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> e outra a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> [proposta: Bonett &amp; Price 2012].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Dados didáticos do BioStat (simulados): 24 provadores, três variedades, a pergunta «comprava?». Disseram «sim» à Gala 29%, à Golden 50%, à Fuji 62%. A resposta mudou em 10 pessoas. Q = 9.8, P exato 0.009: as proporções diferem. A Fuji é escolhida mais vezes do que a Gala: a diferença é de 33 pontos percentuais (IC 95% 5–56), P 0.023. Se se esquecer que as pessoas são as mesmas e se calcular o χ² habitual, obtém-se P 0.065, e a diferença passa despercebida.</p>
+    <p class="src">[proposta: Cochran 1950; Tate &amp; Brown 1970; Bonett &amp; Price 2012].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Tem em conta que as unidades são as mesmas:</b> as diferenças entre pessoas ou árvores não escondem a diferença entre condições [proposta: Cochran 1950].</li>
+      <li><b>Exato em amostras pequenas:</b> o P vem da enumeração e não de uma aproximação [BioStat].</li>
+      <li><b>Mostra logo que condições diferem:</b> pares com IC e letras [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Só dá potência quem mudou de resposta:</b> em cem unidades talvez contem dez [BioStat].</li>
+      <li><b>São precisas todas as respostas:</b> uma unidade com falha é excluída por completo [BioStat].</li>
+      <li><b>Um só fator e sem outras variáveis:</b> para considerar o tratamento, a idade ou o local é preciso um GLMM [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Cochran 1950]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Cada unidade respondeu em todas as condições</td><td>Uma linha por unidade em cada condição.</td><td>Verificado: as unidades incompletas são excluídas com uma mensagem, e com repetições o cálculo não corre.</td></tr>
+<tr><td>A resposta é exatamente «sim» ou «não»</td><td>Não se podem converter pontuações em sim/não depois de ver os dados.</td><td>Verifica-se o número de níveis: para três ou mais existe o teste de Friedman.</td></tr>
+<tr><td>As unidades são independentes</td><td>A resposta de uma pessoa não influencia a de outra.</td><td>Não é verificado: depende de como decorreu a avaliação.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Cochran 1950]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Diferenças</span>›<span class="here">3+ medições, resposta sim/não → Q de Cochran</span></div>
+    <p>No mapa o método está ao lado da ANOVA de medidas repetidas e do teste de Friedman: números, pontuações e sim/não nas mesmas unidades. O sinal B0.5 conduz aqui quando a condição e a unidade estão atribuídas e a resposta toma dois valores.</p>
+    <p>Se a tabela tiver uma coluna de tempo e unidades repetidas, o mapa dá a sugestão B0.3 mais cedo, ainda antes da escolha do método.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/mcnemar_test/" title="Abrir a descrição do método">McNemar: resultados binários emparelhados</a></td><td><span class="sig">B0.1</span> (sugestão) há só duas condições: antes e depois</td><td>Mais simples: uma tabela dois por dois</td><td>Não compara mais de duas condições de uma vez</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/friedman/" title="Abrir a descrição do método">Teste de Friedman (postos, medidas repetidas)</a></td><td><span class="sig">B0.5</span> (sugestão) a resposta é uma pontuação e não sim/não</td><td>Usa toda a ordem das pontuações</td><td>Para sim/não nada acrescenta: é o mesmo Q</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM: proporções e contagens com efeitos aleatórios (experimental)</a></td><td><span class="sig">G.4</span> (sugestão) há falhas, um segundo fator ou uma variável numérica</td><td>Usa todos os dados e vários fatores</td><td>Exige mais unidades e a escolha de um modelo</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">B0.5</span> Nestes dados o mapa vê respostas sim/não dos mesmos provadores e indica o Q de Cochran.</li>
+      <li> Veja em quantas unidades a resposta mudou: só elas influenciam a conclusão.</li>
+      <li> Compare as condições pela tabela de pares. Os IC das proporções isoladas sobrepõem-se mesmo quando há diferença.</li>
+      <li> Se muitas unidades tiverem falhas, passe a um GLMM: não as deita fora.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório indique as proporções por condição, Q, gl, P e que é exato, e para os pares a diferença de proporções com IC. Se precisar de outros fatores ou houver falhas, abra o <b><a class="mlink" href="/pt/methods/glmm_analysis/" title="Abrir a descrição do método">GLMM</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Cochran 1950; Tate &amp; Brown 1970</li>
+      <li>Testes que chamam o método: 9</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R (stats), 22.12.2026): Q, gl e P por χ² — friedman.test sobre 0 e 1; P exato — enumeração dos totais por condição; pares — binom.test e p.adjust(&quot;holm&quot;); IC das proporções — prop.test(correct = FALSE)</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=cochran_q&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/rm_anova/"><small>← Anterior</small>ANOVA de medidas repetidas</a><a class="next" href="/pt/methods/friedman/"><small>Seguinte →</small>Teste de Friedman (postos, medidas repetidas)</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=cochran_q&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#cochran_q">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#cochran_q" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

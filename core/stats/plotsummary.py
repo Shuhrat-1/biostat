@@ -741,6 +741,10 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "cochran_q" and params.get("answers"):
+        shares = params["shares"]
+        out["cochran"] = {"success": params["success"], "conditions": params["conditions"], "letters": [r["letters"] for r in shares],
+                          "shares": [[r["proportion"], r["ci_lower"], r["ci_upper"]] for r in shares], **params["answers"]}
     if method == "bland_altman" and params.get("points"):
         out["bland"] = _bland(params)
     if method == "icc" and params.get("measurements"):

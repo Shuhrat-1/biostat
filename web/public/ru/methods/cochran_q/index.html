@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Q Кокрена (да/нет, повторные измерения) — BioStat</title>
+    <meta name="description" content="Q Кокрена: сравнение долей «да» у одних и тех же объектов в трёх и более условиях, точный P, пары условий по Мак-Немару с поправкой Холма, ДИ разностей и буквы; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/cochran_q/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/cochran_q/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/cochran_q/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/cochran_q/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/cochran_q/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/cochran_q/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/cochran_q/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/cochran_q/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-several-groups">Сравнение нескольких групп</a> › Q Кокрена (да/нет, повторные измерения)</nav>
+  <h1>Q Кокрена (да/нет, повторные измерения)</h1>
+  <p class="lead">Каждый из дегустаторов попробовал три сорта яблок и про каждый сказал, купил бы он его. Обычный χ² здесь не годится: он считает, что про каждый сорт спрашивали разных людей. А один человек говорит «да» почти всему, другой почти ничему. Q Кокрена сравнивает сорта внутри каждого человека.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Для каждого объекта смотрят, в каких условиях он ответил «да». Кто ответил везде одинаково, о различии условий ничего не говорит и на Q не влияет [предл.: Cochran 1950].</p>
+    <p>У остальных проверяют, не собираются ли «да» в одних и тех же условиях. Если условия равны, «да» каждого объекта с одинаковой вероятностью попали бы в любые из них.</p>
+    <p>BioStat перебирает все такие расстановки и получает точный P. Когда данных слишком много для перебора, берётся приближение χ² [предл.: Tate &amp; Brown 1970].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>T</mi></mrow><annotation encoding="application/x-tex">G_j,\ L_i,\ T</annotation></semantics></math></span></td><td>число «да»: в условии <i>j</i>, у объекта <i>i</i> и всего</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">k,\ n</annotation></semantics></math></span></td><td>число условий и число объектов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>Q</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">Q,\ Q^{*}</annotation></semantics></math></span></td><td>статистика по данным и при случайной расстановке ответов внутри объектов</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo separator="true">,</mo><mtext> </mtext><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>d</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">b,\ c,\ \hat d</annotation></semantics></math></span></td><td>объекты, сменившие «нет» на «да» и «да» на «нет», и разность долей</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Q Кокрена</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Q</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mtext> </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>k</mi><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>G</mi><mi>j</mi><mn>2</mn></msubsup><mo>−</mo><msup><mi>T</mi><mn>2</mn></msup><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><mrow><mi>k</mi><mtext> </mtext><mi>T</mi><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>L</mi><mi>i</mi><mn>2</mn></msubsup></mrow></mfrac><mo>∼</mo><msubsup><mi>χ</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">Q = \frac{(k - 1)\,\bigl(k\sum_j G_j^2 - T^2\bigr)}{k\,T - \sum_i L_i^2} \sim \chi^2_{k-1}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">G_j</annotation></semantics></math></span> — число «да» в условии <i>j</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_i</annotation></semantics></math></span> — у объекта <i>i</i>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span> — всего [предл.: Cochran 1950]. На нулях и единицах это тот же критерий Фридмана, а при двух условиях — Мак-Немар.</p>
+    <h3>Точный P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msup><mi>Q</mi><mo lspace="0em" rspace="0em">∗</mo></msup><mo>≥</mo><mi>Q</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">P = \Pr\bigl(Q^{*} \ge Q\bigr)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Q</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">Q^{*}</annotation></semantics></math></span> — значение Q при случайной расстановке «да» внутри каждого объекта; число «да» у объекта при этом не меняется.</p>
+    <h3>Пары условий</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>d</mi><mo>^</mo></mover><mo>=</mo><mfrac><mrow><mi>b</mi><mo>−</mo><mi>c</mi></mrow><mi>n</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>b</mi><mo>∼</mo><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>b</mi><mo>+</mo><mi>c</mi><mo separator="true">,</mo><mtext> </mtext><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\hat d = \frac{b - c}{n},\qquad b \sim \mathrm{Bin}\bigl(b + c,\ \tfrac12\bigr)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> объектов сменили «нет» на «да», <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> — наоборот. P точный, с поправкой Холма; ДИ разности — с добавкой по одному объекту в <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> [предл.: Bonett &amp; Price 2012].</p>
+    <h3>На примере</h3>
+    <p class="note">Учебные данные BioStat (имитация): 24 дегустатора, три сорта, вопрос «купил бы?». «Да» сказали про «Гала» 29%, про «Голден» 50%, про «Фуджи» 62%. Ответ менялся у 10 человек. Q = 9.8, точный P 0.009: доли различаются. «Фуджи» выбирают чаще, чем «Гала»: разность 33 процентных пункта (95% ДИ 5–56), P 0.023. Если забыть, что люди одни и те же, и посчитать обычный χ², получится P 0.065, и различие будет упущено.</p>
+    <p class="src">[предл.: Cochran 1950; Tate &amp; Brown 1970; Bonett &amp; Price 2012].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Учитывает, что объекты одни и те же:</b> различия между людьми или деревьями не мешают увидеть различие условий [предл.: Cochran 1950].</li>
+      <li><b>Точен на малых выборках:</b> P получается перебором, а не приближением [BioStat].</li>
+      <li><b>Сразу показывает, какие условия различаются:</b> пары с ДИ и буквы [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Мощность дают только те, кто менял ответ:</b> из сотни объектов может работать десяток [BioStat].</li>
+      <li><b>Нужны все ответы:</b> объект с пропуском исключается целиком [BioStat].</li>
+      <li><b>Один фактор и без других переменных:</b> чтобы учесть обработку, возраст или место, нужна GLMM [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Cochran 1950]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Каждый объект ответил во всех условиях</td><td>Одна строка на объект в каждом условии.</td><td>Проверяется: неполные объекты исключаются с сообщением, при повторах расчёт не идёт.</td></tr>
+<tr><td>Ответ — ровно «да» или «нет»</td><td>Баллы нельзя превращать в «да/нет» после того, как увидели данные.</td><td>Проверяется число уровней: для трёх и больше есть тест Фридмана.</td></tr>
+<tr><td>Объекты независимы</td><td>Ответ одного человека не влияет на ответ другого.</td><td>Не проверяется: это вопрос к тому, как проходила оценка.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Cochran 1950]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Различия</span>›<span class="here">3+ измерения, ответ «да/нет» → Q Кокрена</span></div>
+    <p>На карте метод стоит рядом с ANOVA повторных измерений и тестом Фридмана: числа, баллы и «да/нет» у одних и тех же объектов. Сигнал B0.5 ведёт сюда, когда назначены условие и объект, а отклик принимает два значения.</p>
+    <p>Если в таблице есть колонка времени и повторяющиеся объекты, карта даёт подсказку B0.3 раньше, ещё до выбора метода.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/mcnemar_test/" title="Открыть описание метода">Мак-Немар: парные бинарные исходы</a></td><td><span class="sig">B0.1</span> (подсказка) условий всего два: до и после</td><td>Проще: одна таблица два на два</td><td>Больше двух условий сразу не сравнит</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/friedman/" title="Открыть описание метода">Критерий Фридмана (ранги, повторные измерения)</a></td><td><span class="sig">B0.5</span> (подсказка) ответ — балл, а не «да/нет»</td><td>Использует весь порядок баллов</td><td>Для «да/нет» ничего не добавляет: это тот же Q</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/glmm_analysis/" title="Открыть описание метода">GLMM: доли и счёты со случайными эффектами (экспериментально)</a></td><td><span class="sig">G.4</span> (подсказка) есть пропуски, второй фактор или числовая переменная</td><td>Берёт все данные и несколько факторов</td><td>Требует больше объектов и выбора модели</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">B0.5</span> На этих данных карта видит «да/нет» у одних и тех же дегустаторов и называет Q Кокрена.</li>
+      <li> Посмотрите, у скольких объектов ответ менялся: только они влияют на вывод.</li>
+      <li> Сравнивайте условия по таблице пар. ДИ отдельных долей перекрываются и тогда, когда различие есть.</li>
+      <li> Если объектов с пропусками много, перейдите к GLMM: она их не выбросит.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте назовите доли по условиям, Q, df, P и то, что он точный, а для пар — разность долей с ДИ. Если нужны другие факторы или есть пропуски, откройте <b><a class="mlink" href="/ru/methods/glmm_analysis/" title="Открыть описание метода">GLMM</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Cochran 1950; Tate &amp; Brown 1970</li>
+      <li>Тестов, вызывающих метод: 9</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R (stats), 22.12.2026): Q, df и P по χ² — friedman.test на 0 и 1; точный P — перебор сумм по условиям; пары — binom.test и p.adjust(&quot;holm&quot;); ДИ долей — prop.test(correct = FALSE)</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=cochran_q&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/rm_anova/"><small>← Предыдущий</small>ANOVA повторных измерений</a><a class="next" href="/ru/methods/friedman/"><small>Следующий →</small>Критерий Фридмана (ранги, повторные измерения)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=cochran_q&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#cochran_q">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#cochran_q" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

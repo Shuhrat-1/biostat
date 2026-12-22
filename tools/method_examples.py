@@ -2070,6 +2070,22 @@ def _moisture(cfg: dict) -> dict:
     return out
 
 
+
+def _buy(cfg: dict) -> dict:
+    """cochran_q: s1…sk — доли в %, m — менявших ответ, q, p; d, dlo, dhi, pd — последняя пара с первой; pind — обычный χ²."""
+    from scipy import stats
+
+    from core.stats.cochran import cochran_q
+
+    res = cochran_q(_example_table(cfg), cfg["response"], cfg["condition"], cfg["subject"])
+    shares, k = res.parameters["shares"], len(res.parameters["conditions"])
+    yes, pair = [r["n_yes"] for r in shares], res.parameters["pairwise"][k - 2]
+    out = {"n": res.n, "m": res.statistics["n_informative"], "q": res.statistics["Q"], "p": res.p_value,
+           "d": 100 * pair["difference"], "dlo": 100 * pair["ci_lower"], "dhi": 100 * pair["ci_upper"], "pd": pair["p_adj"],
+           "pind": float(stats.chi2_contingency([yes, [res.n - v for v in yes]]).pvalue)}
+    return out | {f"s{i}": 100 * r["proportion"] for i, r in enumerate(shares, start=1)}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2104,7 +2120,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
            "censored_regression": _residues, "censored_km": _residues_km,
-           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture}
+           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture, "cochran_q": _buy}
 
 
 def example_values(method: str, cfg: dict) -> dict:

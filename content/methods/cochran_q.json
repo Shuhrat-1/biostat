@@ -1,0 +1,376 @@
+{
+ "id": "cochran_q",
+ "leaf": "B0.cochran",
+ "example": {
+  "data": "biostat_buy",
+  "response": "купил бы",
+  "condition": "сорт",
+  "subject": "дегустатор"
+ },
+ "ru": {
+  "description": "Q Кокрена: сравнение долей «да» у одних и тех же объектов в трёх и более условиях, точный P, пары условий по Мак-Немару с поправкой Холма, ДИ разностей и буквы; место на карте BioStat.",
+  "summary": "сравнивает долю «да» в трёх и более условиях, когда отвечали одни и те же объекты",
+  "lead": "Каждый из дегустаторов попробовал три сорта яблок и про каждый сказал, купил бы он его. Обычный χ² здесь не годится: он считает, что про каждый сорт спрашивали разных людей. А один человек говорит «да» почти всему, другой почти ничему. Q Кокрена сравнивает сорта внутри каждого человека.",
+  "idea": [
+   "Для каждого объекта смотрят, в каких условиях он ответил «да». Кто ответил везде одинаково, о различии условий ничего не говорит и на Q не влияет [предл.: Cochran 1950].",
+   "У остальных проверяют, не собираются ли «да» в одних и тех же условиях. Если условия равны, «да» каждого объекта с одинаковой вероятностью попали бы в любые из них.",
+   "BioStat перебирает все такие расстановки и получает точный P. Когда данных слишком много для перебора, берётся приближение χ² [предл.: Tate & Brown 1970]."
+  ],
+  "formulas": [
+   {
+    "title": "Q Кокрена",
+    "tex": "Q = \\frac{(k - 1)\\,\\bigl(k\\sum_j G_j^2 - T^2\\bigr)}{k\\,T - \\sum_i L_i^2} \\sim \\chi^2_{k-1}",
+    "text_after": "$G_j$ — число «да» в условии *j*, $L_i$ — у объекта *i*, $T$ — всего [предл.: Cochran 1950]. На нулях и единицах это тот же критерий Фридмана, а при двух условиях — Мак-Немар."
+   },
+   {
+    "title": "Точный P",
+    "tex": "P = \\Pr\\bigl(Q^{*} \\ge Q\\bigr)",
+    "text_after": "$Q^{*}$ — значение Q при случайной расстановке «да» внутри каждого объекта; число «да» у объекта при этом не меняется."
+   },
+   {
+    "title": "Пары условий",
+    "tex": "\\hat d = \\frac{b - c}{n},\\qquad b \\sim \\mathrm{Bin}\\bigl(b + c,\\ \\tfrac12\\bigr)",
+    "text_after": "$b$ объектов сменили «нет» на «да», $c$ — наоборот. P точный, с поправкой Холма; ДИ разности — с добавкой по одному объекту в $b$ и $c$ [предл.: Bonett & Price 2012]."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat (имитация): ⟦n⟧ дегустатора, три сорта, вопрос «купил бы?». «Да» сказали про «Гала» ⟦s1:.0f⟧%, про «Голден» ⟦s2:.0f⟧%, про «Фуджи» ⟦s3:.0f⟧%. Ответ менялся у ⟦m⟧ человек. Q = ⟦q:.1f⟧, точный P ⟦p:p⟧: доли различаются. «Фуджи» выбирают чаще, чем «Гала»: разность ⟦d:.0f⟧ процентных пункта (95% ДИ ⟦dlo:.0f⟧–⟦dhi:.0f⟧), P ⟦pd:p⟧. Если забыть, что люди одни и те же, и посчитать обычный χ², получится P ⟦pind:p⟧, и различие будет упущено."
+  },
+  "pros": [
+   "**Учитывает, что объекты одни и те же:** различия между людьми или деревьями не мешают увидеть различие условий [предл.: Cochran 1950].",
+   "**Точен на малых выборках:** P получается перебором, а не приближением [BioStat].",
+   "**Сразу показывает, какие условия различаются:** пары с ДИ и буквы [BioStat]."
+  ],
+  "cons": [
+   "**Мощность дают только те, кто менял ответ:** из сотни объектов может работать десяток [BioStat].",
+   "**Нужны все ответы:** объект с пропуском исключается целиком [BioStat].",
+   "**Один фактор и без других переменных:** чтобы учесть обработку, возраст или место, нужна GLMM [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Каждый объект ответил во всех условиях",
+    "meaning": "Одна строка на объект в каждом условии.",
+    "biostat": "Проверяется: неполные объекты исключаются с сообщением, при повторах расчёт не идёт."
+   },
+   {
+    "name": "Ответ — ровно «да» или «нет»",
+    "meaning": "Баллы нельзя превращать в «да/нет» после того, как увидели данные.",
+    "biostat": "Проверяется число уровней: для трёх и больше есть тест Фридмана."
+   },
+   {
+    "name": "Объекты независимы",
+    "meaning": "Ответ одного человека не влияет на ответ другого.",
+    "biostat": "Не проверяется: это вопрос к тому, как проходила оценка."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит рядом с ANOVA повторных измерений и тестом Фридмана: числа, баллы и «да/нет» у одних и тех же объектов. Сигнал B0.5 ведёт сюда, когда назначены условие и объект, а отклик принимает два значения.",
+   "Если в таблице есть колонка времени и повторяющиеся объекты, карта даёт подсказку B0.3 раньше, ещё до выбора метода."
+  ],
+  "neighbours": [
+   {
+    "method": "mcnemar_test",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "условий всего два: до и после",
+    "advantage": "Проще: одна таблица два на два",
+    "cost": "Больше двух условий сразу не сравнит"
+   },
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "ответ — балл, а не «да/нет»",
+    "advantage": "Использует весь порядок баллов",
+    "cost": "Для «да/нет» ничего не добавляет: это тот же Q"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4#glmm"
+    ],
+    "when": "есть пропуски, второй фактор или числовая переменная",
+    "advantage": "Берёт все данные и несколько факторов",
+    "cost": "Требует больше объектов и выбора модели"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5#binary"
+    ],
+    "text": "На этих данных карта видит «да/нет» у одних и тех же дегустаторов и называет Q Кокрена."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите, у скольких объектов ответ менялся: только они влияют на вывод."
+   },
+   {
+    "signals": [],
+    "text": "Сравнивайте условия по таблице пар. ДИ отдельных долей перекрываются и тогда, когда различие есть."
+   },
+   {
+    "signals": [],
+    "text": "Если объектов с пропусками много, перейдите к GLMM: она их не выбросит."
+   }
+  ],
+  "next": "В отчёте назовите доли по условиям, Q, df, P и то, что он точный, а для пар — разность долей с ДИ. Если нужны другие факторы или есть пропуски, откройте **[GLMM](method:glmm_analysis)**.",
+  "sources": {
+   "model": "[предл.: Cochran 1950; Tate & Brown 1970; Bonett & Price 2012].",
+   "pros_cons": "[предл.: Cochran 1950]; [BioStat].",
+   "assumptions": "[предл.: Cochran 1950]; [BioStat]."
+  },
+  "symbols": [
+   "GLT_cq",
+   "kn_cq",
+   "qstar_cq",
+   "bc_cq"
+  ]
+ },
+ "en": {
+  "description": "Cochran’s Q: comparison of the shares of “yes” for the same units under three or more conditions, exact P, pairs of conditions by McNemar with the Holm correction, CIs of the differences and letters; the place on the BioStat map.",
+  "summary": "compares the share of “yes” under three or more conditions when the same units answered",
+  "lead": "Each taster tried three apple varieties and said of each whether they would buy it. The ordinary χ² test is not suitable here: it assumes that different people were asked about each variety. Yet one person says “yes” to almost everything and another to almost nothing. Cochran’s Q compares the varieties within each person.",
+  "idea": [
+   "For each unit we look at the conditions in which it answered “yes”. A unit that answered the same everywhere says nothing about the difference between conditions and does not affect Q [proposed: Cochran 1950].",
+   "For the rest we check whether the “yes” answers gather in the same conditions. If the conditions were equal, the “yes” answers of each unit would fall into any of them with equal probability.",
+   "BioStat goes through all such arrangements and gets an exact P. When there are too many data for this, the χ² approximation is used [proposed: Tate & Brown 1970]."
+  ],
+  "formulas": [
+   {
+    "title": "Cochran’s Q",
+    "tex": "Q = \\frac{(k - 1)\\,\\bigl(k\\sum_j G_j^2 - T^2\\bigr)}{k\\,T - \\sum_i L_i^2} \\sim \\chi^2_{k-1}",
+    "text_after": "$G_j$ is the number of “yes” in condition *j*, $L_i$ for unit *i*, $T$ in total [proposed: Cochran 1950]. On zeros and ones this is the same as the Friedman test, and with two conditions it is McNemar."
+   },
+   {
+    "title": "Exact P",
+    "tex": "P = \\Pr\\bigl(Q^{*} \\ge Q\\bigr)",
+    "text_after": "$Q^{*}$ is the value of Q when the “yes” answers are placed at random within each unit; the number of “yes” for the unit stays the same."
+   },
+   {
+    "title": "Pairs of conditions",
+    "tex": "\\hat d = \\frac{b - c}{n},\\qquad b \\sim \\mathrm{Bin}\\bigl(b + c,\\ \\tfrac12\\bigr)",
+    "text_after": "$b$ units changed “no” to “yes”, $c$ the other way round. P is exact, with the Holm correction; the CI of the difference adds one unit each to $b$ and $c$ [proposed: Bonett & Price 2012]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data (simulated): ⟦n⟧ tasters, three varieties, the question “would you buy it?”. “Yes” was said of Gala by ⟦s1:.0f⟧%, of Golden by ⟦s2:.0f⟧%, of Fuji by ⟦s3:.0f⟧%. The answer changed in ⟦m⟧ people. Q = ⟦q:.1f⟧, exact P ⟦p:p⟧: the shares differ. Fuji is chosen more often than Gala: the difference is ⟦d:.0f⟧ percentage points (95% CI ⟦dlo:.0f⟧–⟦dhi:.0f⟧), P ⟦pd:p⟧. If you forget that the people are the same and compute the ordinary χ², you get P ⟦pind:p⟧, and the difference is missed."
+  },
+  "pros": [
+   "**Accounts for the units being the same:** differences between people or trees do not hide the difference between conditions [proposed: Cochran 1950].",
+   "**Exact in small samples:** P comes from enumeration, not from an approximation [BioStat].",
+   "**Shows at once which conditions differ:** pairs with CIs and letters [BioStat]."
+  ],
+  "cons": [
+   "**Only those who changed their answer give power:** out of a hundred units perhaps ten are at work [BioStat].",
+   "**All answers are needed:** a unit with a gap is excluded altogether [BioStat].",
+   "**One factor and no other variables:** to account for treatment, age or place you need a GLMM [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Every unit answered in all conditions",
+    "meaning": "One row per unit in each condition.",
+    "biostat": "Checked: incomplete units are excluded with a message, with replicates the calculation does not run."
+   },
+   {
+    "name": "The answer is exactly “yes” or “no”",
+    "meaning": "Scores must not be turned into yes/no after seeing the data.",
+    "biostat": "The number of levels is checked: for three or more there is the Friedman test."
+   },
+   {
+    "name": "The units are independent",
+    "meaning": "The answer of one person does not affect the answer of another.",
+    "biostat": "Not checked: this is about how the rating was organized."
+   }
+  ],
+  "map_intro": [
+   "On the map the method stands next to repeated-measures ANOVA and the Friedman test: numbers, scores and yes/no for the same units. Signal B0.5 leads here when the condition and the unit are assigned and the response takes two values.",
+   "If the table has a time column and repeated units, the map gives hint B0.3 earlier, even before a method is chosen."
+  ],
+  "neighbours": [
+   {
+    "method": "mcnemar_test",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "there are only two conditions: before and after",
+    "advantage": "Simpler: one two-by-two table",
+    "cost": "Cannot compare more than two conditions at once"
+   },
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "the answer is a score, not yes/no",
+    "advantage": "Uses the full order of the scores",
+    "cost": "Adds nothing for yes/no: it is the same Q"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4#glmm"
+    ],
+    "when": "there are gaps, a second factor or a numeric variable",
+    "advantage": "Takes all the data and several factors",
+    "cost": "Needs more units and a choice of model"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5#binary"
+    ],
+    "text": "On these data the map sees yes/no answers of the same tasters and names Cochran’s Q."
+   },
+   {
+    "signals": [],
+    "text": "See how many units changed their answer: only they affect the conclusion."
+   },
+   {
+    "signals": [],
+    "text": "Compare conditions by the table of pairs. The CIs of single shares overlap even when there is a difference."
+   },
+   {
+    "signals": [],
+    "text": "If many units have gaps, move to a GLMM: it will not throw them away."
+   }
+  ],
+  "next": "In a report give the shares by condition, Q, df, P and the fact that it is exact, and for the pairs the difference in shares with a CI. If you need other factors or there are gaps, open **[GLMM](method:glmm_analysis)**.",
+  "sources": {
+   "model": "[proposed: Cochran 1950; Tate & Brown 1970; Bonett & Price 2012].",
+   "pros_cons": "[proposed: Cochran 1950]; [BioStat].",
+   "assumptions": "[proposed: Cochran 1950]; [BioStat]."
+  },
+  "symbols": [
+   "GLT_cq",
+   "kn_cq",
+   "qstar_cq",
+   "bc_cq"
+  ]
+ },
+ "pt": {
+  "description": "Q de Cochran: comparação das proporções de «sim» nas mesmas unidades em três ou mais condições, P exato, pares de condições por McNemar com correção de Holm, IC das diferenças e letras; o lugar no mapa do BioStat.",
+  "summary": "compara a proporção de «sim» em três ou mais condições quando responderam as mesmas unidades",
+  "lead": "Cada provador provou três variedades de maçã e disse de cada uma se a compraria. O χ² habitual não serve aqui: supõe que se perguntou a pessoas diferentes sobre cada variedade. Mas uma pessoa diz «sim» a quase tudo e outra a quase nada. O Q de Cochran compara as variedades dentro de cada pessoa.",
+  "idea": [
+   "Para cada unidade vê-se em que condições respondeu «sim». Quem respondeu sempre o mesmo nada diz sobre a diferença entre condições e não influencia Q [proposta: Cochran 1950].",
+   "Nas restantes verifica-se se os «sim» se juntam nas mesmas condições. Se as condições fossem iguais, os «sim» de cada unidade cairiam em qualquer delas com igual probabilidade.",
+   "O BioStat percorre todas essas disposições e obtém um P exato. Quando há dados demais para isso, usa-se a aproximação χ² [proposta: Tate & Brown 1970]."
+  ],
+  "formulas": [
+   {
+    "title": "Q de Cochran",
+    "tex": "Q = \\frac{(k - 1)\\,\\bigl(k\\sum_j G_j^2 - T^2\\bigr)}{k\\,T - \\sum_i L_i^2} \\sim \\chi^2_{k-1}",
+    "text_after": "$G_j$ é o número de «sim» na condição *j*, $L_i$ na unidade *i*, $T$ no total [proposta: Cochran 1950]. Em zeros e uns é o mesmo que o teste de Friedman, e com duas condições é o de McNemar."
+   },
+   {
+    "title": "P exato",
+    "tex": "P = \\Pr\\bigl(Q^{*} \\ge Q\\bigr)",
+    "text_after": "$Q^{*}$ é o valor de Q quando os «sim» se distribuem ao acaso dentro de cada unidade; o número de «sim» da unidade não muda."
+   },
+   {
+    "title": "Pares de condições",
+    "tex": "\\hat d = \\frac{b - c}{n},\\qquad b \\sim \\mathrm{Bin}\\bigl(b + c,\\ \\tfrac12\\bigr)",
+    "text_after": "$b$ unidades passaram de «não» a «sim», $c$ ao contrário. O P é exato, com correção de Holm; o IC da diferença soma uma unidade a $b$ e outra a $c$ [proposta: Bonett & Price 2012]."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat (simulados): ⟦n⟧ provadores, três variedades, a pergunta «comprava?». Disseram «sim» à Gala ⟦s1:.0f⟧%, à Golden ⟦s2:.0f⟧%, à Fuji ⟦s3:.0f⟧%. A resposta mudou em ⟦m⟧ pessoas. Q = ⟦q:.1f⟧, P exato ⟦p:p⟧: as proporções diferem. A Fuji é escolhida mais vezes do que a Gala: a diferença é de ⟦d:.0f⟧ pontos percentuais (IC 95% ⟦dlo:.0f⟧–⟦dhi:.0f⟧), P ⟦pd:p⟧. Se se esquecer que as pessoas são as mesmas e se calcular o χ² habitual, obtém-se P ⟦pind:p⟧, e a diferença passa despercebida."
+  },
+  "pros": [
+   "**Tem em conta que as unidades são as mesmas:** as diferenças entre pessoas ou árvores não escondem a diferença entre condições [proposta: Cochran 1950].",
+   "**Exato em amostras pequenas:** o P vem da enumeração e não de uma aproximação [BioStat].",
+   "**Mostra logo que condições diferem:** pares com IC e letras [BioStat]."
+  ],
+  "cons": [
+   "**Só dá potência quem mudou de resposta:** em cem unidades talvez contem dez [BioStat].",
+   "**São precisas todas as respostas:** uma unidade com falha é excluída por completo [BioStat].",
+   "**Um só fator e sem outras variáveis:** para considerar o tratamento, a idade ou o local é preciso um GLMM [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Cada unidade respondeu em todas as condições",
+    "meaning": "Uma linha por unidade em cada condição.",
+    "biostat": "Verificado: as unidades incompletas são excluídas com uma mensagem, e com repetições o cálculo não corre."
+   },
+   {
+    "name": "A resposta é exatamente «sim» ou «não»",
+    "meaning": "Não se podem converter pontuações em sim/não depois de ver os dados.",
+    "biostat": "Verifica-se o número de níveis: para três ou mais existe o teste de Friedman."
+   },
+   {
+    "name": "As unidades são independentes",
+    "meaning": "A resposta de uma pessoa não influencia a de outra.",
+    "biostat": "Não é verificado: depende de como decorreu a avaliação."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está ao lado da ANOVA de medidas repetidas e do teste de Friedman: números, pontuações e sim/não nas mesmas unidades. O sinal B0.5 conduz aqui quando a condição e a unidade estão atribuídas e a resposta toma dois valores.",
+   "Se a tabela tiver uma coluna de tempo e unidades repetidas, o mapa dá a sugestão B0.3 mais cedo, ainda antes da escolha do método."
+  ],
+  "neighbours": [
+   {
+    "method": "mcnemar_test",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "há só duas condições: antes e depois",
+    "advantage": "Mais simples: uma tabela dois por dois",
+    "cost": "Não compara mais de duas condições de uma vez"
+   },
+   {
+    "method": "friedman",
+    "signals": [
+     "B0.5#scores"
+    ],
+    "when": "a resposta é uma pontuação e não sim/não",
+    "advantage": "Usa toda a ordem das pontuações",
+    "cost": "Para sim/não nada acrescenta: é o mesmo Q"
+   },
+   {
+    "method": "glmm_analysis",
+    "signals": [
+     "G.4#glmm"
+    ],
+    "when": "há falhas, um segundo fator ou uma variável numérica",
+    "advantage": "Usa todos os dados e vários fatores",
+    "cost": "Exige mais unidades e a escolha de um modelo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "B0.5#binary"
+    ],
+    "text": "Nestes dados o mapa vê respostas sim/não dos mesmos provadores e indica o Q de Cochran."
+   },
+   {
+    "signals": [],
+    "text": "Veja em quantas unidades a resposta mudou: só elas influenciam a conclusão."
+   },
+   {
+    "signals": [],
+    "text": "Compare as condições pela tabela de pares. Os IC das proporções isoladas sobrepõem-se mesmo quando há diferença."
+   },
+   {
+    "signals": [],
+    "text": "Se muitas unidades tiverem falhas, passe a um GLMM: não as deita fora."
+   }
+  ],
+  "next": "No relatório indique as proporções por condição, Q, gl, P e que é exato, e para os pares a diferença de proporções com IC. Se precisar de outros fatores ou houver falhas, abra o **[GLMM](method:glmm_analysis)**.",
+  "sources": {
+   "model": "[proposta: Cochran 1950; Tate & Brown 1970; Bonett & Price 2012].",
+   "pros_cons": "[proposta: Cochran 1950]; [BioStat].",
+   "assumptions": "[proposta: Cochran 1950]; [BioStat]."
+  },
+  "symbols": [
+   "GLT_cq",
+   "kn_cq",
+   "qstar_cq",
+   "bc_cq"
+  ]
+ }
+}

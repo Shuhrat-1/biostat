@@ -379,6 +379,22 @@ CATALOG: list[MethodSpec] = [
         description="Одни и те же субъекты во всех условиях: F, η²p, поправки ГГ/ХФ, сравнения пар.",
     ),
     MethodSpec(
+        method="cochran_q",
+        label="Q Кокрена (да/нет, повторные измерения)",
+        group="Сравнение нескольких групп",
+        slots={"response": _FACTOR, "condition": _FACTOR, "subject": _FACTOR},
+        slot_labels={
+            "response": "Колонка исхода (два уровня)",
+            "condition": "Колонка условий",
+            "subject": "Колонка субъектов",
+        },
+        params=[
+            Param("success", "Уровень «успех» (пусто — 1 / yes / да или первый)", "text", ""),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Одни и те же объекты, ответ «да/нет» в трёх и более условиях: точный P, пары Мак-Немара.",
+    ),
+    MethodSpec(
         method="friedman",
         label="Критерий Фридмана (ранги, повторные измерения)",
         group="Сравнение нескольких групп",

@@ -625,6 +625,9 @@ def repeated_over_time(ctx: Context) -> Signal | None:
            and p.name not in time_cols]
     for t in time_cols:
         hit = next((o for o in ids if _measured_repeatedly(ctx, o, t)), None)
+        if hit and _binary_repeats(ctx, hit, t) >= 3:
+            return Signal("Ответ «да/нет» у одних и тех же объектов «{o}» в разное время («{t}»): Q Кокрена,"
+                          " а с другими факторами — GLMM.", {"t": t, "o": hit, "branch": "B0.cochran", "also": "G1.glmm", "variant": "binary"})
         if hit:
             return Signal("Колонка времени «{t}» и повторяющиеся объекты «{o}»: повторные"
                           " измерения, наблюдения коррелированы.", {"t": t, "o": hit})
@@ -644,6 +647,15 @@ def _measured_repeatedly(ctx: Context, obj: str, time: str) -> bool:
     return min(times.values()) >= 2
 
 
+def _binary_repeats(ctx: Context, subject: str, condition: str) -> int:
+    """Число условий, если отклик — два уровня («да/нет», 0/1) и строк на объект в условии не больше одной; иначе 0."""
+    v = _response_values(ctx)
+    if not _binary_labels(ctx) and (v is None or not set(np.unique(v)) <= {0.0, 1.0}):
+        return 0
+    cells = Counter((s, c) for s, c in zip(ctx.labels(subject), ctx.labels(condition)) if s and c)
+    return len({c for _, c in cells}) if cells and max(cells.values()) == 1 else 0
+
+
 @rule("B0.5", "B0", "rm_anova", STRONG, "Witte гл. 17, стр. 405; кн. стр. 100")
 def repeated_conditions(ctx: Context) -> Signal | None:
     """Субъекты, измеренные в нескольких условиях (роли формы повторных измерений).
@@ -653,8 +665,13 @@ def repeated_conditions(ctx: Context) -> Signal | None:
     при пропусках и повторах полной таблицы нет — смешанная модель [кн. стр. 100].
     """
     subject, condition = ctx.role("subject"), ctx.role("condition")
+    if not (subject and condition):
+        return None
+    if (k := _binary_repeats(ctx, subject, condition)) >= 3:
+        return Signal("Ответ «да/нет» у одних и тех же объектов «{s}» в {k} {k|условии|условиях|условиях}"
+                      " «{c}»: Q Кокрена.", {"s": subject, "c": condition, "k": k, "method": "cochran_q", "variant": "binary"})
     v = _response_values(ctx)
-    if not (subject and condition) or v is None:
+    if v is None:
         return None
     cells = Counter((s, c) for s, c, x in zip(ctx.labels(subject), ctx.labels(condition), v)
                     if s and c and not np.isnan(x))

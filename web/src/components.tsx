@@ -16,6 +16,7 @@ import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
 import { CENSORED_KM_METHOD, CENSORED_METHOD, CensoredKmTables, CensoredTables, LinkCensored } from "./CensoredTables";
 import { COX_METHOD, CoxTables, LinkToCox } from "./CoxTables";
 import { BLAND_METHOD, BlandTables } from "./BlandTables";
+import { COCHRAN_METHOD, CochranTables } from "./CochranTables";
 import { ICC_METHOD, IccTables } from "./IccTables";
 import { KAPPA_METHOD, KappaTables } from "./KappaTables";
 import { SERIAL_METHOD, SerialTables } from "./SerialTables";
@@ -2255,6 +2256,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : result.method === COX_METHOD ? <CoxTables result={result} />
         : result.method === CENSORED_METHOD ? <CensoredTables result={result} />
         : result.method === BLAND_METHOD ? <BlandTables result={result} />
+        : result.method === COCHRAN_METHOD ? <CochranTables result={result} />
         : result.method === ICC_METHOD ? <IccTables result={result} />
         : result.method === KAPPA_METHOD ? <KappaTables result={result} />
         : result.method === SERIAL_METHOD ? <SerialTables result={result} />

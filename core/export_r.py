@@ -1387,6 +1387,56 @@ def _bland_slopes(par: dict, ctx: Ctx) -> list[str]:
     return lines
 
 
+def _cochran(run: dict, ctx: Ctx) -> list[str] | None:
+    """Q Кокрена: friedman.test (на 0/1 это тот же Q); точный P — свёртка по объектам; пары — binom.test + Холм."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("shares"):
+        return None
+    y, g, s = (f"d[[{_str(c[k])}]]" for k in ("response", "condition", "subject"))
+    order = f"c({', '.join(_str(v) for v in par['conditions'])})"
+    lines = [f"k <- na.omit(data.frame(y = as.integer(as.character({y}) == {_str(par['success'])}), g = factor({g}, levels = {order}), s = as.character({s})))",
+             "m <- tapply(k$y, list(k$s, k$g), sum); m <- m[complete.cases(m), ]; n <- nrow(m); nc <- ncol(m); print(colMeans(m))",
+             ctx.check("n", res["n"], "n"), ctx.check(ctx.t["informative"], st["n_informative"], "sum(rowSums(m) > 0 & rowSums(m) < nc)")]
+    if st["n_informative"] > 0:
+        lines += ["q <- friedman.test(m)", ctx.check("Q", st["Q"], "q$statistic"), ctx.check("df", st["df"], "q$parameter"),
+                  ctx.check_p("P (χ²)", st["p_chi2"], "q$p.value")]
+    if st.get("p_exact") is not None and st["n_informative"] > 0:
+        lines += [*_COCHRAN_EXACT, ctx.check_p(ctx.t["p_exact"], st["p_exact"], "p")]
+    lines += _cochran_pairs(par, ctx)
+    for r in par["shares"]:
+        at = f"m[, {_str(r['condition'])}]"
+        lines += [ctx.check(r["condition"], r["proportion"], f"mean({at})"),
+                  ctx.check(f"{r['condition']}: {ctx.t['ci_lower']}", r["ci_lower"], f"prop.test(sum({at}), n, correct = FALSE, conf.level = {1 - par['alpha']!r})$conf.int[1]"),
+                  ctx.check(f"{r['condition']}: {ctx.t['ci_upper']}", r["ci_upper"], f"prop.test(sum({at}), n, correct = FALSE, conf.level = {1 - par['alpha']!r})$conf.int[2]")]
+    return lines
+
+
+_COCHRAN_EXACT = [  # распределение сумм по условиям: таблица «суммы → вероятность», объект за объектом
+    "w <- m[rowSums(m) > 0 & rowSums(m) < nc, , drop = FALSE]; prob <- c(1); names(prob) <- paste(rep(0, nc), collapse = \" \")",
+    "for (r in rowSums(w)) {",
+    "  places <- combn(nc, r); from <- do.call(rbind, strsplit(names(prob), \" \")); mode(from) <- \"integer\"",
+    "  to <- unlist(lapply(seq_len(ncol(places)), function(j) { a <- from; a[, places[, j]] <- a[, places[, j]] + 1L; apply(a, 1, paste, collapse = \" \") }))",
+    "  v <- tapply(rep(prob, ncol(places)) / ncol(places), to, sum); prob <- setNames(as.vector(v), names(v))",
+    "}",
+    "g <- do.call(rbind, strsplit(names(prob), \" \")); mode(g) <- \"integer\"; p <- sum(prob[rowSums(g^2) >= sum(colSums(w)^2)])",
+]
+
+
+def _cochran_pairs(par: dict, ctx: Ctx) -> list[str]:
+    rows = par["pairwise"]
+    lines = [f"z <- qnorm(1 - {par['alpha']!r} / {2 * len(rows)}); pp <- c()"]
+    for i, r in enumerate(rows, start=1):
+        a, b = _str(r["group1"]), _str(r["group2"])
+        name = f"{r['group2']} − {r['group1']}"
+        lines += [f"up <- sum(m[, {b}] > m[, {a}]); dn <- sum(m[, {b}] < m[, {a}]); pp[{i}] <- if (up + dn) binom.test(up, up + dn)$p.value else 1",
+                  "a <- (up + 1) / (n + 2); b <- (dn + 1) / (n + 2); h <- z * sqrt((a + b - (a - b)^2) / (n + 2))",
+                  ctx.check(name, r["difference"], "(up - dn) / n"), ctx.check(f"{name}: {ctx.t['ci_lower']}", r["ci_lower"], "max(-1, a - b - h)"),
+                  ctx.check(f"{name}: {ctx.t['ci_upper']}", r["ci_upper"], "min(1, a - b + h)")]
+    lines.append("adj <- p.adjust(pp, \"holm\")")
+    return lines + [ctx.check_p(f"{r['group2']} − {r['group1']}: P", r["p_adj"], f"adj[{i}]") for i, r in enumerate(rows, start=1)]
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1398,6 +1448,7 @@ TEMPLATES: dict[str, Template] = {
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
     "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc, "bland_altman": _bland,
+    "cochran_q": _cochran,
 }
 
 

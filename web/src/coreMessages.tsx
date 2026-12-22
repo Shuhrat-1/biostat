@@ -756,6 +756,41 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Enter the allowed difference and BioStat will say whether one instrument can replace the other. It is set by your task, not by statistics.`,
     pt: `Indique a diferença admissível e o BioStat dirá se um aparelho pode substituir o outro. É a sua tarefa que a define, não a estatística.`,
   },
+  cochran_levels: {
+    ru: `Нужен исход с двумя уровнями, например «да» и «нет», а уровней {k}. Для баллов есть тест Фридмана.`,
+    en: `An outcome with two levels is needed, such as “yes” and “no”, but there are {k}. For scores there is the Friedman test.`,
+    pt: `É preciso um resultado com dois níveis, por exemplo «sim» e «não», mas há {k}. Para pontuações existe o teste de Friedman.`,
+  },
+  cochran_duplicates: {
+    ru: `Объект «{s}» встречается в условии «{c}» несколько раз. Нужна одна строка на объект в каждом условии: проверьте колонку объекта или сведите повторы к одному ответу.`,
+    en: `Unit “{s}” appears under condition “{c}” several times. One row per unit in each condition is needed: check the column of units or reduce the replicates to one answer.`,
+    pt: `A unidade «{s}» aparece várias vezes na condição «{c}». É precisa uma linha por unidade em cada condição: verifique a coluna das unidades ou reduza as repetições a uma resposta.`,
+  },
+  cochran_incomplete: {
+    ru: `Объектов без ответа хотя бы в одном условии: {n}. Они исключены: Q сравнивает ответы одного объекта во всех условиях. Если таких много, возьмите GLMM.`,
+    en: `Units without an answer in at least one condition: {n}. They are excluded: Q compares the answers of one unit in all conditions. If there are many, use a GLMM.`,
+    pt: `Unidades sem resposta em pelo menos uma condição: {n}. Foram excluídas: Q compara as respostas de uma unidade em todas as condições. Se forem muitas, use um GLMM.`,
+  },
+  cochran_few: {
+    ru: `Полных объектов {n}, условий {k}. Нужно хотя бы 2 объекта и 2 условия.`,
+    en: `Complete units: {n}, conditions: {k}. At least 2 units and 2 conditions are needed.`,
+    pt: `Unidades completas: {n}, condições: {k}. São precisas pelo menos 2 unidades e 2 condições.`,
+  },
+  cochran_no_change: {
+    ru: `У каждого объекта ответ во всех условиях один и тот же: различий нет, P = 1.`,
+    en: `Each unit gives the same answer in all conditions: there are no differences, P = 1.`,
+    pt: `Cada unidade dá a mesma resposta em todas as condições: não há diferenças, P = 1.`,
+  },
+  cochran_few_changes: {
+    ru: `Ответ меняется только у {k} объектов из {n}. Остальные о различии условий ничего не говорят, поэтому мощность меньше, чем кажется по числу объектов.`,
+    en: `The answer changes in only {k} units of {n}. The rest say nothing about the difference between conditions, so the power is lower than the number of units suggests.`,
+    pt: `A resposta muda só em {k} unidades de {n}. As restantes nada dizem sobre a diferença entre condições, por isso a potência é menor do que o número de unidades sugere.`,
+  },
+  cochran_two: {
+    ru: `Условий всего два: это тот же тест Мак-Немара.`,
+    en: `There are only two conditions: this is the same as the McNemar test.`,
+    pt: `Há só duas condições: é o mesmo que o teste de McNemar.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

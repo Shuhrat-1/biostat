@@ -452,6 +452,10 @@ def _example_signals(cfg: dict) -> list[dict]:
     elif "measures" in cfg:  # приборы и наблюдатели, числа: колонки видны по именам
         names, roles = cfg["measures"].split(", "), {}
         rows = list(zip(*[me.column(example, n) for n in names]))
+    elif "condition" in cfg and "response" in cfg:  # «да/нет» у одних объектов в нескольких условиях
+        roles = {k: cfg[k] for k in ("response", "condition", "subject")}
+        names = list(roles.values())
+        rows = list(zip(*[me.column(example, n) for n in names]))
     elif "event" in cfg:  # время до события: время, колонка события, группа
         roles = {k: cfg[k] for k in ("value", "event", "group", "unit") if k in cfg}
         names = list(roles.values()) + ([cfg["covariates"]] if "covariates" in cfg else [])
@@ -733,6 +737,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_buy", {c: ("tests.cochran_example", "tasting_answers") for c in ("дегустатор", "сорт", "купил бы")}),
     ("biostat_moisture", {c: ("tests.bland_example", "moisture_columns") for c in ("прибор", "лаборатория")}),
     ("biostat_firmness", {c: ("tests.icc_example", "firmness_columns") for c in ("прибор 1", "прибор 2", "прибор 3")}),
     ("biostat_raters", {c: ("tests.kappa_example", "rater_columns") for c in ("эксперт А", "эксперт Б")}),

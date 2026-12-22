@@ -178,6 +178,7 @@ def test_catalog_params_match_function_signatures():
         "cohen_kappa": "core.stats.kappa",
         "icc": "core.stats.icc",
         "bland_altman": "core.stats.bland_altman",
+        "cochran_q": "core.stats.cochran",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",
