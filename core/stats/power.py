@@ -69,6 +69,7 @@ def replication_table(s2: float, t: int, delta: float, alpha: float = 0.05,
         raise ValueError(f"design ∈ {DESIGNS}")
     rows = []
     tails = 2 if alternative == "two-sided" else 1
+    shift = -delta if alternative == "less" else delta  # δ задают величиной; «меньше» — снижение на δ
     for n in range(2, n_max + 1):
         if design == "latin_square" and n != t:
             continue
@@ -79,7 +80,7 @@ def replication_table(s2: float, t: int, delta: float, alpha: float = 0.05,
         t_crit = float(stats.t.ppf(1 - alpha / tails, df))
         rows.append({"n": n, "N": n * t, "df": df, "t_crit": t_crit, "sed": sed,
                      "lsd": t_crit * sed, "noncentrality": delta / sed,
-                     "power": power_t(delta, sed, df, alpha, alternative)})
+                     "power": power_t(shift, sed, df, alpha, alternative)})
     return rows
 
 

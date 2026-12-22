@@ -286,3 +286,13 @@ def test_power_results_serialisable(biomass) -> None:
     y, g = _calcium()
     for result in (biomass, replication_power(y, g, delta=10)):
         json.dumps(result.to_dict(), allow_nan=False)
+
+
+def test_planning_a_decrease_needs_as_many_replicates_as_an_increase() -> None:
+    """δ задают величиной: при гипотезе «меньше» мощность стремилась к нулю и n не находилось никогда."""
+    from core.stats.power_plan import replication_plan
+    common = dict(n_treatments=4, variation=9.0, delta=3.0)
+    less, greater = (replication_plan(**common, alternative=a) for a in ("less", "greater"))
+    assert less.statistics["n_required_power"] == greater.statistics["n_required_power"] is not None
+    assert [r["power"] for r in less.parameters["replication_table"]] == pytest.approx(
+        [r["power"] for r in greater.parameters["replication_table"]])
