@@ -973,7 +973,7 @@ def _cox(run: dict, ctx: Ctx) -> list[str] | None:
     terms = (["g"] if c.get("group") else []) + [f"x{i}" for i in range(1, len(xs) + 1)]
     formula = "Surv(time, ev) ~ " + " + ".join(terms + (["strata(b)"] if c.get("block") else []))
     lines = ["library(survival)", f"k <- d[complete.cases(d[{_vec(used)}]), ]", f"k <- data.frame({', '.join(parts)})",
-             f"fit <- coxph({formula}, data = k{', cluster = u' if unit else ''}, control = coxph.control(eps = 1e-12, iter.max = 50))",
+             f"fit <- coxph({formula}, data = k{', cluster = u' if unit else ''}, control = coxph.control(eps = 1e-11, iter.max = 50))",
              "print(summary(fit))", f"cf <- coef(fit); V <- vcov(fit); ci <- exp(confint(fit, level = {1 - par['alpha']!r}))",
              ctx.check("n", res["n"], "fit$n"), ctx.check(ctx.t["km_events"], st["n_events"], "fit$nevent"),
              ctx.check("log L", st["loglik"], "fit$loglik[2]"),
