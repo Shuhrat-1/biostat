@@ -1293,7 +1293,8 @@ def _kappa(run: dict, ctx: Ctx) -> list[str] | None:
                                f"2 * tab[{lv}, {lv}] / (sum(tab[{lv}, ]) + sum(tab[, {lv}]))"))
     if test := par.get("marginal_test"):
         ctx.packages.add("coin")
-        lines += ["mh <- coin::mh_test(tab)", ctx.check(ctx.t["marginal"], test["chi2"], "as.numeric(coin::statistic(mh))"),
+        lines += ["u <- rowSums(tab) + colSums(tab) > 2 * diag(tab)  # категория без расхождений в тест не входит",
+                  "mh <- coin::mh_test(as.table(tab[u, u]))", ctx.check(ctx.t["marginal"], test["chi2"], "as.numeric(coin::statistic(mh))"),
                   ctx.check_p(f"{ctx.t['marginal']}: P", test["p"], "as.numeric(coin::pvalue(mh))")]
     return lines
 
