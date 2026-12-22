@@ -638,8 +638,8 @@ def _selection_summary(frame: pd.DataFrame, final: list[str], result: StatResult
 
 
 def parse_models(text: str) -> list[list[str]]:
-    """Модели через «|», переменные через «+» или «,»: «Length + Hardness | Length»."""
-    models = [parse_names(m.replace("+", ",")) for m in (text or "").split("|")]
+    """Модели через «|» или «;», переменные через «+» или «,»: «Length + Hardness | Length»; повторы убраны."""
+    models = [list(dict.fromkeys(parse_names(m.replace("+", ",")))) for m in (text or "").replace(";", "|").split("|")]
     return [m for m in models if m]
 
 

@@ -243,3 +243,8 @@ def test_validation_and_json():
         stepwise_selection(cols["Weight"], cols, "Weight", strategy="lasso")
     json.dumps(_fit("Length, Hardness", x_predict="Length=3, Hardness=0").to_dict())
     json.dumps(regression_subsets(cols["Weight"], cols, "Weight").to_dict())
+
+
+def test_models_may_be_separated_by_semicolons_like_other_fields() -> None:
+    """«x; x, x2» читалось как одна модель с повторами вместо двух."""
+    assert parse_models("x; x, x2; x + x") == [["x"], ["x", "x2"], ["x"]]

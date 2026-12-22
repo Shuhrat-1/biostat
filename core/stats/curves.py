@@ -504,7 +504,8 @@ def _with_period_uncertainty(fit: dict, t: np.ndarray, y: np.ndarray, period: fl
         "estimate": period, "se": se, "ci_lower": period - crit * se, "ci_upper": period + crit * se,
         "df": df, "F_vs_fixed": float(f), "p_vs_fixed": float(stats.f.sf(f, 1, df))}
     result.statistics["period"] = period
-    return {**fit, "cov": cov[:-1, :-1], "df": df, "s2": s2}
+    # ω̂ — тоже параметр: p входит в R²adj, AIC и SBC.
+    return {**fit, "cov": cov[:-1, :-1], "df": df, "s2": s2, "p": fit["p"] + 1}
 
 
 def trigonometric_regression(
@@ -537,7 +538,7 @@ def trigonometric_regression(
     fit = fit_basis(design, y_arr)
     if extra and fit["rank"] == fit["p"]:
         fit = _with_period_uncertainty(fit, t, y_arr, period, harmonics, result)
-    if fit["rank"] < fit["p"]:
+    if fit["rank"] < design.shape[1]:
         result.add_warning("trig_rank", "sin и cos линейно зависимы на этих временах: мало "
                            "различных фаз для заданного числа гармоник.", Severity.ERROR)
         return result

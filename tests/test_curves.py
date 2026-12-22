@@ -199,3 +199,16 @@ def test_two_harmonics_reduce_residual():
     assert two.parameters["anova_table"][1]["df"] == 2
     assert two.parameters["extremes"]["se_time"] is None
     json.dumps(two.to_dict())
+
+
+def test_estimated_period_counts_as_a_parameter() -> None:
+    """df остатка уменьшались на 1, а R²adj, AIC и SBC считались без ω̂ — теперь p одно и то же."""
+    import numpy as np
+
+    from core.stats.curves import trigonometric_regression
+    t = np.arange(48.0)
+    y = 10 + 3 * np.sin(2 * np.pi * t / 11.3) + np.random.default_rng(4).normal(0, 0.5, 48)
+    st = trigonometric_regression(list(t), list(y), period=12, estimate_period="yes").statistics
+    assert st["n_params"] == 4 and st["df_resid"] == 44
+    total = float(((y - y.mean()) ** 2).sum()) / 47
+    assert abs(st["adj_r_squared"] - (1 - st["ms_resid"] / total)) < 1e-9
