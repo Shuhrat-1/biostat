@@ -346,6 +346,41 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The estimate of σ²g for new entries is not above zero: no differences between them are visible, BLUPs are not computed — ranks use the adjusted means.`,
     pt: `A estimativa de σ²g das novas entradas não é maior do que zero: não se veem diferenças entre elas, os BLUP não são calculados — as posições usam as médias ajustadas.`,
   },
+  path_few_variables: {
+    ru: `Нужно хотя бы два признака-причины: у одного прямой эффект равен корреляции.`,
+    en: `At least two causal traits are needed: with one, the direct effect equals the correlation.`,
+    pt: `São precisos pelo menos dois caracteres causais: com um só, o efeito direto é igual à correlação.`,
+  },
+  path_few_rows: {
+    ru: `Наблюдений {n} на {p} признаков: нужно хотя бы {need}. При расчёте по средним наблюдение — это сорт.`,
+    en: `{n} observations for {p} traits: at least {need} are needed. With means, an observation is a genotype.`,
+    pt: `{n} observações para {p} caracteres: são precisas pelo menos {need}. Com médias, uma observação é um genótipo.`,
+  },
+  path_constant: {
+    ru: `Постоянные колонки: {columns}. Корреляция с ними не определена — уберите их.`,
+    en: `Constant columns: {columns}. Their correlation is undefined — remove them.`,
+    pt: `Colunas constantes: {columns}. A correlação com elas não está definida — retire-as.`,
+  },
+  path_means: {
+    ru: `Расчёт по средним сортов: {g} сортов из {n} строк.`,
+    en: `Computed on genotype means: {g} genotypes from {n} rows.`,
+    pt: `Cálculo com médias dos genótipos: {g} genótipos de {n} linhas.`,
+  },
+  path_collinear: {
+    ru: `Признаки сильно коррелируют между собой (VIF > 10: {names}; число обусловленности {cn}). Прямые эффекты неустойчивы: уберите один из похожих признаков.`,
+    en: `The traits are strongly correlated with each other (VIF > 10: {names}; condition number {cn}). The direct effects are unstable: remove one of the similar traits.`,
+    pt: `Os caracteres estão fortemente correlacionados entre si (VIF > 10: {names}; número de condição {cn}). Os efeitos diretos são instáveis: retire um dos caracteres parecidos.`,
+  },
+  path_collinear_severe: {
+    ru: `Сильная коллинеарность (VIF > 10: {names}; число обусловленности {cn}). Прямые эффекты толковать нельзя: большие значения разных знаков гасят друг друга. Уберите один из похожих признаков.`,
+    en: `Severe collinearity (VIF > 10: {names}; condition number {cn}). The direct effects cannot be interpreted: large values of opposite sign cancel each other. Remove one of the similar traits.`,
+    pt: `Colinearidade severa (VIF > 10: {names}; número de condição {cn}). Os efeitos diretos não se podem interpretar: valores grandes de sinais opostos anulam-se. Retire um dos caracteres parecidos.`,
+  },
+  path_suppression: {
+    ru: `Знак прямого эффекта противоположен корреляции: {names}. Корреляцию создают косвенные пути — через другие признаки.`,
+    en: `The direct effect has the opposite sign to the correlation: {names}. The correlation comes from the indirect paths, through other traits.`,
+    pt: `O efeito direto tem sinal oposto ao da correlação: {names}. A correlação vem dos caminhos indiretos, por outros caracteres.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

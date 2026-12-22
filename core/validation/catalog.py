@@ -1150,6 +1150,19 @@ CATALOG: list[MethodSpec] = [
         description="Несколько x: ANOVA типов I и III, параметры, VIF, R², AIC, частные остатки.",
     ),
     MethodSpec(
+        method="path_analysis",
+        label="Путевой анализ (прямые и косвенные эффекты)",
+        group="Связь переменных",
+        slots={"y": _NUM, "group": _FACTOR},
+        slot_labels={"y": "Y (отклик)", "group": "Сорт (необязательно; при повторах — по средним сортов)"},
+        optional_slots=("group",),
+        params=[
+            Param("variables", "Признаки-причины (пусто — все числовые)", "text", ""),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Из чего складывается корреляция признака с откликом: прямой вклад и вклад через другие признаки.",
+    ),
+    MethodSpec(
         method="regression_subsets",
         label="Регрессия: все подмножества переменных",
         group="Связь переменных",
@@ -1689,7 +1702,7 @@ def _eligible(
 
 
 _MULTI_VARIATE = frozenset({"multiple_regression", "regression_subsets", "stepwise_selection",
-                            "model_cross_validation", "response_surface"})
+                            "model_cross_validation", "response_surface", "path_analysis"})
 
 
 def _slot_satisfiable(

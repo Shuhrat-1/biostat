@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Path analysis (direct and indirect effects) — BioStat</title>
+    <meta name="description" content="Path analysis: the correlation of a trait with the response is split into a direct effect and indirect effects through other traits — a diagram, CIs and P of direct effects, the residual effect, a collinearity check; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/path_analysis/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/path_analysis/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/path_analysis/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/path_analysis/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/path_analysis/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/path_analysis/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/path_analysis/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/path_analysis/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Path analysis (direct and indirect effects)</nav>
+  <h1>Path analysis (direct and indirect effects)</h1>
+  <p class="lead">Plant traits are linked to each other: large seeds are both longer and thicker. So a trait&#x27;s correlation with yield is a sum: its own contribution plus the contribution of everything that changes along with it. Path analysis splits this sum. It matters to a breeder: selecting on a trait with a large correlation but no direct effect may achieve nothing.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The direct effect (path coefficient) is how many SDs the response changes if the trait rises by one SD and the other traits stay the same. It is the standardized coefficient of a multiple regression [proposed: Wright 1921].</p>
+    <p>The indirect effect of a trait through another is the correlation of the two traits times the direct effect of the second. The direct effect and all indirect effects add up to the correlation with the response [proposed: Dewey &amp; Lu 1959].</p>
+    <p>The arrows “traits → response” are your assumption about causes. The data do not test it: any other scheme with the same correlations would give other numbers [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">R</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf R,\ r_{ij}</annotation></semantics></math></span></td><td>matrix of correlations among the traits and its element, the correlation of traits <i>i</i> and <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">p</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf p,\ p_i</annotation></semantics></math></span></td><td>direct effects (path coefficients) and the effect of trait <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">r</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf r,\ r_{iy}</annotation></semantics></math></span></td><td>correlations of the traits with the response</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span></td><td>residual effect — the contribution of everything not in the model</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">n,\ k</annotation></semantics></math></span></td><td>number of observations (rows or genotypes) and number of traits</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>=</mo><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{VIF}_j = 1/(1 - R_j^2)</annotation></semantics></math></span></td><td>variance inflation factor: how many times the variance of the estimate of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span> exceeds that with uncorrelated explanatory variables; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R_j^2</annotation></semantics></math></span> is the share of variation of the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span>-th variable explained by the others</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Direct effects</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="bold">R</mi><mtext> </mtext><mi mathvariant="bold">p</mi><mo>=</mo><mi mathvariant="bold">r</mi><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="bold">p</mi><mo>=</mo><msup><mi mathvariant="bold">R</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi mathvariant="bold">r</mi></mrow><annotation encoding="application/x-tex">\mathbf R\,\mathbf p = \mathbf r,\qquad \mathbf p = \mathbf R^{-1}\mathbf r</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">R</mi></mrow><annotation encoding="application/x-tex">\mathbf R</annotation></semantics></math></span> holds the correlations among the traits, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">r</mi></mrow><annotation encoding="application/x-tex">\mathbf r</annotation></semantics></math></span> the correlations with the response. The same result comes from <span class="sig">lm(scale(y) ~ scale(x1) + scale(x2))</span>.</p>
+    <h3>Decomposition of a correlation</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><mo>=</mo><msub><mi>p</mi><mi>i</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo mathvariant="normal">≠</mo><mi>i</mi></mrow></munder><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mtext> </mtext><msub><mi>p</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r_{iy} = p_i + \sum_{j \ne i} r_{ij}\,p_j</annotation></semantics></math></span></div>
+    <p>The first term is the direct effect, the others are indirect, one for each other trait.</p>
+    <h3>The unexplained part</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>r</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>U</mi><mo>=</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mi>R</mi><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">R^2 = \sum_i p_i\,r_{iy},\qquad U = \sqrt{1 - R^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span> is the residual effect: the path from everything that is not in the model.</p>
+    <h3>Precision of a direct effect</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>S</mi><mi>E</mi><mo stretchy="false">(</mo><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msqrt><mfrac><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>i</mi></msub><mtext> </mtext><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msup><mi>R</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi><mo>−</mo><mn>1</mn></mrow></mfrac></msqrt></mrow><annotation encoding="application/x-tex">SE(p_i) = \sqrt{\frac{\mathrm{VIF}_i\,(1 - R^2)}{n - k - 1}}</annotation></semantics></math></span></div>
+    <p>The more strongly a trait is linked to the others, the larger its VIF and the wider the CI. The P values are those of multiple regression; the SDs of the columns are treated as known [BioStat].</p>
+    <h3>On the example</h3>
+    <p class="note">Seeds of the diploid wheat Triticum (Welham, Example 14.1), n = 190, the response is weight. Length: r = 0.883, direct effect 0.868 — almost all of the correlation is its own. Hardness: r = −0.207, but the direct effect is half of that, −0.105 (P 0.002); another −0.108 comes through length — hard seeds are shorter. Moisture shows no direct effect (−0.054, P 0.111). R² = 0.792, residual effect 0.456. If diameter, which almost repeats length, is added (VIF = 538, condition number 2182), the direct effect of length becomes −2.06 and that of diameter 2.93. These numbers have no biological meaning — BioStat warns about them.</p>
+    <p class="src">[proposed: Wright 1921; Dewey &amp; Lu 1959].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>You see where a correlation comes from:</b> the trait&#x27;s own contribution is separated from that of its companions [proposed: Dewey &amp; Lu 1959].</li>
+      <li><b>Units do not matter:</b> effects are in SDs and can be compared across traits [BioStat].</li>
+      <li><b>CIs and P of direct effects:</b> published tables often lack them, yet without them you cannot tell an effect from zero [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Causation is not proven:</b> the method splits correlations according to the scheme you assumed [BioStat].</li>
+      <li><b>Similar traits break the result:</b> with severe collinearity the effects are huge and of opposite signs; above a condition number of 1000 they cannot be interpreted [proposed: Montgomery &amp; Peck 1982].</li>
+      <li><b>A trait that is a component gives an identity:</b> if yield was computed from these same traits, R² is close to 1 by construction [BioStat].</li>
+      <li><b>The result depends on the set of traits:</b> add or remove one and all direct effects change [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Dewey &amp; Lu 1959; Montgomery &amp; Peck 1982]; Welham et al. (2015), p. 362; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The causal scheme is right</td><td>Traits affect the response, not the reverse, and no important common causes are missing.</td><td>Not checked — this is your knowledge.</td></tr>
+<tr><td>Relations are linear</td><td>Correlations describe straight lines.</td><td>Not checked here; look at the partial residuals in multiple regression.</td></tr>
+<tr><td>Traits do not repeat each other</td><td>VIF of at most 10, condition number below 100.</td><td>Checked; the traits are named in the warning.</td></tr>
+<tr><td>Observations are independent</td><td>Plots of one genotype are not different genotypes.</td><td>Assign the genotype column: genotype means will be used.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Wright 1921; Montgomery &amp; Peck 1982]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span>y as a function of x</span>›<span>Several x</span>›<span class="here">Path analysis</span></div>
+    <p>On the map this is a leaf of the “Several x” fork, next to multiple regression. It has no signal of its own: the table does not show whether you want to predict the response or to split correlations.</p>
+    <p>Buttons under the results of the correlation and of multiple regression also lead here, with the same columns.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">Multiple regression</a></td><td><span class="sig">A1.1</span> (hint) you need to predict the response or test the contribution of an x</td><td>Coefficients in original units, residuals, predictions</td><td>Does not show where a correlation comes from</td></tr>
+<tr><td><a class="mlink" href="/methods/regression_subsets/" title="Open the method description">Regression: all subsets</a></td><td><span class="sig">A1.5</span> there are many traits and it is unclear which are needed</td><td>All sets of x with adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC and Cp</td><td>Selection on the same data is optimistic</td></tr>
+<tr><td><a class="mlink" href="/methods/principal_components/" title="Open the method description">Principal components (PCA)</a></td><td>traits are strongly linked and there is no response</td><td>Merges similar traits into components</td><td>Components are harder to interpret</td></tr>
+<tr><td><a class="mlink" href="/methods/pearson_correlation/" title="Open the method description">Pearson correlation</a></td><td>there is one trait</td><td>A simple strength of association with a CI</td><td>Does not separate the contribution of companions</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">A1.1</span> (hint) The example has more than three numeric columns — the map leads to multiple regression and selection of x; path analysis is on the same fork.</li>
+      <li><span class="sig">A1.4</span> With diameter the collinearity signal fires too: one of the two traits has to go.</li>
+      <li> If rows are plots, assign the genotype column. Otherwise replicates count as independent genotypes and the P values are too small.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>Check traits with a large direct effect in <b><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">multiple regression</a></b>: it shows residuals and predictions. Whether they are worth selecting on is a question for <b><a class="mlink" href="/methods/heritability/" title="Open the method description">heritability</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Wright 1921; Dewey &amp; Lu 1959</li>
+      <li>Tests that call the method: 9</li>
+      <li>Welham — checked by tests: p. 363</li>
+      <li>Independent cross-check (R, solve(cor) + lm(scale), agricolae::path.analysis, 2026-12-22): direct effects — solve(R, r) and lm on scale(); indirect — R·p; CI and P — lm; VIF — the diagonal of R⁻¹; residual effect and condition number — by definition</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=path_analysis&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/multiple_regression/"><small>← Previous</small>Multiple regression</a><a class="next" href="/methods/regression_subsets/"><small>Next →</small>Regression: all subsets</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=path_analysis&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#path_analysis">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#path_analysis" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

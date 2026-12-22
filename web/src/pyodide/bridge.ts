@@ -230,6 +230,7 @@ const METHOD_MODULES: Record<string, string> = {
   response_surface: "core.stats.response_surface",
   regression_cross_validation: "core.stats.regression_checks",
   multiple_regression: "core.stats.multiple_regression",
+  path_analysis: "core.stats.path_analysis",
   regression_subsets: "core.stats.multiple_regression",
   stepwise_selection: "core.stats.multiple_regression",
   model_cross_validation: "core.stats.multiple_regression",
@@ -373,6 +374,8 @@ const BATCH_METHODS = new Set(["batch_group_comparison", "manova", "discriminant
 const MULTIVARIATE_METHODS = new Set(["principal_components"]);
 /** Кластеры: метки и группы — по желанию. */
 const CLUSTER_METHODS = new Set(["cluster_analysis"]);
+/** Отклик и признаки-причины; сорт — по желанию (расчёт по средним). */
+const PATH_METHODS = new Set(["path_analysis"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -530,6 +533,8 @@ export function methodKind(method: string): string {
         ? "multivariate"
       : CLUSTER_METHODS.has(method)
         ? "clusters"
+      : PATH_METHODS.has(method)
+        ? "path"
       : GROUPED_METHODS.has(method)
         ? method === "two_sample_t" || method === "mann_whitney"
           ? "two_groups"
@@ -686,7 +691,7 @@ export const R_METHODS = new Set([
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
-  "heritability", "alpha_lattice_anova", "augmented_rcbd",
+  "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -888,7 +893,7 @@ json.dumps(_out, ensure_ascii=False)
 export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (GROUPED_METHODS.has(method)) return ["value", "group"];
   if (XY_METHODS.has(method)) return ["x", "y"];
-  if (MULTI_METHODS.has(method)) return ["y"];
+  if (MULTI_METHODS.has(method) || PATH_METHODS.has(method)) return ["y"];
   if (MULTI_GROUP_METHODS.has(method)) return ["y", "group"];
   if (BATCH_METHODS.has(method)) return ["group"];
   if (MULTIVARIATE_METHODS.has(method) || CLUSTER_METHODS.has(method)) return [];
@@ -983,6 +988,9 @@ export interface PlotBundle {
     pct: number[]; dims: number; scores: number[][]; groups: string[]; levels: string[];
     centroids: number[][]; structure: number[][]; variables: string[];
   };
+  /** Путевой анализ: paths[i][j] — вклад признака i через j (диагональ — прямой эффект), r — с откликом. */
+  path?: { response: string; variables: string[]; r: number[]; direct: number[]; paths: number[][];
+    correlations: number[][]; residual: number };
   /** Кластеры: отрезки дендрограммы, листья, высота отсечения, силуэт по k. */
   cluster?: {
     icoord: number[][]; dcoord: number[][]; leaves: string[]; cut: number | null;

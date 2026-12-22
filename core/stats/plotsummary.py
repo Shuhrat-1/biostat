@@ -740,6 +740,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "path_analysis" and params.get("effects"):
+        out.update(_path(result))
     if method == "stability_regression" and params.get("stability_rows"):
         rows = params["stability_rows"]
         out["stability"] = {"genotypes": params["genotypes"], "environments": params["environments"],
@@ -801,6 +803,17 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _path(result: dict) -> dict:
+    """Путевая диаграмма, разложение корреляций и ДИ прямых эффектов."""
+    params = result["parameters"]
+    rows = params["effects"]
+    return {"path": {"response": params["response"], "variables": params["variables"], "r": [r["r"] for r in rows],
+                     "direct": [r["direct"] for r in rows], "paths": params["paths"],
+                     "correlations": params["correlations"], "residual": result["statistics"]["residual_effect"]},
+            "coefficients": {"items": [{"label": r["variable"], "diff": r["direct"], "lower": r["ci_lower"],
+                                        "upper": r["ci_upper"]} for r in rows], "reference": 0.0, "kind": "diff"}}
 
 
 def _gge(params: dict) -> dict:

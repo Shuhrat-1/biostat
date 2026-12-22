@@ -867,6 +867,35 @@ def _cluster(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _path(run: dict, ctx: Ctx) -> list[str] | None:
+    """Путевой анализ: solve(R, r), разложение R·diag(p), ДИ и P — lm на scale(); VIF — диагональ R⁻¹."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("effects"):
+        return None
+    y, group = par["response"], c.get("group")
+    keep = "complete.cases(X)" + (f" & !is.na(d[[{_str(group)}]])" if group else "")
+    lines = [f"X <- d[{_vec([y, *par['variables']])}]", f"keep <- {keep}", "X <- X[keep, , drop = FALSE]"]
+    if par.get("averaged"):
+        lines.append(f"X <- aggregate(X, list(factor(d[[{_str(group)}]][keep])), mean)[, -1]")
+    lines += ["R <- cor(X); rxx <- R[-1, -1]; ry <- R[-1, 1]", "p <- solve(rxx, ry); paths <- sweep(rxx, 2, p, `*`)",
+              "print(round(cbind(paths, r = ry), 4))", "Z <- as.data.frame(scale(X)); names(Z) <- c(\"y\", paste0(\"x\", seq_along(p)))",
+              "fit <- lm(y ~ ., data = Z); cf <- summary(fit)$coefficients[-1, , drop = FALSE]",
+              f"ci <- confint(fit, level = {1 - par['alpha']!r})[-1, , drop = FALSE]", ctx.check("n", res["n"], "nrow(X)")]
+    for i, e in enumerate(par["effects"], start=1):
+        nm = e["variable"]
+        lines += [ctx.check(f"r: {nm}", e["r"], f"ry[{i}]"), ctx.check(f"{ctx.t['path_direct']}: {nm}", e["direct"], f"p[{i}]"),
+                  ctx.check(f"{ctx.t['path_direct']} (lm): {nm}", e["direct"], f"cf[{i}, 1]"),
+                  ctx.check(f"{ctx.t['path_low']}: {nm}", e["ci_lower"], f"ci[{i}, 1]"),
+                  ctx.check_p(f"P: {nm}", e["p"], f"cf[{i}, 4]"), ctx.check(f"VIF: {nm}", e["vif"], f"solve(rxx)[{i}, {i}]"),
+                  ctx.check(f"{ctx.t['path_indirect']}: {nm}", e["indirect"], f"sum(paths[{i}, -{i}])")]
+    return lines + [ctx.check("R²", st["r_squared"], "summary(fit)$r.squared"),
+                    ctx.check(ctx.t["path_residual"], st["residual_effect"], "sqrt(1 - sum(p * ry))"),
+                    ctx.check("F", st["F"], "summary(fit)$fstatistic[1]"),
+                    ctx.check(ctx.t["path_cn"], st["condition_number"], "{ ev <- eigen(rxx, symmetric = TRUE)$values; max(ev) / min(ev) }"),
+                    "if (requireNamespace(\"agricolae\", quietly = TRUE)) try(agricolae::path.analysis(rxx, as.matrix(ry)))"]
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -875,6 +904,7 @@ TEMPLATES: dict[str, Template] = {
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
     "stability_regression": _stability, "heritability": _heritability,
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
+    "path_analysis": _path,
 }
 
 

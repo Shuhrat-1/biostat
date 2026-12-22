@@ -408,7 +408,7 @@ CHOICE_METHODS = {"gge_biplot", "ammi_analysis", "treatment_means", "tukey_hsd",
                   "glm_analysis", "curve_in_blocks", "nonlinear_in_blocks",
                   "scheffe_test", "replication_power", "batch_group_comparison",
                   "principal_components", "manova", "discriminant_analysis", "cluster_analysis", "strip_plot_anova",
-                  "stability_regression", "heritability"}
+                  "stability_regression", "heritability", "path_analysis"}
 
 # Планирование без данных (гл. 19): пример задаётся компонентами дисперсии и схемами, сигналов карты
 # нет — лист выбирают на развилке «Планирование опыта» (catalog: метод без слотов).
@@ -617,7 +617,9 @@ def test_example_data_lead_the_map_to_the_method(mid: str) -> None:
     if mid in CHOICE_METHODS:
         # Полосы по данным не отличить от факторного опыта в блоках: карта честно ведёт туда,
         # и страница говорит об этом в «Проверках» (сигнал B1.2).
-        same_data = {"strip_plot_anova": {"factorial_anova"}}.get(mid, set())
+        # Путевой анализ — то же: таблица не говорит, предсказывать отклик или раскладывать корреляции.
+        same_data = {"strip_plot_anova": {"factorial_anova"},
+                     "path_analysis": {"multiple_regression", "regression_subsets"}}.get(mid, set())
         neighbours = {n["method"] for n in CONTENTS[mid]["ru"]["neighbours"]} - same_data
         assert not any(ms & neighbours for ms in picks.values()), picks
         return

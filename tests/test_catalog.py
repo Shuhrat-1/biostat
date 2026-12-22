@@ -169,6 +169,7 @@ def test_catalog_params_match_function_signatures():
         "heritability": "core.stats.heritability",
         "alpha_lattice_anova": "core.stats.alpha_lattice",
         "augmented_rcbd": "core.stats.augmented",
+        "path_analysis": "core.stats.path_analysis",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

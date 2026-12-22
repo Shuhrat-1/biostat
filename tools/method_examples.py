@@ -1907,6 +1907,28 @@ def _cluster(cfg: dict) -> dict:
     return out
 
 
+def _path(cfg: dict) -> dict:
+    """path_analysis: по признакам (в порядке cfg) r_<i>, dir_<i>, ind_<i>, p_<i>, vif_<i>; R², остаточный
+    эффект, число обусловленности; то же с приставкой c_ для набора cfg["collinear"]."""
+    from core.stats.path_analysis import path_analysis
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    table = parse_file(("\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n").encode("utf-8"))
+    out: dict = {}
+    for prefix, variables in (("", cfg["variables"]), ("c_", cfg["collinear"])):
+        res = path_analysis(table, cfg["y"], variables=variables)
+        st = res.statistics
+        out |= {f"{prefix}n": res.n, f"{prefix}r2": st["r_squared"], f"{prefix}u": st["residual_effect"],
+                f"{prefix}cn": st["condition_number"]}
+        for i, e in enumerate(res.parameters["effects"], start=1):
+            out |= {f"{prefix}r_{i}": e["r"], f"{prefix}dir_{i}": e["direct"], f"{prefix}ind_{i}": e["indirect"],
+                    f"{prefix}p_{i}": e["p"], f"{prefix}vif_{i}": e["vif"]}
+        out |= {f"{prefix}via_{i}_{j}": v for i, row in enumerate(res.parameters["paths"], start=1)
+                for j, v in enumerate(row, start=1) if i != j}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1938,7 +1960,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
            "principal_components": _pca, "manova": _manova,
-           "discriminant_analysis": _lda, "cluster_analysis": _cluster}
+           "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path}
 
 
 def example_values(method: str, cfg: dict) -> dict:

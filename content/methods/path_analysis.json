@@ -1,0 +1,424 @@
+{
+ "id": "path_analysis",
+ "leaf": "A1.multi.path",
+ "example": {
+  "data": "welham_triticum_traits",
+  "y": "масса",
+  "variables": "длина, твёрдость, влажность",
+  "collinear": "длина, диаметр, твёрдость, влажность"
+ },
+ "ru": {
+  "description": "Путевой анализ: корреляция признака с откликом раскладывается на прямой эффект и косвенные через другие признаки — диаграмма, ДИ и P прямых эффектов, остаточный эффект, проверка коллинеарности; место на карте BioStat.",
+  "summary": "показывает, какая часть корреляции признака с урожаем — его собственный вклад, а какая — вклад связанных с ним признаков",
+  "lead": "Признаки растения связаны между собой: крупные семена и длиннее, и толще. Поэтому корреляция признака с урожаем — сумма: его собственный вклад плюс вклад всего, что меняется вместе с ним. Путевой анализ разделяет эту сумму. Селекционеру это важно: отбор по признаку с большой корреляцией, но без прямого эффекта, может не дать ничего.",
+  "idea": [
+   "Прямой эффект (путевой коэффициент) — на сколько SD изменится отклик, если признак вырастет на одно SD, а остальные признаки останутся прежними. Это стандартизованный коэффициент множественной регрессии [предл.: Wright 1921].",
+   "Косвенный эффект признака через другой — корреляция этих двух признаков, умноженная на прямой эффект второго. Прямой и все косвенные вместе дают корреляцию с откликом [предл.: Dewey & Lu 1959].",
+   "Стрелки «признаки → отклик» — ваше предположение о причинах. Данные его не проверяют: при любой другой схеме с теми же корреляциями числа были бы другими [BioStat]."
+  ],
+  "formulas": [
+   {
+    "title": "Прямые эффекты",
+    "tex": "\\mathbf R\\,\\mathbf p = \\mathbf r,\\qquad \\mathbf p = \\mathbf R^{-1}\\mathbf r",
+    "text_after": "$\\mathbf R$ — корреляции признаков между собой, $\\mathbf r$ — корреляции с откликом. Тот же результат даёт `lm(scale(y) ~ scale(x1) + scale(x2))`."
+   },
+   {
+    "title": "Разложение корреляции",
+    "tex": "r_{iy} = p_i + \\sum_{j \\ne i} r_{ij}\\,p_j",
+    "text_after": "Первое слагаемое — прямой эффект, остальные — косвенные, по одному на каждый другой признак."
+   },
+   {
+    "title": "Необъяснённая часть",
+    "tex": "R^2 = \\sum_i p_i\\,r_{iy},\\qquad U = \\sqrt{1 - R^2}",
+    "text_after": "$U$ — остаточный эффект: путь от всего, чего нет в модели."
+   },
+   {
+    "title": "Точность прямого эффекта",
+    "tex": "SE(p_i) = \\sqrt{\\frac{\\mathrm{VIF}_i\\,(1 - R^2)}{n - k - 1}}",
+    "text_after": "Чем сильнее признак связан с остальными, тем больше его VIF и шире ДИ. P те же, что в множественной регрессии; SD колонок считаются известными [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "Семена диплоидной пшеницы Triticum (Welham, Example 14.1), n = ⟦n⟧, отклик — масса. Длина: r = ⟦r_1:.3f⟧, прямой эффект ⟦dir_1:.3f⟧ — почти вся корреляция собственная. Твёрдость: r = ⟦r_2:.3f⟧, но прямой эффект вдвое меньше, ⟦dir_2:.3f⟧ (P ⟦p_2:p⟧); ещё ⟦via_2_1:.3f⟧ приходит через длину — твёрдые семена короче. У влажности прямого эффекта не видно (⟦dir_3:.3f⟧, P ⟦p_3:p⟧). R² = ⟦r2:.3f⟧, остаточный эффект ⟦u:.3f⟧. Если добавить диаметр, почти повторяющий длину (VIF = ⟦c_vif_1:.0f⟧, число обусловленности ⟦c_cn:.0f⟧), прямой эффект длины станет ⟦c_dir_1:.2f⟧, а диаметра ⟦c_dir_2:.2f⟧. Биологического смысла в этих числах нет — BioStat предупреждает о них."
+  },
+  "pros": [
+   "**Видно, откуда берётся корреляция:** собственный вклад признака отделён от вклада его спутников [предл.: Dewey & Lu 1959].",
+   "**Единицы не мешают:** эффекты в долях SD, их можно сравнивать между признаками [BioStat].",
+   "**ДИ и P прямых эффектов:** в таблицах публикаций их часто нет, хотя без них не понять, отличим ли эффект от нуля [BioStat]."
+  ],
+  "cons": [
+   "**Причинность не доказывается:** метод делит корреляции по схеме, которую задали вы [BioStat].",
+   "**Похожие признаки ломают результат:** при сильной коллинеарности эффекты огромны и разных знаков; число обусловленности больше 1000 — толковать нельзя [предл.: Montgomery & Peck 1982].",
+   "**Признак-слагаемое даёт тождество:** если урожай вычислен из этих же признаков, R² близок к 1 по построению [BioStat].",
+   "**Результат зависит от набора признаков:** добавили или убрали один — изменились все прямые эффекты [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Схема причин верна",
+    "meaning": "Признаки влияют на отклик, а не наоборот, и важных общих причин вне модели нет.",
+    "biostat": "Не проверяется — это ваше знание."
+   },
+   {
+    "name": "Связи линейны",
+    "meaning": "Корреляции описывают прямые линии.",
+    "biostat": "Не проверяется здесь; посмотрите частные остатки в множественной регрессии."
+   },
+   {
+    "name": "Признаки не повторяют друг друга",
+    "meaning": "VIF не больше 10, число обусловленности меньше 100.",
+    "biostat": "Проверяется, признаки называются в предупреждении."
+   },
+   {
+    "name": "Наблюдения независимы",
+    "meaning": "Делянки одного сорта — не разные сорта.",
+    "biostat": "Укажите колонку сорта: расчёт пойдёт по средним сортов."
+   }
+  ],
+  "map_intro": [
+   "На карте это лист развилки «Несколько x» — рядом с множественной регрессией. Отдельного сигнала нет: по таблице не видно, хотите ли вы предсказать отклик или разложить корреляции.",
+   "Сюда ведут и кнопки под результатом корреляции и множественной регрессии — с теми же колонками."
+  ],
+  "neighbours": [
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "нужно предсказать отклик или проверить вклад x",
+    "advantage": "Коэффициенты в исходных единицах, остатки, предсказания",
+    "cost": "Не показывает, откуда берётся корреляция"
+   },
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "признаков много и неясно, какие нужны",
+    "advantage": "Все наборы x с adj $R^2$, AIC, SBC и Cp",
+    "cost": "Отбор по тем же данным оптимистичен"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "признаки сильно связаны и отклика нет",
+    "advantage": "Сводит похожие признаки в компоненты",
+    "cost": "Компоненты труднее толковать"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "признак один",
+    "advantage": "Простая сила связи с ДИ",
+    "cost": "Не отделяет вклад спутников"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.1"
+    ],
+    "text": "В примере числовых колонок больше трёх — карта ведёт к множественной регрессии и отбору x; путевой анализ стоит на той же развилке."
+   },
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "С диаметром срабатывает и сигнал коллинеарности: один из двух признаков нужно убрать."
+   },
+   {
+    "signals": [],
+    "text": "Если строки — делянки, задайте колонку сорта. Иначе повторности считаются независимыми сортами и P занижены."
+   }
+  ],
+  "next": "Признаки с большим прямым эффектом проверьте в **[множественной регрессии](method:multiple_regression)**: там видны остатки и предсказания. Стоит ли по ним отбирать, подскажет **[наследуемость](method:heritability)**.",
+  "sources": {
+   "model": "[предл.: Wright 1921; Dewey & Lu 1959].",
+   "pros_cons": "[предл.: Dewey & Lu 1959; Montgomery & Peck 1982]; Welham et al. (2015), стр. 362; [BioStat].",
+   "assumptions": "[предл.: Wright 1921; Montgomery & Peck 1982]; [BioStat]."
+  },
+  "symbols": [
+   "R_path",
+   "p_path",
+   "r_path",
+   "U_path",
+   "nk_path",
+   "vif"
+  ]
+ },
+ "en": {
+  "description": "Path analysis: the correlation of a trait with the response is split into a direct effect and indirect effects through other traits — a diagram, CIs and P of direct effects, the residual effect, a collinearity check; the place on the BioStat map.",
+  "summary": "shows which part of a trait's correlation with yield is its own contribution and which part comes from the traits associated with it",
+  "lead": "Plant traits are linked to each other: large seeds are both longer and thicker. So a trait's correlation with yield is a sum: its own contribution plus the contribution of everything that changes along with it. Path analysis splits this sum. It matters to a breeder: selecting on a trait with a large correlation but no direct effect may achieve nothing.",
+  "idea": [
+   "The direct effect (path coefficient) is how many SDs the response changes if the trait rises by one SD and the other traits stay the same. It is the standardized coefficient of a multiple regression [proposed: Wright 1921].",
+   "The indirect effect of a trait through another is the correlation of the two traits times the direct effect of the second. The direct effect and all indirect effects add up to the correlation with the response [proposed: Dewey & Lu 1959].",
+   "The arrows “traits → response” are your assumption about causes. The data do not test it: any other scheme with the same correlations would give other numbers [BioStat]."
+  ],
+  "formulas": [
+   {
+    "title": "Direct effects",
+    "tex": "\\mathbf R\\,\\mathbf p = \\mathbf r,\\qquad \\mathbf p = \\mathbf R^{-1}\\mathbf r",
+    "text_after": "$\\mathbf R$ holds the correlations among the traits, $\\mathbf r$ the correlations with the response. The same result comes from `lm(scale(y) ~ scale(x1) + scale(x2))`."
+   },
+   {
+    "title": "Decomposition of a correlation",
+    "tex": "r_{iy} = p_i + \\sum_{j \\ne i} r_{ij}\\,p_j",
+    "text_after": "The first term is the direct effect, the others are indirect, one for each other trait."
+   },
+   {
+    "title": "The unexplained part",
+    "tex": "R^2 = \\sum_i p_i\\,r_{iy},\\qquad U = \\sqrt{1 - R^2}",
+    "text_after": "$U$ is the residual effect: the path from everything that is not in the model."
+   },
+   {
+    "title": "Precision of a direct effect",
+    "tex": "SE(p_i) = \\sqrt{\\frac{\\mathrm{VIF}_i\\,(1 - R^2)}{n - k - 1}}",
+    "text_after": "The more strongly a trait is linked to the others, the larger its VIF and the wider the CI. The P values are those of multiple regression; the SDs of the columns are treated as known [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "Seeds of the diploid wheat Triticum (Welham, Example 14.1), n = ⟦n⟧, the response is weight. Length: r = ⟦r_1:.3f⟧, direct effect ⟦dir_1:.3f⟧ — almost all of the correlation is its own. Hardness: r = ⟦r_2:.3f⟧, but the direct effect is half of that, ⟦dir_2:.3f⟧ (P ⟦p_2:p⟧); another ⟦via_2_1:.3f⟧ comes through length — hard seeds are shorter. Moisture shows no direct effect (⟦dir_3:.3f⟧, P ⟦p_3:p⟧). R² = ⟦r2:.3f⟧, residual effect ⟦u:.3f⟧. If diameter, which almost repeats length, is added (VIF = ⟦c_vif_1:.0f⟧, condition number ⟦c_cn:.0f⟧), the direct effect of length becomes ⟦c_dir_1:.2f⟧ and that of diameter ⟦c_dir_2:.2f⟧. These numbers have no biological meaning — BioStat warns about them."
+  },
+  "pros": [
+   "**You see where a correlation comes from:** the trait's own contribution is separated from that of its companions [proposed: Dewey & Lu 1959].",
+   "**Units do not matter:** effects are in SDs and can be compared across traits [BioStat].",
+   "**CIs and P of direct effects:** published tables often lack them, yet without them you cannot tell an effect from zero [BioStat]."
+  ],
+  "cons": [
+   "**Causation is not proven:** the method splits correlations according to the scheme you assumed [BioStat].",
+   "**Similar traits break the result:** with severe collinearity the effects are huge and of opposite signs; above a condition number of 1000 they cannot be interpreted [proposed: Montgomery & Peck 1982].",
+   "**A trait that is a component gives an identity:** if yield was computed from these same traits, R² is close to 1 by construction [BioStat].",
+   "**The result depends on the set of traits:** add or remove one and all direct effects change [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The causal scheme is right",
+    "meaning": "Traits affect the response, not the reverse, and no important common causes are missing.",
+    "biostat": "Not checked — this is your knowledge."
+   },
+   {
+    "name": "Relations are linear",
+    "meaning": "Correlations describe straight lines.",
+    "biostat": "Not checked here; look at the partial residuals in multiple regression."
+   },
+   {
+    "name": "Traits do not repeat each other",
+    "meaning": "VIF of at most 10, condition number below 100.",
+    "biostat": "Checked; the traits are named in the warning."
+   },
+   {
+    "name": "Observations are independent",
+    "meaning": "Plots of one genotype are not different genotypes.",
+    "biostat": "Assign the genotype column: genotype means will be used."
+   }
+  ],
+  "map_intro": [
+   "On the map this is a leaf of the “Several x” fork, next to multiple regression. It has no signal of its own: the table does not show whether you want to predict the response or to split correlations.",
+   "Buttons under the results of the correlation and of multiple regression also lead here, with the same columns."
+  ],
+  "neighbours": [
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "you need to predict the response or test the contribution of an x",
+    "advantage": "Coefficients in original units, residuals, predictions",
+    "cost": "Does not show where a correlation comes from"
+   },
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "there are many traits and it is unclear which are needed",
+    "advantage": "All sets of x with adj $R^2$, AIC, SBC and Cp",
+    "cost": "Selection on the same data is optimistic"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "traits are strongly linked and there is no response",
+    "advantage": "Merges similar traits into components",
+    "cost": "Components are harder to interpret"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "there is one trait",
+    "advantage": "A simple strength of association with a CI",
+    "cost": "Does not separate the contribution of companions"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.1"
+    ],
+    "text": "The example has more than three numeric columns — the map leads to multiple regression and selection of x; path analysis is on the same fork."
+   },
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "With diameter the collinearity signal fires too: one of the two traits has to go."
+   },
+   {
+    "signals": [],
+    "text": "If rows are plots, assign the genotype column. Otherwise replicates count as independent genotypes and the P values are too small."
+   }
+  ],
+  "next": "Check traits with a large direct effect in **[multiple regression](method:multiple_regression)**: it shows residuals and predictions. Whether they are worth selecting on is a question for **[heritability](method:heritability)**.",
+  "sources": {
+   "model": "[proposed: Wright 1921; Dewey & Lu 1959].",
+   "pros_cons": "[proposed: Dewey & Lu 1959; Montgomery & Peck 1982]; Welham et al. (2015), p. 362; [BioStat].",
+   "assumptions": "[proposed: Wright 1921; Montgomery & Peck 1982]; [BioStat]."
+  },
+  "symbols": [
+   "R_path",
+   "p_path",
+   "r_path",
+   "U_path",
+   "nk_path",
+   "vif"
+  ]
+ },
+ "pt": {
+  "description": "Análise de trilha: a correlação de um caráter com a resposta divide-se em efeito direto e efeitos indiretos por outros caracteres — diagrama, IC e P dos efeitos diretos, efeito residual, verificação da colinearidade; o lugar no mapa do BioStat.",
+  "summary": "mostra que parte da correlação de um caráter com a produção é contribuição própria e que parte vem dos caracteres associados",
+  "lead": "Os caracteres da planta estão ligados entre si: as sementes grandes são mais compridas e mais grossas. Por isso a correlação de um caráter com a produção é uma soma: a contribuição própria mais a de tudo o que muda com ele. A análise de trilha separa essa soma. Para o melhorador isto importa: selecionar por um caráter com grande correlação mas sem efeito direto pode não dar nada.",
+  "idea": [
+   "O efeito direto (coeficiente de trilha) é quantos DP muda a resposta se o caráter subir um DP e os outros ficarem iguais. É o coeficiente padronizado da regressão múltipla [proposta: Wright 1921].",
+   "O efeito indireto de um caráter por outro é a correlação entre os dois vezes o efeito direto do segundo. O efeito direto e todos os indiretos somam a correlação com a resposta [proposta: Dewey & Lu 1959].",
+   "As setas «caracteres → resposta» são uma suposição sua sobre as causas. Os dados não a testam: outro esquema com as mesmas correlações daria outros números [BioStat]."
+  ],
+  "formulas": [
+   {
+    "title": "Efeitos diretos",
+    "tex": "\\mathbf R\\,\\mathbf p = \\mathbf r,\\qquad \\mathbf p = \\mathbf R^{-1}\\mathbf r",
+    "text_after": "$\\mathbf R$ são as correlações entre os caracteres, $\\mathbf r$ as correlações com a resposta. O mesmo resultado vem de `lm(scale(y) ~ scale(x1) + scale(x2))`."
+   },
+   {
+    "title": "Decomposição da correlação",
+    "tex": "r_{iy} = p_i + \\sum_{j \\ne i} r_{ij}\\,p_j",
+    "text_after": "O primeiro termo é o efeito direto, os outros são indiretos, um por cada outro caráter."
+   },
+   {
+    "title": "A parte não explicada",
+    "tex": "R^2 = \\sum_i p_i\\,r_{iy},\\qquad U = \\sqrt{1 - R^2}",
+    "text_after": "$U$ é o efeito residual: o caminho de tudo o que não está no modelo."
+   },
+   {
+    "title": "Precisão do efeito direto",
+    "tex": "SE(p_i) = \\sqrt{\\frac{\\mathrm{VIF}_i\\,(1 - R^2)}{n - k - 1}}",
+    "text_after": "Quanto mais um caráter está ligado aos outros, maior é o seu VIF e mais largo o IC. Os P são os da regressão múltipla; os DP das colunas são tratados como conhecidos [BioStat]."
+   }
+  ],
+  "example_table": {
+   "note": "Sementes do trigo diploide Triticum (Welham, Example 14.1), n = ⟦n⟧, a resposta é o peso. Comprimento: r = ⟦r_1:.3f⟧, efeito direto ⟦dir_1:.3f⟧ — quase toda a correlação é própria. Dureza: r = ⟦r_2:.3f⟧, mas o efeito direto é metade, ⟦dir_2:.3f⟧ (P ⟦p_2:p⟧); mais ⟦via_2_1:.3f⟧ vem pelo comprimento — as sementes duras são mais curtas. A humidade não mostra efeito direto (⟦dir_3:.3f⟧, P ⟦p_3:p⟧). R² = ⟦r2:.3f⟧, efeito residual ⟦u:.3f⟧. Se se juntar o diâmetro, que quase repete o comprimento (VIF = ⟦c_vif_1:.0f⟧, número de condição ⟦c_cn:.0f⟧), o efeito direto do comprimento passa a ⟦c_dir_1:.2f⟧ e o do diâmetro a ⟦c_dir_2:.2f⟧. Estes números não têm sentido biológico — o BioStat avisa."
+  },
+  "pros": [
+   "**Vê-se de onde vem a correlação:** a contribuição própria do caráter fica separada da dos seus companheiros [proposta: Dewey & Lu 1959].",
+   "**As unidades não atrapalham:** os efeitos estão em DP e podem comparar-se entre caracteres [BioStat].",
+   "**IC e P dos efeitos diretos:** nas tabelas publicadas faltam muitas vezes, e sem eles não se distingue um efeito de zero [BioStat]."
+  ],
+  "cons": [
+   "**Não prova causalidade:** o método divide correlações segundo o esquema que supôs [BioStat].",
+   "**Caracteres parecidos estragam o resultado:** com colinearidade severa os efeitos são enormes e de sinais opostos; acima de um número de condição de 1000 não se podem interpretar [proposta: Montgomery & Peck 1982].",
+   "**Um caráter que é parcela dá uma identidade:** se a produção foi calculada com estes mesmos caracteres, R² fica perto de 1 por construção [BioStat].",
+   "**O resultado depende do conjunto de caracteres:** junta-se ou tira-se um e mudam todos os efeitos diretos [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "O esquema causal está certo",
+    "meaning": "Os caracteres afetam a resposta, e não o contrário, e não faltam causas comuns importantes.",
+    "biostat": "Não é verificado — é conhecimento seu."
+   },
+   {
+    "name": "As relações são lineares",
+    "meaning": "As correlações descrevem retas.",
+    "biostat": "Não é verificado aqui; veja os resíduos parciais na regressão múltipla."
+   },
+   {
+    "name": "Os caracteres não se repetem",
+    "meaning": "VIF até 10, número de condição abaixo de 100.",
+    "biostat": "Verificado; os caracteres são indicados no aviso."
+   },
+   {
+    "name": "Observações independentes",
+    "meaning": "Parcelas do mesmo genótipo não são genótipos diferentes.",
+    "biostat": "Atribua a coluna do genótipo: usam-se as médias dos genótipos."
+   }
+  ],
+  "map_intro": [
+   "No mapa é uma folha da bifurcação «Vários x», ao lado da regressão múltipla. Não tem sinal próprio: a tabela não mostra se quer prever a resposta ou decompor correlações.",
+   "Os botões por baixo dos resultados da correlação e da regressão múltipla também conduzem aqui, com as mesmas colunas."
+  ],
+  "neighbours": [
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "é preciso prever a resposta ou testar a contribuição de um x",
+    "advantage": "Coeficientes nas unidades originais, resíduos, previsões",
+    "cost": "Não mostra de onde vem a correlação"
+   },
+   {
+    "method": "regression_subsets",
+    "signals": [
+     "A1.5#subsets"
+    ],
+    "when": "há muitos caracteres e não é claro quais são precisos",
+    "advantage": "Todos os conjuntos de x com adj $R^2$, AIC, SBC e Cp",
+    "cost": "A seleção nos mesmos dados é otimista"
+   },
+   {
+    "method": "principal_components",
+    "signals": [],
+    "when": "os caracteres estão muito ligados e não há resposta",
+    "advantage": "Junta caracteres parecidos em componentes",
+    "cost": "As componentes são mais difíceis de interpretar"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "há um só caráter",
+    "advantage": "Uma força de associação simples com IC",
+    "cost": "Não separa a contribuição dos companheiros"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A1.1"
+    ],
+    "text": "O exemplo tem mais de três colunas numéricas — o mapa conduz à regressão múltipla e à seleção de x; a análise de trilha está na mesma bifurcação."
+   },
+   {
+    "signals": [
+     "A1.4"
+    ],
+    "text": "Com o diâmetro dispara também o sinal de colinearidade: é preciso retirar um dos dois caracteres."
+   },
+   {
+    "signals": [],
+    "text": "Se as linhas são parcelas, atribua a coluna do genótipo. Caso contrário as repetições contam como genótipos independentes e os P ficam pequenos demais."
+   }
+  ],
+  "next": "Verifique os caracteres com grande efeito direto na **[regressão múltipla](method:multiple_regression)**: ali veem-se resíduos e previsões. Se vale a pena selecionar por eles, diz a **[herdabilidade](method:heritability)**.",
+  "sources": {
+   "model": "[proposta: Wright 1921; Dewey & Lu 1959].",
+   "pros_cons": "[proposta: Dewey & Lu 1959; Montgomery & Peck 1982]; Welham et al. (2015), p. 362; [BioStat].",
+   "assumptions": "[proposta: Wright 1921; Montgomery & Peck 1982]; [BioStat]."
+  },
+  "symbols": [
+   "R_path",
+   "p_path",
+   "r_path",
+   "U_path",
+   "nk_path",
+   "vif"
+  ]
+ }
+}

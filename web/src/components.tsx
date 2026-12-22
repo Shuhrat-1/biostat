@@ -12,6 +12,7 @@ import { SkTables } from "./SkTables";
 import { StabilityTable } from "./StabilityTable";
 import { HeritabilityTables } from "./HeritabilityTables";
 import { AugmentedTables } from "./AugmentedTables";
+import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -2222,6 +2223,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
           ))}
         </p>
       )}
+      {onOpenMethod && <LinkToPath result={result} columns={provenance?.columns} onOpenMethod={onOpenMethod} />}
       <ComparisonsBlock params={result.parameters ?? {}} />
       <PredictionsBlock params={result.parameters ?? {}} />
       {batch ? <BatchTable result={result} onOpenMethod={onOpenMethod} />
@@ -2229,6 +2231,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : manova ? <ManovaTables result={result} onOpenMethod={onOpenMethod} />
         : lda ? <LdaTables result={result} />
         : clusters ? <ClusterTables result={result} />
+        : result.method === PATH_METHOD ? <PathTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

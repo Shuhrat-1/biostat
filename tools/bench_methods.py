@@ -60,7 +60,7 @@ def kind_of(method: str) -> str:
         return "planning"
     for name, kind in (("BLOCKED_METHODS", "blocked"), ("STRUCTURED_METHODS", "structured"),
                        ("CATEGORICAL_METHODS", "categorical"), ("MULTI_METHODS", "multi"),
-                       ("MULTI_GROUP_METHODS", "multi_group")):
+                       ("MULTI_GROUP_METHODS", "multi_group"), ("PATH_METHODS", "path")):
         if method in SETS.get(name, ()):
             return kind
     if method in SETS.get("GROUPED_METHODS", ()):

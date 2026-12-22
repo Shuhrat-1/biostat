@@ -26,7 +26,7 @@ const FAMILY: Record<string, string> = {
   simple_linear_regression: "model", regression_details: "model",
   x_transform_regression: "model", polynomial_regression: "model",
   trigonometric_regression: "model", nonlinear_regression: "model",
-  multiple_regression: "model", blocked_regression: "model", glm_analysis: "model",
+  multiple_regression: "model", path_analysis: "model", blocked_regression: "model", glm_analysis: "model",
   count_regression: "model", ordinal_regression: "model", beta_regression: "model",
   glmm_analysis: "random",
 };
@@ -71,6 +71,7 @@ const STAT: Record<string, StatSpec> = {
   regression_details: F_MODEL, x_transform_regression: F_MODEL,
   polynomial_regression: F_MODEL, trigonometric_regression: F_MODEL,
   nonlinear_regression: F_MODEL, multiple_regression: F_MODEL,
+  path_analysis: { sym: "F", key: "F", df: ["df_model", "df_resid"] },
   count_regression: { sym: "χ²", key: "lr_model", df: ["df_model"] },
   beta_regression: { sym: "χ²", key: "lr_model", df: ["df_model"] },
   ordinal_regression: { sym: "χ²", key: "lr_model", df: ["df_model"] },

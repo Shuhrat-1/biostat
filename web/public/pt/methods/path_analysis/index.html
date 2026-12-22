@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Análise de trilha (efeitos diretos e indiretos) — BioStat</title>
+    <meta name="description" content="Análise de trilha: a correlação de um caráter com a resposta divide-se em efeito direto e efeitos indiretos por outros caracteres — diagrama, IC e P dos efeitos diretos, efeito residual, verificação da colinearidade; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/path_analysis/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/path_analysis/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/path_analysis/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/path_analysis/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/path_analysis/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/path_analysis/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/path_analysis/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/path_analysis/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Análise de trilha (efeitos diretos e indiretos)</nav>
+  <h1>Análise de trilha (efeitos diretos e indiretos)</h1>
+  <p class="lead">Os caracteres da planta estão ligados entre si: as sementes grandes são mais compridas e mais grossas. Por isso a correlação de um caráter com a produção é uma soma: a contribuição própria mais a de tudo o que muda com ele. A análise de trilha separa essa soma. Para o melhorador isto importa: selecionar por um caráter com grande correlação mas sem efeito direto pode não dar nada.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>O efeito direto (coeficiente de trilha) é quantos DP muda a resposta se o caráter subir um DP e os outros ficarem iguais. É o coeficiente padronizado da regressão múltipla [proposta: Wright 1921].</p>
+    <p>O efeito indireto de um caráter por outro é a correlação entre os dois vezes o efeito direto do segundo. O efeito direto e todos os indiretos somam a correlação com a resposta [proposta: Dewey &amp; Lu 1959].</p>
+    <p>As setas «caracteres → resposta» são uma suposição sua sobre as causas. Os dados não a testam: outro esquema com as mesmas correlações daria outros números [BioStat].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">R</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf R,\ r_{ij}</annotation></semantics></math></span></td><td>matriz de correlações entre os caracteres e o seu elemento, a correlação dos caracteres <i>i</i> e <i>j</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">p</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf p,\ p_i</annotation></semantics></math></span></td><td>efeitos diretos (coeficientes de trilha) e o efeito do caráter <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">r</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf r,\ r_{iy}</annotation></semantics></math></span></td><td>correlações dos caracteres com a resposta</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span></td><td>efeito residual — a contribuição de tudo o que não está no modelo</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>k</mi></mrow><annotation encoding="application/x-tex">n,\ k</annotation></semantics></math></span></td><td>número de observações (linhas ou genótipos) e número de caracteres</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>j</mi></msub><mo>=</mo><mn>1</mn><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{VIF}_j = 1/(1 - R_j^2)</annotation></semantics></math></span></td><td>fator de inflação da variância: quantas vezes a variância da estimativa de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math></span> é maior do que com variáveis explicativas não correlacionadas; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">R_j^2</annotation></semantics></math></span> é a fração da variação da <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span>-ésima variável explicada pelas restantes</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Efeitos diretos</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="bold">R</mi><mtext> </mtext><mi mathvariant="bold">p</mi><mo>=</mo><mi mathvariant="bold">r</mi><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="bold">p</mi><mo>=</mo><msup><mi mathvariant="bold">R</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi mathvariant="bold">r</mi></mrow><annotation encoding="application/x-tex">\mathbf R\,\mathbf p = \mathbf r,\qquad \mathbf p = \mathbf R^{-1}\mathbf r</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">R</mi></mrow><annotation encoding="application/x-tex">\mathbf R</annotation></semantics></math></span> são as correlações entre os caracteres, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">r</mi></mrow><annotation encoding="application/x-tex">\mathbf r</annotation></semantics></math></span> as correlações com a resposta. O mesmo resultado vem de <span class="sig">lm(scale(y) ~ scale(x1) + scale(x2))</span>.</p>
+    <h3>Decomposição da correlação</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><mo>=</mo><msub><mi>p</mi><mi>i</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo mathvariant="normal">≠</mo><mi>i</mi></mrow></munder><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mtext> </mtext><msub><mi>p</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r_{iy} = p_i + \sum_{j \ne i} r_{ij}\,p_j</annotation></semantics></math></span></div>
+    <p>O primeiro termo é o efeito direto, os outros são indiretos, um por cada outro caráter.</p>
+    <h3>A parte não explicada</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mi>i</mi></msub><mtext> </mtext><msub><mi>r</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mi>U</mi><mo>=</mo><msqrt><mrow><mn>1</mn><mo>−</mo><msup><mi>R</mi><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">R^2 = \sum_i p_i\,r_{iy},\qquad U = \sqrt{1 - R^2}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math></span> é o efeito residual: o caminho de tudo o que não está no modelo.</p>
+    <h3>Precisão do efeito direto</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>S</mi><mi>E</mi><mo stretchy="false">(</mo><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msqrt><mfrac><mrow><msub><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">F</mi></mrow><mi>i</mi></msub><mtext> </mtext><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msup><mi>R</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi><mo>−</mo><mn>1</mn></mrow></mfrac></msqrt></mrow><annotation encoding="application/x-tex">SE(p_i) = \sqrt{\frac{\mathrm{VIF}_i\,(1 - R^2)}{n - k - 1}}</annotation></semantics></math></span></div>
+    <p>Quanto mais um caráter está ligado aos outros, maior é o seu VIF e mais largo o IC. Os P são os da regressão múltipla; os DP das colunas são tratados como conhecidos [BioStat].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Sementes do trigo diploide Triticum (Welham, Example 14.1), n = 190, a resposta é o peso. Comprimento: r = 0.883, efeito direto 0.868 — quase toda a correlação é própria. Dureza: r = −0.207, mas o efeito direto é metade, −0.105 (P 0.002); mais −0.108 vem pelo comprimento — as sementes duras são mais curtas. A humidade não mostra efeito direto (−0.054, P 0.111). R² = 0.792, efeito residual 0.456. Se se juntar o diâmetro, que quase repete o comprimento (VIF = 538, número de condição 2182), o efeito direto do comprimento passa a −2.06 e o do diâmetro a 2.93. Estes números não têm sentido biológico — o BioStat avisa.</p>
+    <p class="src">[proposta: Wright 1921; Dewey &amp; Lu 1959].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Vê-se de onde vem a correlação:</b> a contribuição própria do caráter fica separada da dos seus companheiros [proposta: Dewey &amp; Lu 1959].</li>
+      <li><b>As unidades não atrapalham:</b> os efeitos estão em DP e podem comparar-se entre caracteres [BioStat].</li>
+      <li><b>IC e P dos efeitos diretos:</b> nas tabelas publicadas faltam muitas vezes, e sem eles não se distingue um efeito de zero [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Não prova causalidade:</b> o método divide correlações segundo o esquema que supôs [BioStat].</li>
+      <li><b>Caracteres parecidos estragam o resultado:</b> com colinearidade severa os efeitos são enormes e de sinais opostos; acima de um número de condição de 1000 não se podem interpretar [proposta: Montgomery &amp; Peck 1982].</li>
+      <li><b>Um caráter que é parcela dá uma identidade:</b> se a produção foi calculada com estes mesmos caracteres, R² fica perto de 1 por construção [BioStat].</li>
+      <li><b>O resultado depende do conjunto de caracteres:</b> junta-se ou tira-se um e mudam todos os efeitos diretos [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Dewey &amp; Lu 1959; Montgomery &amp; Peck 1982]; Welham et al. (2015), p. 362; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>O esquema causal está certo</td><td>Os caracteres afetam a resposta, e não o contrário, e não faltam causas comuns importantes.</td><td>Não é verificado — é conhecimento seu.</td></tr>
+<tr><td>As relações são lineares</td><td>As correlações descrevem retas.</td><td>Não é verificado aqui; veja os resíduos parciais na regressão múltipla.</td></tr>
+<tr><td>Os caracteres não se repetem</td><td>VIF até 10, número de condição abaixo de 100.</td><td>Verificado; os caracteres são indicados no aviso.</td></tr>
+<tr><td>Observações independentes</td><td>Parcelas do mesmo genótipo não são genótipos diferentes.</td><td>Atribua a coluna do genótipo: usam-se as médias dos genótipos.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Wright 1921; Montgomery &amp; Peck 1982]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span>y em função de x</span>›<span>Vários x</span>›<span class="here">Análise de trilha</span></div>
+    <p>No mapa é uma folha da bifurcação «Vários x», ao lado da regressão múltipla. Não tem sinal próprio: a tabela não mostra se quer prever a resposta ou decompor correlações.</p>
+    <p>Os botões por baixo dos resultados da correlação e da regressão múltipla também conduzem aqui, com as mesmas colunas.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">Regressão múltipla</a></td><td><span class="sig">A1.1</span> (sugestão) é preciso prever a resposta ou testar a contribuição de um x</td><td>Coeficientes nas unidades originais, resíduos, previsões</td><td>Não mostra de onde vem a correlação</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/regression_subsets/" title="Abrir a descrição do método">Regressão: todos os subconjuntos</a></td><td><span class="sig">A1.5</span> há muitos caracteres e não é claro quais são precisos</td><td>Todos os conjuntos de x com adj <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span>, AIC, SBC e Cp</td><td>A seleção nos mesmos dados é otimista</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/principal_components/" title="Abrir a descrição do método">Componentes principais (PCA)</a></td><td>os caracteres estão muito ligados e não há resposta</td><td>Junta caracteres parecidos em componentes</td><td>As componentes são mais difíceis de interpretar</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/pearson_correlation/" title="Abrir a descrição do método">Correlação de Pearson</a></td><td>há um só caráter</td><td>Uma força de associação simples com IC</td><td>Não separa a contribuição dos companheiros</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">A1.1</span> (sugestão) O exemplo tem mais de três colunas numéricas — o mapa conduz à regressão múltipla e à seleção de x; a análise de trilha está na mesma bifurcação.</li>
+      <li><span class="sig">A1.4</span> Com o diâmetro dispara também o sinal de colinearidade: é preciso retirar um dos dois caracteres.</li>
+      <li> Se as linhas são parcelas, atribua a coluna do genótipo. Caso contrário as repetições contam como genótipos independentes e os P ficam pequenos demais.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Verifique os caracteres com grande efeito direto na <b><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">regressão múltipla</a></b>: ali veem-se resíduos e previsões. Se vale a pena selecionar por eles, diz a <b><a class="mlink" href="/pt/methods/heritability/" title="Abrir a descrição do método">herdabilidade</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Wright 1921; Dewey &amp; Lu 1959</li>
+      <li>Testes que chamam o método: 9</li>
+      <li>Welham — verificado nos testes: p. 363</li>
+      <li>Verificação independente (R, solve(cor) + lm(scale), agricolae::path.analysis, 22.12.2026): efeitos diretos — solve(R, r) e lm em scale(); indiretos — R·p; IC e P — lm; VIF — a diagonal de R⁻¹; efeito residual e número de condição — pela definição</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=path_analysis&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/multiple_regression/"><small>← Anterior</small>Regressão múltipla</a><a class="next" href="/pt/methods/regression_subsets/"><small>Seguinte →</small>Regressão: todos os subconjuntos</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=path_analysis&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#path_analysis">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#path_analysis" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

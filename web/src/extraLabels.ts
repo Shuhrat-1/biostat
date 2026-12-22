@@ -246,6 +246,7 @@ const TITLES: Record<Lang, Dict> = {
 
 const COLUMNS: Record<Lang, Dict> = {
   ru: {
+    direct: "Прямой эффект", indirect: "Косвенный, всего",
     component: "Компонента", eigenvalue: "λ", percent: "%", cumulative: "Накопл. %", broken_stick: "Сломанная трость, %", kaiser: "Кайзер (λ > 1)", stick: "Выше трости",
     group1: "Группа 1", group2: "Группа 2", pair: "Сравнение", mean_diff: "Разность средних",
     median_diff: "Разность медиан", hl_shift: "Сдвиг Ходжеса–Лемана", ci_lower: "ДИ, нижняя", ci_upper: "ДИ, верхняя",
@@ -311,6 +312,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "df делянки",
   },
   en: {
+    direct: "Direct effect", indirect: "Indirect, total",
     component: "Component", eigenvalue: "λ", percent: "%", cumulative: "Cumulative %", broken_stick: "Broken stick, %", kaiser: "Kaiser (λ > 1)", stick: "Above the stick",
     group1: "Group 1", group2: "Group 2", pair: "Comparison", mean_diff: "Difference in means",
     median_diff: "Difference in medians", hl_shift: "Hodges–Lehmann shift", ci_lower: "CI, lower", ci_upper: "CI, upper",
@@ -376,6 +378,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "Plot df",
   },
   pt: {
+    direct: "Efeito direto", indirect: "Indireto, total",
     component: "Componente", eigenvalue: "λ", percent: "%", cumulative: "% acumulada", broken_stick: "Bastão quebrado, %", kaiser: "Kaiser (λ > 1)", stick: "Acima do bastão",
     group1: "Grupo 1", group2: "Grupo 2", pair: "Comparação", mean_diff: "Diferença de médias",
     median_diff: "Diferença de medianas", hl_shift: "Deslocamento de Hodges–Lehmann", ci_lower: "IC, inferior", ci_upper: "IC, superior",
@@ -450,9 +453,9 @@ export function humanize(key: string): string {
 
 /** Один ключ у разных методов значит разное: «метод.ключ» важнее общего. */
 const METHOD_TITLES: Record<Lang, Dict> = {
-  ru: { "glm_analysis.cells": "Предсказания по ячейкам модели", "principal_components.eigen": "Собственные значения", "principal_components.loadings": "Нагрузки (корреляции переменных с компонентами)", "principal_components.eigenvectors": "Собственные векторы (коэффициенты)", "principal_components.scores": "Счета наблюдений", "principal_components.group_scores": "Средние счета по группам" },
-  en: { "glm_analysis.cells": "Predictions by model cell", "principal_components.eigen": "Eigenvalues", "principal_components.loadings": "Loadings (correlations of variables with components)", "principal_components.eigenvectors": "Eigenvectors (coefficients)", "principal_components.scores": "Observation scores", "principal_components.group_scores": "Mean scores by group" },
-  pt: { "glm_analysis.cells": "Previsões por célula do modelo", "principal_components.eigen": "Valores próprios", "principal_components.loadings": "Cargas (correlações das variáveis com as componentes)", "principal_components.eigenvectors": "Vetores próprios (coeficientes)", "principal_components.scores": "Scores das observações", "principal_components.group_scores": "Scores médios por grupo" },
+  ru: { "glm_analysis.cells": "Предсказания по ячейкам модели", "path_analysis.effects": "Прямые и косвенные эффекты", "path_analysis.decomposition": "Разложение корреляций по путям", "path_analysis.trait_correlations": "Корреляции признаков", "principal_components.eigen": "Собственные значения", "principal_components.loadings": "Нагрузки (корреляции переменных с компонентами)", "principal_components.eigenvectors": "Собственные векторы (коэффициенты)", "principal_components.scores": "Счета наблюдений", "principal_components.group_scores": "Средние счета по группам" },
+  en: { "glm_analysis.cells": "Predictions by model cell", "path_analysis.effects": "Direct and indirect effects", "path_analysis.decomposition": "Decomposition by path", "path_analysis.trait_correlations": "Correlations of the traits", "principal_components.eigen": "Eigenvalues", "principal_components.loadings": "Loadings (correlations of variables with components)", "principal_components.eigenvectors": "Eigenvectors (coefficients)", "principal_components.scores": "Observation scores", "principal_components.group_scores": "Mean scores by group" },
+  pt: { "glm_analysis.cells": "Previsões por célula do modelo", "path_analysis.effects": "Efeitos diretos e indiretos", "path_analysis.decomposition": "Decomposição por caminho", "path_analysis.trait_correlations": "Correlações dos caracteres", "principal_components.eigen": "Valores próprios", "principal_components.loadings": "Cargas (correlações das variáveis com as componentes)", "principal_components.eigenvectors": "Vetores próprios (coeficientes)", "principal_components.scores": "Scores das observações", "principal_components.group_scores": "Scores médios por grupo" },
 };
 
 /**
@@ -471,7 +474,7 @@ interface StatDict {
 const STATS: Record<Lang, StatDict> = {
   ru: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", b_min: "Наименьший b", b_max: "Наибольший b", ms_error: "MS ошибки опыта", df_error: "df ошибки опыта", replicates: "Повторностей в ячейке", sigma2_g: "σ²g (сорта)", sigma2_ge: "σ²ge (сорт × среда)", sigma2_e: "σ²e (остаток)", h2_standard: "H² стандартная", h2_cullis: "H² по Каллису", pev_diff: "Средняя PEV разностей BLUP", lrt: "LRT σ²g = 0", F_intra: "F вариантов (внутриблочный)", p_intra: "P (внутриблочный)", mean_new: "Среднее новых сортов", p_lrt: "P (½χ²₀ + ½χ²₁)", sigma2_block: "σ² блоков (REML)", sigma2: "σ² остатка (REML)", F_reml: "F вариантов (REML)", df_reml: "df знаменателя (Кенвард–Роджер)", sed_mean: "Средний SED", efficiency_vs_rcbd: "Эффективность против RCBD", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Число сортов", n_environments: "Число сред", b_min: "Наименьший b", b_max: "Наибольший b", ms_error: "MS ошибки опыта", df_error: "df ошибки опыта", replicates: "Повторностей в ячейке", sigma2_g: "σ²g (сорта)", sigma2_ge: "σ²ge (сорт × среда)", sigma2_e: "σ²e (остаток)", h2_standard: "H² стандартная", h2_cullis: "H² по Каллису", pev_diff: "Средняя PEV разностей BLUP", lrt: "LRT σ²g = 0", F_intra: "F вариантов (внутриблочный)", p_intra: "P (внутриблочный)", residual_effect: "Остаточный эффект", condition_number: "Число обусловленности", mean_new: "Среднее новых сортов", p_lrt: "P (½χ²₀ + ½χ²₁)", sigma2_block: "σ² блоков (REML)", sigma2: "σ² остатка (REML)", F_reml: "F вариантов (REML)", df_reml: "df знаменателя (Кенвард–Роджер)", sed_mean: "Средний SED", efficiency_vs_rcbd: "Эффективность против RCBD", n_winners_agree: "Среды, где победитель биплота совпал с таблицей", F_ge: "F сорт × среда", p_ge: "P сорт × среда",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Компонент в модели AMMI", n_ipca_gollob: "Значимых IPCA (Голлоб)", n_ipca_cornelius: "Значимых IPCA (Корнелиус)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Филлер)", n: "n", n_total: "n, всего", n_groups: "Число групп",
@@ -572,7 +575,7 @@ const STATS: Record<Lang, StatDict> = {
   },
   en: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", b_min: "Smallest b", b_max: "Largest b", ms_error: "Trial error MS", df_error: "Trial error df", replicates: "Replicates per cell", sigma2_g: "σ²g (genotypes)", sigma2_ge: "σ²ge (genotype × environment)", sigma2_e: "σ²e (residual)", h2_standard: "Standard H²", h2_cullis: "Cullis H²", pev_diff: "Mean PEV of BLUP differences", lrt: "LRT σ²g = 0", F_intra: "Treatment F (intra-block)", p_intra: "P (intra-block)", mean_new: "Mean of new entries", p_lrt: "P (½χ²₀ + ½χ²₁)", sigma2_block: "Block σ² (REML)", sigma2: "Residual σ² (REML)", F_reml: "Treatment F (REML)", df_reml: "Denominator df (Kenward–Roger)", sed_mean: "Mean SED", efficiency_vs_rcbd: "Efficiency relative to RCBD", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genotypes", n_environments: "Environments", b_min: "Smallest b", b_max: "Largest b", ms_error: "Trial error MS", df_error: "Trial error df", replicates: "Replicates per cell", sigma2_g: "σ²g (genotypes)", sigma2_ge: "σ²ge (genotype × environment)", sigma2_e: "σ²e (residual)", h2_standard: "Standard H²", h2_cullis: "Cullis H²", pev_diff: "Mean PEV of BLUP differences", lrt: "LRT σ²g = 0", F_intra: "Treatment F (intra-block)", p_intra: "P (intra-block)", residual_effect: "Residual effect", condition_number: "Condition number", mean_new: "Mean of new entries", p_lrt: "P (½χ²₀ + ½χ²₁)", sigma2_block: "Block σ² (REML)", sigma2: "Residual σ² (REML)", F_reml: "Treatment F (REML)", df_reml: "Denominator df (Kenward–Roger)", sed_mean: "Mean SED", efficiency_vs_rcbd: "Efficiency relative to RCBD", n_winners_agree: "Environments where biplot and table winners agree", F_ge: "F genotype × environment", p_ge: "P genotype × environment",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Components in the AMMI model", n_ipca_gollob: "Significant IPCA (Gollob)", n_ipca_cornelius: "Significant IPCA (Cornelius)",
       df: "df", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Number of groups",
@@ -670,7 +673,7 @@ const STATS: Record<Lang, StatDict> = {
   },
   pt: {
     exact: {
-      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", b_min: "Menor b", b_max: "Maior b", ms_error: "QM do erro do ensaio", df_error: "gl do erro do ensaio", replicates: "Repetições por célula", sigma2_g: "σ²g (genótipos)", sigma2_ge: "σ²ge (genótipo × ambiente)", sigma2_e: "σ²e (resíduo)", h2_standard: "H² padrão", h2_cullis: "H² de Cullis", pev_diff: "PEV médio das diferenças de BLUP", lrt: "LRT σ²g = 0", F_intra: "F dos tratamentos (intrabloco)", p_intra: "P (intrabloco)", mean_new: "Média das novas entradas", p_lrt: "P (½χ²₀ + ½χ²₁)", sigma2_block: "σ² dos blocos (REML)", sigma2: "σ² residual (REML)", F_reml: "F dos tratamentos (REML)", df_reml: "gl do denominador (Kenward–Roger)", sed_mean: "SED médio", efficiency_vs_rcbd: "Eficiência face ao RCBD", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
+      pct_pc1: "PC1, % G + GE", pct_pc2: "PC2, % G + GE", pct_pc12: "PC1 + PC2, % G + GE", n_genotypes: "Genótipos", n_environments: "Ambientes", b_min: "Menor b", b_max: "Maior b", ms_error: "QM do erro do ensaio", df_error: "gl do erro do ensaio", replicates: "Repetições por célula", sigma2_g: "σ²g (genótipos)", sigma2_ge: "σ²ge (genótipo × ambiente)", sigma2_e: "σ²e (resíduo)", h2_standard: "H² padrão", h2_cullis: "H² de Cullis", pev_diff: "PEV médio das diferenças de BLUP", lrt: "LRT σ²g = 0", F_intra: "F dos tratamentos (intrabloco)", p_intra: "P (intrabloco)", residual_effect: "Efeito residual", condition_number: "Número de condição", mean_new: "Média das novas entradas", p_lrt: "P (½χ²₀ + ½χ²₁)", sigma2_block: "σ² dos blocos (REML)", sigma2: "σ² residual (REML)", F_reml: "F dos tratamentos (REML)", df_reml: "gl do denominador (Kenward–Roger)", sed_mean: "SED médio", efficiency_vs_rcbd: "Eficiência face ao RCBD", n_winners_agree: "Ambientes em que os vencedores do biplot e da tabela coincidem", F_ge: "F genótipo × ambiente", p_ge: "P genótipo × ambiente",
       pct_ipca1: "IPCA1, % G × E", pct_ipca2: "IPCA2, % G × E", pct_ipca12: "IPCA1 + IPCA2, % G × E", k_model: "Componentes no modelo AMMI", n_ipca_gollob: "IPCA significativas (Gollob)", n_ipca_cornelius: "IPCA significativas (Cornelius)",
       df: "gl", t: "t", F: "F", W: "W", U: "U", H: "H", z: "z", r: "r", p: "P", chi2: "χ²",
       rho: "ρ", g: "g (Fieller)", n: "n", n_total: "n, total", n_groups: "Número de grupos",

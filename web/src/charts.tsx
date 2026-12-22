@@ -29,6 +29,7 @@ import { useEffect, useRef, useState } from "react";
 import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
 import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stabilitySummary } from "./ggeCharts";
+import { pathItems, pathSummary } from "./pathCharts";
 import { clusterItems, clusterSummary, ldaItems, ldaSummary, pcaItems, pcaSummary } from "./pcaCharts";
 import type { PlotBundle } from "./pyodide/bridge";
 import { c, chart, groupColor, seriesStyle } from "./styles";
@@ -1464,6 +1465,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
   const items: Item[] = bundle.gge ? ggeItems(bundle.gge, t) : bundle.ammi ? ammiItems(bundle.ammi, t)
     : bundle.pca ? pcaItems(bundle.pca, t) : bundle.lda ? ldaItems(bundle.lda, t)
     : bundle.cluster ? clusterItems(bundle.cluster, t)
+    : bundle.path ? pathItems(bundle.path, t)
     : bundle.stability ? stabilityItems(bundle.stability, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
@@ -1602,6 +1604,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
   if (key.startsWith("stab_") && bundle.stability) return stabilitySummary(key, bundle.stability, t);
   if (key.startsWith("pca_") && bundle.pca) return pcaSummary(key, bundle.pca, t);
   if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
+  if (key.startsWith("path_") && bundle.path) return pathSummary(key, bundle.path, t);
   if (key.startsWith("cluster_") && bundle.cluster) return clusterSummary(key, bundle.cluster);
   const n = (k: string, v: number) => t(k).replace("{n}", String(v));
   switch (key) {
@@ -1667,7 +1670,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "partial_0") notes.push(t("plots.note.partial"));
   if (key === "vif") notes.push(t("plots.note.vif"));
   if (key.startsWith("gge_") || key.startsWith("ammi") || key.startsWith("pca_")
-    || key.startsWith("lda_") || key.startsWith("cluster_")) notes.push(t(`plots.note.${key}`));
+    || key.startsWith("lda_") || key.startsWith("cluster_") || key.startsWith("path_")) notes.push(t(`plots.note.${key}`));
   if (key === "means_ci" && bundle.means_ci?.numeric) notes.push(t("plots.note.numericMeans"));
   if (key === "differences" && bundle.differences?.kind === "ratio") notes.push(t("plots.note.ratioLog"));
   if (key === "differences" && bundle.differences?.axis === "axis.rankDiff") notes.push(t("plots.note.rankDiff"));

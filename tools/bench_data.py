@@ -160,6 +160,7 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "smooth_curve": ("main", CURVE, {}),
     "curve_comparison": ("main", CURVE, {}),
     "multiple_regression": ("main", {"y": "ylin"}, MULTI),
+    "path_analysis": ("main", {"y": "ylin"}, MULTI),
     "regression_subsets": ("main", {"y": "ylin"}, MULTI),
     "stepwise_selection": ("main", {"y": "ylin"}, MULTI),
     "model_cross_validation": ("main", {"y": "ylin"}, {"models": "x; x, x2; x, x2, x3"}),
