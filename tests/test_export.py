@@ -5,6 +5,7 @@ import ast
 import builtins
 import io
 import json
+import re
 import subprocess
 import sys
 import zipfile
@@ -218,3 +219,22 @@ def test_tables_and_terms_are_labelled_like_the_site(lang: str, title: str, term
     assert title in out and "anova_table" not in out
     assert all(term in out for term in terms) and "Between " not in out.replace("Between groups", "")
     assert TEXTS[lang]["ok"] in out
+
+
+@pytest.mark.parametrize("lang, phrase", [("en", "yes"), ("pt", "yes")])
+def test_warnings_are_printed_in_the_language_of_the_site(lang: str, phrase: str, tmp_path: Path) -> None:
+    """Найдено 22.12.2026: в английской и португальской выгрузке замечания печатались по-русски."""
+    roles, kwargs = {"response": "yn"}, {}
+    raw = br.to_csv(br.table("one_proportion"))
+    builtins.__biostat_table = parse_file(raw)
+    bench_methods.exec_method("one_proportion", roles, kwargs)
+    result = builtins.__biostat_last.to_dict()
+    assert any(w["params"] for w in result["warnings"])
+    run = {"method": "one_proportion", "label": "r", "module": bench_methods.MODULES["one_proportion"], "kind": "categorical",
+           "columns": roles, "params": kwargs, "file": "d.csv", "computed_at": "x", "labels": _site_labels(result, lang)}
+    with zipfile.ZipFile(io.BytesIO(build(builtins.__biostat_table, raw, result, run, CORE, lang))) as z:
+        z.extractall(tmp_path)
+    done = subprocess.run([sys.executable, "-I", "analysis.py"], cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    notes = [line for line in done.stdout.splitlines() if line.startswith("[")]
+    assert len(notes) == len(result["warnings"]) and not re.search("[А-Яа-я]", "".join(notes))
+    assert any(phrase in line for line in notes) and not re.search(r"\{\w+\}", "".join(notes))

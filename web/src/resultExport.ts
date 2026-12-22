@@ -9,6 +9,7 @@
 
 import { batchExportRows } from "./BatchTable";
 import { alphaOf, conclusionLine } from "./conclusion";
+import { messageTemplate } from "./coreMessages";
 import { csvCell } from "./escape";
 import { columnLabel, estimateLabel, extraTitle, statLabel, termLabel } from "./extraLabels";
 import type { Lang } from "./i18n";
@@ -141,11 +142,13 @@ export interface ScriptLabels {
   columns: Record<string, string>;
   terms: Record<string, string>;
   statistics: Record<string, string>;
+  /** Код предупреждения → шаблон текста сайта с плейсхолдерами {name}. */
+  messages: Record<string, string>;
 }
 
 /** Подписи таблиц верхнего уровня result.parameters, их колонок, членов ANOVA и статистик. */
 export function scriptLabels(result: StatResult, t: T, lang: Lang): ScriptLabels {
-  const out: ScriptLabels = { tables: {}, columns: {}, terms: {}, statistics: {} };
+  const out: ScriptLabels = { tables: {}, columns: {}, terms: {}, statistics: {}, messages: {} };
   for (const [k, v] of Object.entries((result.parameters ?? {}) as Raw)) {
     if (!isRows(v)) continue;
     out.tables[k] = k === "anova_table" ? t("export.anova") : tableTitle(k, result.method, t, lang);
@@ -153,5 +156,6 @@ export function scriptLabels(result: StatResult, t: T, lang: Lang): ScriptLabels
     if (k === "anova_table") v.forEach((r) => { out.terms[String(r.term)] = termLabel(String(r.term), lang); });
   }
   for (const k of Object.keys(result.statistics ?? {})) out.statistics[k] = statLabel(k, lang);
+  for (const w of result.warnings ?? []) out.messages[w.code] = messageTemplate(w.code, lang) ?? w.message;
   return out;
 }

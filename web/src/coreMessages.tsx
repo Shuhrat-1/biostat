@@ -1890,6 +1890,9 @@ function fill(template: string, params: Record<string, unknown>): string {
   );
 }
 
+/** Шаблон сообщения с плейсхолдерами {name}; undefined — код неизвестен. */
+export const messageTemplate = (code: string, lang: Lang): string | undefined => TEMPLATES[code]?.[lang];
+
 /** Перевести одно сообщение ядра на указанный язык. */
 export function translateMessage(msg: CoreMessage, lang: Lang): string {
   const template = TEMPLATES[msg.code]?.[lang];

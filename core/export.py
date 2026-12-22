@@ -43,7 +43,7 @@ class ExportSpec:
     rows: int = 0
     lang: str = "ru"
     seed: int | None = None
-    labels: dict[str, dict[str, str]] | None = None  # подписи сайта: tables, columns, terms, statistics
+    labels: dict[str, dict[str, str]] | None = None  # подписи сайта, виды — LABEL_KINDS
 
 
 # --- Из состояния сайта --------------------------------------------------------
@@ -160,7 +160,7 @@ def _blocks(spec: ExportSpec) -> dict[str, str]:
     }
 
 
-LABEL_KINDS = ("tables", "columns", "terms", "statistics")
+LABEL_KINDS = ("tables", "columns", "terms", "statistics", "messages")
 
 
 def _labels(labels: dict[str, dict[str, str]] | None) -> dict[str, dict[str, str]]:
@@ -169,7 +169,8 @@ def _labels(labels: dict[str, dict[str, str]] | None) -> dict[str, dict[str, str
     return {kind: {k: v for k, v in (src.get(kind) or {}).items() if v and v != k} for kind in LABEL_KINDS}
 
 
-SETUP = '''import sys
+SETUP = '''import re
+import sys
 import warnings
 from pathlib import Path
 
@@ -192,13 +193,19 @@ FUNCS = '''def label(kind: str, key) -> str:
     return LABELS[kind].get(key, key)
 
 
+def message(warning) -> str:
+    """{message_doc}"""
+    text = LABELS["messages"].get(warning.code, warning.message)
+    return re.sub(r"\\{{(\\w+)\\}}", lambda m: str(warning.params.get(m[1], m[0])), text)
+
+
 def show(result) -> None:
     """{show_doc}"""
     print(f"P = {{result.p_value}}, n = {{result.n}}")
     stats = pd.Series(result.statistics, dtype=object)
     print(stats.rename(index=lambda k: label("statistics", k)).to_string(), end="\\n\\n")
     for w in result.warnings:
-        print(f"[{{w.severity.value}}] {{w.message}}")
+        print(f"[{{w.severity.value}}] {{message(w)}}")
     for name, rows in result.parameters.items():
         if isinstance(rows, list) and rows and isinstance(rows[0], dict):
             table = pd.DataFrame(rows)
