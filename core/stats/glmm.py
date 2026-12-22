@@ -39,7 +39,10 @@ from core.stats.glm import (
     comparisons,
     factor_predictions,
     model_terms,
+    note_confounded,
+    note_trials_ignored,
     parameter_rows,
+    usable_trials,
 )
 from core.stats.label_response import label_values, merge_notes
 from core.stats.glmm_engine import (
@@ -265,7 +268,8 @@ def glmm_analysis(
         n_trials = 1
     slots = {"A": factor_a, "B": factor_b, "x": covariate, "r1": stratum_1, "r2": stratum_2,
              "r3": stratum_3}
-    frame, dropped = _collect(values, slots, trials, exposure, int(n_trials))
+    trials, n_trials, ignored = usable_trials(distribution, trials, int(n_trials))
+    frame, dropped = _collect(values, slots, trials, exposure, n_trials)
     fixed = [k for k in ("A", "B") if slots[k] is not None]
     variates = ["x"] if covariate is not None else []
     rand = [k for k in _RANDOM if slots[k] is not None]
@@ -275,6 +279,8 @@ def glmm_analysis(
                          distribution=distribution, link=link, column_names=names,
                          random_structure=random_structure, approximation=method)
     merge_notes(notes, result)
+    if ignored:
+        note_trials_ignored(result)
     result.add_warning("glmm_experimental", EXPERIMENTAL, Severity.WARNING)
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
@@ -334,6 +340,7 @@ def _analyse(frame: pd.DataFrame, spec: dict, names: dict[str, str], result: Sta
     model = Model(frame, spec["fixed"], spec["variates"], _family(p["distribution"], p["link"]))
     terms = model_terms(spec["fixed"], spec["variates"], spec["interactions"])
     glm_fit = model.fit(terms)
+    note_confounded(glm_fit, names, result)
     blocks = random_blocks(frame, spec["random"], spec["nested"])
     labels = [".".join(names[k] for k in spec["random"][:i + 1]) if spec["nested"] else names[r]
               for i, r in enumerate(spec["random"])]

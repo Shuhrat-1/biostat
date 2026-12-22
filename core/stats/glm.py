@@ -290,11 +290,25 @@ def prediction(model: Model, fit: dict, disp: dict, rows: list[np.ndarray], alph
     return out
 
 
+def confounded(fit: dict) -> list[str]:
+    """Факторы обработок без единого своего столбца: полностью совпали с другими членами."""
+    return [f for f in ("A", "B") if fit["info"]["index"].get((f,)) == []]
+
+
+def note_confounded(fit: dict, names: dict[str, str], result: StatResult) -> None:
+    """Сказать, что влияние фактора отдельно не оценить; средние по нему не выводятся."""
+    if lost := ", ".join(names[f] for f in confounded(fit)):
+        result.add_warning("glm_confounded", f"Фактор полностью совпадает с другими членами "
+                           f"модели, отдельно его влияние не оценить: {lost}.", Severity.WARNING,
+                           params={"terms": lost})
+
+
 def factor_predictions(model: Model, fit: dict, disp: dict, names: dict[str, str],
                        alpha: float) -> list[dict]:
     """Уровни каждого фактора обработок (и их комбинации), усреднённые по блокам (Example 18.2E)."""
-    factors = _factors_in(fit, ("A", "B", "lof"))
-    sets = [(f,) for f in factors] + ([("A", "B")] if ("A", "B") in fit["terms"] else [])
+    lost = confounded(fit)
+    factors = [f for f in _factors_in(fit, ("A", "B", "lof")) if f not in lost]
+    sets = [(f,) for f in factors] + ([("A", "B")] if ("A", "B") in fit["terms"] and not lost else [])
     out = []
     for group in sets:
         for combo in product(*(model.terms.levels[f] for f in group)):
@@ -402,6 +416,20 @@ def _collect(values: list[float], slots: dict[str, list | None], trials: list | 
     if "e" in frame and (frame["e"] > 0).all():
         frame["off"] = np.log(frame["e"])  # смещение log(экспозиция), гл. 18.3 и Exercise 18.10
     return frame, dropped
+
+
+def usable_trials(distribution: str, trials: list | None, n_trials: int
+                  ) -> tuple[list | None, int, bool]:
+    """Число испытаний нужно только биномиальной модели; у остальных — не используется
+    (третье значение True, если колонка была выбрана и отброшена)."""
+    if distribution == "binomial":
+        return trials, n_trials, False
+    return None, 0, trials is not None
+
+
+def note_trials_ignored(result: StatResult) -> None:
+    result.add_warning("glm_trials_ignored", "Колонка числа испытаний не использована: она нужна "
+                       "только биномиальной модели.", Severity.INFO)
 
 
 def _check_exposure(frame: pd.DataFrame, distribution: str, result: StatResult,
@@ -538,7 +566,8 @@ def glm_analysis(
     if notes is not None:  # метки: исход каждого объекта — одно испытание, m = 1
         n_trials = 1
     slots = {"blk": block, "A": factor_a, "B": factor_b, "x": covariate, "e": exposure}
-    frame, dropped = _collect(values, slots, trials, int(n_trials))
+    trials, n_trials, ignored = usable_trials(distribution, trials, int(n_trials))
+    frame, dropped = _collect(values, slots, trials, n_trials)
     factors = [k for k in ("blk", "A", "B") if slots[k] is not None]
     variates = ["x"] if covariate is not None else []
     names = _names(column_names, factors, variates)
@@ -550,6 +579,8 @@ def glm_analysis(
                          distribution=distribution, link=link, column_names=names,
                          dispersion_method=dispersion_method, selection=selection)
     merge_notes(notes, result)
+    if ignored:
+        note_trials_ignored(result)
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
                            Severity.INFO)
@@ -663,6 +694,7 @@ def _analyse(model: Model, spec: dict, names: dict[str, str], result: StatResult
     if not full["converged"]:
         result.add_warning("glm_not_converged", "Итерации IRLS не сошлись: возможно полное "
                            "разделение (доли 0 или 1 в целой группе).", Severity.WARNING)
+    note_confounded(full, names, result)
     binary = "m" in model.frame and bool((model.frame["m"] == 1).all())
     disp = dispersion(full, mode, binary, alpha, model.continuous)
     result.parameters.update({
@@ -779,14 +811,20 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
 def _statistics(model: Model, fit: dict, disp: dict, result: StatResult) -> None:
     """Плоские статистики: отклонения, φ, тест модели."""
     null = model.fit([])
-    test = _test(null["deviance"] - fit["deviance"], null["df"] - fit["df"], disp, fit["df"])
+    df = null["df"] - fit["df"]
+    if df == 0:  # отбор исключил все члены: осталась константа, сравнивать не с чем
+        test = {"df": 0, "deviance": 0.0, "p": None}
+        result.add_warning("glm_nothing_selected", "Отбор исключил все члены: ни один не "
+                           "улучшает модель значимо, осталась только константа.", Severity.INFO)
+    else:
+        test = _test(null["deviance"] - fit["deviance"], df, disp, fit["df"])
     result.p_value = test["p"]
     result.statistics.update({
         "deviance": fit["deviance"], "df_resid": fit["df"], "null_deviance": null["deviance"],
         "pearson_chi2": fit["pearson"], "phi": disp["phi"],
         "p_overdispersion": disp["p_overdispersion"], "model_deviance": test["deviance"],
-        "model_df": test["df"], "p_model": test["p"], **({"F_model": test["F"]} if "F" in test
-                                                        else {})})
+        "model_df": test["df"], **({"p_model": test["p"]} if test["p"] is not None else {}),
+        **({"F_model": test["F"]} if "F" in test else {})})
 
 
 def _continuous_summary(model: Model, result: StatResult) -> None:

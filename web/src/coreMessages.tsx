@@ -1061,6 +1061,21 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `A binomial GLM needs a column with the number of trials m or a constant number of trials.`,
     pt: `Um GLM binomial precisa de uma coluna com o número de ensaios m ou de um número constante de ensaios.`,
   },
+  glm_confounded: {
+    ru: `Фактор полностью совпадает с другими членами модели, отдельно его влияние не оценить: {terms}.`,
+    en: `The factor coincides completely with other terms of the model, so its own effect cannot be estimated: {terms}.`,
+    pt: `O fator coincide totalmente com outros termos do modelo, pelo que o seu efeito não pode ser estimado: {terms}.`,
+  },
+  glm_trials_ignored: {
+    ru: `Колонка числа испытаний не использована: она нужна только биномиальной модели.`,
+    en: `The trials column was not used: only a binomial model needs it.`,
+    pt: `A coluna do número de ensaios não foi usada: só o modelo binomial precisa dela.`,
+  },
+  glm_nothing_selected: {
+    ru: `Отбор исключил все члены: ни один не улучшает модель значимо, осталась только константа.`,
+    en: `Selection removed every term: none improves the model significantly, only the constant is left.`,
+    pt: `A seleção retirou todos os termos: nenhum melhora o modelo de forma significativa, resta só a constante.`,
+  },
   glm_bad_response: {
     ru: `Отклик должен быть неотрицательным (и не больше числа испытаний m для биномиальной GLM).`,
     en: `The response must be non-negative (and no larger than the number of trials m for a binomial GLM).`,

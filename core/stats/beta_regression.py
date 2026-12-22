@@ -31,7 +31,7 @@ from core.stats.ancova import Terms, _label
 from core.stats.factorial import _new_result
 from core.stats.glm import (
     _check_terms, _collect, _curve, _names, _raw_covariate, comparisons, covariate_predictions,
-    eligible, factor_predictions, model_terms,
+    eligible, factor_predictions, model_terms, note_confounded,
 )
 from core.stats.guards import refuse_constant
 from core.stats.linear_regression import parse_numbers
@@ -246,6 +246,7 @@ def _analyse(model: BetaFit, spec: dict, names: dict[str, str], result: StatResu
     if not full["converged"]:
         result.add_warning("beta_not_converged", "Оценивание не сошлось: возможно, доли "
                            "почти постоянны в целой группе.", Severity.WARNING)
+    note_confounded(full, names, result)
     lr = max(2 * (full["llf"] - null["llf"]), 0.0)
     df = full["k"] - null["k"]
     preds = factor_predictions(model, full, _FIXED, names, alpha)

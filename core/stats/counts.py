@@ -37,6 +37,7 @@ from core.stats.glm import (
     eligible,
     factor_predictions,
     model_terms,
+    note_confounded,
     parameter_rows,
 )
 from core.stats.mixed import fixed_design
@@ -215,6 +216,7 @@ def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
     elif not fit["converged"]:
         result.add_warning("count_not_converged", "Оптимизация не сошлась: оценки ненадёжны "
                            "(мало ненулевых счётов или избыточная модель).", Severity.WARNING)
+    note_confounded(fit, names, result)
     _count_statistics(cm, fit, null, result)
     params = parameter_rows(cm, fit, _FIXED, names, alpha)
     preds = factor_predictions(cm, fit, _FIXED, names, alpha)

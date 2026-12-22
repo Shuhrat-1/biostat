@@ -7,6 +7,9 @@ import warnings
 import numpy as np
 import pytest
 
+from core.stats.beta_regression import beta_regression
+from core.stats.counts import count_regression
+from core.stats.glmm import glmm_analysis
 from core.stats.glm import contains, eligible, fieller_ratio, glm_analysis
 from tests.book_ch18_data import CONIDIA, DEMETHYLATION, LADYBIRD
 
@@ -115,3 +118,45 @@ def test_fieller_limits_solve_the_quadratic():
     for w in (lo, hi):
         assert abs(g - a - b * w) == pytest.approx(crit * np.sqrt(v11 + 2 * w * v12 + w ** 2 * v22))
     assert fieller_ratio(1.0, 0.1, 1.0, 1.0, 0.0, 1.96) is None
+
+
+def test_selection_may_leave_only_the_constant() -> None:
+    """Ни один член не значим: до 23.12.2026 отбор падал с «float division by zero»."""
+    rng = np.random.default_rng(0)
+    group = np.repeat(list("abc"), 20).tolist()
+    result = glm_analysis(rng.binomial(20, 0.4, 60).astype(float).tolist(), factor_a=group, n_trials=20, selection="backward")
+    assert result.parameters["final_terms"] == [] and result.p_value is None and "p_model" not in result.statistics
+    assert "glm_nothing_selected" in {w.code for w in result.warnings}
+
+
+@pytest.mark.parametrize("distribution", ["poisson", "gamma"])
+def test_trials_column_is_ignored_outside_the_binomial_model(distribution: str) -> None:
+    """Колонка m осталась выбранной после смены распределения: раньше — ошибка о формах массивов."""
+    y, group = [float(v) for v in range(1, 31)], np.repeat(list("abc"), 10).tolist()
+    plain = glm_analysis(y, factor_a=group, distribution=distribution)
+    kept = glm_analysis(y, factor_a=group, distribution=distribution, trials=[40.0] * 30)
+    np.testing.assert_equal(kept.statistics, plain.statistics)
+    assert "glm_trials_ignored" in {w.code for w in kept.warnings}
+    farms = [f"f{i % 6}" for i in range(30)]
+    if distribution == "poisson":
+        assert "variance_1" in glmm_analysis(y, farms, factor_a=group, distribution="poisson", trials=[40.0] * 30).statistics
+
+
+@pytest.mark.parametrize("method", ["glm", "beta", "counts", "glmm"])
+def test_a_factor_confounded_with_the_block_is_reported(method: str) -> None:
+    """Полив — один на целый блок: своих столбцов у него нет, раньше — деление 0 на 0 или мнимое «0 ± 0»."""
+    rng = np.random.default_rng(3)
+    block, water = [f"b{i % 4}" for i in range(48)], ["да", "нет"] * 24
+    names = {"factor_b": "полив", "block": "блок", "factor_a": "полив"}
+    if method == "glm":
+        result = glm_analysis(rng.binomial(20, 0.5, 48).astype(float).tolist(), factor_b=water, block=block, n_trials=20, column_names=names)
+    elif method == "beta":
+        result = beta_regression(rng.beta(4, 4, 48).tolist(), factor_b=water, block=block, column_names=names)
+    elif method == "counts":
+        result = count_regression(rng.negative_binomial(2, 0.3, 48).astype(float).tolist(), factor_b=water, block=block, column_names=names)
+    else:  # у GLMM блока нет: B повторяет A
+        result = glmm_analysis(rng.poisson(5, 48).astype(float).tolist(), [f"f{i // 6}" for i in range(48)], factor_a=["x" + v for v in water], factor_b=water,
+                               distribution="poisson", interactions="no", column_names=names)
+    note = next(w for w in result.warnings if w.code == "glm_confounded")
+    assert note.params == {"terms": "полив"}
+    assert method == "glmm" or not result.parameters["factor_predictions"]
