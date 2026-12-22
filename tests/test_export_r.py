@@ -88,7 +88,7 @@ def test_t_test_uses_r_spelling_of_two_sided() -> None:
     text = _script("welham_beetles", [("two_sample_t", b, {"variant": "welch"}),
                                       ("two_sample_t", b, {"alternative": "less"})])
     assert 'var.equal = FALSE, alternative = "two.sided"' in text and 'alternative = "less"' in text
-    assert "two-sided" not in text.split("## 1.")[1]
+    assert "two-sided" not in text.split("CHECKS <- list()")[1]
     assert text.count("tt$conf.int[1]") == 1  # односторонний ДИ не сверяется
 
 
@@ -235,30 +235,40 @@ def _balanced_brackets(text: str) -> bool:
     return not stack
 
 
+DESIGN_KIND = {**{m: "many_groups" for m in ("treatment_means", "scheffe_test", "anova_permutation_test", "anova_residuals", "transformed_means")},
+               **{m: "structured" for m in ("treatment_contrasts", "polynomial_contrasts", "equivalence_test", "simple_effects", "nested_anova",
+                                            "latin_square_anova", "split_plot_anova", "bibd_anova", "unbalanced_anova", "replication_power")},
+               **{m: "planning" for m in ("replication_plan", "split_plot_plan", "sampling_scheme_power")}, "rcbd_subsampling_anova": "blocked"}
+KINDS = {**BASIC_KIND, **DESIGN_KIND}
+
+
 def _basic_run(method: str, params: dict | None = None, cols: dict | None = None, table=None) -> tuple:
     from tests.bridge_runner import CASES, table as bench, to_csv
-    parsed = table or parse_file(to_csv(bench(method, 24)))
-    roles, kwargs = cols or CASES[method][1], {**CASES[method][2], **(params or {})}
+    _, roles, kwargs = CASES.get(method, ("main", {}, {"variation": 4.0, "sigma2_w": 1.0, "delta": 3.0}))  # split_plot_plan
+    parsed = None if KINDS[method] == "planning" else table or parse_file(to_csv(bench(method, 24)))
+    roles, kwargs = cols or roles, {**kwargs, **(params or {})}
     module = re.search(rf'\n  {method}: "([\w.]+)"', BRIDGE).group(1)
-    res = run_method(parsed, method, roles, kwargs, module=module, kind=BASIC_KIND[method]).to_dict()
+    res = run_method(parsed, method, roles, kwargs, module=module, kind=KINDS[method]).to_dict()
     return parsed, {"method": method, "columns": roles, "params": kwargs, "result": res, "label": method}
 
 
 @pytest.mark.parametrize("lang", ["ru", "en", "pt"])
-@pytest.mark.parametrize("method", sorted(BASIC_KIND))
-def test_basic_templates_check_the_main_numbers(method: str, lang: str) -> None:
-    table, run = _basic_run(method)
+@pytest.mark.parametrize("method", sorted(KINDS))
+def test_templates_check_the_main_numbers(method: str, lang: str) -> None:
+    table, run = _basic_run(method, {"proportions": ""} if method == "chi2_goodness_of_fit" else None)
     text = r_script(table, None, [run], {}, lang)
     assert RT[lang]["no_template"] not in text and RT[lang]["unsupported"] not in text
-    assert _balanced_brackets(text) and "two-sided" not in text.split("## 1.")[1]
-    if run["result"]["p_value"] is not None:
+    assert _balanced_brackets(text) and "two-sided" not in text.split("CHECKS <- list()")[1]
+    assert len(re.findall(r"check(?:_p|_all)?\(1, ", text)) >= 3
+    if run["result"]["p_value"] is not None and method not in ("anova_permutation_test", "rcbd_subsampling_anova"):
         assert f'"P", {run["result"]["p_value"]!r}' in text
     assert "nan" not in re.sub(r'"[^"]*"', "", text.split("prelude")[-1].split("CHECKS <- list()")[1])
 
 
 def test_basic_module_has_a_kind_for_every_method() -> None:
     from core.export_r_basic import BASIC
-    assert set(BASIC) == set(BASIC_KIND)
+    from core.export_r_designs import DESIGNS
+    assert set(BASIC) == set(BASIC_KIND) and set(DESIGNS) == set(DESIGN_KIND)
 
 
 def test_a_dose_is_a_factor_in_anova_and_a_number_in_regression() -> None:
@@ -285,3 +295,33 @@ def test_exact_rank_p_is_recomputed_by_convolution_and_confirmed_without_ties() 
         table, run = _basic_run(method)
         text = r_script(table, None, [run], {}, "en")
         assert f"{name} <- function" in text and "anyDuplicated" in text and "wilcox.test(" in text
+
+
+def test_planning_script_has_no_data_block() -> None:
+    _, run = _basic_run("replication_plan", {"alternative": "less"})
+    text = r_script(None, None, [run], {}, "ru")
+    assert "read.delim" not in text and "power <- function" in text and "power(-10.0, e, v" in text
+
+
+def test_transformed_response_is_repeated_in_r() -> None:
+    for kind, code in (("ln", "y = log((d"), ("sqrt", "y = sqrt((d"), ("log10", "y = log10((d")):
+        table, run = _basic_run("latin_square_anova", {"transform_kind": kind, "offset": 0.5})
+        assert code in r_script(table, None, [run], {}, "en")
+
+
+def test_split_plot_uses_the_error_of_its_stratum() -> None:
+    table, run = _basic_run("split_plot_anova")
+    text = r_script(table, None, [run], {}, "en")
+    assert 'fv("a", "wp")' in text and 'fv("b", "Residuals")' in text and "Error(wp)" in text
+
+
+def test_type_two_ss_puts_the_term_after_its_peers() -> None:
+    table, run = _basic_run("unbalanced_anova")
+    text = r_script(table, None, [run], {}, "en")
+    assert "h <- dev(y ~ b) - dev(y ~ b + a)" in text and "expand.grid(a = levels(k$a), b = levels(k$b))" in text
+
+
+def test_planning_without_a_file_has_the_r_button_and_no_empty_n() -> None:
+    app = (ROOT / "web" / "src" / "App.tsx").read_text(encoding="utf-8")
+    assert "onRScript={exportRScript}" in app  # и без таблицы: у планирования свой шаблон
+    assert "result.n != null" in (ROOT / "web" / "src" / "components.tsx").read_text(encoding="utf-8")

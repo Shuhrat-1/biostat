@@ -733,6 +733,11 @@ export const R_METHODS = new Set([
   "paired_t", "wilcoxon", "one_sample_wilcoxon", "mann_whitney", "one_proportion",
   "two_proportions", "mcnemar_test", "chi2_goodness_of_fit", "contingency_test", "frequency_table",
   "pearson_correlation", "spearman_correlation", "bartlett_test", "rm_anova", "friedman",
+  "treatment_means", "scheffe_test", "anova_permutation_test", "anova_residuals",
+  "transformed_means", "treatment_contrasts", "polynomial_contrasts", "equivalence_test",
+  "rcbd_subsampling_anova", "simple_effects", "nested_anova", "latin_square_anova",
+  "split_plot_anova", "bibd_anova", "unbalanced_anova", "replication_power",
+  "replication_plan", "split_plot_plan", "sampling_scheme_power",
 ]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */
@@ -742,9 +747,9 @@ export async function exportR(
   return runJson<string>(`
 import builtins, json
 from core.export_r import r_script
-_runs = [r for r in json.loads(__runs_json) if r["kind"] != "planning"]
+_runs = json.loads(__runs_json)
 _meta = json.loads(__meta_json)
-json.dumps(r_script(builtins.__biostat_table, getattr(builtins, "__biostat_raw", None), _runs, _meta, _meta["lang"]))
+json.dumps(r_script(getattr(builtins, "__biostat_table", None), getattr(builtins, "__biostat_raw", None), _runs, _meta, _meta["lang"]))
 `, { __runs_json: JSON.stringify(runs), __meta_json: JSON.stringify(meta) });
 }
 

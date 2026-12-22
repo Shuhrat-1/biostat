@@ -505,7 +505,7 @@ function AppInner({
             provenance={provenance}
             journal={journal}
             plan={plan}
-            onRScript={table ? exportRScript : undefined}
+            onRScript={exportRScript}
             onOpenMethod={(method, columns, preset) => map.requestMethod(method, preset, columns)}
           />
         )}

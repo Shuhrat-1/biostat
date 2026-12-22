@@ -17,6 +17,7 @@ from typing import Any
 from core.export import sha256
 from core.export_r_base import Ctx, _col, _num, _str, _vec
 from core.export_r_basic import BASIC
+from core.export_r_designs import DESIGNS
 from core.export_r_texts import RT
 from core.stats.levels import natural_key
 from core.stats.linear_regression import parse_numbers
@@ -25,7 +26,9 @@ from core.validation.parser import is_missing, parse_number
 LIMIT_METHODS = ("censored_regression", "censored_km")  # отклик с ячейками «<0.05»: в R разбирается текст
 FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
 LABEL_SLOTS = {"rm_anova": ("condition", "subject"), "friedman": ("condition", "subject"), "one_proportion": ("response",),
-               "two_proportions": ("response",), "chi2_goodness_of_fit": ("response",), "mcnemar_test": ("first", "second")}
+               "two_proportions": ("response",), "chi2_goodness_of_fit": ("response",), "mcnemar_test": ("first", "second"),
+               "rcbd_subsampling_anova": ("unit",), "nested_anova": ("member",), "latin_square_anova": ("row", "column"), "split_plot_anova": ("whole_plot",),
+               "equivalence_test": ("factor_c",), "unbalanced_anova": ("factor_c", "extraneous")}
 NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count")
 Template = Callable[[dict, Ctx], list[str] | None]
 
@@ -1539,6 +1542,7 @@ TEMPLATES: dict[str, Template] = {
     "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc, "bland_altman": _bland,
     "cochran_q": _cochran, "partial_correlation": _partial, "kendall_correlation": _kendall,
     **BASIC,
+    **DESIGNS,
 }
 
 
@@ -1568,10 +1572,12 @@ def _label(raw: str) -> str:
 
 def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[str, list[str]]]:
     """Текст TSV, классы колонок для read.delim и уровни факторов в естественном порядке."""
+    if table is None:  # только планирование: данных нет
+        return "", {}, {}
     factors = set().union(*(_run_factors(run) for run in runs)) if runs else set()
     types = {p.name: p.detected_type.value for p in table.profiles}
     raw = {(r.get("columns") or {}).get("value") for r in runs if r.get("method") in LIMIT_METHODS}  # «<0.05» — текстом
-    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in BASIC}
+    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS)}
     numeric = {n: (types.get(n) == "numeric" or n in numbers) and n not in factors and n not in raw for n in table.header}
     columns = {n: table.column_values(n) for n in table.header}
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
@@ -1625,8 +1631,8 @@ check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
     check(run, what, 0, 0, note = "{tiny_note}")
   }} else check(run, what, biostat, r, tol = tol, note = note)
 }}
-check_all <- function(run, what, biostat, r, tol = 1e-6)
-  for (i in names(biostat)) check(run, paste0(what, i), biostat[[i]], if (i %in% names(r)) r[[i]] else NA, tol)'''
+check_all <- function(run, what, biostat, r, tol = 1e-6, fun = check)
+  for (i in names(biostat)) fun(run, paste0(what, i), biostat[[i]], if (i %in% names(r)) r[[i]] else NA, tol)'''
 
 SUMMARY = '''res <- do.call(rbind, CHECKS)
 op <- options(width = max(getOption("width"), 250L))
@@ -1681,7 +1687,7 @@ def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: 
         packages |= ctx.packages if body else set()
     prelude = PRELUDE.format(run=t["col_run"], what=t["col_what"], ok=t["col_ok"], note=t["col_note"],
                              tiny=t["tiny"], tiny_note=t["tiny_note"])
-    out = [*_header(t, meta, raw, len(runs)), "", *_packages(t, packages), *_data_lines(t, text, classes, levels),
+    out = [*_header(t, meta, raw, len(runs)), "", *_packages(t, packages), *(_data_lines(t, text, classes, levels) if classes else []),
            "", f"## {t['checks']} " + "-" * 40, prelude, "", *blocks,
            f"## {t['summary']} " + "-" * 40, SUMMARY.format(all_ok=t["all_ok"], not_ok=t["not_ok"])]
     return "\n".join(out) + "\n"

@@ -2137,7 +2137,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         {t("result.title")}
         <span style={{ fontWeight: 400, color: c.muted, fontSize: "0.85rem" }}>
           {" "}
-          · {methodLabel ?? result.method} · n = {result.n}
+          · {methodLabel ?? result.method}{result.n != null && ` · n = ${result.n}`}
         </span>
         {experimental && (
           <span
