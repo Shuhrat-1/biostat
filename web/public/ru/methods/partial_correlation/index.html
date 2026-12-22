@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Частная корреляция — BioStat</title>
+    <meta name="description" content="Частная корреляция: связь двух переменных, из которой убрано влияние третьих переменных, групп или блоков; r и ρ, ДИ, P, сравнение с простой корреляцией; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/partial_correlation/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/partial_correlation/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/partial_correlation/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/partial_correlation/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-relationships">Связь переменных</a> › Частная корреляция</nav>
+  <h1>Частная корреляция</h1>
+  <p class="lead">На полях, где больше дождевых червей, выше урожай. Значит ли это, что черви повышают урожай? И червей, и урожая больше там, где в почве больше органики. Частная корреляция отвечает на вопрос: связаны ли черви и урожай у полей с одинаковой органикой?</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Из числа червей вычитают то, что предсказывает органика, и из урожая тоже. Корреляция остатков и есть частная корреляция [предл.: Fisher 1924].</p>
+    <p>Если простая корреляция большая, а частная около нуля, связь держалась на органике. Если частная осталась такой же, органика ни при чём.</p>
+    <p>Учесть можно несколько переменных сразу, а также группы: участки, блоки, сорта. Тогда связь ищется внутри групп.</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>x</mi><mi>z</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>y</mi><mi>z</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi><mo>⋅</mo><mi>z</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{xy},\ r_{xz},\ r_{yz},\ r_{xy\cdot z}</annotation></semantics></math></span></td><td>простые корреляции пар и частная корреляция <i>x</i> и <i>y</i> при учтённой <i>z</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mi>y</mi></msub><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>x</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e_x,\ e_y,\ \hat x(Z),\ \hat y(Z)</annotation></semantics></math></span></td><td>остатки <i>x</i> и <i>y</i> и их предсказания по учтённым переменным <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>q</mi></mrow><annotation encoding="application/x-tex">n,\ q</annotation></semantics></math></span></td><td>число строк и число степеней свободы, ушедших на учтённые переменные</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Одна учтённая переменная</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi><mo>⋅</mo><mi>z</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mi>x</mi><mi>z</mi></mrow></msub><mtext> </mtext><msub><mi>r</mi><mrow><mi>y</mi><mi>z</mi></mrow></msub></mrow><msqrt><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>r</mi><mrow><mi>x</mi><mi>z</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>r</mi><mrow><mi>y</mi><mi>z</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">r_{xy\cdot z} = \frac{r_{xy} - r_{xz}\,r_{yz}}{\sqrt{(1 - r_{xz}^2)(1 - r_{yz}^2)}}</annotation></semantics></math></span></div>
+    <p>Нужны только три обычные корреляции: <i>x</i> с <i>y</i> и каждой из них с <i>z</i>.</p>
+    <h3>Любое число переменных и группы</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi><mo>⋅</mo><mi>Z</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><msub><mi>e</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mi>y</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>e</mi><mi>x</mi></msub><mo>=</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><msub><mi>e</mi><mi>y</mi></msub><mo>=</mo><mi>y</mi><mo>−</mo><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">r_{xy\cdot Z} = \mathrm{cor}(e_x,\ e_y),\qquad e_x = x - \hat x(Z),\quad e_y = y - \hat y(Z)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat x(Z)</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat y(Z)</annotation></semantics></math></span> — предсказания линейной модели по всему, что учтено [предл.: Fisher 1924]. Для Спирмена <i>x</i>, <i>y</i> и числовые переменные заменяются рангами.</p>
+    <h3>Проверка и ДИ</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mi>r</mi><mtext> </mtext><msqrt><mfrac><mrow><mi>n</mi><mo>−</mo><mn>2</mn><mo>−</mo><mi>q</mi></mrow><mrow><mn>1</mn><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac></msqrt><mo>∼</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn><mo>−</mo><mi>q</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">h</mi></mrow><mtext> </mtext><mi>r</mi><mo>±</mo><mfrac><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mi mathvariant="normal">/</mi><mn>2</mn></mrow></msub><msqrt><mrow><mi>n</mi><mo>−</mo><mi>q</mi><mo>−</mo><mn>3</mn></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">t = r\,\sqrt{\frac{n - 2 - q}{1 - r^2}} \sim t_{n-2-q},\qquad \mathrm{artanh}\,r \pm \frac{z_{1-\alpha/2}}{\sqrt{n - q - 3}}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> — сколько степеней свободы учтено: по одной на переменную и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> на <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> групп. P тот же, что у <i>x</i> в регрессии <i>y</i> на <i>x</i> и всё учтённое. У рангов дисперсия больше в 1.06 раза [предл.: Fieller, Hartley &amp; Pearson 1957].</p>
+    <h3>На примере</h3>
+    <p class="note">Учебные данные BioStat (имитация): 36 полей, дождевые черви на 1 м², урожай и органика в почве. Простая корреляция червей и урожая r = 0.61, P &lt; 0.001. Обе величины связаны с органикой: 0.76 и 0.78. С учётом органики r = 0.05 (95% ДИ −0.29…0.38), P 0.766: связь не обнаружена. В этих данных черви отмечают хорошую почву, а не создают урожай.</p>
+    <p class="src">[предл.: Fisher 1924; Fieller, Hartley &amp; Pearson 1957].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Отделяет прямую связь от общей причины:</b> видно, сколько остаётся при равных условиях [предл.: Fisher 1924].</li>
+      <li><b>Учитывает и числа, и группы:</b> участки и блоки можно убрать вместе с погодой или почвой [BioStat].</li>
+      <li><b>Показывает обе корреляции рядом:</b> и простую, и частную, с одними и теми же строками [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Учитывает только измеренное:</b> общую причину, которой нет в таблице, убрать нельзя [BioStat].</li>
+      <li><b>Может обмануть, если учесть следствие:</b> переменная, на которую влияют и <i>x</i>, и <i>y</i>, сама создаёт связь [BioStat].</li>
+      <li><b>Не говорит, на сколько меняется <i>y</i>:</b> для этого нужна регрессия [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Fisher 1924]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Связи прямолинейны</td><td>Третья переменная влияет на <i>x</i> и <i>y</i> по прямой, иначе часть её влияния останется.</td><td>Не проверяется: посмотрите график «С учётом». Если связь монотонная, но кривая, возьмите Спирмена.</td></tr>
+<tr><td>Остатки близки к нормальным</td><td>Нужно для P и ДИ при малых выборках.</td><td>Проверяется тестом Шапиро–Уилка для остатков обеих переменных.</td></tr>
+<tr><td>Учтены причины, а не следствия</td><td>Учитывать нужно то, что влияет и на <i>x</i>, и на <i>y</i>.</td><td>Не проверяется: по данным причину и следствие не отличить.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Fisher 1924]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Непрерывный</span>›<span>Связь количественных переменных</span>›<span class="here">Связь при учтённых третьих переменных или группах → частная корреляция</span></div>
+    <p>На карте метод стоит рядом с корреляциями Пирсона и Спирмена, в ветви «Связь количественных переменных».</p>
+    <p>Сигнал A0.1 даёт подсказку, когда <i>x</i> и <i>y</i> связаны, но с учётом третьей колонки связь почти пропадает. Если значения <i>x</i> заданы опытом, например дозы, подсказки нет: там третья колонка скорее следствие.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/pearson_correlation/" title="Открыть описание метода">Корреляция Пирсона</a></td><td>третьих переменных нет или они ни с чем не связаны</td><td>Проще и на несколько степеней свободы мощнее</td><td>Не отличит прямую связь от общей причины</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">Множественная регрессия</a></td><td><span class="sig">A1.1</span> (подсказка) нужно предсказать <i>y</i> или узнать, на сколько он меняется</td><td>Даёт наклоны в единицах измерения и предсказания</td><td>Нужно решить, что от чего зависит; P для <i>x</i> тот же</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/regression_with_groups/" title="Открыть описание метода">Регрессия с группами (параллельные линии)</a></td><td><span class="sig">A1.2</span> (подсказка) связь может быть разной в разных группах</td><td>Сравнивает наклоны групп</td><td>Нужны несколько точек в каждой группе</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">A0.1</span> (подсказка) На этих данных карта видит, что связь червей и урожая почти пропадает при учёте органики.</li>
+      <li> Сравните две строки таблицы: без учёта и с учётом. Сообщать нужно обе.</li>
+      <li> Посмотрите таблицу «Что учтено»: корреляцию меняет только то, что связано и с <i>x</i>, и с <i>y</i>.</li>
+      <li> Спросите себя, не следствие ли учтённая переменная. Масса корней после опыта — следствие удобрения, а не помеха.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте назовите, что учтено, частную r с ДИ, df и P, а рядом простую r. Если нужна величина влияния, откройте <b><a class="mlink" href="/ru/methods/multiple_regression/" title="Открыть описание метода">множественную регрессию</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Fisher 1924</li>
+      <li>Тестов, вызывающих метод: 12</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R (stats), 22.12.2026): частная r, t, df и P — коэффициент x в lm(y ~ x + учтённое), r = t/√(t² + df); ранги — rank; ДИ — преобразование Фишера; доли — R² из lm; нормальность — shapiro.test</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=partial_correlation&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/pearson_correlation/"><small>← Предыдущий</small>Корреляция Пирсона</a><a class="next" href="/ru/methods/cluster_analysis/"><small>Следующий →</small>Иерархический кластерный анализ (Уорд)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=partial_correlation&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#partial_correlation">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#partial_correlation" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

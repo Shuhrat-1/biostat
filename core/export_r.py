@@ -1437,6 +1437,55 @@ def _cochran_pairs(par: dict, ctx: Ctx) -> list[str]:
     return lines + [ctx.check_p(f"{r['group2']} − {r['group1']}: P", r["p_adj"], f"adj[{i}]") for i, r in enumerate(rows, start=1)]
 
 
+def _partial(run: dict, ctx: Ctx) -> list[str] | None:
+    """Частная корреляция: t и P коэффициента x в lm(y ~ x + учтённое), r = t/√(t² + df); ДИ — Фишер."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("comparison") or res["p_value"] is None or st.get("p_simple") is None:
+        return None
+    ranks, terms = par["coefficient"] == "spearman", {nm: f"z{i}" for i, nm in enumerate(par["variables"], start=1)}
+    cols = {"x": c["x"], "y": c["y"], **{v: nm for nm, v in terms.items()}}
+    pieces = [f"{v} = d[[{_str(nm)}]]" for v, nm in cols.items()]
+    if par.get("group_name"):
+        pieces.append(f"g = d[[{_str(par['group_name'])}]]")
+        terms[par["group_name"]] = "g"
+    lines = [f"k <- na.omit(data.frame({', '.join(pieces)})); n <- nrow(k)", ctx.check("n", res["n"], "n")]
+    if terms.get(par.get("group_name")):
+        lines.append("k$g <- factor(k$g)")
+    if ranks:
+        lines.append(f"k[{_vec(list(cols))}] <- lapply(k[{_vec(list(cols))}], rank)")
+    lines += [f"ci <- function(r, df) tanh(atanh(r) + c(-1, 1) * qnorm({1 - par['alpha'] / 2!r}) * sqrt({'1.06' if ranks else '1'} / (df - 1)))",
+              "part <- function(form) { f <- lm(form, k); v <- summary(f)$coefficients[\"x\", ]; df <- f$df.residual",
+              "  c(r = unname(v[3] / sqrt(v[3]^2 + df)), t = unname(v[3]), df = df, p = unname(v[4])) }"]
+    everything = " + ".join(terms.values())
+    for row, form in zip(par["comparison"], ("y ~ x", f"y ~ x + {everything}")):
+        what = ctx.t[f"r_{row['kind']}"]
+        lines += [f"a <- part({form})", ctx.check(what, row["r"], "a[\"r\"]"), ctx.check("t", row["t"], "a[\"t\"]"),
+                  ctx.check("df", row["df"], "a[\"df\"]"), ctx.check_p("P", row["p"], "a[\"p\"]")]
+        if row["ci_lower"] is not None:
+            lines += [ctx.check(f"{what}: {ctx.t[f'ci_{side}']}", row[f"ci_{side}"], f"ci(a[\"r\"], a[\"df\"])[{i}]")
+                      for i, side in enumerate(("lower", "upper"), start=1)]
+    return lines + _partial_controls(par, st, terms, everything, ctx)
+
+
+def _partial_controls(par: dict, st: dict, terms: dict[str, str], everything: str, ctx: Ctx) -> list[str]:
+    """Вклад каждой учтённой переменной, объяснённая доля x и y, нормальность остатков."""
+    lines = []
+    for row in par["controls"]:
+        z = terms[row["control"]]
+        for v in ("x", "y"):
+            code = f"sqrt(summary(lm({v} ~ g, k))$r.squared)" if z == "g" else f"cor(k${v}, k${z})"
+            lines.append(ctx.check(f"{row['control']} — {par[v + '_name']}", row[f"link_{v}"], code))
+        if row["p_alone"] is not None:
+            lines += [f"a <- part(y ~ x + {z})", ctx.check(f"{row['control']}: r, {ctx.t['alone']}", row["r_alone"], "a[\"r\"]"),
+                      ctx.check_p(f"{row['control']}: P, {ctx.t['alone']}", row["p_alone"], "a[\"p\"]")]
+    for v, share in zip(("x", "y"), par["explained"]):
+        lines += [f"f <- lm({v} ~ {everything}, k)", ctx.check(f"{par[v + '_name']}: {ctx.t['explained']}", share, "summary(f)$r.squared")]
+        if (p := st.get(f"shapiro_p_{v}")) is not None:
+            lines.append(ctx.check_p(f"Shapiro–Wilk, {par[v + '_name']}: P", p, "shapiro.test(resid(f))$p.value", tol=1e-3))
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1448,7 +1497,7 @@ TEMPLATES: dict[str, Template] = {
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
     "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc, "bland_altman": _bland,
-    "cochran_q": _cochran,
+    "cochran_q": _cochran, "partial_correlation": _partial,
 }
 
 

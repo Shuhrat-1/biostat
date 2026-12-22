@@ -1307,6 +1307,48 @@ def comparisons_with_blocks(ctx: Context) -> Signal | None:
                   {"branch": "B5.mc_tukey"})
 
 
+# --- A0. Корреляция ---------------------------------------------------------------
+
+@rule("A0.1", "A0", "partial_correlation", HINT, "предл.: Fisher 1924; порог BioStat")
+def common_cause(ctx: Context) -> Signal | None:
+    """Связь x и y держится на третьей колонке: P простой r < 0.01, а частная вдвое слабее и P ≥ 0.05 [BioStat].
+
+    Уровни x, заданные опытом (дозы с повторами), пропускаются: там третья колонка — следствие x.
+    """
+    from core.stats.partial import adjusted_r, dummies, r_test
+
+    x, y = ctx.role("x"), ctx.role("y")
+    numeric = ctx.columns_of("numeric")
+    if x == y or x not in numeric or y not in numeric:
+        return None
+    xy = np.column_stack([ctx.numbers(x), ctx.numbers(y)])
+    full = np.isfinite(xy).all(axis=1)
+    if full.sum() < 10 or len(np.unique(xy[full, 0])) <= full.sum() / 2 or np.ptp(xy[full, 1]) == 0:
+        return None
+    found = []
+    for name in _controls_guess(ctx, int(full.sum())):
+        z = np.array(ctx.labels(name), dtype=object) if name not in numeric else np.asarray(ctx.numbers(name), dtype=float)
+        ok = full & (z != "" if name not in numeric else np.isfinite(z))
+        m, block = int(ok.sum()), (z[ok].astype(float)[:, None] if name in numeric else dummies(z[ok]))
+        if m < 10 or not (simple := adjusted_r(*xy[ok].T, block[:, :0])) or not (part := adjusted_r(*xy[ok].T, block)):
+            continue
+        before, after = r_test(simple[0], m, 0, "pearson", 0.05), r_test(part[0], m, part[1], "pearson", 0.05)
+        if (before["p"] or 0) < 0.01 and (after["p"] or 0) >= 0.05 and abs(after["r"]) < 0.5 * abs(before["r"]):
+            found.append((abs(after["r"]), name, before["r"], after["r"]))
+    if not found:
+        return None
+    _, name, r, p = min(found)
+    return Signal("«{x}» и «{y}» связаны (r = {r}), но если учесть «{z}», связи почти нет (r = {p}): частная корреляция.",
+                  {"x": x, "y": y, "z": name, "r": f"{r:.2f}", "p": f"{p:.2f}"})
+
+
+def _controls_guess(ctx: Context, n: int) -> list[str]:
+    """Колонки, которые могли бы создать связь x и y: числовые и группы, в среднем не меньше трёх строк на уровень."""
+    taken = {ctx.role("x"), ctx.role("y")}
+    groups = [c for c in ctx.columns_of("categorical") if c not in taken and 2 <= len(_label_set(ctx, c)) <= n / 3]
+    return [c for c in _variable_columns(ctx, keep_response=True) if c not in taken] + groups
+
+
 # --- A1–A2. Регрессия -----------------------------------------------------------
 
 def _regression_asked(ctx: Context) -> bool:

@@ -1,0 +1,367 @@
+{
+ "id": "partial_correlation",
+ "leaf": "A0.partial",
+ "example": {
+  "data": "biostat_worms",
+  "x": "черви",
+  "y": "урожай",
+  "covariates": "органика"
+ },
+ "ru": {
+  "description": "Частная корреляция: связь двух переменных, из которой убрано влияние третьих переменных, групп или блоков; r и ρ, ДИ, P, сравнение с простой корреляцией; место на карте BioStat.",
+  "summary": "показывает, остаётся ли связь двух переменных, если учесть третьи",
+  "lead": "На полях, где больше дождевых червей, выше урожай. Значит ли это, что черви повышают урожай? И червей, и урожая больше там, где в почве больше органики. Частная корреляция отвечает на вопрос: связаны ли черви и урожай у полей с одинаковой органикой?",
+  "idea": [
+   "Из числа червей вычитают то, что предсказывает органика, и из урожая тоже. Корреляция остатков и есть частная корреляция [предл.: Fisher 1924].",
+   "Если простая корреляция большая, а частная около нуля, связь держалась на органике. Если частная осталась такой же, органика ни при чём.",
+   "Учесть можно несколько переменных сразу, а также группы: участки, блоки, сорта. Тогда связь ищется внутри групп."
+  ],
+  "formulas": [
+   {
+    "title": "Одна учтённая переменная",
+    "tex": "r_{xy\\cdot z} = \\frac{r_{xy} - r_{xz}\\,r_{yz}}{\\sqrt{(1 - r_{xz}^2)(1 - r_{yz}^2)}}",
+    "text_after": "Нужны только три обычные корреляции: *x* с *y* и каждой из них с *z*."
+   },
+   {
+    "title": "Любое число переменных и группы",
+    "tex": "r_{xy\\cdot Z} = \\mathrm{cor}(e_x,\\ e_y),\\qquad e_x = x - \\hat x(Z),\\quad e_y = y - \\hat y(Z)",
+    "text_after": "$\\hat x(Z)$ и $\\hat y(Z)$ — предсказания линейной модели по всему, что учтено [предл.: Fisher 1924]. Для Спирмена *x*, *y* и числовые переменные заменяются рангами."
+   },
+   {
+    "title": "Проверка и ДИ",
+    "tex": "t = r\\,\\sqrt{\\frac{n - 2 - q}{1 - r^2}} \\sim t_{n-2-q},\\qquad \\mathrm{artanh}\\,r \\pm \\frac{z_{1-\\alpha/2}}{\\sqrt{n - q - 3}}",
+    "text_after": "$q$ — сколько степеней свободы учтено: по одной на переменную и $k - 1$ на $k$ групп. P тот же, что у *x* в регрессии *y* на *x* и всё учтённое. У рангов дисперсия больше в 1.06 раза [предл.: Fieller, Hartley & Pearson 1957]."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat (имитация): ⟦n⟧ полей, дождевые черви на 1 м², урожай и органика в почве. Простая корреляция червей и урожая r = ⟦r:.2f⟧, P ⟦p:p⟧. Обе величины связаны с органикой: ⟦rx:.2f⟧ и ⟦ry:.2f⟧. С учётом органики r = ⟦rp:.2f⟧ (95% ДИ ⟦lo:.2f⟧…⟦hi:.2f⟧), P ⟦pp:p⟧: связь не обнаружена. В этих данных черви отмечают хорошую почву, а не создают урожай."
+  },
+  "pros": [
+   "**Отделяет прямую связь от общей причины:** видно, сколько остаётся при равных условиях [предл.: Fisher 1924].",
+   "**Учитывает и числа, и группы:** участки и блоки можно убрать вместе с погодой или почвой [BioStat].",
+   "**Показывает обе корреляции рядом:** и простую, и частную, с одними и теми же строками [BioStat]."
+  ],
+  "cons": [
+   "**Учитывает только измеренное:** общую причину, которой нет в таблице, убрать нельзя [BioStat].",
+   "**Может обмануть, если учесть следствие:** переменная, на которую влияют и *x*, и *y*, сама создаёт связь [BioStat].",
+   "**Не говорит, на сколько меняется *y*:** для этого нужна регрессия [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Связи прямолинейны",
+    "meaning": "Третья переменная влияет на *x* и *y* по прямой, иначе часть её влияния останется.",
+    "biostat": "Не проверяется: посмотрите график «С учётом». Если связь монотонная, но кривая, возьмите Спирмена."
+   },
+   {
+    "name": "Остатки близки к нормальным",
+    "meaning": "Нужно для P и ДИ при малых выборках.",
+    "biostat": "Проверяется тестом Шапиро–Уилка для остатков обеих переменных."
+   },
+   {
+    "name": "Учтены причины, а не следствия",
+    "meaning": "Учитывать нужно то, что влияет и на *x*, и на *y*.",
+    "biostat": "Не проверяется: по данным причину и следствие не отличить."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит рядом с корреляциями Пирсона и Спирмена, в ветви «Связь количественных переменных».",
+   "Сигнал A0.1 даёт подсказку, когда *x* и *y* связаны, но с учётом третьей колонки связь почти пропадает. Если значения *x* заданы опытом, например дозы, подсказки нет: там третья колонка скорее следствие."
+  ],
+  "neighbours": [
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "третьих переменных нет или они ни с чем не связаны",
+    "advantage": "Проще и на несколько степеней свободы мощнее",
+    "cost": "Не отличит прямую связь от общей причины"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "нужно предсказать *y* или узнать, на сколько он меняется",
+    "advantage": "Даёт наклоны в единицах измерения и предсказания",
+    "cost": "Нужно решить, что от чего зависит; P для *x* тот же"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "связь может быть разной в разных группах",
+    "advantage": "Сравнивает наклоны групп",
+    "cost": "Нужны несколько точек в каждой группе"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A0.1"
+    ],
+    "text": "На этих данных карта видит, что связь червей и урожая почти пропадает при учёте органики."
+   },
+   {
+    "signals": [],
+    "text": "Сравните две строки таблицы: без учёта и с учётом. Сообщать нужно обе."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите таблицу «Что учтено»: корреляцию меняет только то, что связано и с *x*, и с *y*."
+   },
+   {
+    "signals": [],
+    "text": "Спросите себя, не следствие ли учтённая переменная. Масса корней после опыта — следствие удобрения, а не помеха."
+   }
+  ],
+  "next": "В отчёте назовите, что учтено, частную r с ДИ, df и P, а рядом простую r. Если нужна величина влияния, откройте **[множественную регрессию](method:multiple_regression)**.",
+  "sources": {
+   "model": "[предл.: Fisher 1924; Fieller, Hartley & Pearson 1957].",
+   "pros_cons": "[предл.: Fisher 1924]; [BioStat].",
+   "assumptions": "[предл.: Fisher 1924]; [BioStat]."
+  },
+  "symbols": [
+   "rxy_pc",
+   "exy_pc",
+   "nq_pc"
+  ]
+ },
+ "en": {
+  "description": "Partial correlation: the association of two variables with the influence of other variables, groups or blocks removed; r and ρ, CI, P, comparison with the simple correlation; the place on the BioStat map.",
+  "summary": "shows whether the association of two variables remains once others are accounted for",
+  "lead": "Fields with more earthworms give higher yields. Does this mean that the worms raise the yield? There are more worms and more crop where the soil holds more organic matter. The partial correlation answers the question: are worms and yield associated among fields with the same organic matter?",
+  "idea": [
+   "What the organic matter predicts is subtracted from the number of worms, and from the yield too. The correlation of the residuals is the partial correlation [proposed: Fisher 1924].",
+   "If the simple correlation is large and the partial one is near zero, the association rested on the organic matter. If the partial one stays the same, the organic matter has nothing to do with it.",
+   "Several variables can be accounted for at once, and groups as well: sites, blocks, varieties. The association is then sought within groups."
+  ],
+  "formulas": [
+   {
+    "title": "One variable accounted for",
+    "tex": "r_{xy\\cdot z} = \\frac{r_{xy} - r_{xz}\\,r_{yz}}{\\sqrt{(1 - r_{xz}^2)(1 - r_{yz}^2)}}",
+    "text_after": "Only three ordinary correlations are needed: *x* with *y* and each of them with *z*."
+   },
+   {
+    "title": "Any number of variables and groups",
+    "tex": "r_{xy\\cdot Z} = \\mathrm{cor}(e_x,\\ e_y),\\qquad e_x = x - \\hat x(Z),\\quad e_y = y - \\hat y(Z)",
+    "text_after": "$\\hat x(Z)$ and $\\hat y(Z)$ are the predictions of a linear model from everything accounted for [proposed: Fisher 1924]. For Spearman *x*, *y* and the numeric variables are replaced by ranks."
+   },
+   {
+    "title": "Test and CI",
+    "tex": "t = r\\,\\sqrt{\\frac{n - 2 - q}{1 - r^2}} \\sim t_{n-2-q},\\qquad \\mathrm{artanh}\\,r \\pm \\frac{z_{1-\\alpha/2}}{\\sqrt{n - q - 3}}",
+    "text_after": "$q$ is the number of degrees of freedom accounted for: one per variable and $k - 1$ for $k$ groups. P is the same as for *x* in the regression of *y* on *x* and everything accounted for. For ranks the variance is 1.06 times larger [proposed: Fieller, Hartley & Pearson 1957]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data (simulated): ⟦n⟧ fields, earthworms per 1 m², yield and soil organic matter. The simple correlation of worms and yield is r = ⟦r:.2f⟧, P ⟦p:p⟧. Both are linked with the organic matter: ⟦rx:.2f⟧ and ⟦ry:.2f⟧. With the organic matter accounted for r = ⟦rp:.2f⟧ (95% CI ⟦lo:.2f⟧…⟦hi:.2f⟧), P ⟦pp:p⟧: no association was detected. In these data the worms mark good soil rather than create the yield."
+  },
+  "pros": [
+   "**Separates a direct association from a common cause:** it shows how much remains under equal conditions [proposed: Fisher 1924].",
+   "**Accounts for both numbers and groups:** sites and blocks can be removed together with weather or soil [BioStat].",
+   "**Shows both correlations side by side:** the simple and the partial one, on the same rows [BioStat]."
+  ],
+  "cons": [
+   "**Accounts only for what was measured:** a common cause that is not in the table cannot be removed [BioStat].",
+   "**Can mislead if a consequence is accounted for:** a variable affected by both *x* and *y* creates an association by itself [BioStat].",
+   "**Does not say how much *y* changes:** a regression is needed for that [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The associations are linear",
+    "meaning": "The third variable affects *x* and *y* along a straight line, otherwise part of its influence remains.",
+    "biostat": "Not checked: look at the “After accounting” chart. If the association is monotonic but curved, take Spearman."
+   },
+   {
+    "name": "The residuals are close to normal",
+    "meaning": "Needed for P and the CI in small samples.",
+    "biostat": "Checked with the Shapiro–Wilk test for the residuals of both variables."
+   },
+   {
+    "name": "Causes are accounted for, not consequences",
+    "meaning": "Account for what affects both *x* and *y*.",
+    "biostat": "Not checked: the data cannot tell a cause from a consequence."
+   }
+  ],
+  "map_intro": [
+   "On the map the method stands next to the Pearson and Spearman correlations, in the branch “Relationship of quantitative variables”.",
+   "Signal A0.1 gives a hint when *x* and *y* are associated, but the association almost vanishes once a third column is accounted for. If the values of *x* are set by the experiment, such as doses, there is no hint: there the third column is more likely a consequence."
+  ],
+  "neighbours": [
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "there are no other variables or they are linked with nothing",
+    "advantage": "Simpler and more powerful by a few degrees of freedom",
+    "cost": "Cannot tell a direct association from a common cause"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "you need to predict *y* or learn how much it changes",
+    "advantage": "Gives slopes in measurement units and predictions",
+    "cost": "You must decide what depends on what; P for *x* is the same"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "the association may differ between groups",
+    "advantage": "Compares the slopes of the groups",
+    "cost": "Needs several points in each group"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A0.1"
+    ],
+    "text": "On these data the map sees that the association of worms and yield almost vanishes once the organic matter is accounted for."
+   },
+   {
+    "signals": [],
+    "text": "Compare the two rows of the table: before and after accounting. Both must be reported."
+   },
+   {
+    "signals": [],
+    "text": "Look at the table “What is accounted for”: only what is linked with both *x* and *y* changes the correlation."
+   },
+   {
+    "signals": [],
+    "text": "Ask yourself whether the variable is a consequence. Root mass after a trial is a consequence of the fertilizer, not a disturbance."
+   }
+  ],
+  "next": "In a report name what is accounted for, the partial r with its CI, df and P, and the simple r next to it. If you need the size of the effect, open **[multiple regression](method:multiple_regression)**.",
+  "sources": {
+   "model": "[proposed: Fisher 1924; Fieller, Hartley & Pearson 1957].",
+   "pros_cons": "[proposed: Fisher 1924]; [BioStat].",
+   "assumptions": "[proposed: Fisher 1924]; [BioStat]."
+  },
+  "symbols": [
+   "rxy_pc",
+   "exy_pc",
+   "nq_pc"
+  ]
+ },
+ "pt": {
+  "description": "Correlação parcial: a associação de duas variáveis sem a influência de outras variáveis, grupos ou blocos; r e ρ, IC, P, comparação com a correlação simples; o lugar no mapa do BioStat.",
+  "summary": "mostra se a associação de duas variáveis se mantém tendo em conta outras",
+  "lead": "Os campos com mais minhocas produzem mais. Quer isto dizer que as minhocas aumentam a produção? Há mais minhocas e mais produção onde o solo tem mais matéria orgânica. A correlação parcial responde à pergunta: estarão as minhocas e a produção associadas em campos com a mesma matéria orgânica?",
+  "idea": [
+   "Ao número de minhocas subtrai-se o que a matéria orgânica prevê, e à produção também. A correlação dos resíduos é a correlação parcial [proposta: Fisher 1924].",
+   "Se a correlação simples é grande e a parcial fica perto de zero, a associação assentava na matéria orgânica. Se a parcial fica igual, a matéria orgânica nada tem a ver com o assunto.",
+   "Podem ter-se em conta várias variáveis ao mesmo tempo, e também grupos: locais, blocos, variedades. A associação procura-se então dentro dos grupos."
+  ],
+  "formulas": [
+   {
+    "title": "Uma variável tida em conta",
+    "tex": "r_{xy\\cdot z} = \\frac{r_{xy} - r_{xz}\\,r_{yz}}{\\sqrt{(1 - r_{xz}^2)(1 - r_{yz}^2)}}",
+    "text_after": "Bastam três correlações comuns: *x* com *y* e cada uma delas com *z*."
+   },
+   {
+    "title": "Qualquer número de variáveis e grupos",
+    "tex": "r_{xy\\cdot Z} = \\mathrm{cor}(e_x,\\ e_y),\\qquad e_x = x - \\hat x(Z),\\quad e_y = y - \\hat y(Z)",
+    "text_after": "$\\hat x(Z)$ e $\\hat y(Z)$ são as previsões de um modelo linear a partir de tudo o que se teve em conta [proposta: Fisher 1924]. Para Spearman, *x*, *y* e as variáveis numéricas são substituídos por postos."
+   },
+   {
+    "title": "Teste e IC",
+    "tex": "t = r\\,\\sqrt{\\frac{n - 2 - q}{1 - r^2}} \\sim t_{n-2-q},\\qquad \\mathrm{artanh}\\,r \\pm \\frac{z_{1-\\alpha/2}}{\\sqrt{n - q - 3}}",
+    "text_after": "$q$ é o número de graus de liberdade tidos em conta: um por variável e $k - 1$ para $k$ grupos. O P é o mesmo que o de *x* na regressão de *y* sobre *x* e tudo o que se teve em conta. Nos postos a variância é 1.06 vezes maior [proposta: Fieller, Hartley & Pearson 1957]."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat (simulados): ⟦n⟧ campos, minhocas por 1 m², produção e matéria orgânica do solo. A correlação simples entre minhocas e produção é r = ⟦r:.2f⟧, P ⟦p:p⟧. Ambas estão ligadas à matéria orgânica: ⟦rx:.2f⟧ e ⟦ry:.2f⟧. Tendo em conta a matéria orgânica, r = ⟦rp:.2f⟧ (IC 95% ⟦lo:.2f⟧…⟦hi:.2f⟧), P ⟦pp:p⟧: não foi detetada associação. Nestes dados as minhocas assinalam um bom solo em vez de criarem a produção."
+  },
+  "pros": [
+   "**Separa uma associação direta de uma causa comum:** vê-se quanto resta em condições iguais [proposta: Fisher 1924].",
+   "**Tem em conta números e grupos:** podem retirar-se locais e blocos juntamente com o tempo ou o solo [BioStat].",
+   "**Mostra as duas correlações lado a lado:** a simples e a parcial, com as mesmas linhas [BioStat]."
+  ],
+  "cons": [
+   "**Só tem em conta o que foi medido:** uma causa comum que não está na tabela não pode ser retirada [BioStat].",
+   "**Pode enganar se se tiver em conta uma consequência:** uma variável influenciada por *x* e por *y* cria ela própria uma associação [BioStat].",
+   "**Não diz quanto muda *y*:** para isso é precisa uma regressão [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "As associações são lineares",
+    "meaning": "A terceira variável influencia *x* e *y* em linha reta, senão parte da sua influência permanece.",
+    "biostat": "Não é verificado: veja o gráfico «Depois de ter em conta». Se a associação for monótona mas curva, use Spearman."
+   },
+   {
+    "name": "Os resíduos são quase normais",
+    "meaning": "É preciso para o P e o IC em amostras pequenas.",
+    "biostat": "Verificado com o teste de Shapiro–Wilk para os resíduos das duas variáveis."
+   },
+   {
+    "name": "Têm-se em conta causas e não consequências",
+    "meaning": "Tenha em conta o que influencia tanto *x* como *y*.",
+    "biostat": "Não é verificado: os dados não distinguem uma causa de uma consequência."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está ao lado das correlações de Pearson e de Spearman, no ramo «Relação entre variáveis quantitativas».",
+   "O sinal A0.1 dá uma sugestão quando *x* e *y* estão associadas, mas a associação quase desaparece tendo em conta uma terceira coluna. Se os valores de *x* são fixados pelo ensaio, por exemplo doses, não há sugestão: aí a terceira coluna é mais provavelmente uma consequência."
+  ],
+  "neighbours": [
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "não há outras variáveis ou não estão ligadas a nada",
+    "advantage": "Mais simples e com mais alguns graus de liberdade de potência",
+    "cost": "Não distingue uma associação direta de uma causa comum"
+   },
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "é preciso prever *y* ou saber quanto muda",
+    "advantage": "Dá declives em unidades de medida e previsões",
+    "cost": "É preciso decidir o que depende de quê; o P de *x* é o mesmo"
+   },
+   {
+    "method": "regression_with_groups",
+    "signals": [
+     "A1.2"
+    ],
+    "when": "a associação pode diferir entre grupos",
+    "advantage": "Compara os declives dos grupos",
+    "cost": "Precisa de vários pontos em cada grupo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A0.1"
+    ],
+    "text": "Nestes dados o mapa vê que a associação entre minhocas e produção quase desaparece tendo em conta a matéria orgânica."
+   },
+   {
+    "signals": [],
+    "text": "Compare as duas linhas da tabela: antes e depois. É preciso comunicar ambas."
+   },
+   {
+    "signals": [],
+    "text": "Veja a tabela «O que se teve em conta»: só altera a correlação o que está ligado tanto a *x* como a *y*."
+   },
+   {
+    "signals": [],
+    "text": "Pergunte a si próprio se a variável não é uma consequência. A massa das raízes no fim do ensaio é uma consequência do adubo e não uma perturbação."
+   }
+  ],
+  "next": "No relatório indique o que se teve em conta, o r parcial com IC, gl e P, e ao lado o r simples. Se precisar do tamanho do efeito, abra a **[regressão múltipla](method:multiple_regression)**.",
+  "sources": {
+   "model": "[proposta: Fisher 1924; Fieller, Hartley & Pearson 1957].",
+   "pros_cons": "[proposta: Fisher 1924]; [BioStat].",
+   "assumptions": "[proposta: Fisher 1924]; [BioStat]."
+  },
+  "symbols": [
+   "rxy_pc",
+   "exy_pc",
+   "nq_pc"
+  ]
+ }
+}

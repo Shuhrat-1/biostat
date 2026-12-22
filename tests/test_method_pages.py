@@ -478,6 +478,9 @@ def _example_signals(cfg: dict) -> list[dict]:
                 names.append(cfg[slot])
                 cols.append(me.column(example, cfg[slot]))
                 roles[slot] = cfg[slot]
+        if "covariates" in cfg:  # частная корреляция: третья переменная видна карте, роли у неё нет
+            names.append(cfg["covariates"])
+            cols.append(me.column(example, cfg["covariates"]))
         if "block" in cfg:
             roles = {"value": cfg["y"], "x": cfg["x"], "block": cfg["block"]}
         rows = list(zip(*cols))
@@ -737,6 +740,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_worms", {c: ("tests.partial_example", "worm_columns") for c in ("черви", "урожай", "органика")}),
     ("biostat_buy", {c: ("tests.cochran_example", "tasting_answers") for c in ("дегустатор", "сорт", "купил бы")}),
     ("biostat_moisture", {c: ("tests.bland_example", "moisture_columns") for c in ("прибор", "лаборатория")}),
     ("biostat_firmness", {c: ("tests.icc_example", "firmness_columns") for c in ("прибор 1", "прибор 2", "прибор 3")}),

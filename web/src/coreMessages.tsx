@@ -791,6 +791,56 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `There are only two conditions: this is the same as the McNemar test.`,
     pt: `Há só duas condições: é o mesmo que o teste de McNemar.`,
   },
+  partial_no_controls: {
+    ru: `Не выбрано, что учесть. Назначьте числовые переменные, колонку групп или и то и другое; без них это обычная корреляция.`,
+    en: `Nothing to account for is chosen. Assign numeric variables, a group column or both; without them this is an ordinary correlation.`,
+    pt: `Não foi escolhido o que ter em conta. Atribua variáveis numéricas, uma coluna de grupos ou ambas; sem elas é uma correlação comum.`,
+  },
+  partial_same: {
+    ru: `X и Y — одна и та же колонка. Выберите две разные.`,
+    en: `X and Y are the same column. Choose two different ones.`,
+    pt: `X e Y são a mesma coluna. Escolha duas diferentes.`,
+  },
+  partial_constant: {
+    ru: `Колонка «{c}» не варьирует: корреляция не определена.`,
+    en: `Column “{c}” does not vary: the correlation is undefined.`,
+    pt: `A coluna «{c}» não varia: a correlação é indefinida.`,
+  },
+  partial_flat_controls: {
+    ru: `То, что выбрано учесть, во всех строках одинаково: учитывать нечего.`,
+    en: `What was chosen to account for is the same in all rows: there is nothing to account for.`,
+    pt: `O que foi escolhido para ter em conta é igual em todas as linhas: não há nada a ter em conta.`,
+  },
+  partial_few: {
+    ru: `Полных строк {n}, а на учитываемые переменные уходит степеней свободы: {q}. Для проверки связи их не остаётся: учитывайте меньше или соберите больше данных.`,
+    en: `Complete rows: {n}, and what is accounted for takes {q} degrees of freedom. None are left to test the association: account for less or collect more data.`,
+    pt: `Linhas completas: {n}, e o que se tem em conta gasta {q} graus de liberdade. Não resta nenhum para testar a associação: tenha menos em conta ou recolha mais dados.`,
+  },
+  partial_determined: {
+    ru: `Учитываемые переменные полностью предсказывают X или Y: после учёта ничего не остаётся. Проверьте, нет ли среди них пересчёта той же величины или колонки с меткой каждой строки.`,
+    en: `What is accounted for predicts X or Y completely: nothing remains afterwards. Check whether it includes the same quantity recalculated or a column that labels every row.`,
+    pt: `O que se tem em conta prevê X ou Y por completo: depois não resta nada. Verifique se inclui a mesma grandeza recalculada ou uma coluna que identifica cada linha.`,
+  },
+  partial_vanishes: {
+    ru: `Без учёта r = {r}, с учётом — {p}, и связь уже не обнаруживается. Похоже, она держалась на том, что учтено.`,
+    en: `Not accounting for anything r = {r}, after accounting {p}, and the association is no longer detected. It seems to have rested on what is accounted for.`,
+    pt: `Sem ter nada em conta r = {r}, depois {p}, e a associação já não é detetada. Parece que assentava no que se teve em conta.`,
+  },
+  partial_sign: {
+    ru: `Знак связи изменился: было {r}, стало {p}. Это парадокс Симпсона: общая картина и картина при равных условиях противоположны. Сообщайте обе.`,
+    en: `The sign of the association changed: it was {r}, it became {p}. This is Simpson’s paradox: the overall picture and the picture under equal conditions are opposite. Report both.`,
+    pt: `O sinal da associação mudou: era {r}, passou a {p}. É o paradoxo de Simpson: o quadro geral e o quadro em condições iguais são opostos. Comunique ambos.`,
+  },
+  partial_revealed: {
+    ru: `Связь проявилась только после учёта: было r = {r}, стало {p}. Раньше её скрывал разброс, который создавали учтённые переменные.`,
+    en: `The association showed only after accounting: it was r = {r}, it became {p}. It had been hidden by the variation that the accounted variables created.`,
+    pt: `A associação só se revelou depois: era r = {r}, passou a {p}. Estava escondida pela variação criada pelas variáveis tidas em conta.`,
+  },
+  partial_causes: {
+    ru: `Учитывайте то, что влияет и на X, и на Y. Следствие X или Y учитывать нельзя: оно само создаёт или прячет связь. Причинности частная корреляция не доказывает.`,
+    en: `Account for what affects both X and Y. A consequence of X or Y must not be accounted for: it creates or hides an association by itself. A partial correlation does not prove causation.`,
+    pt: `Tenha em conta o que influencia tanto X como Y. Uma consequência de X ou Y não deve entrar: ela própria cria ou esconde uma associação. A correlação parcial não prova causalidade.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

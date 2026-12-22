@@ -2086,6 +2086,18 @@ def _buy(cfg: dict) -> dict:
     return out | {f"s{i}": 100 * r["proportion"] for i, r in enumerate(shares, start=1)}
 
 
+
+def _worms(cfg: dict) -> dict:
+    """partial_correlation: r, p — простая; rp, pp, lo, hi — частная; rx, ry — связь x и y с учтённой переменной."""
+    from core.stats.partial import partial_correlation
+
+    res = partial_correlation(_example_table(cfg), cfg["x"], cfg["y"], covariates=cfg["covariates"])
+    simple, part = res.parameters["comparison"]
+    link = res.parameters["controls"][0]
+    return {"n": res.n, "r": simple["r"], "p": simple["p"], "rp": part["r"], "pp": part["p"], "lo": part["ci_lower"],
+            "hi": part["ci_upper"], "rx": link["link_x"], "ry": link["link_y"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2120,7 +2132,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
            "censored_regression": _residues, "censored_km": _residues_km,
-           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture, "cochran_q": _buy}
+           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture, "cochran_q": _buy, "partial_correlation": _worms}
 
 
 def example_values(method: str, cfg: dict) -> dict:

@@ -32,6 +32,7 @@ import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stability
 import { pathItems, pathSummary } from "./pathCharts";
 import { blandItems, blandSummary } from "./blandCharts";
 import { cochranItems, cochranSummary } from "./cochranCharts";
+import { partialItems, partialNote, partialSummary } from "./partialCharts";
 import { iccItems, iccSummary } from "./iccCharts";
 import { raterItems, raterSummary } from "./kappaCharts";
 import { serialItems, serialSummary } from "./serialCharts";
@@ -1485,6 +1486,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
     : bundle.icc ? iccItems(bundle.icc, t)
     : bundle.bland ? blandItems(bundle.bland, t)
     : bundle.cochran ? cochranItems(bundle.cochran, t)
+    : bundle.partial ? partialItems(bundle.partial, t)
     : bundle.stability ? stabilityItems(bundle.stability, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
@@ -1628,6 +1630,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
   if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
   if (key.startsWith("path_") && bundle.path) return pathSummary(key, bundle.path, t);
   if (key.startsWith("bland_") && bundle.bland) return blandSummary(key, bundle.bland, t);
+  if (key.startsWith("partial_") && bundle.partial) return partialSummary(key, bundle.partial);
   if (key.startsWith("cochran_") && bundle.cochran) return cochranSummary(key, bundle.cochran, t);
   if (key.startsWith("icc_") && bundle.icc) return iccSummary(key, bundle.icc, t);
   if (key.startsWith("raters_") && bundle.raters) return raterSummary(key, bundle.raters, t);
@@ -1697,6 +1700,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "coefficients") notes.push(t("plots.note.coefficients"));
   if (key === "mosaic") notes.push(t("plots.note.mosaic"));
   if (key === "survival") notes.push(t("plots.note.survival"));
+  if ((key === "partial_before" || key === "partial_after") && bundle.partial) notes.push(partialNote(key, bundle.partial, t));
   if (key === "censored") notes.push(t("plots.note.censored"));
   if (key === "cdf") notes.push(t("plots.note.cdf"));
   if (key === "serial_line" || key === "serial_acf" || key === "raters_table" || key === "raters_use"

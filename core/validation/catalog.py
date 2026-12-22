@@ -1746,6 +1746,20 @@ CATALOG: list[MethodSpec] = [
         description="Сила и направление линейной связи двух переменных (r) и тест ρ = 0.",
     ),
     MethodSpec(
+        method="partial_correlation",
+        label="Частная корреляция",
+        group="Связь переменных",
+        slots={"x": _NUM, "y": _NUM, "group": _FACTOR},
+        slot_labels={"x": "Переменная X", "y": "Переменная Y", "group": "Группы, блоки или участки, которые нужно учесть (необязательно)"},
+        optional_slots=("group",),
+        params=[
+            Param("covariates", "Числовые переменные (необязательно)", "text", ""),
+            Param("coefficient", "Коэффициент", "select", "pearson", options=["pearson", "spearman"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Связь X и Y, из которой убрано влияние третьих переменных, групп или блоков.",
+    ),
+    MethodSpec(
         method="kaplan_meier",
         label="Каплан–Мейер и лог-ранговый тест",
         group="Время до события",

@@ -381,6 +381,17 @@ BIOSTAT_RULES = [
           "(mid-ranks for ties); from 10 pairs — the t approximation.",
           "Correlação de Spearman com 9 ou menos pares: P exato sobre todas as n! permutações dos postos "
           "(postos médios nos empates); a partir de 10 pares — a aproximação t."),
+    _rule(["связь держалась на учтённом [BioStat]", "вдвое слабее и P ≥ 0.05 [BioStat]", '@rule("A0.1"'],
+          "Частная корреляция: метод сообщает, что связь держалась на учтённом, если простая r значима, а частная "
+          "нет и по модулю меньше её половины. Карта подсказывает метод (A0.1), если это видно хотя бы у одной "
+          "третьей колонки: P простой r < 0.01, P частной ≥ 0.05, не меньше 10 строк.",
+          "Partial correlation: the method reports that the association rested on what is accounted for if the simple r "
+          "is significant, while the partial one is not and is less than half of it in absolute value. The map suggests "
+          "the method (A0.1) if at least one third column shows this: P of the simple r < 0.01, P of the partial one "
+          "≥ 0.05, at least 10 rows.",
+          "Correlação parcial: o método informa que a associação assentava no que se teve em conta se o r simples é "
+          "significativo e o parcial não é e tem menos de metade do seu valor absoluto. O mapa sugere o método (A0.1) "
+          "se pelo menos uma terceira coluna o mostrar: P do r simples < 0.01, P do parcial ≥ 0.05, pelo menos 10 linhas."),
     _rule(["не больше стольких строк [BioStat]"],
           "Колонка частот в форме (χ² согласия, доли, таблица частот, сопряжённость): карта "
           "разворачивает строки по частоте, если частоты целые и в сумме не больше 50 000; иначе "

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Correlação parcial — BioStat</title>
+    <meta name="description" content="Correlação parcial: a associação de duas variáveis sem a influência de outras variáveis, grupos ou blocos; r e ρ, IC, P, comparação com a correlação simples; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/partial_correlation/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/partial_correlation/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/partial_correlation/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/partial_correlation/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/partial_correlation/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Correlação parcial</nav>
+  <h1>Correlação parcial</h1>
+  <p class="lead">Os campos com mais minhocas produzem mais. Quer isto dizer que as minhocas aumentam a produção? Há mais minhocas e mais produção onde o solo tem mais matéria orgânica. A correlação parcial responde à pergunta: estarão as minhocas e a produção associadas em campos com a mesma matéria orgânica?</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Ao número de minhocas subtrai-se o que a matéria orgânica prevê, e à produção também. A correlação dos resíduos é a correlação parcial [proposta: Fisher 1924].</p>
+    <p>Se a correlação simples é grande e a parcial fica perto de zero, a associação assentava na matéria orgânica. Se a parcial fica igual, a matéria orgânica nada tem a ver com o assunto.</p>
+    <p>Podem ter-se em conta várias variáveis ao mesmo tempo, e também grupos: locais, blocos, variedades. A associação procura-se então dentro dos grupos.</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>x</mi><mi>z</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>y</mi><mi>z</mi></mrow></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi><mo>⋅</mo><mi>z</mi></mrow></msub></mrow><annotation encoding="application/x-tex">r_{xy},\ r_{xz},\ r_{yz},\ r_{xy\cdot z}</annotation></semantics></math></span></td><td>correlações simples dos pares e a correlação parcial de <i>x</i> e <i>y</i> tendo em conta <i>z</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mi>y</mi></msub><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>x</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e_x,\ e_y,\ \hat x(Z),\ \hat y(Z)</annotation></semantics></math></span></td><td>resíduos de <i>x</i> e <i>y</i> e as suas previsões a partir das variáveis <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi></mrow><annotation encoding="application/x-tex">Z</annotation></semantics></math></span> tidas em conta</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><mi>q</mi></mrow><annotation encoding="application/x-tex">n,\ q</annotation></semantics></math></span></td><td>número de linhas e número de graus de liberdade gastos nas variáveis tidas em conta</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Uma variável tida em conta</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi><mo>⋅</mo><mi>z</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mi>x</mi><mi>z</mi></mrow></msub><mtext> </mtext><msub><mi>r</mi><mrow><mi>y</mi><mi>z</mi></mrow></msub></mrow><msqrt><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>r</mi><mrow><mi>x</mi><mi>z</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msubsup><mi>r</mi><mrow><mi>y</mi><mi>z</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">r_{xy\cdot z} = \frac{r_{xy} - r_{xz}\,r_{yz}}{\sqrt{(1 - r_{xz}^2)(1 - r_{yz}^2)}}</annotation></semantics></math></span></div>
+    <p>Bastam três correlações comuns: <i>x</i> com <i>y</i> e cada uma delas com <i>z</i>.</p>
+    <h3>Qualquer número de variáveis e grupos</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>r</mi><mrow><mi>x</mi><mi>y</mi><mo>⋅</mo><mi>Z</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false">(</mo><msub><mi>e</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>e</mi><mi>y</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>e</mi><mi>x</mi></msub><mo>=</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><msub><mi>e</mi><mi>y</mi></msub><mo>=</mo><mi>y</mi><mo>−</mo><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">r_{xy\cdot Z} = \mathrm{cor}(e_x,\ e_y),\qquad e_x = x - \hat x(Z),\quad e_y = y - \hat y(Z)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>x</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat x(Z)</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>y</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat y(Z)</annotation></semantics></math></span> são as previsões de um modelo linear a partir de tudo o que se teve em conta [proposta: Fisher 1924]. Para Spearman, <i>x</i>, <i>y</i> e as variáveis numéricas são substituídos por postos.</p>
+    <h3>Teste e IC</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>t</mi><mo>=</mo><mi>r</mi><mtext> </mtext><msqrt><mfrac><mrow><mi>n</mi><mo>−</mo><mn>2</mn><mo>−</mo><mi>q</mi></mrow><mrow><mn>1</mn><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac></msqrt><mo>∼</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn><mo>−</mo><mi>q</mi></mrow></msub><mo separator="true">,</mo><mspace width="2em"/><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">h</mi></mrow><mtext> </mtext><mi>r</mi><mo>±</mo><mfrac><msub><mi>z</mi><mrow><mn>1</mn><mo>−</mo><mi>α</mi><mi mathvariant="normal">/</mi><mn>2</mn></mrow></msub><msqrt><mrow><mi>n</mi><mo>−</mo><mi>q</mi><mo>−</mo><mn>3</mn></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">t = r\,\sqrt{\frac{n - 2 - q}{1 - r^2}} \sim t_{n-2-q},\qquad \mathrm{artanh}\,r \pm \frac{z_{1-\alpha/2}}{\sqrt{n - q - 3}}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> é o número de graus de liberdade tidos em conta: um por variável e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k - 1</annotation></semantics></math></span> para <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> grupos. O P é o mesmo que o de <i>x</i> na regressão de <i>y</i> sobre <i>x</i> e tudo o que se teve em conta. Nos postos a variância é 1.06 vezes maior [proposta: Fieller, Hartley &amp; Pearson 1957].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Dados didáticos do BioStat (simulados): 36 campos, minhocas por 1 m², produção e matéria orgânica do solo. A correlação simples entre minhocas e produção é r = 0.61, P &lt; 0.001. Ambas estão ligadas à matéria orgânica: 0.76 e 0.78. Tendo em conta a matéria orgânica, r = 0.05 (IC 95% −0.29…0.38), P 0.766: não foi detetada associação. Nestes dados as minhocas assinalam um bom solo em vez de criarem a produção.</p>
+    <p class="src">[proposta: Fisher 1924; Fieller, Hartley &amp; Pearson 1957].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Separa uma associação direta de uma causa comum:</b> vê-se quanto resta em condições iguais [proposta: Fisher 1924].</li>
+      <li><b>Tem em conta números e grupos:</b> podem retirar-se locais e blocos juntamente com o tempo ou o solo [BioStat].</li>
+      <li><b>Mostra as duas correlações lado a lado:</b> a simples e a parcial, com as mesmas linhas [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Só tem em conta o que foi medido:</b> uma causa comum que não está na tabela não pode ser retirada [BioStat].</li>
+      <li><b>Pode enganar se se tiver em conta uma consequência:</b> uma variável influenciada por <i>x</i> e por <i>y</i> cria ela própria uma associação [BioStat].</li>
+      <li><b>Não diz quanto muda <i>y</i>:</b> para isso é precisa uma regressão [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Fisher 1924]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>As associações são lineares</td><td>A terceira variável influencia <i>x</i> e <i>y</i> em linha reta, senão parte da sua influência permanece.</td><td>Não é verificado: veja o gráfico «Depois de ter em conta». Se a associação for monótona mas curva, use Spearman.</td></tr>
+<tr><td>Os resíduos são quase normais</td><td>É preciso para o P e o IC em amostras pequenas.</td><td>Verificado com o teste de Shapiro–Wilk para os resíduos das duas variáveis.</td></tr>
+<tr><td>Têm-se em conta causas e não consequências</td><td>Tenha em conta o que influencia tanto <i>x</i> como <i>y</i>.</td><td>Não é verificado: os dados não distinguem uma causa de uma consequência.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Fisher 1924]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span class="here">Associação tendo em conta outras variáveis ou grupos → correlação parcial</span></div>
+    <p>No mapa o método está ao lado das correlações de Pearson e de Spearman, no ramo «Relação entre variáveis quantitativas».</p>
+    <p>O sinal A0.1 dá uma sugestão quando <i>x</i> e <i>y</i> estão associadas, mas a associação quase desaparece tendo em conta uma terceira coluna. Se os valores de <i>x</i> são fixados pelo ensaio, por exemplo doses, não há sugestão: aí a terceira coluna é mais provavelmente uma consequência.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/pearson_correlation/" title="Abrir a descrição do método">Correlação de Pearson</a></td><td>não há outras variáveis ou não estão ligadas a nada</td><td>Mais simples e com mais alguns graus de liberdade de potência</td><td>Não distingue uma associação direta de uma causa comum</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">Regressão múltipla</a></td><td><span class="sig">A1.1</span> (sugestão) é preciso prever <i>y</i> ou saber quanto muda</td><td>Dá declives em unidades de medida e previsões</td><td>É preciso decidir o que depende de quê; o P de <i>x</i> é o mesmo</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/regression_with_groups/" title="Abrir a descrição do método">Regressão com grupos (retas paralelas)</a></td><td><span class="sig">A1.2</span> (sugestão) a associação pode diferir entre grupos</td><td>Compara os declives dos grupos</td><td>Precisa de vários pontos em cada grupo</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">A0.1</span> (sugestão) Nestes dados o mapa vê que a associação entre minhocas e produção quase desaparece tendo em conta a matéria orgânica.</li>
+      <li> Compare as duas linhas da tabela: antes e depois. É preciso comunicar ambas.</li>
+      <li> Veja a tabela «O que se teve em conta»: só altera a correlação o que está ligado tanto a <i>x</i> como a <i>y</i>.</li>
+      <li> Pergunte a si próprio se a variável não é uma consequência. A massa das raízes no fim do ensaio é uma consequência do adubo e não uma perturbação.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório indique o que se teve em conta, o r parcial com IC, gl e P, e ao lado o r simples. Se precisar do tamanho do efeito, abra a <b><a class="mlink" href="/pt/methods/multiple_regression/" title="Abrir a descrição do método">regressão múltipla</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Fisher 1924</li>
+      <li>Testes que chamam o método: 12</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R (stats), 22.12.2026): r parcial, t, gl e P — o coeficiente de x em lm(y ~ x + controlos), r = t/√(t² + gl); postos — rank; IC — transformação de Fisher; proporções — R² de lm; normalidade — shapiro.test</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=partial_correlation&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/pearson_correlation/"><small>← Anterior</small>Correlação de Pearson</a><a class="next" href="/pt/methods/cluster_analysis/"><small>Seguinte →</small>Análise de agrupamentos hierárquica (Ward)</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=partial_correlation&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#partial_correlation">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#partial_correlation" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>
