@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Группы и регрессия с пределом обнаружения (Тобит) — BioStat</title>
+    <meta name="description" content="Регрессия с пределом обнаружения (Тобит): средние и сравнение групп, когда часть значений записана как «&lt;0.05»; логнормальная и нормальная модель, блоки, числовые переменные; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/censored_regression/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/censored_regression/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/censored_regression/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/censored_regression/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/censored_regression/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/censored_regression/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/censored_regression/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/censored_regression/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-detection-limit">Предел обнаружения</a> › Группы и регрессия с пределом обнаружения (Тобит)</nav>
+  <h1>Группы и регрессия с пределом обнаружения (Тобит)</h1>
+  <p class="lead">Прибор видит вещество только выше некоторой концентрации. Лаборатория пишет «&lt;0.05», и это не пропуск и не ноль: известно, что вещества меньше 0.05, но не известно насколько. Если вставить вместо таких ячеек половину предела, средние и разброс будут зависеть от выдуманного числа. Этот метод берёт ровно то, что известно.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Найденное значение говорит само за себя. О ненайденном модель знает одно: оно меньше предела. Поэтому в расчёт входит вероятность оказаться ниже предела при данных среднем и разбросе [предл.: Tobin 1958].</p>
+    <p>Метод ищет такие средние и разброс, при которых вся картина вероятнее всего: и найденные числа, и доля ненайденных в каждой группе.</p>
+    <p>Концентрации обычно скошены, поэтому нормальным считается их логарифм. Тогда группы сравниваются отношением: «в 3 раза меньше», а не «на 0.2 мг меньше» [предл.: Helsel 2012].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i,\ L_i</annotation></semantics></math></span></td><td>измерение <i>i</i> и предел обнаружения для него</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi></mrow><annotation encoding="application/x-tex">\mu_i,\ \mathbf x_i^{\top}\boldsymbol\beta</annotation></semantics></math></span></td><td>среднее модели для наблюдения <i>i</i>: группа, блок и числовые переменные с коэффициентами</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">Φ</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>ε</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\varphi,\ \Phi,\ \varepsilon_i</annotation></semantics></math></span></td><td>плотность и функция распределения N(0, 1); ошибка с этим распределением</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">M</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{GM}_g</annotation></semantics></math></span></td><td>среднее геометрическое группы <i>g</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\ln L_1,\ \ln L_0</annotation></semantics></math></span></td><td>логарифм правдоподобия полной модели и модели без проверяемой переменной</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Модель</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi><mo>+</mo><mi>σ</mi><msub><mi>ε</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>ε</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\ln y_i = \mathbf x_i^{\top}\boldsymbol\beta + \sigma\varepsilon_i,\qquad \varepsilon_i \sim N(0, 1)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo>=</mo><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi></mrow><annotation encoding="application/x-tex">\mu_i = \mathbf x_i^{\top}\boldsymbol\beta</annotation></semantics></math></span> — среднее логарифма для группы, блока и числовых переменных. При нормальном распределении вместо <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>y</mi></mrow><annotation encoding="application/x-tex">\ln y</annotation></semantics></math></span> стоит само <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>.</p>
+    <h3>Правдоподобие</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>L</mi><mo>=</mo><munder><mo>∑</mo><mrow><msub><mi>y</mi><mi>i</mi></msub><mtext> </mtext><mo>≥</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub></mrow></munder><mi>ln</mi><mo>⁡</mo><mrow><mo fence="true">[</mo><mfrac><mn>1</mn><mi>σ</mi></mfrac><mtext> </mtext><mi>φ</mi><mrow><mo fence="true">(</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>i</mi></msub></mrow><mi>σ</mi></mfrac><mo fence="true">)</mo></mrow><mo fence="true">]</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><msub><mi>y</mi><mi>i</mi></msub><mtext> </mtext><mo>&lt;</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub></mrow></munder><mi>ln</mi><mo>⁡</mo><mi mathvariant="normal">Φ</mi><mrow><mo fence="true">(</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mi>i</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>i</mi></msub></mrow><mi>σ</mi></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ln L = \sum_{y_i\ \ge\ L_i} \ln\left[\frac{1}{\sigma}\,\varphi\left(\frac{\ln y_i - \mu_i}{\sigma}\right)\right] + \sum_{y_i\ &lt;\ L_i} \ln \Phi\left(\frac{\ln L_i - \mu_i}{\sigma}\right)</annotation></semantics></math></span></div>
+    <p>Первая сумма — по найденным значениям, вторая — по значениям ниже своего предела <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_i</annotation></semantics></math></span>. Пределы могут быть разными. Максимум у этой функции один [предл.: Olsen 1978].</p>
+    <h3>Отношение групп и тест</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><msub><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">M</mi></mrow><mn>2</mn></msub><msub><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">M</mi></mrow><mn>1</mn></msub></mfrac><mo>=</mo><msup><mi>e</mi><mrow><msub><mi>μ</mi><mn>2</mn></msub><mo>−</mo><msub><mi>μ</mi><mn>1</mn></msub></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mn>2</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>1</mn></msub><mo>−</mo><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\frac{\mathrm{GM}_2}{\mathrm{GM}_1} = e^{\mu_2 - \mu_1},\qquad \chi^2 = 2\,(\ln L_1 - \ln L_0)</annotation></semantics></math></span></div>
+    <p>GM — среднее геометрическое. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\ln L_1</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\ln L_0</annotation></semantics></math></span> — модели с группой и без неё.</p>
+    <h3>На примере</h3>
+    <p class="note">Учебные данные: остатки фунгицида в ягодах, мг/кг, по 14 проб через 3, 7 и 14 дней после обработки, предел обнаружения 0.05. Через 14 дней ниже предела 10 проб из 14. Среднее геометрическое падает: 0.40, 0.11 и 0.033 мг/кг. За время с 3-го по 14-й день остаток уменьшился в 12 раз. Общий тест: χ² = 45.1, df = 2, P &lt; 0.001. Теперь то же для 14 дней привычными способами. Если выбросить ненайденные, получится 0.077 — больше, чем есть. Если вставить вместо них число, ответ зависит от того, какое: половина предела даёт 0.034, сам предел — 0.057, десятая доля предела — 0.011. Здесь половина предела случайно попала рядом с верным ответом, но заранее этого не узнать.</p>
+    <p class="src">[предл.: Tobin 1958; Amemiya 1984; Olsen 1978].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Ничего не выдумано:</b> «&lt;0.05» остаётся «меньше 0.05», а не превращается в 0.025 [предл.: Helsel 2012].</li>
+      <li><b>Разные пределы сразу:</b> у каждой ячейки может быть свой, например если пробы мерили в двух лабораториях [BioStat].</li>
+      <li><b>Работает как обычная регрессия:</b> группы, блоки и числовые переменные в одной модели [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Опирается на форму распределения:</b> когда ниже предела больше 80% значений, среднее держится на предположении, а не на данных [предл.: Helsel 2012].</li>
+      <li><b>Малые выборки:</b> P и ДИ приближённые. При небольшом числе проб P немного занижены [BioStat].</li>
+      <li><b>Среднее геометрическое — не арифметическое:</b> для расчёта дозы или суммарного поступления нужно арифметическое, оно больше [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Helsel 2012]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Распределение выбрано верно</td><td>Логарифмы (или сами значения) распределены нормально, в том числе ниже предела.</td><td>Смотрите график Q–Q: точки идут вдоль линии. Он учитывает и ненайденные значения.</td></tr>
+<tr><td>Разброс в группах одинаков</td><td>σ одна на все группы.</td><td>Проверяется, когда в модели только группы: под таблицами тест отношения правдоподобия.</td></tr>
+<tr><td>Пробы независимы</td><td>Повторные измерения одной пробы — не новые пробы.</td><td>Не проверяется. Усредните повторы одной пробы заранее.</td></tr>
+<tr><td>Предел задан верно</td><td>Число после «&lt;» — предел именно этого измерения.</td><td>Пределы перечислены под результатом: сверьте их с протоколом лаборатории.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Helsel 2012]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span class="here">Предел обнаружения (цензурирование)</span></div>
+    <p>На карте это лист развилки по типу отклика: «Предел обнаружения». Сигнал R2.17 ведёт туда, как только в таблице встречаются ячейки вида «&lt;0.05».</p>
+    <p>Сигнал R2.8 — подсказка послабее: он замечает, что много чисел равны минимуму. Так бывает, когда вместо «&lt;0.05» записали 0.05. Тогда задайте предел в параметрах.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Тест Краскела-Уоллиса (непараметрический)</a></td><td><span class="sig">B4.8</span> (подсказка) предел один, и важно лишь, где значения больше</td><td>Не требует формы распределения: все ненайденные делят один ранг</td><td>Не оценит средние и отношения, не примет разные пределы</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM: доли, счёты и положительный отклик (гамма, Твиди)</a></td><td>нули настоящие: вещества или урожая действительно нет</td><td>Модель Твиди описывает нули и положительные числа вместе</td><td>Не подходит, если ноль значит «не увидели»</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/kaplan_meier/" title="Открыть описание метода">Каплан–Мейер и лог-ранговый тест</a></td><td><span class="sig">R2.15</span> измеряли время, и у части объектов событие не наступило</td><td>Цензура справа: известно, что время больше срока наблюдения</td><td>Нужна колонка события, а не предел</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">R2.17</span> На этих данных карта указывает на предел обнаружения: ячейки «&lt;0.05» она находит сама.</li>
+      <li> Не заменяйте «&lt;0.05» в файле. Если лаборатория пишет «н/о», задайте предел в параметрах.</li>
+      <li> Знак «ниже предела» может стоять в отдельной колонке. Назначьте её и проверьте под результатом, какое значение BioStat понял как «ниже».</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте укажите долю ненайденных в каждой группе, предел обнаружения и среднее геометрическое с ДИ. Если значений ниже предела нет, проще взять <b><a class="mlink" href="/ru/methods/one_way_anova/" title="Открыть описание метода">однофакторную ANOVA</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: Welham et al. (2015), стр. 274–275; предл.: Tobin 1958; Helsel 2012</li>
+      <li>Тестов, вызывающих метод: 11</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R, survival::survreg, 22.12.2026): σ, log L, средние групп с ДИ, отношения пар и P — survreg(Surv(type = &quot;left&quot;)); тесты — разность 2·log L моделей; равенство разброса — strata(group); пары — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=censored_regression&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=censored_regression&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#censored_regression">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#censored_regression" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

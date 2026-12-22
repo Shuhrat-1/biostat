@@ -436,6 +436,13 @@ BIOSTAT_RULES = [
           "Regressão de Cox: com menos de 20 conjuntos há um aviso de que os SE robustos são pequenos demais; se o SE do "
           "coeficiente por um DP da variável passar de 10, a estimativa é tida por infinita e não se mostra HR. O mapa "
           "sugere a regressão de Cox quando uma coluna numérica livre tem pelo menos 5 números diferentes."),
+    _rule(["_SMALL_DF = 20"],
+          "Регрессия с пределом обнаружения: если число строк минус число коэффициентов меньше 20, результат сопровождается "
+          "предупреждением, что P немного занижены.",
+          "Regression with a detection limit: if the number of rows minus the number of coefficients is below 20, the "
+          "result carries a warning that the P values are slightly too small.",
+          "Regressão com limite de deteção: se o número de linhas menos o número de coeficientes for inferior a 20, o "
+          "resultado traz um aviso de que os P são um pouco pequenos demais."),
 ]
 
 
@@ -720,6 +727,7 @@ GROUP_IDS = {  # якоря групп; ключи — группы CATALOG (т�
     "Сравнение двух групп": "two-groups", "Парные измерения": "paired",
     "Сравнение нескольких групп": "several-groups", "Связь переменных": "relationships",
     "Время до события": "time-to-event",
+    "Предел обнаружения": "detection-limit",
     "Проверка допущений": "assumptions", "Планирование опыта": "planning",
 }
 AUDIT_ID = json.loads(REFERENCE.read_text(encoding="utf-8"))["audit"]

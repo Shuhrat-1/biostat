@@ -13,6 +13,7 @@ import { StabilityTable } from "./StabilityTable";
 import { HeritabilityTables } from "./HeritabilityTables";
 import { AugmentedTables } from "./AugmentedTables";
 import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
+import { CENSORED_METHOD, CensoredTables } from "./CensoredTables";
 import { COX_METHOD, CoxTables, LinkToCox } from "./CoxTables";
 import { SURVIVAL_METHOD, SurvivalTables } from "./SurvivalTables";
 import type {
@@ -2247,6 +2248,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : result.method === PATH_METHOD ? <PathTables result={result} />
         : result.method === SURVIVAL_METHOD ? <SurvivalTables result={result} />
         : result.method === COX_METHOD ? <CoxTables result={result} />
+        : result.method === CENSORED_METHOD ? <CensoredTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

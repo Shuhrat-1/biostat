@@ -39,6 +39,7 @@ def test_most_general_method_comes_first_in_every_tab() -> None:
         "Сравнение нескольких групп": "one_way_anova", "Планирование опыта": "replication_power",
         "Парные измерения": "paired_t", "Связь переменных": "simple_linear_regression",
         "Время до события": "kaplan_meier",
+        "Предел обнаружения": "censored_regression",
     }
     assert set(_first_by_group()) == set(GROUPS)
 

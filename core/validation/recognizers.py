@@ -18,6 +18,7 @@ import numpy as np
 from scipy import stats
 
 from core.validation import column_names as names
+from core.validation.types import below_limit
 from core.validation.recognize import (
     HINT, STRONG, STRUCTURAL, Context, Signal, declare, rule,
 )
@@ -340,7 +341,7 @@ def transform_branch(ctx: Context) -> str:
     return "B4a.transform" if len(_group_sizes(ctx)) == 2 else "B4b.transform"
 
 
-@rule("R2.8", "R2", "dead_end_censored", HINT, "кн. стр. 274; предл.")
+@rule("R2.8", "R2", "R2.censored", HINT, "кн. стр. 274; предл.")
 def detection_limit(ctx: Context) -> Signal | None:
     v = _response_values(ctx)
     if v is None or v.size < 10:
@@ -353,6 +354,22 @@ def detection_limit(ctx: Context) -> Signal | None:
     if share >= 0.1 and np.sum(v == low) >= 3 and not _is_int(v):
         return Signal("{share}% значений равны минимуму {low}: возможен предел обнаружения.",
                       {"share": round(100 * share), "low": float(low)})
+    return None
+
+
+@rule("R2.17", "R2", "R2.censored", STRONG, "предл.: Helsel 2012")
+def cells_below_limit(ctx: Context) -> Signal | None:
+    """Ячейки «<0.05» в отклике (отклик не назначен — в любой колонке) или назначенная колонка «ниже предела»."""
+    if ctx.role("below"):
+        return Signal("Колонка «{c}» отмечает значения ниже предела обнаружения: подстановка 0 или половины предела "
+                      "смещает средние, нужен метод для цензурированных данных.", {"c": ctx.role("below"), "variant": "flag"})
+    decimal = ctx.table.dialect.decimal
+    for col in [ctx.response] if ctx.response else ctx.table.header:
+        cells = [v.strip() for v in ctx.table.column_values(col) if below_limit(v, decimal) is not None]
+        if cells:
+            return Signal("В колонке «{c}» есть значения ниже предела обнаружения ({x}, всего {n}): подстановка 0 или "
+                          "половины предела смещает средние, нужен метод для цензурированных данных.",
+                          {"c": col, "x": cells[0], "n": len(cells)})
     return None
 
 

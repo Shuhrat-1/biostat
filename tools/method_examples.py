@@ -1953,10 +1953,8 @@ def _cox(cfg: dict) -> dict:
     """cox_regression: без кластеров (приставка a_) и с ними; hr_<i>, lo_<i>, hi_<i>, p_<i>, se_<i> по строкам HR,
     zp — P общего теста постоянства рисков, n_1…n_4 — строки, события, цензура, кластеры."""
     from core.stats.cox import cox_regression
-    from core.validation.parser import parse_file
 
-    ex = load_example(cfg["data"])
-    table = parse_file(("\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n").encode("utf-8"))
+    table = _example_table(cfg)
     out: dict = {}
     for prefix, unit in (("a_", None), ("", cfg["unit"])):
         res = cox_regression(table, cfg["value"], cfg["event"], cfg["group"], unit=unit, covariates=cfg["covariates"])
@@ -1968,6 +1966,36 @@ def _cox(cfg: dict) -> dict:
     out |= {"n": res.n, "events": st["n_events"], "censored": st["n_censored"], "clusters": par["n_clusters"],
             "c": st["concordance"], "zp": par["proportional_hazards"][-1]["p"]}
     return out | {"hr_ab": par["pairwise"][-1]["hr"], "p_ab": par["pairwise"][-1]["p_adjusted"]}
+
+
+def _example_table(cfg: dict):
+    """Пример страницы как разобранная таблица — для методов, читающих колонки сами."""
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    return parse_file(("\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n").encode("utf-8"))
+
+
+def _residues(cfg: dict) -> dict:
+    """censored_regression: n_<i>, b_<i>, gm_<i> по группам (порядок уровней); fold — первая / последняя;
+    drop — последняя группа без ненайденных; half, full, tenth — вместо них 1/2, 1 и 1/10 предела."""
+    import numpy as np
+
+    from core.stats.tobit import censored_regression
+
+    res = censored_regression(_example_table(cfg), cfg["value"], group=cfg["group"])
+    par, st = res.parameters, res.statistics
+    out = {"lod": cfg["limit"], "chi2": st["chi2"], "df": st["df"], "p": res.p_value}
+    for i, g in enumerate(par["groups"], start=1):
+        out |= {f"n_{i}": g["n"], f"b_{i}": g["below"], f"gm_{i}": g["estimate"]}
+    last = [r for r in par["values"] if r["group"] == par["groups"][-1]["group"]]
+    seen = np.log([r["value"] for r in last if not r["below_limit"]])
+
+    def filled(share: float) -> float:
+        return float(np.exp(np.mean(np.log([r["value"] * (share if r["below_limit"] else 1) for r in last]))))
+
+    return out | {"fold": par["groups"][0]["estimate"] / par["groups"][-1]["estimate"], "drop": float(np.exp(seen.mean())),
+                  "half": filled(0.5), "full": filled(1), "tenth": filled(0.1)}
 
 
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
@@ -2002,7 +2030,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
            "principal_components": _pca, "manova": _manova,
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
-           "kaplan_meier": _survival, "cox_regression": _cox}
+           "kaplan_meier": _survival, "cox_regression": _cox,
+           "censored_regression": _residues}
 
 
 def example_values(method: str, cfg: dict) -> dict:

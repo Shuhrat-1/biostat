@@ -17,8 +17,10 @@ from typing import Any
 from core.export import sha256
 from core.export_r_texts import RT
 from core.stats.levels import natural_key
+from core.stats.linear_regression import parse_numbers
 from core.validation.parser import is_missing, parse_number
 
+LIMIT_METHODS = ("censored_regression",)  # отклик с ячейками «<0.05»: в R разбирается текст
 FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
 Template = Callable[[dict, "Ctx"], list[str] | None]
 
@@ -1031,6 +1033,93 @@ def _cox_pairs(par: dict, ctx: Ctx) -> list[str]:
     return lines
 
 
+def _limit_lines(run: dict) -> list[str]:
+    """R: разбор отклика — ячейки «<L», колонка-признак и предел LOD; y — число или предел, seen — обнаружено."""
+    res, c, params = run["result"], run["columns"], run.get("params") or {}
+    lod = parse_numbers(str(params.get("lod") or ""))
+    lines = [f"raw <- trimws(as.character(d[[{_str(c['value'])}]]))", 'under <- !is.na(raw) & grepl("^(<|\\u2264)", raw)',
+             'y <- suppressWarnings(as.numeric(gsub(",", ".", sub("^(<|\\u2264) *=? *", "", raw))))']
+    if c.get("below"):
+        lines.append(f"flag <- as.character(d[[{_str(c['below'])}]]); flag <- !is.na(flag) & "
+                     f"trimws(flag) == {_str(res['parameters']['below_value'])}")
+        lines.append("under <- under | flag")
+    if lod:
+        lines += [f"LOD <- {lod[0]!r}", "low <- !under & !is.na(raw) & (is.na(y) | y <= LOD)",
+                  "y[low | (under & is.na(y))] <- LOD; under <- under | low"]
+    return [*lines, "seen <- !under"]
+
+
+def _tobit(run: dict, ctx: Ctx) -> list[str] | None:
+    """Тобит: survreg(Surv(type = "left")); средние групп — контрасты модельной матрицы, тесты — разность 2·log L."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("groups"):
+        return None
+    ctx.packages.add("survival")
+    logs, xs = par["distribution"] == "lognormal", par["variables"]
+    terms = (["g"] if c.get("group") else []) + (["b"] if c.get("block") else []) + [f"x{i}" for i in range(1, len(xs) + 1)]
+    parts = ["y = y", "seen = seen", *(f"{v} = d[[{_str(c[s])}]]" for s, v in (("group", "g"), ("block", "b")) if c.get(s)),
+             *(f"x{i} = d[[{_str(x)}]]" for i, x in enumerate(xs, start=1))]
+    lines = ["library(survival)", *_limit_lines(run), f"k <- na.omit(data.frame({', '.join(parts)}))",
+             ctx.check("n", res["n"], "nrow(k)"), ctx.check(ctx.t["below_n"], st["n_below"], "sum(!k$seen)")]
+    lines += [f"k <- droplevels(k[ave(k$seen, k${v}, FUN = any) == 1, ])  # {ctx.t['below_drop']}" for v in ("g", "b") if v in terms]
+    dist = "lognormal" if logs else "gaussian"
+    lines += [f"form <- Surv(y, seen, type = \"left\") ~ {' + '.join(terms) or '1'}",
+              "tight <- survreg.control(rel.tolerance = 1e-12, maxiter = 200)",
+              f"fit <- survreg(form, data = k, dist = \"{dist}\", control = tight)", "print(summary(fit))",
+              ctx.check("σ", st["sigma"], "fit$scale", tol=1e-5), ctx.check("log L", st["loglik"], "fit$loglik[2]")]
+    return lines + _tobit_means(par, terms, logs, ctx) + _tobit_tests(res, terms, dist, ctx)
+
+
+def _tobit_means(par: dict, terms: list[str], logs: bool, ctx: Ctx) -> list[str]:
+    """Средние групп, пары и наклоны: L %*% coef, блоки с равными весами, числовые — на среднем."""
+    back, half = ("exp" if logs else "identity"), f"qnorm({1 - par['alpha'] / 2!r})"
+    lines = ["cf <- coef(fit); V <- vcov(fit)[seq_along(cf), seq_along(cf), drop = FALSE]",
+             f"est <- function(L) {{ e <- sum(L * cf); s <- sqrt(c(L %*% V %*% L)); c({back}(e), {back}(e - {half} * s), "
+             f"{back}(e + {half} * s), 2 * pnorm(-abs(e / s))) }}"]
+    grid = [f"{v} = levels(k${v})" for v in ("g", "b") if v in terms]
+    lines.append(f"nd <- expand.grid({', '.join(grid)}, stringsAsFactors = TRUE)" if grid else "nd <- data.frame(one = 1)")
+    lines += [f"nd${v} <- mean(k${v})" for v in terms if v.startswith("x")]
+    lines.append("X <- model.matrix(delete.response(terms(fit)), nd)")
+    shown = [g for g in par["groups"] if g["estimate"] is not None]
+    pick = (lambda g: f"colMeans(X[nd$g == {_str(g)}, , drop = FALSE])") if "g" in terms else (lambda g: "colMeans(X)")
+    for g in shown:
+        head = f"{g['group']}: " if g["group"] else ""
+        lines += [ctx.check(f"{head}{ctx.t['below_mean']}{suffix}", g[key], f"est({pick(g['group'])})[{i}]", tol=1e-5)
+                  for i, (key, suffix) in enumerate((("estimate", ""), ("ci_lower", f", {ctx.t['ci_lower']}"),
+                                                     ("ci_upper", f", {ctx.t['ci_upper']}")), start=1)]
+    pairs = [r for r in par.get("pairwise") or [] if r["p"] is not None]
+    if pairs:
+        method = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}[par["correction"]]
+        diffs = ", ".join(f"est({pick(r['group2'])} - {pick(r['group1'])})" for r in pairs)
+        lines.append(f"pw <- rbind({diffs}); adj <- p.adjust(pw[, 4], {_str(method)})")
+        for i, r in enumerate(pairs, start=1):
+            what = f"{r['group2']} {'/' if logs else '−'} {r['group1']}"
+            lines += [ctx.check(what, r["estimate"], f"pw[{i}, 1]", tol=1e-5), ctx.check_p(f"{what}: P ({method})", r["p_adjusted"], f"adj[{i}]", tol=1e-4)]
+    for i, r in enumerate(par.get("effects") or [], start=1):
+        row = f"est(as.numeric(names(cf) == \"x{i}\"))"
+        lines += [ctx.check(r["term"], r["estimate"], f"{row}[1]", tol=1e-5), ctx.check_p(f"{r['term']}: P", r["p"], f"{row}[4]", tol=1e-4)]
+    return lines
+
+
+def _tobit_tests(res: dict, terms: list[str], dist: str, ctx: Ctx) -> list[str]:
+    """Отношение правдоподобия; если группа целиком ниже предела, survreg не сходится — без этих проверок."""
+    par, st = res["parameters"], res["statistics"]
+    if any(g["estimate"] is None for g in par["groups"]) or not terms:
+        return []
+    lines = [f"ll <- function(rhs) tail(survreg(as.formula(paste('Surv(y, seen, type = \"left\") ~', rhs)), data = k, dist = \"{dist}\", "
+             "control = tight)$loglik, 1)"]
+    if "chi2" in st:
+        lines.append(ctx.check("χ² (LR)", st["chi2"], f"2 * (ll({_str(' + '.join(terms))}) - ll({_str('b' if 'b' in terms else '1')}))", tol=1e-5))
+    main = [v for v in terms if v != "b"]
+    for r, v in zip(par.get("term_tests") or [], main):
+        rest = " + ".join(t for t in terms if t != v) or "1"
+        lines.append(ctx.check(f"χ² (LR) {r['term']}", r["chi2"], f"2 * (ll({_str(' + '.join(terms))}) - ll({_str(rest)}))", tol=1e-5))
+    if par.get("equal_spread"):
+        lines.append(ctx.check(ctx.t["below_spread"], par["equal_spread"]["chi2"], '2 * (ll("g + strata(g)") - ll("g"))', tol=1e-4))
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1040,6 +1129,7 @@ TEMPLATES: dict[str, Template] = {
     "stability_regression": _stability, "heritability": _heritability,
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
+    "censored_regression": _tobit,
 }
 
 
@@ -1063,7 +1153,8 @@ def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[
     """Текст TSV, классы колонок для read.delim и уровни факторов в естественном порядке."""
     factors = _factor_columns(runs)
     types = {p.name: p.detected_type.value for p in table.profiles}
-    numeric = {n: types.get(n) == "numeric" and n not in factors for n in table.header}
+    raw = {(r.get("columns") or {}).get("value") for r in runs if r.get("method") in LIMIT_METHODS}  # «<0.05» — текстом
+    numeric = {n: types.get(n) == "numeric" and n not in factors and n not in raw for n in table.header}
     columns = {n: table.column_values(n) for n in table.header}
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
     for i in range(table.n_rows):
@@ -1173,7 +1264,7 @@ def _prepared(run: dict, table: Any) -> dict:
 
 # --- Тупики карты: расчёт в R без сверки -------------------------------------------------------------
 
-DEAD_ENDS = ("R2.censored", "DIAG.serial")
+DEAD_ENDS = ("DIAG.serial",)
 _RESPONSE = ("value", "y", "response", "count")
 
 
@@ -1183,23 +1274,6 @@ def _role(roles: dict, *slots: str) -> str | None:
 
 def _r_name(value: str | None) -> str:
     return "NULL" if value is None else _str(value)
-
-
-def _censored(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
-    response = _role(roles, *_RESPONSE)
-    predictor = _role(roles, "group", "factor_a", "x")
-    settings = [f"RESPONSE <- {_r_name(response)}  # {t['response']}",
-                f"LOD <- NA  # {t['lod']}", f"PREDICTOR <- {_r_name(predictor)}  # {t['predictor']}"]
-    code = [f"if (is.na(LOD)) stop({_str(t['lod_set'])})",
-            "y <- d[[RESPONSE]]",
-            "seen <- !is.na(y) & y >= LOD",
-            "time <- ifelse(seen, y, LOD)",
-            "x <- if (is.null(PREDICTOR)) rep(1, nrow(d)) else d[[PREDICTOR]]",
-            "fit <- if (is.null(PREDICTOR)) {",
-            "  survival::survreg(survival::Surv(time, seen, type = \"left\") ~ 1, dist = \"gaussian\")",
-            "} else survival::survreg(survival::Surv(time, seen, type = \"left\") ~ x, dist = \"gaussian\")",
-            "print(summary(fit))"]
-    return settings, {"survival"}, code
 
 
 def _serial(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
@@ -1224,7 +1298,7 @@ def _serial(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list
     return settings, {"nlme"}, code
 
 
-DEAD_BUILDERS = {"R2.censored": _censored, "DIAG.serial": _serial}
+DEAD_BUILDERS = {"DIAG.serial": _serial}
 
 
 def dead_end_script(table: Any, raw: bytes | None, leaf: str, roles: dict, meta: dict, lang: str) -> str:

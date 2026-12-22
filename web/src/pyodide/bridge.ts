@@ -168,6 +168,8 @@ export interface ColumnSelection {
   response?: string;
   /** Время до события: колонка «событие случилось». */
   event?: string;
+  /** Предел обнаружения: колонка-признак «ниже предела». */
+  below?: string;
   /** Метки объектов кластерного анализа (сорт, образец). */
   label?: string;
   /** Расположение делянки на поле — только для карты остатков. */
@@ -179,6 +181,7 @@ const METHOD_MODULES: Record<string, string> = {
   describe_all: "core.stats.descriptive",
   kaplan_meier: "core.stats.survival",
   cox_regression: "core.stats.cox",
+  censored_regression: "core.stats.tobit",
   mean_ci: "core.stats.descriptive",
   one_sample_t: "core.stats.hypothesis",
   two_sample_t: "core.stats.hypothesis",
@@ -382,7 +385,7 @@ const CLUSTER_METHODS = new Set(["cluster_analysis"]);
 /** Отклик и признаки-причины; сорт — по желанию (расчёт по средним). */
 const PATH_METHODS = new Set(["path_analysis"]);
 /** Слоты уходят именами колонок вместе с таблицей. */
-const TABLE_METHODS = new Set(["cox_regression"]);
+const TABLE_METHODS = new Set(["cox_regression", "censored_regression"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -701,11 +704,11 @@ export const R_METHODS = new Set([
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
   "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
-  "cox_regression",
+  "cox_regression", "censored_regression",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
-export const R_DEAD_ENDS = new Set(["R2.censored", "DIAG.serial"]);
+export const R_DEAD_ENDS = new Set(["DIAG.serial"]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */
 export async function exportR(
@@ -923,6 +926,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "kaplan_meier" || method === "cox_regression") return ["value", "event"];
+  if (method === "censored_regression") return ["value"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "heritability") return ["value", "factor_a"];
   if (method === "gge_biplot" || method === "ammi_analysis" || method === "stability_regression") {
@@ -1002,6 +1006,9 @@ export interface PlotBundle {
   /** Каплан–Мейер: steps — [t, S, нижняя, верхняя] после каждого момента, censored — [t, S]; at_risk — по ticks. */
   survival?: { time_name: string; max: number; step: number; ticks: number[];
     groups: { name: string; steps: (number | null)[][]; censored: number[][]; median: number | null; at_risk: number[] }[] };
+  /** Предел обнаружения: seen — обнаруженные значения, limits — пределы вместо ненайденных, mean — среднее с ДИ. */
+  censored?: { value_name: string; log: boolean;
+    groups: { name: string; seen: number[]; limits: number[]; mean: number | null; lower: number | null; upper: number | null }[] };
   /** Кокс: остатки Шёнфельда + β против времени; level — β, smooth — loess. */
   schoenfeld?: { name: string; time_name: string; points: number[][]; level: number; smooth: number[][] | null }[];
   /** Путевой анализ: paths[i][j] — вклад признака i через j (диагональ — прямой эффект), r — с откликом. */

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grupos e regressão com limite de deteção (Tobit) — BioStat</title>
+    <meta name="description" content="Regressão com limite de deteção (Tobit): médias e comparação de grupos quando parte dos valores está registada como «&lt;0.05»; modelo lognormal e normal, blocos, variáveis numéricas; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/censored_regression/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/censored_regression/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/censored_regression/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/censored_regression/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/censored_regression/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/censored_regression/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/censored_regression/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/censored_regression/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-detection-limit">Limite de deteção</a> › Grupos e regressão com limite de deteção (Tobit)</nav>
+  <h1>Grupos e regressão com limite de deteção (Tobit)</h1>
+  <p class="lead">Um aparelho só vê a substância acima de certa concentração. O laboratório escreve «&lt;0.05», e isto não é um valor em falta nem um zero: há menos de 0.05, mas não se sabe quanto menos. Se puser metade do limite nessas células, as médias e a dispersão vão depender de um número inventado. Este método usa exatamente o que se sabe.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um valor detetado fala por si. De um não detetado o modelo sabe uma só coisa: está abaixo do limite. Por isso entra no cálculo a probabilidade de ficar abaixo do limite com dada média e dispersão [proposta: Tobin 1958].</p>
+    <p>O método procura as médias e a dispersão que tornam mais provável todo o quadro: os números detetados e a proporção de não detetados em cada grupo.</p>
+    <p>As concentrações costumam ser assimétricas, por isso é o seu logaritmo que se toma por normal. Os grupos comparam-se então por uma razão: «3 vezes menos», e não «menos 0.2 mg» [proposta: Helsel 2012].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i,\ L_i</annotation></semantics></math></span></td><td>medição <i>i</i> e o seu limite de deteção</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi></mrow><annotation encoding="application/x-tex">\mu_i,\ \mathbf x_i^{\top}\boldsymbol\beta</annotation></semantics></math></span></td><td>média do modelo para a observação <i>i</i>: grupo, bloco e variáveis numéricas com os coeficientes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="normal">Φ</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>ε</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\varphi,\ \Phi,\ \varepsilon_i</annotation></semantics></math></span></td><td>densidade e função de distribuição de N(0, 1); erro com esta distribuição</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">M</mi></mrow><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{GM}_g</annotation></semantics></math></span></td><td>média geométrica do grupo <i>g</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>1</mn></msub><mo separator="true">,</mo><mtext> </mtext><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\ln L_1,\ \ln L_0</annotation></semantics></math></span></td><td>logaritmo da verosimilhança do modelo completo e do modelo sem a variável testada</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Modelo</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi><mo>+</mo><mi>σ</mi><msub><mi>ε</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>ε</mi><mi>i</mi></msub><mo>∼</mo><mi>N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\ln y_i = \mathbf x_i^{\top}\boldsymbol\beta + \sigma\varepsilon_i,\qquad \varepsilon_i \sim N(0, 1)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo>=</mo><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi></mrow><annotation encoding="application/x-tex">\mu_i = \mathbf x_i^{\top}\boldsymbol\beta</annotation></semantics></math></span> é a média do logaritmo para o grupo, o bloco e as variáveis numéricas. Com distribuição normal, em vez de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>y</mi></mrow><annotation encoding="application/x-tex">\ln y</annotation></semantics></math></span> está o próprio <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>.</p>
+    <h3>Verosimilhança</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>L</mi><mo>=</mo><munder><mo>∑</mo><mrow><msub><mi>y</mi><mi>i</mi></msub><mtext> </mtext><mo>≥</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub></mrow></munder><mi>ln</mi><mo>⁡</mo><mrow><mo fence="true">[</mo><mfrac><mn>1</mn><mi>σ</mi></mfrac><mtext> </mtext><mi>φ</mi><mrow><mo fence="true">(</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>i</mi></msub></mrow><mi>σ</mi></mfrac><mo fence="true">)</mo></mrow><mo fence="true">]</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><msub><mi>y</mi><mi>i</mi></msub><mtext> </mtext><mo>&lt;</mo><mtext> </mtext><msub><mi>L</mi><mi>i</mi></msub></mrow></munder><mi>ln</mi><mo>⁡</mo><mi mathvariant="normal">Φ</mi><mrow><mo fence="true">(</mo><mfrac><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mi>i</mi></msub><mo>−</mo><msub><mi>μ</mi><mi>i</mi></msub></mrow><mi>σ</mi></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ln L = \sum_{y_i\ \ge\ L_i} \ln\left[\frac{1}{\sigma}\,\varphi\left(\frac{\ln y_i - \mu_i}{\sigma}\right)\right] + \sum_{y_i\ &lt;\ L_i} \ln \Phi\left(\frac{\ln L_i - \mu_i}{\sigma}\right)</annotation></semantics></math></span></div>
+    <p>A primeira soma percorre os valores detetados, a segunda os valores abaixo do seu limite <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_i</annotation></semantics></math></span>. Os limites podem ser diferentes. Esta função tem um só máximo [proposta: Olsen 1978].</p>
+    <h3>Razão dos grupos e teste</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><msub><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">M</mi></mrow><mn>2</mn></msub><msub><mrow><mi mathvariant="normal">G</mi><mi mathvariant="normal">M</mi></mrow><mn>1</mn></msub></mfrac><mo>=</mo><msup><mi>e</mi><mrow><msub><mi>μ</mi><mn>2</mn></msub><mo>−</mo><msub><mi>μ</mi><mn>1</mn></msub></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mn>2</mn><mtext> </mtext><mo stretchy="false">(</mo><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>1</mn></msub><mo>−</mo><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>0</mn></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\frac{\mathrm{GM}_2}{\mathrm{GM}_1} = e^{\mu_2 - \mu_1},\qquad \chi^2 = 2\,(\ln L_1 - \ln L_0)</annotation></semantics></math></span></div>
+    <p>GM é a média geométrica. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\ln L_1</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>L</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\ln L_0</annotation></semantics></math></span> são os modelos com e sem o grupo.</p>
+    <h3>No exemplo</h3>
+    <p class="note">Dados didáticos: resíduos de fungicida em bagas, mg/kg, 14 amostras aos 3, 7 e 14 dias após o tratamento, limite de deteção 0.05. Aos 14 dias 10 de 14 amostras estão abaixo do limite. A média geométrica desce: 0.40, 0.11 e 0.033 mg/kg. Do dia 3 ao dia 14 o resíduo ficou 12 vezes menor. Teste global: χ² = 45.1, gl = 2, P &lt; 0.001. Agora o mesmo para os 14 dias pelas vias habituais. Retirar as amostras não detetadas dá 0.077, mais do que há. Pondo um número em vez delas, a resposta depende de qual: metade do limite dá 0.034, o próprio limite 0.057, um décimo do limite 0.011. Aqui metade do limite calhou perto da resposta certa, mas não se pode saber isso de antemão.</p>
+    <p class="src">[proposta: Tobin 1958; Amemiya 1984; Olsen 1978].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Nada é inventado:</b> «&lt;0.05» continua a ser «menos de 0.05» e não passa a 0.025 [proposta: Helsel 2012].</li>
+      <li><b>Limites diferentes de uma vez:</b> cada célula pode ter o seu, por exemplo quando dois laboratórios mediram as amostras [BioStat].</li>
+      <li><b>Funciona como a regressão habitual:</b> grupos, blocos e variáveis numéricas num só modelo [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Assenta na forma da distribuição:</b> quando mais de 80% dos valores estão abaixo do limite, a média assenta numa suposição, e não nos dados [proposta: Helsel 2012].</li>
+      <li><b>Amostras pequenas:</b> os P e os IC são aproximados. Com poucas amostras os P são um pouco pequenos demais [BioStat].</li>
+      <li><b>A média geométrica não é a aritmética:</b> para calcular uma dose ou uma ingestão total é precisa a aritmética, que é maior [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Helsel 2012]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>A distribuição foi bem escolhida</td><td>Os logaritmos (ou os próprios valores) são normais, também abaixo do limite.</td><td>Veja o gráfico Q–Q: os pontos seguem a linha. Tem em conta também os valores não detetados.</td></tr>
+<tr><td>A dispersão é igual nos grupos</td><td>Um só σ para todos os grupos.</td><td>Verificado quando o modelo só tem grupos: por baixo das tabelas há um teste de razão de verosimilhanças.</td></tr>
+<tr><td>As amostras são independentes</td><td>Medições repetidas da mesma amostra não são amostras novas.</td><td>Não é verificado. Calcule antes a média das repetições da mesma amostra.</td></tr>
+<tr><td>O limite está certo</td><td>O número depois de «&lt;» é o limite dessa mesma medição.</td><td>Os limites estão indicados por baixo do resultado: compare-os com o relatório do laboratório.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Helsel 2012]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span class="here">Limite de deteção (censura)</span></div>
+    <p>No mapa é uma folha da bifurcação pelo tipo de resposta, «Limite de deteção». O sinal R2.17 conduz lá assim que a tabela tem células como «&lt;0.05».</p>
+    <p>O sinal R2.8 é uma sugestão mais fraca: repara que muitos números são iguais ao mínimo. Isso acontece quando se escreveu 0.05 em vez de «&lt;0.05». Nesse caso indique o limite nos parâmetros.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/kruskal_wallis/" title="Abrir a descrição do método">Teste de Kruskal-Wallis (não paramétrico)</a></td><td><span class="sig">B4.8</span> (sugestão) o limite é um só e só importa onde os valores são maiores</td><td>Não exige a forma da distribuição: todos os não detetados partilham uma ordem</td><td>Não estima médias nem razões e não aceita limites diferentes</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM: proporções, contagens e resposta positiva (gama, Tweedie)</a></td><td>os zeros são reais: não há mesmo substância ou produção</td><td>O modelo Tweedie descreve em conjunto zeros e números positivos</td><td>Não serve se zero significa «não se viu»</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/kaplan_meier/" title="Abrir a descrição do método">Kaplan–Meier e teste log-rank</a></td><td><span class="sig">R2.15</span> mediu-se o tempo e em parte das unidades o evento não aconteceu</td><td>Censura à direita: sabe-se que o tempo é maior do que a observação</td><td>Precisa de uma coluna do evento, e não de um limite</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">R2.17</span> Nestes dados o mapa aponta para o limite de deteção: encontra sozinho as células «&lt;0.05».</li>
+      <li> Não substitua «&lt;0.05» no ficheiro. Se o laboratório escreve «ND», indique o limite nos parâmetros.</li>
+      <li> A marca «abaixo do limite» pode estar noutra coluna. Atribua-a e veja por baixo do resultado que valor o BioStat tomou como «abaixo».</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório indique a proporção de não detetados em cada grupo, o limite de deteção e a média geométrica com IC. Se nenhum valor está abaixo do limite, é mais simples a <b><a class="mlink" href="/pt/methods/one_way_anova/" title="Abrir a descrição do método">ANOVA a um fator</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: Welham et al. (2015), p. 274–275; proposta: Tobin 1958; Helsel 2012</li>
+      <li>Testes que chamam o método: 11</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R, survival::survreg, 22.12.2026): σ, log L, médias dos grupos com IC, razões dos pares e P — survreg(Surv(type = &quot;left&quot;)); testes — diferença de 2·log L dos modelos; igualdade da dispersão — strata(group); pares — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=censored_regression&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=censored_regression&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#censored_regression">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#censored_regression" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

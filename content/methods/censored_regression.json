@@ -1,0 +1,376 @@
+{
+ "id": "censored_regression",
+ "leaf": "R2.censored",
+ "example": {
+  "data": "biostat_residues",
+  "value": "остаток",
+  "group": "срок",
+  "limit": 0.05
+ },
+ "ru": {
+  "description": "Регрессия с пределом обнаружения (Тобит): средние и сравнение групп, когда часть значений записана как «<0.05»; логнормальная и нормальная модель, блоки, числовые переменные; место на карте BioStat.",
+  "summary": "оценивает средние и сравнивает группы, когда часть измерений ниже предела обнаружения, без подстановки нуля или половины предела",
+  "lead": "Прибор видит вещество только выше некоторой концентрации. Лаборатория пишет «<0.05», и это не пропуск и не ноль: известно, что вещества меньше 0.05, но не известно насколько. Если вставить вместо таких ячеек половину предела, средние и разброс будут зависеть от выдуманного числа. Этот метод берёт ровно то, что известно.",
+  "idea": [
+   "Найденное значение говорит само за себя. О ненайденном модель знает одно: оно меньше предела. Поэтому в расчёт входит вероятность оказаться ниже предела при данных среднем и разбросе [предл.: Tobin 1958].",
+   "Метод ищет такие средние и разброс, при которых вся картина вероятнее всего: и найденные числа, и доля ненайденных в каждой группе.",
+   "Концентрации обычно скошены, поэтому нормальным считается их логарифм. Тогда группы сравниваются отношением: «в 3 раза меньше», а не «на 0.2 мг меньше» [предл.: Helsel 2012]."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "\\ln y_i = \\mathbf x_i^{\\top}\\boldsymbol\\beta + \\sigma\\varepsilon_i,\\qquad \\varepsilon_i \\sim N(0, 1)",
+    "text_after": "$\\mu_i = \\mathbf x_i^{\\top}\\boldsymbol\\beta$ — среднее логарифма для группы, блока и числовых переменных. При нормальном распределении вместо $\\ln y$ стоит само $y$."
+   },
+   {
+    "title": "Правдоподобие",
+    "tex": "\\ln L = \\sum_{y_i\\ \\ge\\ L_i} \\ln\\left[\\frac{1}{\\sigma}\\,\\varphi\\left(\\frac{\\ln y_i - \\mu_i}{\\sigma}\\right)\\right] + \\sum_{y_i\\ <\\ L_i} \\ln \\Phi\\left(\\frac{\\ln L_i - \\mu_i}{\\sigma}\\right)",
+    "text_after": "Первая сумма — по найденным значениям, вторая — по значениям ниже своего предела $L_i$. Пределы могут быть разными. Максимум у этой функции один [предл.: Olsen 1978]."
+   },
+   {
+    "title": "Отношение групп и тест",
+    "tex": "\\frac{\\mathrm{GM}_2}{\\mathrm{GM}_1} = e^{\\mu_2 - \\mu_1},\\qquad \\chi^2 = 2\\,(\\ln L_1 - \\ln L_0)",
+    "text_after": "GM — среднее геометрическое. $\\ln L_1$ и $\\ln L_0$ — модели с группой и без неё."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные: остатки фунгицида в ягодах, мг/кг, по ⟦n_1⟧ проб через 3, 7 и 14 дней после обработки, предел обнаружения ⟦lod:.2f⟧. Через 14 дней ниже предела ⟦b_3⟧ проб из ⟦n_3⟧. Среднее геометрическое падает: ⟦gm_1:.2f⟧, ⟦gm_2:.2f⟧ и ⟦gm_3:.3f⟧ мг/кг. За время с 3-го по 14-й день остаток уменьшился в ⟦fold:.0f⟧ раз. Общий тест: χ² = ⟦chi2:.1f⟧, df = ⟦df⟧, P ⟦p:p⟧. Теперь то же для 14 дней привычными способами. Если выбросить ненайденные, получится ⟦drop:.3f⟧ — больше, чем есть. Если вставить вместо них число, ответ зависит от того, какое: половина предела даёт ⟦half:.3f⟧, сам предел — ⟦full:.3f⟧, десятая доля предела — ⟦tenth:.3f⟧. Здесь половина предела случайно попала рядом с верным ответом, но заранее этого не узнать."
+  },
+  "pros": [
+   "**Ничего не выдумано:** «<0.05» остаётся «меньше 0.05», а не превращается в 0.025 [предл.: Helsel 2012].",
+   "**Разные пределы сразу:** у каждой ячейки может быть свой, например если пробы мерили в двух лабораториях [BioStat].",
+   "**Работает как обычная регрессия:** группы, блоки и числовые переменные в одной модели [BioStat]."
+  ],
+  "cons": [
+   "**Опирается на форму распределения:** когда ниже предела больше 80% значений, среднее держится на предположении, а не на данных [предл.: Helsel 2012].",
+   "**Малые выборки:** P и ДИ приближённые. При небольшом числе проб P немного занижены [BioStat].",
+   "**Среднее геометрическое — не арифметическое:** для расчёта дозы или суммарного поступления нужно арифметическое, оно больше [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Распределение выбрано верно",
+    "meaning": "Логарифмы (или сами значения) распределены нормально, в том числе ниже предела.",
+    "biostat": "Смотрите график Q–Q: точки идут вдоль линии. Он учитывает и ненайденные значения."
+   },
+   {
+    "name": "Разброс в группах одинаков",
+    "meaning": "σ одна на все группы.",
+    "biostat": "Проверяется, когда в модели только группы: под таблицами тест отношения правдоподобия."
+   },
+   {
+    "name": "Пробы независимы",
+    "meaning": "Повторные измерения одной пробы — не новые пробы.",
+    "biostat": "Не проверяется. Усредните повторы одной пробы заранее."
+   },
+   {
+    "name": "Предел задан верно",
+    "meaning": "Число после «<» — предел именно этого измерения.",
+    "biostat": "Пределы перечислены под результатом: сверьте их с протоколом лаборатории."
+   }
+  ],
+  "map_intro": [
+   "На карте это лист развилки по типу отклика: «Предел обнаружения». Сигнал R2.17 ведёт туда, как только в таблице встречаются ячейки вида «<0.05».",
+   "Сигнал R2.8 — подсказка послабее: он замечает, что много чисел равны минимуму. Так бывает, когда вместо «<0.05» записали 0.05. Тогда задайте предел в параметрах."
+  ],
+  "neighbours": [
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "предел один, и важно лишь, где значения больше",
+    "advantage": "Не требует формы распределения: все ненайденные делят один ранг",
+    "cost": "Не оценит средние и отношения, не примет разные пределы"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "нули настоящие: вещества или урожая действительно нет",
+    "advantage": "Модель Твиди описывает нули и положительные числа вместе",
+    "cost": "Не подходит, если ноль значит «не увидели»"
+   },
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "измеряли время, и у части объектов событие не наступило",
+    "advantage": "Цензура справа: известно, что время больше срока наблюдения",
+    "cost": "Нужна колонка события, а не предел"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.17"
+    ],
+    "text": "На этих данных карта указывает на предел обнаружения: ячейки «<0.05» она находит сама."
+   },
+   {
+    "signals": [],
+    "text": "Не заменяйте «<0.05» в файле. Если лаборатория пишет «н/о», задайте предел в параметрах."
+   },
+   {
+    "signals": [],
+    "text": "Знак «ниже предела» может стоять в отдельной колонке. Назначьте её и проверьте под результатом, какое значение BioStat понял как «ниже»."
+   }
+  ],
+  "next": "В отчёте укажите долю ненайденных в каждой группе, предел обнаружения и среднее геометрическое с ДИ. Если значений ниже предела нет, проще взять **[однофакторную ANOVA](method:one_way_anova)**.",
+  "sources": {
+   "model": "[предл.: Tobin 1958; Amemiya 1984; Olsen 1978].",
+   "pros_cons": "[предл.: Helsel 2012]; [BioStat].",
+   "assumptions": "[предл.: Helsel 2012]; [BioStat]."
+  },
+  "symbols": [
+   "y_lod",
+   "mu_lod",
+   "phi_lod",
+   "gm_lod",
+   "ll_lod"
+  ]
+ },
+ "en": {
+  "description": "Regression with a detection limit (Tobit): means and comparison of groups when some values are recorded as “<0.05”; lognormal and normal model, blocks, numeric variables; the place on the BioStat map.",
+  "summary": "estimates means and compares groups when some measurements are below the detection limit, without substituting zero or half the limit",
+  "lead": "An instrument sees a substance only above a certain concentration. The laboratory writes “<0.05”, and this is neither a missing value nor a zero: there is less than 0.05, but nobody knows how much less. If you put half the limit into such cells, the means and the spread will depend on an invented number. This method uses exactly what is known.",
+  "idea": [
+   "A detected value speaks for itself. About an undetected one the model knows a single thing: it is below the limit. So the calculation includes the probability of falling below the limit given the mean and the spread [proposed: Tobin 1958].",
+   "The method looks for the means and the spread that make the whole picture most probable: both the detected numbers and the share of undetected ones in each group.",
+   "Concentrations are usually skewed, so it is their logarithm that is taken as normal. Groups are then compared by a ratio: “3 times less”, not “0.2 mg less” [proposed: Helsel 2012]."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "\\ln y_i = \\mathbf x_i^{\\top}\\boldsymbol\\beta + \\sigma\\varepsilon_i,\\qquad \\varepsilon_i \\sim N(0, 1)",
+    "text_after": "$\\mu_i = \\mathbf x_i^{\\top}\\boldsymbol\\beta$ is the mean logarithm for the group, block and numeric variables. With a normal distribution $y$ itself stands in place of $\\ln y$."
+   },
+   {
+    "title": "Likelihood",
+    "tex": "\\ln L = \\sum_{y_i\\ \\ge\\ L_i} \\ln\\left[\\frac{1}{\\sigma}\\,\\varphi\\left(\\frac{\\ln y_i - \\mu_i}{\\sigma}\\right)\\right] + \\sum_{y_i\\ <\\ L_i} \\ln \\Phi\\left(\\frac{\\ln L_i - \\mu_i}{\\sigma}\\right)",
+    "text_after": "The first sum runs over the detected values, the second over the values below their limit $L_i$. The limits may differ. This function has a single maximum [proposed: Olsen 1978]."
+   },
+   {
+    "title": "Ratio of groups and test",
+    "tex": "\\frac{\\mathrm{GM}_2}{\\mathrm{GM}_1} = e^{\\mu_2 - \\mu_1},\\qquad \\chi^2 = 2\\,(\\ln L_1 - \\ln L_0)",
+    "text_after": "GM is the geometric mean. $\\ln L_1$ and $\\ln L_0$ are the models with and without the group."
+   }
+  ],
+  "example_table": {
+   "note": "Training data: fungicide residues in berries, mg/kg, ⟦n_1⟧ samples each at 3, 7 and 14 days after treatment, detection limit ⟦lod:.2f⟧. At 14 days ⟦b_3⟧ of ⟦n_3⟧ samples are below the limit. The geometric mean falls: ⟦gm_1:.2f⟧, ⟦gm_2:.2f⟧ and ⟦gm_3:.3f⟧ mg/kg. From day 3 to day 14 the residue became ⟦fold:.0f⟧ times smaller. Overall test: χ² = ⟦chi2:.1f⟧, df = ⟦df⟧, P ⟦p:p⟧. Now the same for day 14 in the usual ways. Dropping the undetected samples gives ⟦drop:.3f⟧, more than there is. If a number is put in instead, the answer depends on which one: half the limit gives ⟦half:.3f⟧, the limit itself ⟦full:.3f⟧, a tenth of the limit ⟦tenth:.3f⟧. Here half the limit happens to land near the right answer, but you cannot know that in advance."
+  },
+  "pros": [
+   "**Nothing is invented:** “<0.05” stays “less than 0.05” and does not turn into 0.025 [proposed: Helsel 2012].",
+   "**Different limits at once:** each cell may have its own, for example when two laboratories measured the samples [BioStat].",
+   "**Works like ordinary regression:** groups, blocks and numeric variables in one model [BioStat]."
+  ],
+  "cons": [
+   "**Relies on the shape of the distribution:** when more than 80% of the values are below the limit, the mean rests on an assumption, not on data [proposed: Helsel 2012].",
+   "**Small samples:** P values and CIs are approximate. With few samples the P values are slightly too small [BioStat].",
+   "**The geometric mean is not the arithmetic one:** to compute a dose or a total intake you need the arithmetic mean, which is larger [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The distribution is chosen well",
+    "meaning": "The logarithms (or the values themselves) are normal, below the limit as well.",
+    "biostat": "Look at the Q–Q plot: the points follow the line. It accounts for the undetected values too."
+   },
+   {
+    "name": "The spread is equal in the groups",
+    "meaning": "One σ for all groups.",
+    "biostat": "Checked when the model has groups only: a likelihood ratio test is shown under the tables."
+   },
+   {
+    "name": "Samples are independent",
+    "meaning": "Repeated measurements of one sample are not new samples.",
+    "biostat": "Not checked. Average the repeats of one sample beforehand."
+   },
+   {
+    "name": "The limit is correct",
+    "meaning": "The number after “<” is the limit of that very measurement.",
+    "biostat": "The limits are listed under the result: compare them with the laboratory report."
+   }
+  ],
+  "map_intro": [
+   "On the map this is a leaf of the fork by type of response, “Detection limit”. Signal R2.17 leads there as soon as the table has cells like “<0.05”.",
+   "Signal R2.8 is a weaker hint: it notices that many numbers equal the minimum. This happens when 0.05 was written instead of “<0.05”. In that case set the limit in the parameters."
+  ],
+  "neighbours": [
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "there is one limit and it only matters where values are larger",
+    "advantage": "Needs no shape of the distribution: all undetected values share one rank",
+    "cost": "Gives no means or ratios and does not accept different limits"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "the zeros are real: there is no substance or no yield at all",
+    "advantage": "The Tweedie model describes zeros and positive numbers together",
+    "cost": "Not suitable when zero means “not seen”"
+   },
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "time was measured and some units never had the event",
+    "advantage": "Right censoring: the time is known to exceed the observation",
+    "cost": "Needs an event column, not a limit"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.17"
+    ],
+    "text": "On these data the map points to the detection limit: it finds the “<0.05” cells by itself."
+   },
+   {
+    "signals": [],
+    "text": "Do not replace “<0.05” in the file. If the laboratory writes “ND”, set the limit in the parameters."
+   },
+   {
+    "signals": [],
+    "text": "The “below the limit” mark may be in a separate column. Assign it and check under the result which value BioStat took as “below”."
+   }
+  ],
+  "next": "In a report give the share of undetected values in each group, the detection limit and the geometric mean with a CI. If no value is below the limit, **[one-way ANOVA](method:one_way_anova)** is simpler.",
+  "sources": {
+   "model": "[proposed: Tobin 1958; Amemiya 1984; Olsen 1978].",
+   "pros_cons": "[proposed: Helsel 2012]; [BioStat].",
+   "assumptions": "[proposed: Helsel 2012]; [BioStat]."
+  },
+  "symbols": [
+   "y_lod",
+   "mu_lod",
+   "phi_lod",
+   "gm_lod",
+   "ll_lod"
+  ]
+ },
+ "pt": {
+  "description": "Regressão com limite de deteção (Tobit): médias e comparação de grupos quando parte dos valores está registada como «<0.05»; modelo lognormal e normal, blocos, variáveis numéricas; o lugar no mapa do BioStat.",
+  "summary": "estima médias e compara grupos quando parte das medições está abaixo do limite de deteção, sem pôr zero ou metade do limite",
+  "lead": "Um aparelho só vê a substância acima de certa concentração. O laboratório escreve «<0.05», e isto não é um valor em falta nem um zero: há menos de 0.05, mas não se sabe quanto menos. Se puser metade do limite nessas células, as médias e a dispersão vão depender de um número inventado. Este método usa exatamente o que se sabe.",
+  "idea": [
+   "Um valor detetado fala por si. De um não detetado o modelo sabe uma só coisa: está abaixo do limite. Por isso entra no cálculo a probabilidade de ficar abaixo do limite com dada média e dispersão [proposta: Tobin 1958].",
+   "O método procura as médias e a dispersão que tornam mais provável todo o quadro: os números detetados e a proporção de não detetados em cada grupo.",
+   "As concentrações costumam ser assimétricas, por isso é o seu logaritmo que se toma por normal. Os grupos comparam-se então por uma razão: «3 vezes menos», e não «menos 0.2 mg» [proposta: Helsel 2012]."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "\\ln y_i = \\mathbf x_i^{\\top}\\boldsymbol\\beta + \\sigma\\varepsilon_i,\\qquad \\varepsilon_i \\sim N(0, 1)",
+    "text_after": "$\\mu_i = \\mathbf x_i^{\\top}\\boldsymbol\\beta$ é a média do logaritmo para o grupo, o bloco e as variáveis numéricas. Com distribuição normal, em vez de $\\ln y$ está o próprio $y$."
+   },
+   {
+    "title": "Verosimilhança",
+    "tex": "\\ln L = \\sum_{y_i\\ \\ge\\ L_i} \\ln\\left[\\frac{1}{\\sigma}\\,\\varphi\\left(\\frac{\\ln y_i - \\mu_i}{\\sigma}\\right)\\right] + \\sum_{y_i\\ <\\ L_i} \\ln \\Phi\\left(\\frac{\\ln L_i - \\mu_i}{\\sigma}\\right)",
+    "text_after": "A primeira soma percorre os valores detetados, a segunda os valores abaixo do seu limite $L_i$. Os limites podem ser diferentes. Esta função tem um só máximo [proposta: Olsen 1978]."
+   },
+   {
+    "title": "Razão dos grupos e teste",
+    "tex": "\\frac{\\mathrm{GM}_2}{\\mathrm{GM}_1} = e^{\\mu_2 - \\mu_1},\\qquad \\chi^2 = 2\\,(\\ln L_1 - \\ln L_0)",
+    "text_after": "GM é a média geométrica. $\\ln L_1$ e $\\ln L_0$ são os modelos com e sem o grupo."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos: resíduos de fungicida em bagas, mg/kg, ⟦n_1⟧ amostras aos 3, 7 e 14 dias após o tratamento, limite de deteção ⟦lod:.2f⟧. Aos 14 dias ⟦b_3⟧ de ⟦n_3⟧ amostras estão abaixo do limite. A média geométrica desce: ⟦gm_1:.2f⟧, ⟦gm_2:.2f⟧ e ⟦gm_3:.3f⟧ mg/kg. Do dia 3 ao dia 14 o resíduo ficou ⟦fold:.0f⟧ vezes menor. Teste global: χ² = ⟦chi2:.1f⟧, gl = ⟦df⟧, P ⟦p:p⟧. Agora o mesmo para os 14 dias pelas vias habituais. Retirar as amostras não detetadas dá ⟦drop:.3f⟧, mais do que há. Pondo um número em vez delas, a resposta depende de qual: metade do limite dá ⟦half:.3f⟧, o próprio limite ⟦full:.3f⟧, um décimo do limite ⟦tenth:.3f⟧. Aqui metade do limite calhou perto da resposta certa, mas não se pode saber isso de antemão."
+  },
+  "pros": [
+   "**Nada é inventado:** «<0.05» continua a ser «menos de 0.05» e não passa a 0.025 [proposta: Helsel 2012].",
+   "**Limites diferentes de uma vez:** cada célula pode ter o seu, por exemplo quando dois laboratórios mediram as amostras [BioStat].",
+   "**Funciona como a regressão habitual:** grupos, blocos e variáveis numéricas num só modelo [BioStat]."
+  ],
+  "cons": [
+   "**Assenta na forma da distribuição:** quando mais de 80% dos valores estão abaixo do limite, a média assenta numa suposição, e não nos dados [proposta: Helsel 2012].",
+   "**Amostras pequenas:** os P e os IC são aproximados. Com poucas amostras os P são um pouco pequenos demais [BioStat].",
+   "**A média geométrica não é a aritmética:** para calcular uma dose ou uma ingestão total é precisa a aritmética, que é maior [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A distribuição foi bem escolhida",
+    "meaning": "Os logaritmos (ou os próprios valores) são normais, também abaixo do limite.",
+    "biostat": "Veja o gráfico Q–Q: os pontos seguem a linha. Tem em conta também os valores não detetados."
+   },
+   {
+    "name": "A dispersão é igual nos grupos",
+    "meaning": "Um só σ para todos os grupos.",
+    "biostat": "Verificado quando o modelo só tem grupos: por baixo das tabelas há um teste de razão de verosimilhanças."
+   },
+   {
+    "name": "As amostras são independentes",
+    "meaning": "Medições repetidas da mesma amostra não são amostras novas.",
+    "biostat": "Não é verificado. Calcule antes a média das repetições da mesma amostra."
+   },
+   {
+    "name": "O limite está certo",
+    "meaning": "O número depois de «<» é o limite dessa mesma medição.",
+    "biostat": "Os limites estão indicados por baixo do resultado: compare-os com o relatório do laboratório."
+   }
+  ],
+  "map_intro": [
+   "No mapa é uma folha da bifurcação pelo tipo de resposta, «Limite de deteção». O sinal R2.17 conduz lá assim que a tabela tem células como «<0.05».",
+   "O sinal R2.8 é uma sugestão mais fraca: repara que muitos números são iguais ao mínimo. Isso acontece quando se escreveu 0.05 em vez de «<0.05». Nesse caso indique o limite nos parâmetros."
+  ],
+  "neighbours": [
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "o limite é um só e só importa onde os valores são maiores",
+    "advantage": "Não exige a forma da distribuição: todos os não detetados partilham uma ordem",
+    "cost": "Não estima médias nem razões e não aceita limites diferentes"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "os zeros são reais: não há mesmo substância ou produção",
+    "advantage": "O modelo Tweedie descreve em conjunto zeros e números positivos",
+    "cost": "Não serve se zero significa «não se viu»"
+   },
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "mediu-se o tempo e em parte das unidades o evento não aconteceu",
+    "advantage": "Censura à direita: sabe-se que o tempo é maior do que a observação",
+    "cost": "Precisa de uma coluna do evento, e não de um limite"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.17"
+    ],
+    "text": "Nestes dados o mapa aponta para o limite de deteção: encontra sozinho as células «<0.05»."
+   },
+   {
+    "signals": [],
+    "text": "Não substitua «<0.05» no ficheiro. Se o laboratório escreve «ND», indique o limite nos parâmetros."
+   },
+   {
+    "signals": [],
+    "text": "A marca «abaixo do limite» pode estar noutra coluna. Atribua-a e veja por baixo do resultado que valor o BioStat tomou como «abaixo»."
+   }
+  ],
+  "next": "No relatório indique a proporção de não detetados em cada grupo, o limite de deteção e a média geométrica com IC. Se nenhum valor está abaixo do limite, é mais simples a **[ANOVA a um fator](method:one_way_anova)**.",
+  "sources": {
+   "model": "[proposta: Tobin 1958; Amemiya 1984; Olsen 1978].",
+   "pros_cons": "[proposta: Helsel 2012]; [BioStat].",
+   "assumptions": "[proposta: Helsel 2012]; [BioStat]."
+  },
+  "symbols": [
+   "y_lod",
+   "mu_lod",
+   "phi_lod",
+   "gm_lod",
+   "ll_lod"
+  ]
+ }
+}

@@ -740,6 +740,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "censored_regression" and params.get("groups"):
+        out.update(_censored(params))
     if method == "cox_regression" and params.get("hazard_ratios"):
         out.update(_cox(params))
     if method == "kaplan_meier" and params.get("survival_table"):
@@ -807,6 +809,22 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _censored(params: dict) -> dict:
+    """Обнаруженные значения, пределы и средние с ДИ по группам; Q–Q остатков по обнаруженным."""
+    groups = []
+    for g in params["groups"]:
+        own = [r for r in params["values"] if r.get("group", "") == g["group"]]
+        groups.append({"name": g["group"], "mean": g["estimate"], "lower": g["ci_lower"], "upper": g["ci_upper"],
+                       "seen": [r["value"] for r in own if not r["below_limit"]],
+                       "limits": [r["value"] for r in own if r["below_limit"]]})
+    out: dict[str, Any] = {"censored": {"value_name": params["value_name"], "log": params["distribution"] == "lognormal",
+                                        "groups": groups}}
+    qq = params.get("residual_qq") or {}
+    if len(qq.get("sample", [])) >= 5:
+        out["qq"] = {"theoretical_quantiles": qq["theoretical"], "sample_quantiles": qq["sample"]}
+    return out
 
 
 def _cox(params: dict) -> dict:

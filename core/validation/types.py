@@ -122,6 +122,15 @@ class ColumnProfile:
         }
 
 
+_BELOW_LIMIT = re.compile(r"^(?:<|≤|&lt;)\s*=?\s*(.+)$")
+
+
+def below_limit(cell: str, decimal: str = ".") -> float | None:
+    """Предел обнаружения из ячейки «<0.05» («≤ 0,05»); None — ячейка не такая."""
+    found = _BELOW_LIMIT.match(cell.strip())
+    return parse_number(found.group(1), decimal) if found else None
+
+
 def is_missing(value: str) -> bool:
     """Считается ли значение пропуском."""
     return value.strip().lower() in MISSING_TOKENS
@@ -218,6 +227,7 @@ def profile_column(
     if force_type is not None:
         _apply_forced_type(profile, present, force_type, numeric_ratio, decimal)
         _add_missing_issue(profile)
+        _add_limit_issue(profile, present, decimal)
         return profile
 
     if numeric_ratio >= _TYPE_THRESHOLD:
@@ -265,6 +275,7 @@ def profile_column(
         )
 
     _add_missing_issue(profile)
+    _add_limit_issue(profile, present, decimal)
     return profile
 
 
@@ -282,6 +293,14 @@ def _non_numeric_cells(values: list[str], decimal: str,
     cells = [{"row": i, "value": v.strip()} for i, v in zip(numbers, values)
              if not is_missing(v) and parse_number(v, decimal) is None]
     return cells[:_MAX_EXAMPLES]
+
+
+def _add_limit_issue(profile: ColumnProfile, present: list[str], decimal: str) -> None:
+    """Ячейки «<0.05» — значения ниже предела обнаружения: их не надо стирать или заменять числом."""
+    cells = [v.strip() for v in present if below_limit(v, decimal) is not None]
+    if cells:
+        profile.issues.append(msg("censored_cells", f"Значений ниже предела обнаружения: {len(cells)} ({cells[0]}). Не "
+                                  "заменяй их нулём или половиной предела", n=len(cells), example=cells[0]))
 
 
 def _cells_text(cells: list[dict[str, Any]]) -> str:

@@ -461,6 +461,86 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The same labels of dishes (cages, plots) occur in different groups: {n}. They are treated as one dish. If they are different dishes, give them different names.`,
     pt: `As mesmas etiquetas de placas (gaiolas, parcelas) aparecem em grupos diferentes: {n}. São tratadas como uma só placa. Se forem placas diferentes, dê-lhes nomes diferentes.`,
   },
+  censored_cells: {
+    ru: `Значений ниже предела обнаружения: {n} (например, {example}). Не заменяйте их нулём или половиной предела: метод «Группы и регрессия с пределом обнаружения» читает такие ячейки как есть.`,
+    en: `Values below the detection limit: {n} (for example {example}). Do not replace them with zero or half the limit: the method “Groups and regression with a detection limit” reads such cells as they are.`,
+    pt: `Valores abaixo do limite de deteção: {n} (por exemplo {example}). Não os substitua por zero nem por metade do limite: o método «Grupos e regressão com limite de deteção» lê estas células tal como estão.`,
+  },
+  censored_no_limit: {
+    ru: `Есть значения «не обнаружено» без числа, а предел неизвестен. Задайте предел обнаружения в параметрах.`,
+    en: `There are “not detected” values without a number, and the limit is unknown. Set the detection limit in the parameters.`,
+    pt: `Há valores «não detetado» sem número e o limite é desconhecido. Indique o limite de deteção nos parâmetros.`,
+  },
+  censored_unread: {
+    ru: `Не удалось прочитать как число: {examples} (ячеек: {n}). Эти строки не вошли в расчёт.`,
+    en: `Could not be read as a number: {examples} (cells: {n}). These rows were left out of the calculation.`,
+    pt: `Não foi possível ler como número: {examples} (células: {n}). Estas linhas ficaram fora do cálculo.`,
+  },
+  censored_flag_unknown: {
+    ru: `По значениям {levels} не понять, какое из них значит «ниже предела»: укажите его в параметрах.`,
+    en: `The values {levels} do not show which one means “below the limit”: set it in the parameters.`,
+    pt: `Os valores {levels} não mostram qual significa «abaixo do limite»: indique-o nos parâmetros.`,
+  },
+  censored_flag_value: {
+    ru: `«Ниже предела» — строки, где в колонке признака стоит «{level}». Если наоборот, задайте значение в параметрах.`,
+    en: `“Below the limit” are the rows with “{level}” in the flag column. If it is the other way round, set the value in the parameters.`,
+    pt: `«Abaixo do limite» são as linhas com «{level}» na coluna do indicador. Se for ao contrário, indique o valor nos parâmetros.`,
+  },
+  censored_counts: {
+    ru: `Ниже предела {k} из {n} значений; пределы: {limits}.`,
+    en: `{k} of {n} values are below the limit; limits: {limits}.`,
+    pt: `{k} de {n} valores estão abaixo do limite; limites: {limits}.`,
+  },
+  censored_none: {
+    ru: `Значений ниже предела нет: подойдут и обычные методы, например ANOVA.`,
+    en: `No values are below the limit: ordinary methods such as ANOVA will do as well.`,
+    pt: `Não há valores abaixo do limite: servem também os métodos habituais, como a ANOVA.`,
+  },
+  censored_dropped: {
+    ru: `Не вошло в расчёт строк: {n} (пропуски и нечитаемые ячейки).`,
+    en: `Rows left out of the calculation: {n} (missing values and unreadable cells).`,
+    pt: `Linhas fora do cálculo: {n} (valores em falta e células ilegíveis).`,
+  },
+  censored_too_few: {
+    ru: `Обнаружено меньше двух разных значений: оценить разброс не по чему.`,
+    en: `Fewer than two different values were detected: there is nothing to estimate the spread from.`,
+    pt: `Foram detetados menos de dois valores diferentes: não há com que estimar a dispersão.`,
+  },
+  censored_nonpositive: {
+    ru: `Есть значения ≤ 0, а логарифм берётся только от положительных. Если нули — это «не обнаружено», задайте предел обнаружения; если они настоящие, выберите нормальное распределение.`,
+    en: `There are values ≤ 0, but the logarithm exists only for positive ones. If the zeros mean “not detected”, set the detection limit; if they are real, choose the normal distribution.`,
+    pt: `Há valores ≤ 0, mas o logaritmo só existe para positivos. Se os zeros significam «não detetado», indique o limite de deteção; se são reais, escolha a distribuição normal.`,
+  },
+  censored_one_group: {
+    ru: `В колонке групп одна группа: сравнивать нечего.`,
+    en: `The group column has one group: there is nothing to compare.`,
+    pt: `A coluna de grupos tem um só grupo: não há nada para comparar.`,
+  },
+  censored_too_many_terms: {
+    ru: `Обнаруженных значений {seen}, а коэффициентов {p}: модель слишком велика для этих данных. Уберите блоки или переменные.`,
+    en: `{seen} detected values for {p} coefficients: the model is too large for these data. Remove blocks or variables.`,
+    pt: `{seen} valores detetados para {p} coeficientes: o modelo é grande demais para estes dados. Retire blocos ou variáveis.`,
+  },
+  censored_all_below: {
+    ru: `Все значения ниже предела: {groups}. Среднее такой группы неизвестно, известно только, что оно мало; её отношения к другим группам показаны стрелкой.`,
+    en: `All values are below the limit: {groups}. The mean of such a group is unknown, only that it is low; its ratios to other groups are shown with an arrow.`,
+    pt: `Todos os valores estão abaixo do limite: {groups}. A média deste grupo é desconhecida, só se sabe que é baixa; as suas razões com outros grupos são mostradas com uma seta.`,
+  },
+  censored_mostly_below: {
+    ru: `Ниже предела больше {max}% значений: {groups}. Среднее здесь держится на предположении о распределении, а не на данных. Честнее назвать долю обнаруженных.`,
+    en: `More than {max}% of the values are below the limit: {groups}. Here the mean rests on the assumed distribution, not on the data. It is more honest to report the share of detected values.`,
+    pt: `Mais de {max}% dos valores estão abaixo do limite: {groups}. Aqui a média assenta na distribuição suposta, e não nos dados. É mais honesto indicar a proporção de valores detetados.`,
+  },
+  censored_small: {
+    ru: `Данных мало: n минус число коэффициентов = {df}, меньше {min}. Метод рассчитан на большие выборки, здесь P немного меньше верных, а ДИ немного уже.`,
+    en: `Few data: n minus the number of coefficients = {df}, below {min}. The method is meant for large samples; here the P values are slightly too small and the CIs slightly too narrow.`,
+    pt: `Poucos dados: n menos o número de coeficientes = {df}, abaixo de {min}. O método destina-se a amostras grandes; aqui os P são um pouco pequenos demais e os IC um pouco estreitos demais.`,
+  },
+  censored_unequal_spread: {
+    ru: `Разброс в группах разный, а модель считает его одинаковым. Сравнения групп с малым и большим разбросом неточны.`,
+    en: `The spread differs between the groups, but the model assumes it is equal. Comparisons between groups with small and large spread are inaccurate.`,
+    pt: `A dispersão difere entre os grupos, mas o modelo supõe-na igual. As comparações entre grupos com dispersão pequena e grande são imprecisas.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

@@ -450,6 +450,10 @@ def _example_signals(cfg: dict) -> list[dict]:
         roles = {k: cfg[k] for k in ("value", "event", "group", "unit") if k in cfg}
         names = list(roles.values()) + ([cfg["covariates"]] if "covariates" in cfg else [])
         rows = list(zip(*[me.column(example, n) for n in names]))
+    elif "limit" in cfg:  # предел обнаружения: отклик с ячейками «<0.05» — текстом, как в файле
+        roles = {k: cfg[k] for k in ("value", "group")}
+        names = list(roles.values())
+        rows = list(zip(*[me.column(example, n) for n in names]))
     elif "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
         names, roles = [cfg["column"]], {"value": cfg["column"]}
         rows = [(repr(v),) for v in me.numbers(me.column(example, cfg["column"]))]
@@ -723,6 +727,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_residues", {c: ("tests.censored_example", "residue_columns") for c in ("срок", "остаток")}),
     ("biostat_beetles", {c: ("tests.cox_data", "beetle_columns") for c in ("чашка", "обработка", "масса", "дни", "погиб")}),
     ("gehan_leukemia", {c: ("tests.survival_data", "gehan_columns") for c in ("группа", "недели", "событие")}),
     ("biostat_augmented", {c: ("tests.augmented_data", "augmented_columns") for c in ("блок", "сорт", "урожай")}),
