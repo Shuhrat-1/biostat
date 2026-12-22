@@ -310,3 +310,13 @@ def test_unbalanced_anova_needs_only_value_and_factor():
     methods = {m["method"]: m for m in available_methods(_profiles(NUM_AND_CAT))}
     assert methods["unbalanced_anova"]["optional_slots"] == [
         "factor_b", "factor_c", "block", "extraneous"]
+
+
+def test_methods_that_pick_columns_themselves_need_numeric_ones() -> None:
+    """Без файла — только планирование: раньше первым открывался кластерный анализ, хотя данных нет."""
+    from core.validation.parser import parse_file, suggest_methods
+    assert {m["method"] for m in suggest_methods([])} == {"replication_plan", "split_plot_plan", "sampling_scheme_power"}
+    labels = {m["method"] for m in suggest_methods(parse_file(b"a\tb\nx\tq\ny\tw\nx\tq\n").profiles)}
+    assert not labels & {"cluster_analysis", "principal_components", "icc", "manova", "discriminant_analysis", "batch_group_comparison"}
+    one = {m["method"] for m in suggest_methods(parse_file(b"g\ty\na\t1.5\nb\t2.5\na\t3.7\nb\t4.1\n").profiles)}
+    assert {"cluster_analysis", "batch_group_comparison"} <= one and not one & {"principal_components", "icc", "manova"}

@@ -1909,6 +1909,11 @@ _MULTI_VARIATE = frozenset({"multiple_regression", "regression_subsets", "stepwi
                             "model_cross_validation", "response_surface", "path_analysis"})
 
 
+# Методы, которые сами берут числовые колонки из таблицы: сколько их нужно, чтобы расчёт был возможен.
+_MIN_NUMERIC = {"describe_all": 1, "cluster_analysis": 1, "batch_group_comparison": 1, "principal_components": 2, "icc": 2,
+                "manova": 2, "discriminant_analysis": 2}
+
+
 def _slot_satisfiable(
     spec: MethodSpec, by_type: dict[ColumnType, list[str]]
 ) -> bool:
@@ -1919,8 +1924,8 @@ def _slot_satisfiable(
     работает по всем числовым — требует хотя бы одну.
     """
     have_numeric = len(by_type.get(_NUM, []))
-    if spec.method == "describe_all":
-        return have_numeric >= 1
+    if have_numeric < _MIN_NUMERIC.get(spec.method, 0):
+        return False
     if spec.method in ("sampling_scheme_power", "replication_plan", "split_plot_plan"):  # без данных
         return True
     if spec.method in _MULTI_VARIATE:  # отклик и не меньше двух x (гл. 14)
