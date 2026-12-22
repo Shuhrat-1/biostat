@@ -1265,6 +1265,39 @@ def _serial_checks(par: dict, terms: list[str], c: dict, ctx: Ctx) -> list[str]:
     return lines
 
 
+def _kappa(run: dict, ctx: Ctx) -> list[str] | None:
+    """Каппа Коэна: vcd::Kappa (κ и SE) и irr::kappa2 (z при κ = 0); частоты категорий — coin::mh_test."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("agreement"):
+        return None
+    ctx.packages |= {"vcd", "irr"}
+    ag, how = par["agreement"], par["weights"]
+    order = f"c({', '.join(_str(v) for v in par['levels'])})"
+    lines = [f"a <- as.character(d[[{_str(c['rater_a'])}]]); b <- as.character(d[[{_str(c['rater_b'])}]])",
+             f"ok <- !is.na(a) & !is.na(b); a <- factor(a[ok], levels = {order}); b <- factor(b[ok], levels = {order})",
+             "tab <- table(a, b); print(tab)",
+             f"K <- vcd::Kappa(tab{'' if how == 'none' else ', weights = ' + _str({'linear': 'Equal-Spacing', 'quadratic': 'Fleiss-Cohen'}[how])})",
+             f"k <- K${'Unweighted' if how == 'none' else 'Weighted'}; print(K)",
+             f"z0 <- irr::kappa2(cbind(as.integer(a), as.integer(b)), weight = {_str({'none': 'unweighted', 'linear': 'equal', 'quadratic': 'squared'}[how])})",
+             ctx.check("n", res["n"], "sum(tab)"), ctx.check(ctx.t["matches"], st["agreement"], "sum(diag(tab)) / sum(tab)"),
+             ctx.check("κ", st["kappa"], "k[[1]]"), ctx.check("SE", st["se"], "k[[2]]"), ctx.check("z", st["z"], "z0$statistic"),
+             ctx.check_p("P", res["p_value"], "2 * pnorm(-abs(z0$statistic))")]
+    if ag["ci_lower"] is not None:
+        q = f"qnorm({1 - par['alpha'] / 2!r}) * k[[2]] / (1 - k[[1]]^2)"
+        lines += [ctx.check(f"κ: {ctx.t['ci_lower']}", ag["ci_lower"], f"tanh(atanh(k[[1]]) - {q})"),
+                  ctx.check(f"κ: {ctx.t['ci_upper']}", ag["ci_upper"], f"tanh(atanh(k[[1]]) + {q})")]
+    for r in par["categories"]:
+        lv = _str(r["category"])
+        lines.append(ctx.check(f"{ctx.t['specific']} {r['category']}", r["agreement"],
+                               f"2 * tab[{lv}, {lv}] / (sum(tab[{lv}, ]) + sum(tab[, {lv}]))"))
+    if test := par.get("marginal_test"):
+        ctx.packages.add("coin")
+        lines += ["mh <- coin::mh_test(tab)", ctx.check(ctx.t["marginal"], test["chi2"], "as.numeric(coin::statistic(mh))"),
+                  ctx.check_p(f"{ctx.t['marginal']}: P", test["p"], "as.numeric(coin::pvalue(mh))")]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1275,7 +1308,7 @@ TEMPLATES: dict[str, Template] = {
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
-    "serial_regression": _serial,
+    "serial_regression": _serial, "cohen_kappa": _kappa,
 }
 
 

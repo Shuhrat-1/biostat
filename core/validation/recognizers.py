@@ -121,6 +121,32 @@ def _pair_is_known(ctx: Context) -> bool:
     return _assigned_pair(ctx) is not None or _named_label_pair(ctx) is not None
 
 
+def _rater_columns(ctx: Context) -> list[str]:
+    """Колонки двух наблюдателей с общей шкалой: назначенные в форме или видные по именам."""
+    assigned = [c for c in (ctx.role("rater_a"), ctx.role("rater_b")) if c]
+    found = assigned if len(assigned) == 2 else [c for c in ctx.table.header if names.is_rater(c)]
+    if len(found) != 2 or not _same_scale(ctx, *found):
+        return []
+    return found
+
+
+def _same_scale(ctx: Context, a: str, b: str) -> bool:
+    """Одни и те же 2–10 категорий: различается не больше трети — редкую мог не встретить один из двоих [BioStat]."""
+    first, second = _label_set(ctx, a), _label_set(ctx, b)
+    common, both = first & second, first | second
+    return len(common) >= 2 and len(both) <= 10 and len(both - common) <= len(both) / 3
+
+
+@rule("M.1", "M", "M.kappa", STRONG, "предл.: Cohen 1960; порог BioStat")
+def two_raters(ctx: Context) -> Signal | None:
+    """Два наблюдателя оценили одни объекты по одной шкале категорий."""
+    found = _rater_columns(ctx)
+    if not found:
+        return None
+    return Signal("Колонки «{a}» и «{b}» — два наблюдателя с одной шкалой: согласие измеряет каппа"
+                  " Коэна.", {"a": found[0], "b": found[1]})
+
+
 @rule("R2.1", "R2", "G1", STRONG, "кн. стр. 501")
 def binary_response(ctx: Context) -> Signal | None:
     v = _response_values(ctx)
@@ -284,13 +310,20 @@ def label_response(ctx: Context) -> Signal | None:
         return Signal("Отклик — метки, а не числа: порядковая регрессия или таблица частот.",
                       {"variant": "response"})
     labels = [c for c in ctx.columns_of("categorical") if not ctx.limit_cells(c)]  # «<0.05» — числа, а не метки
+    if resp is None and _rater_columns(ctx):
+        return None  # два наблюдателя: решает M.1
     if resp is None and not ctx.columns_of("numeric") and len(labels) >= 2:
         if len(labels) == 2 and _same_two_labels(ctx, *labels):
             if _pair_is_known(ctx):  # до/после назначены или видны по именам: решает B0.1
                 return None
             return Signal("Две колонки с одними и теми же двумя метками: связь двух признаков —"
                           " таблица сопряжённости; одна метка дважды у тех же объектов (до и после) —"
-                          " тест Мак-Немара.", {"variant": "same_labels"}, strength=HINT)
+                          " тест Мак-Немара; оценки двух наблюдателей — каппа Коэна.",
+                          {"variant": "same_labels"}, strength=HINT)
+        if len(labels) == 2 and _same_scale(ctx, *labels):
+            return Signal("Две колонки с одними и теми же категориями: оценки двух наблюдателей — каппа"
+                          " Коэна; два разных признака — таблица сопряжённости.",
+                          {"variant": "same_scale"}, strength=HINT)
         return Signal("В файле только колонки меток: таблица сопряжённости или порядковые баллы.",
                       {"variant": "file"})
     return None

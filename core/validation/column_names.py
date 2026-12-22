@@ -69,6 +69,11 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "pt": ("censura", "censurado"),
         "ru": ("цензура", "цензурировано", "цензурирование", "ценз"),
     },
+    "rater": {  # кто оценивал: эксперты, наблюдатели, приборы
+        "en": ("rater", "observer", "expert", "judge", "assessor", "evaluator", "scorer", "examiner"),
+        "pt": ("avaliador", "observador", "perito", "juiz", "examinador"),
+        "ru": ("эксперт", "наблюдатель", "оценщик", "судья", "учетчик", "учётчик"),
+    },
     "control": {
         "en": ("control", "ctrl", "ck", "check", "untreated", "standard"),
         "pt": ("controle", "controlo", "testemunha", "padrao", "testigo"),
@@ -162,6 +167,11 @@ def is_before(name: str) -> bool:
 def is_after(name: str) -> bool:
     """Имя колонки похоже на измерение «после»."""
     return _has(name, "after") or _numbered_time(name, _SECOND)
+
+
+def is_rater(name: str) -> bool:
+    """Имя колонки похоже на наблюдателя: «эксперт 1», «rater_A»."""
+    return _has(name, "rater")
 
 
 def is_control(level: str) -> bool:

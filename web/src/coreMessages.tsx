@@ -616,6 +616,46 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `After accounting for ρ the residuals are still correlated (Ljung–Box, P = {p}). There may be seasonality or a bend in the trend: look at the autocorrelation plot.`,
     pt: `Depois de considerar ρ, os resíduos continuam correlacionados (Ljung–Box, P = {p}). Pode haver sazonalidade ou uma curva na tendência: veja o gráfico de autocorrelação.`,
   },
+  kappa_one_level: {
+    ru: `Все оценки в одной категории: случайное согласие тоже 100%, и каппа не определена.`,
+    en: `All ratings are in one category: chance agreement is also 100% and kappa is undefined.`,
+    pt: `Todas as classificações estão numa categoria: a concordância por acaso também é 100% e o kappa não está definido.`,
+  },
+  kappa_many_levels: {
+    ru: `Категорий {k}, больше {max}: это похоже на измерения, а не на категории. Для чисел смотрят разности двух измерений, а не совпадения.`,
+    en: `{k} categories, more than {max}: these look like measurements, not categories. For numbers, look at the differences between the two measurements, not at matches.`,
+    pt: `{k} categorias, mais de {max}: parecem medições e não categorias. Para números veem-se as diferenças entre as duas medições, não as coincidências.`,
+  },
+  kappa_order: {
+    ru: `Порядок категорий не задан, взят такой: {levels}. Веса считают шаги по нему: проверьте и при необходимости впишите свой.`,
+    en: `The order of the categories is not set, this one is used: {levels}. The weights count steps along it: check it and enter your own if needed.`,
+    pt: `A ordem das categorias não foi indicada, usa-se esta: {levels}. Os pesos contam passos nessa ordem: verifique-a e indique a sua se for preciso.`,
+  },
+  kappa_use_weights: {
+    ru: `Категории упорядочены, а промах на одну здесь считается полным несогласием. Чтобы засчитать близкие оценки, выберите веса.`,
+    en: `The categories are ordered, yet a miss by one counts here as full disagreement. To give credit for close ratings, choose weights.`,
+    pt: `As categorias são ordenadas, mas falhar por uma conta aqui como desacordo total. Para contar classificações próximas, escolha pesos.`,
+  },
+  kappa_perfect: {
+    ru: `Все оценки совпали. ДИ каппы по этой формуле не построить: смотрите ДИ доли совпадений.`,
+    en: `All ratings match. This formula gives no CI for kappa: look at the CI of the share of matches.`,
+    pt: `Todas as classificações coincidem. Esta fórmula não dá IC para o kappa: veja o IC da proporção de coincidências.`,
+  },
+  kappa_small: {
+    ru: `Объектов {n}, из них вне самой частой категории около {rest}. Этого мало: настоящий ДИ каппы шире показанного.`,
+    en: `{n} units, about {rest} of them outside the most frequent category. This is few: the true CI of kappa is wider than shown.`,
+    pt: `{n} unidades, cerca de {rest} fora da categoria mais frequente. É pouco: o verdadeiro IC do kappa é mais largo do que o mostrado.`,
+  },
+  kappa_paradox: {
+    ru: `Совпадений {p}%, а каппа невелика: «{level}» занимает {share}% оценок, и почти столько же совпадений дал бы случай. Приведите в отчёте и каппу, и согласие по категориям.`,
+    en: `{p}% of the ratings match, yet kappa is modest: “{level}” takes {share}% of the ratings, and chance alone would give almost as many matches. Report both kappa and the agreement by category.`,
+    pt: `{p}% das classificações coincidem, mas o kappa é modesto: «{level}» ocupa {share}% das classificações e o acaso daria quase tantas coincidências. Indique no relatório o kappa e a concordância por categoria.`,
+  },
+  kappa_bias: {
+    ru: `Наблюдатели пользуются категориями с разной частотой (тест Стюарта–Максвелла, P = {p}): один из них строже. Договоритесь об определениях категорий.`,
+    en: `The raters use the categories with different frequency (Stuart–Maxwell test, P = {p}): one of them is stricter. Agree on the definitions of the categories.`,
+    pt: `Os avaliadores usam as categorias com frequência diferente (teste de Stuart–Maxwell, P = {p}): um deles é mais severo. Combinem as definições das categorias.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

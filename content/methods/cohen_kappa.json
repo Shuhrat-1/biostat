@@ -1,0 +1,385 @@
+{
+ "id": "cohen_kappa",
+ "leaf": "M.kappa",
+ "example": {
+  "data": "biostat_raters",
+  "rater_a": "эксперт А",
+  "rater_b": "эксперт Б",
+  "levels": "нет, слабое, среднее, сильное"
+ },
+ "ru": {
+  "description": "Каппа Коэна: согласие двух экспертов, приборов или методов по категориям, простая и взвешенная, с ДИ, согласием по каждой категории и проверкой, не строже ли один из них; место на карте BioStat.",
+  "summary": "измеряет, насколько два наблюдателя сходятся в категориях сверх того, что дал бы случай",
+  "lead": "Два эксперта оценили поражение одних и тех же листьев. Насколько их оценкам можно верить? Доля совпадений обманывает: если почти все листья здоровы, оба будут часто говорить «здоров» и совпадать случайно. Каппа вычитает случайные совпадения.",
+  "idea": [
+   "Каппа сравнивает две доли: сколько оценок совпало и сколько совпало бы, если бы второй эксперт ставил свои оценки наугад, но так же часто. 0 — не лучше случая, 1 — полное согласие [предл.: Cohen 1960].",
+   "Если категории упорядочены, спутать «слабое» со «средним» не так страшно, как с «сильным». Веса засчитывают близкие оценки частично [предл.: Cohen 1968].",
+   "Одно число скрывает, где эксперты расходятся. Поэтому рядом стоит согласие по каждой категории [предл.: Cicchetti & Feinstein 1990]."
+  ],
+  "formulas": [
+   {
+    "title": "Каппа",
+    "tex": "\\kappa = \\frac{p_o - p_e}{1 - p_e},\\qquad p_o = \\sum_i p_{ii},\\qquad p_e = \\sum_i p_{i\\cdot}\\,p_{\\cdot i}",
+    "text_after": "$p_o$ — доля совпадений, $p_e$ — доля, ожидаемая случайно [предл.: Cohen 1960]. SE считается по формуле для больших выборок [предл.: Fleiss, Cohen & Everitt 1969], ДИ строится на шкале arctanh и не выходит за 1 [BioStat]."
+   },
+   {
+    "title": "Взвешенная каппа",
+    "tex": "p_o = \\sum_{i,j} w_{ij}\\,p_{ij},\\qquad p_e = \\sum_{i,j} w_{ij}\\,p_{i\\cdot}\\,p_{\\cdot j},\\qquad w_{ij} = 1 - \\frac{(i - j)^2}{(k - 1)^2}",
+    "text_after": "Это квадратичные веса. У линейных вместо квадрата стоит модуль: $w_{ij} = 1 - |i - j|/(k - 1)$. Для двух категорий все варианты совпадают."
+   },
+   {
+    "title": "Согласие по категории",
+    "tex": "s_i = \\frac{2\\,n_{ii}}{n_{i\\cdot} + n_{\\cdot i}}",
+    "text_after": "Если один отнёс объект к категории *i*, с такой вероятностью её же назвал другой."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat (имитация): ⟦n⟧ листьев, два эксперта, степень поражения «нет», «слабое», «среднее», «сильное». Совпадений ⟦m⟧ из ⟦n⟧ (⟦share:.0f⟧%), случайно совпало бы ⟦chance:.0f⟧%. κ = ⟦k:.2f⟧ (95% ДИ ⟦lo:.2f⟧–⟦hi:.2f⟧). Почти все промахи — на соседнюю категорию, поэтому с квадратичными весами κ = ⟦kw:.2f⟧ (⟦lw:.2f⟧–⟦hw:.2f⟧). Хуже всего эксперты сходятся в «слабом»: согласие ⟦ag_2:.0f⟧%, у «нет» ⟦ag_1:.0f⟧%. Эксперт Б строже: «нет» он поставил ⟦b_1⟧ раз, а эксперт А ⟦a_1⟧; тест Стюарта–Максвелла, P ⟦pbias:p⟧."
+  },
+  "pros": [
+   "**Не поддаётся на случайные совпадения:** сравнивает с тем, что дал бы случай [предл.: Cohen 1960].",
+   "**Показывает, где расходятся:** согласие по каждой категории и таблица оценок [BioStat].",
+   "**Отличает разброс от предвзятости:** отдельный тест говорит, не строже ли один эксперт [BioStat]."
+  ],
+  "cons": [
+   "**Мала, когда одна категория преобладает:** совпадений может быть 90%, а каппа 0.4. При этом будет пометка [предл.: Cicchetti & Feinstein 1990].",
+   "**Веса меняют число:** квадратичные почти всегда дают больше. Выберите их до расчёта и назовите в отчёте [BioStat].",
+   "**Только два наблюдателя и категории:** для измерений числом совпадения не считают [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Одни и те же объекты",
+    "meaning": "В строке стоят две оценки одного листа, растения или пробы.",
+    "biostat": "Не проверяется. Строка с одной оценкой исключается, и об этом будет сообщение."
+   },
+   {
+    "name": "Оценки сделаны независимо",
+    "meaning": "Второй эксперт не видел оценок первого.",
+    "biostat": "Не проверяется: это вопрос к тому, как собирали данные."
+   },
+   {
+    "name": "Объектов достаточно",
+    "meaning": "SE верна для больших выборок. На малых ДИ слишком узкий.",
+    "biostat": "Проверяется: пометка, если объектов меньше 30 или вне самой частой категории их меньше 10."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит в разделе «Проверить измерения». Сигнал M.1 ведёт сюда, когда две колонки названы как наблюдатели («эксперт 1», «rater A») и в них одни и те же категории.",
+   "Если имена ничего не говорят, а категории общие, карта даёт подсказку R2.5: это могут быть и два наблюдателя, и два разных признака."
+  ],
+  "neighbours": [
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5#same_scale"
+    ],
+    "when": "две колонки — разные признаки одних объектов",
+    "advantage": "Проверяет, связаны ли признаки",
+    "cost": "Связь — не согласие: эксперты, которые всегда расходятся на шаг, связаны полностью"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "одно и то же «да/нет» до и после обработки",
+    "advantage": "Говорит, изменилась ли доля",
+    "cost": "Не говорит, насколько похожи оценки"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5#response"
+    ],
+    "when": "нужно узнать, от чего зависит оценка: от сорта, обработки",
+    "advantage": "Сравнивает варианты по упорядоченным категориям",
+    "cost": "Считает каждую оценку верной"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1"
+    ],
+    "text": "На этих данных карта узнаёт двух экспертов по именам колонок."
+   },
+   {
+    "signals": [
+     "R2.5#same_scale"
+    ],
+    "text": "Переименуйте колонки в «q1» и «q2»: останется только подсказка, решать будете вы."
+   },
+   {
+    "signals": [],
+    "text": "Посчитайте κ без весов и с весами. Большая разница значит, что промахи в основном на соседнюю категорию."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите на таблицу оценок. Объекты по одну сторону от диагонали — один эксперт строже другого."
+   }
+  ],
+  "next": "В отчёте назовите число объектов, каппу с ДИ, веса и долю совпадений. Если согласие слабое, сначала договоритесь об определениях категорий, а потом повторите оценку. Чтобы сравнить обработки по таким оценкам, откройте **[порядковую регрессию](method:ordinal_regression)**.",
+  "sources": {
+   "model": "[предл.: Cohen 1960; Cohen 1968; Fleiss, Cohen & Everitt 1969; Cicchetti & Feinstein 1990].",
+   "pros_cons": "[предл.: Cicchetti & Feinstein 1990]; [BioStat].",
+   "assumptions": "[предл.: Cohen 1960]; [BioStat]."
+  },
+  "symbols": [
+   "po_pe",
+   "pij_kap",
+   "wij_kap",
+   "si_kap",
+   "k_kap"
+  ]
+ },
+ "en": {
+  "description": "Cohen’s kappa: agreement of two experts, instruments or methods on categories, plain and weighted, with a CI, agreement in each category and a check whether one of them is stricter; the place on the BioStat map.",
+  "summary": "measures how far two raters agree on categories beyond what chance would give",
+  "lead": "Two experts rated the damage of the same leaves. How far can their ratings be trusted? The share of matches is misleading: if almost all leaves are healthy, both will often say “healthy” and match by chance. Kappa subtracts the chance matches.",
+  "idea": [
+   "Kappa compares two shares: how many ratings matched and how many would match if the second expert gave the same ratings at random, just as often. 0 is no better than chance, 1 is full agreement [proposed: Cohen 1960].",
+   "If the categories are ordered, taking “slight” for “medium” is not as bad as taking it for “severe”. Weights count close ratings in part [proposed: Cohen 1968].",
+   "A single number hides where the experts differ. So the agreement in each category stands alongside [proposed: Cicchetti & Feinstein 1990]."
+  ],
+  "formulas": [
+   {
+    "title": "Kappa",
+    "tex": "\\kappa = \\frac{p_o - p_e}{1 - p_e},\\qquad p_o = \\sum_i p_{ii},\\qquad p_e = \\sum_i p_{i\\cdot}\\,p_{\\cdot i}",
+    "text_after": "$p_o$ is the share of matches, $p_e$ the share expected by chance [proposed: Cohen 1960]. The SE uses the large-sample formula [proposed: Fleiss, Cohen & Everitt 1969], the CI is built on the arctanh scale and does not go beyond 1 [BioStat]."
+   },
+   {
+    "title": "Weighted kappa",
+    "tex": "p_o = \\sum_{i,j} w_{ij}\\,p_{ij},\\qquad p_e = \\sum_{i,j} w_{ij}\\,p_{i\\cdot}\\,p_{\\cdot j},\\qquad w_{ij} = 1 - \\frac{(i - j)^2}{(k - 1)^2}",
+    "text_after": "These are quadratic weights. Linear ones have the absolute value in place of the square: $w_{ij} = 1 - |i - j|/(k - 1)$. For two categories all versions coincide."
+   },
+   {
+    "title": "Agreement in a category",
+    "tex": "s_i = \\frac{2\\,n_{ii}}{n_{i\\cdot} + n_{\\cdot i}}",
+    "text_after": "If one expert put a unit into category *i*, this is how likely the other named it too."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data (simulated): ⟦n⟧ leaves, two experts, damage “none”, “slight”, “medium”, “severe”. ⟦m⟧ ratings out of ⟦n⟧ matched (⟦share:.0f⟧%), chance would give ⟦chance:.0f⟧%. κ = ⟦k:.2f⟧ (95% CI ⟦lo:.2f⟧–⟦hi:.2f⟧). Almost all misses are by one category, so with quadratic weights κ = ⟦kw:.2f⟧ (⟦lw:.2f⟧–⟦hw:.2f⟧). The experts agree worst on “slight”: ⟦ag_2:.0f⟧%, against ⟦ag_1:.0f⟧% for “none”. The second expert is stricter: “none” was given ⟦b_1⟧ times, by the first expert ⟦a_1⟧ times; Stuart–Maxwell test, P ⟦pbias:p⟧."
+  },
+  "pros": [
+   "**Not fooled by chance matches:** it compares with what chance would give [proposed: Cohen 1960].",
+   "**Shows where the experts differ:** agreement in each category and the table of ratings [BioStat].",
+   "**Tells scatter from bias:** a separate test says whether one expert is stricter [BioStat]."
+  ],
+  "cons": [
+   "**Small when one category prevails:** 90% of the ratings can match while kappa is 0.4. A note appears then [proposed: Cicchetti & Feinstein 1990].",
+   "**Weights change the number:** quadratic ones almost always give more. Choose them before the calculation and name them in the report [BioStat].",
+   "**Only two raters and categories:** for numeric measurements matches are not counted [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The same units",
+    "meaning": "A row holds two ratings of one leaf, plant or sample.",
+    "biostat": "Not checked. A row with one rating is excluded, and a message says so."
+   },
+   {
+    "name": "Ratings were given independently",
+    "meaning": "The second expert did not see the ratings of the first.",
+    "biostat": "Not checked: this is about how the data were collected."
+   },
+   {
+    "name": "There are enough units",
+    "meaning": "The SE holds for large samples. On small ones the CI is too narrow.",
+    "biostat": "Checked: a note appears with fewer than 30 units or fewer than 10 outside the most frequent category."
+   }
+  ],
+  "map_intro": [
+   "On the map the method is in the “Check the measurements” section. Signal M.1 leads here when two columns are named like raters (“expert 1”, “rater A”) and hold the same categories.",
+   "If the names say nothing but the categories are shared, the map gives hint R2.5: these can be two raters or two different traits."
+  ],
+  "neighbours": [
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5#same_scale"
+    ],
+    "when": "the two columns are different traits of the same units",
+    "advantage": "Checks whether the traits are associated",
+    "cost": "Association is not agreement: experts who always differ by one step are fully associated"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "the same “yes/no” before and after a treatment",
+    "advantage": "Says whether the share has changed",
+    "cost": "Does not say how alike the ratings are"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5#response"
+    ],
+    "when": "you want to know what the rating depends on: variety, treatment",
+    "advantage": "Compares treatments on ordered categories",
+    "cost": "Takes every rating as correct"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1"
+    ],
+    "text": "On these data the map recognizes two experts by the names of the columns."
+   },
+   {
+    "signals": [
+     "R2.5#same_scale"
+    ],
+    "text": "Rename the columns to “q1” and “q2”: only a hint remains, and the choice is yours."
+   },
+   {
+    "signals": [],
+    "text": "Compute κ without weights and with them. A large difference means that the misses are mostly by one category."
+   },
+   {
+    "signals": [],
+    "text": "Look at the table of ratings. Units on one side of the diagonal mean that one expert is stricter than the other."
+   }
+  ],
+  "next": "In a report give the number of units, kappa with a CI, the weights and the share of matches. If agreement is weak, first agree on the definitions of the categories, then rate again. To compare treatments by such ratings, open **[ordinal regression](method:ordinal_regression)**.",
+  "sources": {
+   "model": "[proposed: Cohen 1960; Cohen 1968; Fleiss, Cohen & Everitt 1969; Cicchetti & Feinstein 1990].",
+   "pros_cons": "[proposed: Cicchetti & Feinstein 1990]; [BioStat].",
+   "assumptions": "[proposed: Cohen 1960]; [BioStat]."
+  },
+  "symbols": [
+   "po_pe",
+   "pij_kap",
+   "wij_kap",
+   "si_kap",
+   "k_kap"
+  ]
+ },
+ "pt": {
+  "description": "Kappa de Cohen: concordância de dois peritos, aparelhos ou métodos em categorias, simples e ponderado, com IC, concordância em cada categoria e verificação se um deles é mais severo; o lugar no mapa do BioStat.",
+  "summary": "mede até que ponto dois avaliadores concordam nas categorias para além do que daria o acaso",
+  "lead": "Dois peritos classificaram os danos das mesmas folhas. Até que ponto se pode confiar nas classificações? A proporção de coincidências engana: se quase todas as folhas estão sãs, ambos dirão muitas vezes «sã» e coincidirão por acaso. O kappa subtrai as coincidências por acaso.",
+  "idea": [
+   "O kappa compara duas proporções: quantas classificações coincidiram e quantas coincidiriam se o segundo perito desse as suas ao acaso, com a mesma frequência. 0 não é melhor do que o acaso, 1 é concordância total [proposta: Cohen 1960].",
+   "Se as categorias são ordenadas, confundir «ligeiro» com «médio» não é tão grave como confundi-lo com «forte». Os pesos contam em parte as classificações próximas [proposta: Cohen 1968].",
+   "Um só número esconde onde os peritos divergem. Por isso ao lado está a concordância em cada categoria [proposta: Cicchetti & Feinstein 1990]."
+  ],
+  "formulas": [
+   {
+    "title": "Kappa",
+    "tex": "\\kappa = \\frac{p_o - p_e}{1 - p_e},\\qquad p_o = \\sum_i p_{ii},\\qquad p_e = \\sum_i p_{i\\cdot}\\,p_{\\cdot i}",
+    "text_after": "$p_o$ é a proporção de coincidências, $p_e$ a esperada por acaso [proposta: Cohen 1960]. O SE usa a fórmula para amostras grandes [proposta: Fleiss, Cohen & Everitt 1969], o IC constrói-se na escala arctanh e não passa de 1 [BioStat]."
+   },
+   {
+    "title": "Kappa ponderado",
+    "tex": "p_o = \\sum_{i,j} w_{ij}\\,p_{ij},\\qquad p_e = \\sum_{i,j} w_{ij}\\,p_{i\\cdot}\\,p_{\\cdot j},\\qquad w_{ij} = 1 - \\frac{(i - j)^2}{(k - 1)^2}",
+    "text_after": "Estes são os pesos quadráticos. Os lineares têm o módulo em vez do quadrado: $w_{ij} = 1 - |i - j|/(k - 1)$. Com duas categorias todas as versões coincidem."
+   },
+   {
+    "title": "Concordância numa categoria",
+    "tex": "s_i = \\frac{2\\,n_{ii}}{n_{i\\cdot} + n_{\\cdot i}}",
+    "text_after": "Se um perito pôs uma unidade na categoria *i*, esta é a probabilidade de o outro a ter indicado também."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat (simulados): ⟦n⟧ folhas, dois peritos, danos «nenhum», «ligeiro», «médio», «forte». Coincidiram ⟦m⟧ classificações de ⟦n⟧ (⟦share:.0f⟧%), o acaso daria ⟦chance:.0f⟧%. κ = ⟦k:.2f⟧ (IC 95% ⟦lo:.2f⟧–⟦hi:.2f⟧). Quase todas as falhas são por uma categoria, por isso com pesos quadráticos κ = ⟦kw:.2f⟧ (⟦lw:.2f⟧–⟦hw:.2f⟧). Os peritos concordam pior no «ligeiro»: ⟦ag_2:.0f⟧%, contra ⟦ag_1:.0f⟧% em «nenhum». O segundo perito é mais severo: deu «nenhum» ⟦b_1⟧ vezes, e o primeiro ⟦a_1⟧; teste de Stuart–Maxwell, P ⟦pbias:p⟧."
+  },
+  "pros": [
+   "**Não se deixa enganar por coincidências ao acaso:** compara com o que daria o acaso [proposta: Cohen 1960].",
+   "**Mostra onde divergem:** concordância em cada categoria e tabela das classificações [BioStat].",
+   "**Distingue dispersão de enviesamento:** um teste à parte diz se um perito é mais severo [BioStat]."
+  ],
+  "cons": [
+   "**É pequeno quando uma categoria predomina:** podem coincidir 90% das classificações e o kappa ser 0.4. Aparece então uma nota [proposta: Cicchetti & Feinstein 1990].",
+   "**Os pesos mudam o número:** os quadráticos dão quase sempre mais. Escolha-os antes do cálculo e indique-os no relatório [BioStat].",
+   "**Só dois avaliadores e categorias:** para medições numéricas não se contam coincidências [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "As mesmas unidades",
+    "meaning": "Numa linha estão duas classificações da mesma folha, planta ou amostra.",
+    "biostat": "Não é verificado. Uma linha com uma só classificação é excluída, e uma mensagem di-lo."
+   },
+   {
+    "name": "Classificações independentes",
+    "meaning": "O segundo perito não viu as classificações do primeiro.",
+    "biostat": "Não é verificado: depende de como se recolheram os dados."
+   },
+   {
+    "name": "Há unidades suficientes",
+    "meaning": "O SE vale para amostras grandes. Nas pequenas o IC é estreito demais.",
+    "biostat": "Verificado: aparece uma nota com menos de 30 unidades ou menos de 10 fora da categoria mais frequente."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está na secção «Verificar as medições». O sinal M.1 conduz aqui quando duas colunas têm nomes de avaliadores («perito 1», «rater A») e as mesmas categorias.",
+   "Se os nomes nada dizem mas as categorias são comuns, o mapa dá a sugestão R2.5: podem ser dois avaliadores ou dois atributos diferentes."
+  ],
+  "neighbours": [
+   {
+    "method": "contingency_test",
+    "signals": [
+     "R2.5#same_scale"
+    ],
+    "when": "as duas colunas são atributos diferentes das mesmas unidades",
+    "advantage": "Verifica se os atributos estão associados",
+    "cost": "Associação não é concordância: peritos que divergem sempre por um passo estão totalmente associados"
+   },
+   {
+    "method": "mcnemar_test",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "o mesmo «sim/não» antes e depois de um tratamento",
+    "advantage": "Diz se a proporção mudou",
+    "cost": "Não diz até que ponto as classificações se parecem"
+   },
+   {
+    "method": "ordinal_regression",
+    "signals": [
+     "R2.5#response"
+    ],
+    "when": "quer saber de que depende a classificação: variedade, tratamento",
+    "advantage": "Compara tratamentos em categorias ordenadas",
+    "cost": "Toma cada classificação por certa"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1"
+    ],
+    "text": "Nestes dados o mapa reconhece dois peritos pelos nomes das colunas."
+   },
+   {
+    "signals": [
+     "R2.5#same_scale"
+    ],
+    "text": "Mude os nomes das colunas para «q1» e «q2»: fica só uma sugestão, e a escolha é sua."
+   },
+   {
+    "signals": [],
+    "text": "Calcule κ sem pesos e com eles. Uma diferença grande significa que as falhas são sobretudo por uma categoria."
+   },
+   {
+    "signals": [],
+    "text": "Veja a tabela das classificações. Unidades de um só lado da diagonal significam que um perito é mais severo do que o outro."
+   }
+  ],
+  "next": "No relatório indique o número de unidades, o kappa com IC, os pesos e a proporção de coincidências. Se a concordância for fraca, combinem primeiro as definições das categorias e repitam a classificação. Para comparar tratamentos com estas classificações, abra a **[regressão ordinal](method:ordinal_regression)**.",
+  "sources": {
+   "model": "[proposta: Cohen 1960; Cohen 1968; Fleiss, Cohen & Everitt 1969; Cicchetti & Feinstein 1990].",
+   "pros_cons": "[proposta: Cicchetti & Feinstein 1990]; [BioStat].",
+   "assumptions": "[proposta: Cohen 1960]; [BioStat]."
+  },
+  "symbols": [
+   "po_pe",
+   "pij_kap",
+   "wij_kap",
+   "si_kap",
+   "k_kap"
+  ]
+ }
+}

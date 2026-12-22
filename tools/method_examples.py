@@ -2025,6 +2025,22 @@ def _yearly(cfg: dict) -> dict:
             "hi": 10 * r["ci_upper"], "p": r["p"], "b0a": -10 * r["ols_estimate"], "p0": r["ols_p"], "ratio": r["se"] / r["ols_se"]}
 
 
+
+def _raters(cfg: dict) -> dict:
+    """cohen_kappa: k, lo, hi, share, chance — простая; kw, lw, hw — квадратичные веса; ag_<i>, a_<i>, b_<i> по категориям."""
+    from core.stats.kappa import cohen_kappa
+
+    plain, weighted = (cohen_kappa(_example_table(cfg), cfg["rater_a"], cfg["rater_b"], weights=w, levels=cfg["levels"])
+                       for w in ("none", "quadratic"))
+    a, w = plain.parameters["agreement"], weighted.parameters["agreement"]
+    out = {"n": plain.n, "m": a["matches"], "share": 100 * a["match_share"], "chance": 100 * plain.statistics["expected_agreement"],
+           "k": a["kappa"], "lo": a["ci_lower"], "hi": a["ci_upper"], "kw": w["kappa"], "lw": w["ci_lower"], "hw": w["ci_upper"],
+           "top": plain.statistics["kappa_max"], "pbias": plain.parameters["marginal_test"]["p"]}
+    for i, r in enumerate(plain.parameters["categories"], start=1):
+        out |= {f"ag_{i}": 100 * r["agreement"], f"a_{i}": r["n_first"], f"b_{i}": r["n_second"]}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2059,7 +2075,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
            "censored_regression": _residues, "censored_km": _residues_km,
-           "serial_regression": _yearly}
+           "serial_regression": _yearly, "cohen_kappa": _raters}
 
 
 def example_values(method: str, cfg: dict) -> dict:

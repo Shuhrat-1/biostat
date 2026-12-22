@@ -457,6 +457,20 @@ BIOSTAT_RULES = [
           "independent observations, n(1 − ρ)/(1 + ρ), or when ρ exceeds 0.9, where a trend cannot be told from a random walk.",
           "Regressão com AR(1): há um aviso com menos de 15 observações, quando a série vale menos de 15 observações "
           "independentes, n(1 − ρ)/(1 + ρ), ou quando ρ passa de 0.9 e a tendência não se distingue de um passeio aleatório."),
+    _rule(['@rule("M.1"', "редкую мог не встретить один из двоих"],
+          "Два наблюдателя на карте: в двух колонках от 2 до 10 категорий, и различается не больше трети из них.",
+          "Two raters on the map: the two columns hold 2 to 10 categories and at most a third of them differ.",
+          "Dois avaliadores no mapa: as duas colunas têm de 2 a 10 categorias e difere no máximo um terço delas."),
+    _rule(["_MIN_N, _MIN_REST = 30, 10", "_PARADOX = (0.8, 0.6)", "_MAX_LEVELS = 20"],
+          "Каппа Коэна: ДИ строится на шкале arctanh κ; предупреждение, если объектов меньше 30 или вне самой частой "
+          "категории их меньше 10, и если совпадений не меньше 80%, а каппа ниже 0.6. Больше 20 категорий — отказ: "
+          "это измерения.",
+          "Cohen’s kappa: the CI is built on the arctanh κ scale; a warning appears with fewer than 30 units or fewer than "
+          "10 outside the most frequent category, and when at least 80% of ratings match but kappa is below 0.6. More than "
+          "20 categories are refused: these are measurements.",
+          "Kappa de Cohen: o IC constrói-se na escala arctanh κ; há um aviso com menos de 30 unidades ou menos de 10 fora da "
+          "categoria mais frequente, e quando pelo menos 80% das classificações coincidem mas o kappa fica abaixo de 0.6. "
+          "Mais de 20 categorias são recusadas: são medições."),
 ]
 
 
@@ -741,7 +755,7 @@ GROUP_IDS = {  # якоря групп; ключи — группы CATALOG (т�
     "Сравнение двух групп": "two-groups", "Парные измерения": "paired",
     "Сравнение нескольких групп": "several-groups", "Связь переменных": "relationships",
     "Время до события": "time-to-event",
-    "Предел обнаружения": "detection-limit",
+    "Предел обнаружения": "detection-limit", "Согласие измерений": "agreement",
     "Проверка допущений": "assumptions", "Планирование опыта": "planning",
 }
 AUDIT_ID = json.loads(REFERENCE.read_text(encoding="utf-8"))["audit"]

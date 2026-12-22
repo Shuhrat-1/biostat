@@ -26,7 +26,7 @@ KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd
         "stability_regression": "structured", "heritability": "structured",
         "alpha_lattice_anova": "structured", "augmented_rcbd": "structured", "path_analysis": "path", "kaplan_meier": "categorical",
         "cox_regression": "by_table", "censored_regression": "by_table",
-        "censored_km": "by_table", "serial_regression": "by_table"}
+        "censored_km": "by_table", "serial_regression": "by_table", "cohen_kappa": "by_table"}
 
 
 def _example(name: str):

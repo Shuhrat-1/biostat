@@ -225,7 +225,7 @@ def test_two_columns_of_the_same_two_labels_hint_contingency_or_mcnemar():
     fired = _run({"q1": YES_NO, "q2": YES_NO[3:] + YES_NO[:3]}, {})  # имена ничего не говорят
     sig = fired["R2.5"]
     assert sig["message"]["params"]["variant"] == "same_labels" and sig["strength"] == HINT
-    assert TARGETS["ordinal_or_contingency#same_labels"] == ["R2.contingency", "B0.paired.mcnemar"]
+    assert TARGETS["ordinal_or_contingency#same_labels"] == ["R2.contingency", "B0.paired.mcnemar", "M.kappa"]
     other = _run({"smoker": YES_NO, "sex": ["м", "ж"] * 5}, {})
     assert other["R2.5"]["message"]["params"]["variant"] == "file" and other["R2.5"]["strength"] == STRONG
 

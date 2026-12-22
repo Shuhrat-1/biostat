@@ -741,6 +741,9 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "cohen_kappa" and params.get("agreement"):
+        out["raters"] = {"first": params["first"], "second": params["second"], "levels": params["levels"],
+                         "counts": params["table"]["counts"]}
     if method == "serial_regression" and params.get("fitted_table"):
         out["serial"] = _serial(params)
     if method == "censored_km" and params.get("curve"):

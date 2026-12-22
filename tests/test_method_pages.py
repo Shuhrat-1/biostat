@@ -446,6 +446,9 @@ def _example_signals(cfg: dict) -> list[dict]:
         names = [cfg[k] for k in slots]
         rows = [tuple(r) for r in me.expanded(cfg, names)]
         roles = {{"response": "value"}.get(k, k): cfg[k] for k in slots}
+    elif "rater_a" in cfg:  # два наблюдателя: колонки видны по именам, роли не назначены
+        names, roles = [cfg["rater_a"], cfg["rater_b"]], {}
+        rows = list(zip(*[me.column(example, n) for n in names]))
     elif "event" in cfg:  # время до события: время, колонка события, группа
         roles = {k: cfg[k] for k in ("value", "event", "group", "unit") if k in cfg}
         names = list(roles.values()) + ([cfg["covariates"]] if "covariates" in cfg else [])
@@ -727,6 +730,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_raters", {c: ("tests.kappa_example", "rater_columns") for c in ("эксперт А", "эксперт Б")}),
     ("biostat_yearly", {c: ("tests.serial_example", "yearly_columns") for c in ("год", "урожай")}),
     ("biostat_residues", {c: ("tests.censored_example", "residue_columns") for c in ("срок", "остаток")}),
     ("biostat_beetles", {c: ("tests.cox_data", "beetle_columns") for c in ("чашка", "обработка", "масса", "дни", "погиб")}),
