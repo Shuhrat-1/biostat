@@ -15,6 +15,8 @@ from collections.abc import Callable
 from typing import Any
 
 from core.export import sha256
+from core.export_r_base import Ctx, _col, _num, _str, _vec
+from core.export_r_basic import BASIC
 from core.export_r_texts import RT
 from core.stats.levels import natural_key
 from core.stats.linear_regression import parse_numbers
@@ -22,39 +24,10 @@ from core.validation.parser import is_missing, parse_number
 
 LIMIT_METHODS = ("censored_regression", "censored_km")  # отклик с ячейками «<0.05»: в R разбирается текст
 FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
-Template = Callable[[dict, "Ctx"], list[str] | None]
-
-
-class Ctx:
-    """Номер прогона, тексты языка и пакеты R, которые понадобились шаблонам."""
-
-    def __init__(self, k: int, lang: str) -> None:
-        self.k, self.t, self.packages = k, RT[lang], set()
-
-    def check(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
-        note_arg = f", note = {_str(note)}" if note else ""
-        return f"check({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
-
-    def check_p(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
-        note_arg = f", note = {_str(note)}" if note else ""
-        return f"check_p({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
-
-
-def _str(text: str) -> str:
-    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def _num(value: Any) -> str:
-    return "NA" if value is None else repr(float(value))
-
-
-def _col(name: str) -> str:
-    """Имя колонки в формуле R: в обратных кавычках."""
-    return "`" + name.replace("`", "\\`") + "`"
-
-
-def _vec(items: list[str]) -> str:
-    return "c(" + ", ".join(_str(x) for x in items) + ")"
+LABEL_SLOTS = {"rm_anova": ("condition", "subject"), "friedman": ("condition", "subject"), "one_proportion": ("response",),
+               "two_proportions": ("response",), "chi2_goodness_of_fit": ("response",), "mcnemar_test": ("first", "second")}
+NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count")
+Template = Callable[[dict, Ctx], list[str] | None]
 
 
 # --- Шаблоны методов -----------------------------------------------------------------------------
@@ -1565,14 +1538,19 @@ TEMPLATES: dict[str, Template] = {
     "censored_regression": _tobit, "censored_km": _censored_km,
     "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc, "bland_altman": _bland,
     "cochran_q": _cochran, "partial_correlation": _partial, "kendall_correlation": _kendall,
+    **BASIC,
 }
 
 
 # --- Данные ---------------------------------------------------------------------------------------
 
 
-def _factor_columns(runs: list[dict]) -> set[str]:
-    return {v for run in runs for k, v in (run.get("columns") or {}).items() if k in FACTOR_SLOTS and v}
+def _run_factors(run: dict) -> set[str]:
+    """Колонки прогона, которые нужны в R метками (факторами)."""
+    slots = (*FACTOR_SLOTS, *LABEL_SLOTS.get(run.get("method"), ()))
+    if run.get("method") == "frequency_table" and run["result"]["parameters"].get("kind") == "categorical":
+        slots += ("response",)
+    return {v for k, v in (run.get("columns") or {}).items() if k in slots and v}
 
 
 def _cell(raw: str, numeric: bool, decimal: str) -> str:
@@ -1581,22 +1559,40 @@ def _cell(raw: str, numeric: bool, decimal: str) -> str:
     if numeric:
         number = parse_number(raw, decimal)
         return "NA" if number is None else repr(float(number))
-    return " ".join(raw.replace("\t", " ").split())
+    return _label(raw)
+
+
+def _label(raw: str) -> str:
+    return " ".join(raw.replace("\t", " ").splitlines()).strip()
 
 
 def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[str, list[str]]]:
     """Текст TSV, классы колонок для read.delim и уровни факторов в естественном порядке."""
-    factors = _factor_columns(runs)
+    factors = set().union(*(_run_factors(run) for run in runs)) if runs else set()
     types = {p.name: p.detected_type.value for p in table.profiles}
     raw = {(r.get("columns") or {}).get("value") for r in runs if r.get("method") in LIMIT_METHODS}  # «<0.05» — текстом
-    numeric = {n: types.get(n) == "numeric" and n not in factors and n not in raw for n in table.header}
+    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in BASIC}
+    numeric = {n: (types.get(n) == "numeric" or n in numbers) and n not in factors and n not in raw for n in table.header}
     columns = {n: table.column_values(n) for n in table.header}
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
     for i in range(table.n_rows):
         lines.append("\t".join(_cell(columns[n][i], numeric[n], table.dialect.decimal) for n in table.header))
-    levels = {n: sorted({v.strip() for v in columns[n] if not is_missing(v)}, key=natural_key) for n in factors}
+    levels = {n: sorted({_label(v) for v in columns[n] if not is_missing(v)}, key=natural_key) for n in factors}
     classes = {n: "numeric" if numeric[n] else "character" for n in table.header}
     return "\n".join(lines), classes, levels
+
+
+def _numbers_again(run: dict, table: Any, levels: dict[str, list[str]], t: dict) -> list[str]:
+    """Колонка — категория в другом прогоне журнала (дозы в ANOVA), а здесь число: вернуть числа."""
+    own, params = _run_factors(run), " ".join(str(v) for v in (run.get("params") or {}).values())
+    used = set((run.get("columns") or {}).values()) | set(run["result"]["parameters"].get("summary") or {})
+    lines = []
+    for name in (n for n in levels if n not in own and (n in used or n in params)):
+        values = [parse_number(v, table.dialect.decimal) for v in levels[name]]
+        if any(v is not None for v in values):
+            numbers = ", ".join("NA" if v is None else repr(float(v)) for v in values)
+            lines.append(f"d[[{_str(name)}]] <- c({numbers})[d[[{_str(name)}]]]  # {t['number_again']}")
+    return ["d_all <- d", *lines] if lines else []
 
 
 def _balanced(table: Any, columns: dict) -> bool:
@@ -1628,7 +1624,9 @@ check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
   if (!is.na(r) && biostat < 1e-15 && r < 1e-15) {{
     check(run, what, 0, 0, note = "{tiny_note}")
   }} else check(run, what, biostat, r, tol = tol, note = note)
-}}'''
+}}
+check_all <- function(run, what, biostat, r, tol = 1e-6)
+  for (i in names(biostat)) check(run, paste0(what, i), biostat[[i]], if (i %in% names(r)) r[[i]] else NA, tol)'''
 
 SUMMARY = '''res <- do.call(rbind, CHECKS)
 op <- options(width = max(getOption("width"), 250L))
@@ -1669,6 +1667,7 @@ def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: 
     """Текст .R: пакеты, данные, прогоны с проверками, таблица сверки и sessionInfo()."""
     t = RT[lang]
     blocks, packages = [], set()
+    text, classes, levels = data_block(table, runs)
     for k, run in enumerate(runs, start=1):
         run = _prepared(run, table)
         ctx = Ctx(k, lang)
@@ -1676,9 +1675,10 @@ def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: 
         body = template(run, ctx) if template else None
         title = f"## {t['run']} {k} — {run.get('label') or run['method']}" + (f". {t['on_site']}: {run['stat']}"
                                                                                 if run.get("stat") else "")
+        numbers = _numbers_again(run, table, levels, t) if body else []
+        body = [*numbers, *body, *(["d <- d_all"] if numbers else [])] if body else None
         blocks += [title, *(body or [f"# {t['no_template'] if template is None else t['unsupported']}"]), ""]
         packages |= ctx.packages if body else set()
-    text, classes, levels = data_block(table, runs)
     prelude = PRELUDE.format(run=t["col_run"], what=t["col_what"], ok=t["col_ok"], note=t["col_note"],
                              tiny=t["tiny"], tiny_note=t["tiny_note"])
     out = [*_header(t, meta, raw, len(runs)), "", *_packages(t, packages), *_data_lines(t, text, classes, levels),

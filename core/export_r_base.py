@@ -1,0 +1,58 @@
+"""Общее для R-шаблонов (core/export_r.py, core/export_r_basic.py): номер прогона, сверки, запись значений."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from core.export_r_texts import RT
+
+
+class Ctx:
+    """Номер прогона, тексты языка и пакеты R, которые понадобились шаблонам."""
+
+    def __init__(self, k: int, lang: str) -> None:
+        self.k, self.t, self.packages = k, RT[lang], set()
+
+    def check(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
+        note_arg = f", note = {_str(note)}" if note else ""
+        return f"check({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
+
+    def check_p(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
+        note_arg = f", note = {_str(note)}" if note else ""
+        return f"check_p({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
+
+
+def _str(text: str) -> str:
+    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _num(value: Any) -> str:
+    if value is None or math.isnan(float(value)):
+        return "NA"
+    return repr(float(value)) if math.isfinite(float(value)) else ("Inf" if value > 0 else "-Inf")
+
+
+def _col(name: str) -> str:
+    """Имя колонки в формуле R: в обратных кавычках."""
+    return "`" + name.replace("`", "\\`") + "`"
+
+
+def _vec(items: list[str]) -> str:
+    return "c(" + ", ".join(_str(x) for x in items) + ")"
+
+
+def _named(values: dict[str, Any]) -> str:
+    """Именованный вектор R; пустые и неопределённые числа пропущены."""
+    kept = {k: v for k, v in values.items() if v is not None and not math.isnan(float(v))}
+    return "c(" + ", ".join(f"{_str(k)} = {_num(v)}" for k, v in kept.items()) + ")"
+
+
+def _d(name: str) -> str:
+    """Колонка таблицы d."""
+    return f"d[[{_str(name)}]]"
+
+
+def _side(params: dict) -> str:
+    """Направление гипотезы словами R: «two.sided», а не «two-sided»."""
+    return {"two-sided": "two.sided"}.get(params.get("alternative", "two-sided"), params.get("alternative"))

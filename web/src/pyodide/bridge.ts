@@ -729,6 +729,10 @@ export const R_METHODS = new Set([
   "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
   "cox_regression", "censored_regression", "censored_km",
   "serial_regression", "cohen_kappa", "icc", "bland_altman", "cochran_q", "partial_correlation", "kendall_correlation",
+  "describe_all", "describe_by_group", "mean_ci", "normality_test", "one_sample_t",
+  "paired_t", "wilcoxon", "one_sample_wilcoxon", "mann_whitney", "one_proportion",
+  "two_proportions", "mcnemar_test", "chi2_goodness_of_fit", "contingency_test", "frequency_table",
+  "pearson_correlation", "spearman_correlation", "bartlett_test", "rm_anova", "friedman",
 ]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */

@@ -96,7 +96,7 @@ def test_unsupported_settings_and_methods_are_skipped_with_a_comment() -> None:
     raw, table = _example("welham_beetles")
     runs = _runs(table, [("factorial_anova", {"value": "яйца", "factor_a": "вид", "factor_b": "скрещивание"},
                           {"transform_kind": "log10"})])
-    runs.append({"method": "mann_whitney", "columns": {}, "params": {}, "result": {"statistics": {}},
+    runs.append({"method": "future_method", "columns": {}, "params": {}, "result": {"statistics": {}},
                  "label": "MW"})
     text = r_script(table, raw, runs, {}, "en")
     assert RT["en"]["unsupported"] in text and RT["en"]["no_template"] in text
@@ -210,3 +210,78 @@ def test_scott_knott_checks_steps_and_groups_by_the_formula() -> None:
     batch = _script("field_trial", [("batch_group_comparison", {"group": "сорт"},
                                      {"responses": "урожай, высота", "test": "f", "grouping": "scott_knott"})])
     assert batch.count("sk_groups <- function") == 1 and batch.count("sk$group[[") == 6 and "cld_mismatch" not in batch
+
+
+# --- Простые методы (core/export_r_basic.py) -------------------------------------------------------
+
+BASIC_KIND = {"describe_all": "summary", "describe_by_group": "structured", "mean_ci": "single", "normality_test": "single",
+              "one_sample_t": "single", "one_sample_wilcoxon": "single", "paired_t": "paired", "wilcoxon": "paired",
+              "mann_whitney": "two_groups", "pearson_correlation": "xy", "spearman_correlation": "xy",
+              "bartlett_test": "many_groups", "rm_anova": "structured", "friedman": "structured",
+              **{m: "categorical" for m in ("one_proportion", "two_proportions", "mcnemar_test", "chi2_goodness_of_fit",
+                                            "contingency_test", "frequency_table")}}
+
+
+def _balanced_brackets(text: str) -> bool:
+    """Скобки кода закрыты в своём порядке (строки и комментарии не считаются)."""
+    code = re.sub(r'r"---\(.*?\)---"', '""', text, flags=re.S)
+    code = "\n".join(re.sub(r"#.*", "", re.sub(r'"(?:\\.|[^"\\])*"|`[^`]*`', "S", line)) for line in code.splitlines())
+    stack, pairs = [], {")": "(", "]": "[", "}": "{"}
+    for char in code:
+        if char in "([{":
+            stack.append(char)
+        elif char in pairs and (not stack or stack.pop() != pairs[char]):
+            return False
+    return not stack
+
+
+def _basic_run(method: str, params: dict | None = None, cols: dict | None = None, table=None) -> tuple:
+    from tests.bridge_runner import CASES, table as bench, to_csv
+    parsed = table or parse_file(to_csv(bench(method, 24)))
+    roles, kwargs = cols or CASES[method][1], {**CASES[method][2], **(params or {})}
+    module = re.search(rf'\n  {method}: "([\w.]+)"', BRIDGE).group(1)
+    res = run_method(parsed, method, roles, kwargs, module=module, kind=BASIC_KIND[method]).to_dict()
+    return parsed, {"method": method, "columns": roles, "params": kwargs, "result": res, "label": method}
+
+
+@pytest.mark.parametrize("lang", ["ru", "en", "pt"])
+@pytest.mark.parametrize("method", sorted(BASIC_KIND))
+def test_basic_templates_check_the_main_numbers(method: str, lang: str) -> None:
+    table, run = _basic_run(method)
+    text = r_script(table, None, [run], {}, lang)
+    assert RT[lang]["no_template"] not in text and RT[lang]["unsupported"] not in text
+    assert _balanced_brackets(text) and "two-sided" not in text.split("## 1.")[1]
+    if run["result"]["p_value"] is not None:
+        assert f'"P", {run["result"]["p_value"]!r}' in text
+    assert "nan" not in re.sub(r'"[^"]*"', "", text.split("prelude")[-1].split("CHECKS <- list()")[1])
+
+
+def test_basic_module_has_a_kind_for_every_method() -> None:
+    from core.export_r_basic import BASIC
+    assert set(BASIC) == set(BASIC_KIND)
+
+
+def test_a_dose_is_a_factor_in_anova_and_a_number_in_regression() -> None:
+    """Одна колонка в двух ролях: до 22.12.2026 регрессия по дозе в R шла по фактору — ложные расхождения."""
+    raw = "доза\tу\n0\t1\n0\t2\n2,5\t3\n2,5\t5\n10\t9\n10\t7\n".encode()
+    table = parse_file(raw)
+    runs = _runs(table, [("one_way_anova", {"value": "у", "group": "доза"}, {}),
+                         ("simple_linear_regression", {"x": "доза", "y": "у"}, {})])
+    first, second = r_script(table, raw, runs, {}, "ru").split("## Прогон 2")
+    assert 'levels = c("0", "2,5", "10")' in first and "d_all" not in first
+    assert 'd[["доза"]] <- c(0.0, 2.5, 10.0)[d[["доза"]]]' in second and "d <- d_all" in second
+
+
+def test_binary_codes_stay_labels_for_proportions() -> None:
+    """Отклик 0/1 — числовая колонка, но доля считается по меткам."""
+    table = parse_file("группа\tисход\nа\t1\nа\t0\nа\t1\nб\t0\nб\t0\nб\t1\n".encode())
+    _, run = _basic_run("two_proportions", {"success": "1"}, {"response": "исход", "group": "группа"}, table)
+    text = r_script(table, None, [run], {}, "en")
+    assert '"исход" = "character"' in text and 'k$r == "1"' in text
+
+
+def test_exact_rank_p_is_recomputed_by_convolution_and_confirmed_without_ties() -> None:
+    for method, name in (("wilcoxon", "signed_p"), ("mann_whitney", "ranksum_p")):
+        table, run = _basic_run(method)
+        text = r_script(table, None, [run], {}, "en")
+        assert f"{name} <- function" in text and "anyDuplicated" in text and "wilcox.test(" in text
