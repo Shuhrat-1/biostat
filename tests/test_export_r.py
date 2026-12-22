@@ -243,14 +243,16 @@ REGRESSION_KIND = {**{m: "xy" for m in ("regression_details", "inverse_predictio
                                        "polynomial_regression", "trigonometric_regression", "nonlinear_regression", "smooth_curve", "curve_comparison")},
                    **{m: "multi" for m in ("multiple_regression", "regression_subsets", "stepwise_selection", "model_cross_validation", "response_surface")},
                    "regression_with_groups": "multi_group", "blocked_regression": "structured", "ancova": "structured"}
-KINDS = {**BASIC_KIND, **DESIGN_KIND, **REGRESSION_KIND}
+MODEL_KIND = {**{m: "structured" for m in ("glm_analysis", "count_regression", "beta_regression", "glmm_analysis")}, "ordinal_regression": "categorical"}
+MIXED_KIND = {m: "structured" for m in ("mixed_model", "curve_in_blocks", "nonlinear_in_blocks", "gge_biplot", "ammi_analysis")}
+KINDS = {**BASIC_KIND, **DESIGN_KIND, **REGRESSION_KIND, **MODEL_KIND, **MIXED_KIND}
 EXTRA = {"chi2_goodness_of_fit": {"proportions": ""}, "response_surface": {"error_ms": 1.0, "error_df": 30}}  # в таблице замеров повторов нет
 
 
 def _basic_run(method: str, params: dict | None = None, cols: dict | None = None, table=None) -> tuple:
     from tests.bridge_runner import CASES, table as bench, to_csv
     _, roles, kwargs = CASES.get(method, ("main", {}, {"variation": 4.0, "sigma2_w": 1.0, "delta": 3.0}))  # split_plot_plan
-    parsed = None if KINDS[method] == "planning" else table or parse_file(to_csv(bench(method, 24)))
+    parsed = None if KINDS[method] == "planning" else table or parse_file(to_csv(bench(method, 120 if method in MIXED_KIND else 24)))
     roles, kwargs = cols or roles, {**kwargs, **(params or {})}
     module = re.search(rf'\n  {method}: "([\w.]+)"', BRIDGE).group(1)
     res = run_method(parsed, method, roles, kwargs, module=module, kind=KINDS[method]).to_dict()
@@ -267,14 +269,17 @@ def test_templates_check_the_main_numbers(method: str, lang: str) -> None:
     assert len(re.findall(r"check(?:_p|_all)?\(1, ", text)) >= 3
     if run["result"]["p_value"] is not None and method not in ("anova_permutation_test", "rcbd_subsampling_anova"):
         assert repr(run["result"]["p_value"]) in text
-    assert "nan" not in re.sub(r'"[^"]*"', "", text.split("prelude")[-1].split("CHECKS <- list()")[1])
+    assert not re.search(r"\bnan\b", re.sub(r'"[^"]*"', "", text.split("prelude")[-1].split("CHECKS <- list()")[1]))
 
 
 def test_basic_module_has_a_kind_for_every_method() -> None:
     from core.export_r_basic import BASIC
     from core.export_r_designs import DESIGNS
+    from core.export_r_mixed import MIXED
+    from core.export_r_models import MODELS
     from core.export_r_regression import REGRESSION
     assert set(BASIC) == set(BASIC_KIND) and set(DESIGNS) == set(DESIGN_KIND) and set(REGRESSION) == set(REGRESSION_KIND)
+    assert set(MODELS) == set(MODEL_KIND) and set(MIXED) == set(MIXED_KIND)
 
 
 def test_a_dose_is_a_factor_in_anova_and_a_number_in_regression() -> None:
@@ -383,3 +388,45 @@ def test_no_assignment_inside_call_arguments(method: str) -> None:
     table, run = _basic_run(method, params)
     code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', r_script(table, None, [run], {}, "en").split("CHECKS <- list()")[1])
     assert not re.findall(r"[\w.]+\(\w+ <- ", code)
+
+
+def _model_table():
+    rows = [f"{a}\t{b}\t{x}\t{round(20 / (1 + 2.718 ** (1.2 - 0.3 * x - 0.6 * (a == 'n1') + 0.2 * (i % 3 - 1))))}\t{'да' if (i * 7 + x) % 5 > 1 else 'нет'}\t{(i * x) % 4 + (a == 'n1') * 2}"
+            for i, (a, b, x) in enumerate((a, b, x) for a in ("n0", "n1", "n2") for b in ("сухо", "полив") for x in range(1, 7))]
+    return parse_file(("сорт\tвода\tдоза\tпогибло\tисход\tсчёт\n" + "\n".join(rows)).encode())
+
+
+def test_model_coefficients_are_matched_by_r_names() -> None:
+    """A × B: в R первый фактор меняется быстрее, на сайте — второй; по месту SE встали бы не к тем оценкам."""
+    table, run = _basic_run("glm_analysis", {"n_trials": 20}, {"value": "погибло", "factor_a": "сорт", "factor_b": "вода"}, _model_table())
+    text = r_script(table, None, [run], {}, "ru")
+    assert '"сорт n1.вода сухо" = "an1:bсухо"' in text and '"сорт n2" = "an2"' in text
+
+
+def test_label_outcome_of_a_glm_stays_text() -> None:
+    table, run = _basic_run("glm_analysis", {"success": "да"}, {"value": "исход", "covariate": "доза"}, _model_table())
+    text = r_script(table, None, [run], {}, "en")
+    assert '"исход" = "character"' in text and 'as.numeric(d[["исход"]] == "да")' in text and "k$m <- 1" in text
+
+
+def test_doses_and_lack_of_fit_of_a_glm() -> None:
+    cols = {"value": "погибло", "factor_a": "сорт", "covariate": "доза"}
+    table, run = _basic_run("glm_analysis", {"n_trials": 20, "dose_for_p": "0.5", "interactions": "no", "covariate_transform": "ln"}, cols, _model_table())
+    text = r_script(table, None, [run], {}, "en")
+    assert "back <- function(w) exp(w)" in text and '"n0, p = 0.5"' in text
+    table, run = _basic_run("glm_analysis", {"n_trials": 20, "lack_of_fit": "yes"}, cols, _model_table())
+    text = r_script(table, None, [run], {}, "en")
+    assert "k$lof <- factor(" in text and "levels_at(~" not in text  # уровни lof зависят от x — средних нет
+
+
+def test_negative_component_is_not_compared_with_lme4() -> None:
+    table, run = _basic_run("mixed_model")
+    assert min(r["estimate"] for r in run["result"]["parameters"]["variance_components"]) < 0
+    text = r_script(table, None, [run], {}, "en")
+    assert "lme4::lmer(" not in text and RT["en"]["no_lme4"] in text and "reml <- function" in text
+
+
+def test_every_method_of_the_site_has_an_r_template() -> None:
+    from core.export_r import TEMPLATES
+    methods = re.findall(r'^  (\w+): "core\.stats', BRIDGE, flags=re.M)
+    assert len(TEMPLATES) == 98 and set(methods) - set(TEMPLATES) == {"diagnose"}  # диагностика — не метод анализа

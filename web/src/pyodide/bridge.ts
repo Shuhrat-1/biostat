@@ -743,6 +743,8 @@ export const R_METHODS = new Set([
   "smooth_curve", "curve_comparison", "multiple_regression", "regression_subsets",
   "stepwise_selection", "model_cross_validation", "response_surface", "regression_with_groups",
   "blocked_regression", "ancova",
+  "glm_analysis", "count_regression", "beta_regression", "ordinal_regression", "glmm_analysis",
+  "mixed_model", "curve_in_blocks", "nonlinear_in_blocks", "gge_biplot", "ammi_analysis",
 ]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */

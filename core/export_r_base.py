@@ -13,6 +13,7 @@ class Ctx:
 
     def __init__(self, k: int, lang: str) -> None:
         self.k, self.t, self.packages = k, RT[lang], set()
+        self.levels: dict[str, list[str]] = {}  # уровни категорий файла в порядке сайта
 
     def check(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
         note_arg = f", note = {_str(note)}" if note else ""
@@ -70,8 +71,9 @@ def _rescaled(y: str, kind: str, offset: float = 0.0) -> str:
             "exp": f"exp({shifted})", "reciprocal": f"1 / {shifted}"}.get(kind, y)
 
 
-def _vector(ctx: Ctx, what: str, values: dict, r: str, tol: float = 1e-6, p: bool = False) -> str:
-    """Сверка именованного набора чисел одной строкой."""
-    extra = (f", tol = {tol:g}" if tol != 1e-6 else "") + (", fun = check_p" if p else "")
+def _vector(ctx: Ctx, what: str, values: dict, r: str, tol: float | dict[str, float] = 1e-6, p: bool = False) -> str:
+    """Сверка именованного набора чисел одной строкой; tol — общий или свой для каждого имени."""
+    bound = _named(tol) if isinstance(tol, dict) else f"{tol:g}"
+    extra = (f", tol = {bound}" if tol != 1e-6 else "") + (", fun = check_p" if p else "")
     head = f"{what}: " if what else ""
     return f"check_all({ctx.k}, {_str(head)}, {_named(values)}, {r}{extra})"

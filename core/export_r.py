@@ -18,6 +18,8 @@ from core.export import sha256
 from core.export_r_base import Ctx, _col, _num, _str, _vec
 from core.export_r_basic import BASIC
 from core.export_r_designs import DESIGNS
+from core.export_r_mixed import MIXED
+from core.export_r_models import MODELS
 from core.export_r_regression import REGRESSION
 from core.export_r_texts import RT
 from core.stats.levels import natural_key
@@ -29,8 +31,9 @@ FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
 LABEL_SLOTS = {"rm_anova": ("condition", "subject"), "friedman": ("condition", "subject"), "one_proportion": ("response",),
                "two_proportions": ("response",), "chi2_goodness_of_fit": ("response",), "mcnemar_test": ("first", "second"),
                "rcbd_subsampling_anova": ("unit",), "nested_anova": ("member",), "latin_square_anova": ("row", "column"), "split_plot_anova": ("whole_plot",),
-               "equivalence_test": ("factor_c",), "unbalanced_anova": ("factor_c", "extraneous")}
-NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count", "covariate")
+               "equivalence_test": ("factor_c",), "unbalanced_anova": ("factor_c", "extraneous"),
+               "ordinal_regression": ("response",), "glmm_analysis": ("stratum_2", "stratum_3"), "mixed_model": ("factor_c", "stratum_2", "stratum_3")}
+NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count", "covariate", "trials", "exposure")
 Template = Callable[[dict, Ctx], list[str] | None]
 
 
@@ -1545,6 +1548,8 @@ TEMPLATES: dict[str, Template] = {
     **BASIC,
     **DESIGNS,
     **REGRESSION,
+    **MODELS,
+    **MIXED,
 }
 
 
@@ -1556,6 +1561,8 @@ def _run_factors(run: dict) -> set[str]:
     slots = (*FACTOR_SLOTS, *LABEL_SLOTS.get(run.get("method"), ()))
     if run.get("method") == "frequency_table" and run["result"]["parameters"].get("kind") == "categorical":
         slots += ("response",)
+    if run.get("method") in ("glm_analysis", "glmm_analysis") and run["result"]["parameters"].get("success") is not None:
+        slots += ("value",)  # отклик-метки «да/нет»
     return {v for k, v in (run.get("columns") or {}).items() if k in slots and v}
 
 
@@ -1579,7 +1586,7 @@ def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[
     factors = set().union(*(_run_factors(run) for run in runs)) if runs else set()
     types = {p.name: p.detected_type.value for p in table.profiles}
     raw = {(r.get("columns") or {}).get("value") for r in runs if r.get("method") in LIMIT_METHODS}  # «<0.05» — текстом
-    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS, *REGRESSION)}
+    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS, *REGRESSION, *MODELS, *MIXED)}
     numeric = {n: (types.get(n) == "numeric" or n in numbers) and n not in factors and n not in raw for n in table.header}
     columns = {n: table.column_values(n) for n in table.header}
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
@@ -1634,7 +1641,7 @@ check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
   }} else check(run, what, biostat, r, tol = tol, note = note)
 }}
 check_all <- function(run, what, biostat, r, tol = 1e-6, fun = check)
-  for (i in names(biostat)) fun(run, paste0(what, i), biostat[[i]], if (i %in% names(r)) r[[i]] else NA, tol)'''
+  for (i in names(biostat)) fun(run, paste0(what, i), biostat[[i]], if (i %in% names(r)) r[[i]] else NA, if (length(tol) > 1) tol[[i]] else tol)'''
 
 SUMMARY = '''res <- do.call(rbind, CHECKS)
 op <- options(width = max(getOption("width"), 250L))
@@ -1679,6 +1686,7 @@ def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: 
     for k, run in enumerate(runs, start=1):
         run = _prepared(run, table)
         ctx = Ctx(k, lang)
+        ctx.levels = levels
         template = TEMPLATES.get(run["method"])
         body = template(run, ctx) if template else None
         title = f"## {t['run']} {k} — {run.get('label') or run['method']}" + (f". {t['on_site']}: {run['stat']}"
