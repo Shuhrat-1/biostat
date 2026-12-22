@@ -74,7 +74,17 @@ def _ml_fit(model_name: str, y: np.ndarray, x: np.ndarray, offset: np.ndarray | 
     return {"res": res, "beta": params[mean], "cov1": cov[mean, mean], "llf": float(res.llf),
             "n_par": params.size, "df": len(y) - params.size, "params": params, "cov": cov,
             "infl": infl, "p": p,
-            "converged": ok and bool(res.mle_retvals.get("converged", True))}
+            "converged": ok and (bool(res.mle_retvals.get("converged", True)) or _at_maximum(res, cov))}
+
+
+def _at_maximum(res: object, cov: np.ndarray) -> bool:
+    """Максимум найден, хотя BFGS остановился с флагом «потеря точности».
+
+    Мера — выигрыш log L от ещё одного шага Ньютона, ½·gᵀVg (g — градиент, V — ковариация): она не
+    зависит от единиц ковариаты. Меньше 1e-6 — оценки сдвинулись бы не больше чем на ~0.001 SE.
+    """
+    g = np.asarray(res.model.score(res.params), dtype=float)
+    return bool(np.all(np.isfinite(g)) and 0 <= 0.5 * g @ cov @ g < 1e-6)
 
 
 class CountModel(Model):

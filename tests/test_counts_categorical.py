@@ -268,3 +268,16 @@ def test_degenerate_zinb_is_refused_not_reported():
         ok = count_regression(_BEETLES, factor_a=_TRAP, model=model)
         assert not [w for w in ok.warnings if w.severity == "error"]
         assert np.isfinite(ok.statistics["loglik"])
+
+
+def test_a_found_maximum_is_not_reported_as_not_converged() -> None:
+    """BFGS часто останавливается у самого максимума с флагом «потеря точности»: до 23.12.2026 каждый
+    пятый обычный набор счётов с ковариатой получал предупреждение «оценки ненадёжны»."""
+    rng = np.random.default_rng(1)
+    for i in range(24):
+        group = np.repeat(list("abc"), 20)
+        x = np.round(rng.uniform(0, [1, 20, 300][i % 3], 60), 2)
+        mu = np.exp(1 + 0.5 * (group == "b") + 0.8 * x / x.max())
+        y = rng.negative_binomial(2, 2 / (2 + mu)).astype(float)
+        result = count_regression(y.tolist(), factor_a=group.tolist(), covariate=x.tolist(), model=["negbin", "zip"][i % 2], interactions="no")
+        assert "count_not_converged" not in {w.code for w in result.warnings}, i
