@@ -81,7 +81,7 @@ def _transform_column(frame: pd.DataFrame, column: str, kind: str, offset: float
     try:
         frame[column] = transform(frame[column].to_numpy(float), kind, offset)
     except ValueError as exc:
-        result.add_warning("transform_domain", f"{column}: {exc}", Severity.ERROR)
+        result.add_warning("transform_domain", f"{column.strip(chr(0))}: {exc}", Severity.ERROR)
         return False
     return True
 

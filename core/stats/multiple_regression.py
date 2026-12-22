@@ -39,6 +39,9 @@ _CRITERIA = ("F", "AIC")
 _VIF_LIMIT = 10.0
 _MAX_SUBSET_VARIABLES = 12
 _MAX_STEPS = 100
+# Служебные колонки рабочей таблицы. Символа \0 в заголовках файла не бывает: с именем «y» объясняющая
+# переменная y (координата) затирала отклик, и модель предсказывала его им самим.
+Y, ROW = "\0y", "\0row"
 
 
 # --- Данные -------------------------------------------------------------------
@@ -62,7 +65,7 @@ def _select(columns: dict[str, list[float]], response_name: str, variables: str)
 
 def _frame(y: list[float], columns: dict[str, list[float]], names: list[str]) -> tuple[pd.DataFrame, int]:
     """Полные строки (отклик и все переменные) с исходным номером строки."""
-    data = {"row": np.arange(1, len(y) + 1), "y": np.asarray(y, float)}
+    data = {ROW: np.arange(1, len(y) + 1), Y: np.asarray(y, float)}
     data.update({n: np.asarray(columns[n], float) for n in names})
     frame = pd.DataFrame(data)
     clean = frame.dropna().reset_index(drop=True)
@@ -79,12 +82,12 @@ def _prepare(method: str, y: list[float], columns: dict[str, list[float]], respo
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
                            Severity.INFO)
-    ok = _transform_column(frame, "y", options["transform_kind"], options["offset"], result)
+    ok = _transform_column(frame, Y, options["transform_kind"], options["offset"], result)
     if ok and len(frame) < len(names) + 3:
         result.add_warning("n_too_small", "Наблюдений должно быть больше числа параметров + 1",
                            Severity.ERROR)
         ok = False
-    ok = ok and not refuse_constant(result, frame["y"])
+    ok = ok and not refuse_constant(result, frame[Y])
     return frame, names, result, ok
 
 
@@ -94,7 +97,7 @@ def _prepare(method: str, y: list[float], columns: dict[str, list[float]], respo
 def fit_ols(frame: pd.DataFrame, names: list[str]) -> dict:
     """МНК для [1] + names: параметры, ковариация, RSS, df, s²; rank — ранг плана."""
     design = np.column_stack([np.ones(len(frame))] + [frame[n].to_numpy(float) for n in names])
-    y = frame["y"].to_numpy(float)
+    y = frame[Y].to_numpy(float)
     beta, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
     resid = y - design @ beta
     df = len(y) - design.shape[1]
@@ -178,7 +181,7 @@ def _term_row(term: str, ss: float, fit: dict) -> dict:
 
 def sequential_rows(frame: pd.DataFrame, names: list[str], fit: dict) -> list[dict]:
     """Инкрементные SS (тип I) в заданном порядке; F против ResMS полной модели (14.4.1)."""
-    rows, previous = [], float(((frame["y"] - frame["y"].mean()) ** 2).sum())
+    rows, previous = [], float(((frame[Y] - frame[Y].mean()) ** 2).sum())
     for k, name in enumerate(names):
         current = _rss(frame, names[:k + 1])
         rows.append(_term_row(f"+ {name}", previous - current, fit))
@@ -215,9 +218,9 @@ def vif_rows(frame: pd.DataFrame, names: list[str]) -> list[dict]:
         return []
     rows = []
     for name in names:
-        sub = frame.assign(y=frame[name])
+        sub = frame.assign(**{Y: frame[name]})
         rss = _rss(sub, [m for m in names if m != name])
-        tot = float(((sub["y"] - sub["y"].mean()) ** 2).sum())
+        tot = float(((sub[Y] - sub[Y].mean()) ** 2).sum())
         r2 = 1 - rss / tot
         rows.append({"variable": name, "r_squared": float(r2),
                      "vif": float(1 / (1 - r2)) if r2 < 1 else float("inf")})
@@ -226,11 +229,11 @@ def vif_rows(frame: pd.DataFrame, names: list[str]) -> list[dict]:
 
 def correlation_rows(frame: pd.DataFrame, names: list[str], response: str) -> list[dict]:
     """Попарные r и P (t на N − 2 df) для переменных и отклика (Table 14.1)."""
-    labels = [*names, "y"]
+    labels = [*names, Y]
     rows = []
     for a, b in combinations(labels, 2):
         r, p = stats.pearsonr(frame[a], frame[b])
-        rows.append({"var1": a if a != "y" else response, "var2": b if b != "y" else response,
+        rows.append({"var1": a if a != Y else response, "var2": b if b != Y else response,
                      "r": float(r), "p": float(p)})
     return rows
 
@@ -284,7 +287,7 @@ def _partial_residuals(frame: pd.DataFrame, fit: dict) -> dict:
 def _mlr_tables(frame: pd.DataFrame, names: list[str], fit: dict, result: StatResult) -> None:
     """Сводная ANOVA, тип I и III, параметры, VIF, корреляции, качество подгонки."""
     n = len(frame)
-    tot_ss = float(((frame["y"] - frame["y"].mean()) ** 2).sum())
+    tot_ss = float(((frame[Y] - frame[Y].mean()) ** 2).sum())
     params = parameter_rows(fit, result.parameters["alpha"])
     vifs = vif_rows(frame, names)
     result.parameters.update({
@@ -315,7 +318,7 @@ def _vif_warning(vifs: list[dict], result: StatResult) -> None:
 
 def _mlr_diagnostics(frame: pd.DataFrame, fit: dict, result: StatResult) -> None:
     """Стандартизованные остатки, графики, частные остатки и влиятельные точки."""
-    m = influence_measures(fit["design"], frame["y"].to_numpy(float))
+    m = influence_measures(fit["design"], frame[Y].to_numpy(float))
     n, p = fit["design"].shape
     flags, limits = _flags(m, n, p)
     r = m["std_residual"]
@@ -324,10 +327,10 @@ def _mlr_diagnostics(frame: pd.DataFrame, fit: dict, result: StatResult) -> None
         "residual_vs_fitted": {"fitted": m["fitted"].tolist(), "residuals": r.tolist()},
         "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
         "std_residuals": r.tolist(), "partial_residuals": _partial_residuals(frame, fit),
-        "observed_vs_fitted": {"fitted": m["fitted"].tolist(), "observed": frame["y"].tolist()}}
+        "observed_vs_fitted": {"fitted": m["fitted"].tolist(), "observed": frame[Y].tolist()}}
     result.parameters["thresholds"] = limits
     result.statistics.update({f"n_{k}": int(v.sum()) for k, v in flags.items()})
-    _diagnostic_warnings(flags, frame, result)
+    _diagnostic_warnings(flags, pd.DataFrame({"row": frame[ROW]}), result)
 
 
 def _model_name(names: list[str]) -> str:
@@ -435,7 +438,7 @@ def regression_subsets(
         return result
     full = fit_ols(frame, names)
     ref = {"n": len(frame), "ms_full": full["s2"],
-           "tot_ss": float(((frame["y"] - frame["y"].mean()) ** 2).sum())}
+           "tot_ss": float(((frame[Y] - frame[Y].mean()) ** 2).sum())}
     rows = [_subset_row(frame, base, extra, candidates, ref)
             for k in range(len(candidates) + 1) for extra in combinations(candidates, k)]
     result.parameters.update({"subsets": rows, "best": _best_models(rows),
@@ -620,7 +623,7 @@ def _aic_scale_note(n: int, result: StatResult) -> None:
 def _selection_summary(frame: pd.DataFrame, final: list[str], result: StatResult) -> None:
     """Параметры и качество итоговой модели отбора."""
     fit = fit_ols(frame, final)
-    tot_ss = float(((frame["y"] - frame["y"].mean()) ** 2).sum())
+    tot_ss = float(((frame[Y] - frame[Y].mean()) ** 2).sum())
     result.statistics.update(goodness(fit["rss"], tot_ss, len(frame), fit["p"]))
     result.statistics.update({"n_selected": len(final), "ms_resid": fit["s2"],
                               "df_resid": fit["df"]})
@@ -682,7 +685,7 @@ def model_cross_validation(
     for model in candidates:
         pred = _model_discrepancies(frame, model, folds)
         mask = ~np.isnan(pred)
-        rows.append({"terms": model, **prediction_summary(frame["y"][mask], pred[mask])})
+        rows.append({"terms": model, **prediction_summary(frame[Y][mask], pred[mask])})
     best = min(rows, key=lambda r: r["msep"])
     result.parameters.update({"scheme": scheme, "seed": int(seed), "models": rows,
                               "best": best["terms"]})

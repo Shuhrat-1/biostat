@@ -20,11 +20,12 @@ from scipy import stats
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.factorial import _NONE, _natural_order, _new_result, _settings
 from core.stats.guards import refuse_constant
-from core.stats.multiple_regression import _select
+from core.stats.multiple_regression import Y, _select
 from core.stats.regression_checks import _transform_column, influence_measures
 
 _REFIT_DF = 10  # ResDF ≤ 10: F-тесты по пересчитанной модели (стр. 396)
 _MIN_PER_GROUP = 3
+_GRP = "\0grp"  # служебное имя колонки групп: у пользователя может быть своя «grp»
 _OVERLAP = 0.5  # эвристика BioStat: доля перекрытия диапазонов x между группами
 _LOG_BASE = {"log10": 10.0, "ln": np.e}
 
@@ -39,8 +40,8 @@ def _term_label(term: tuple[str, ...]) -> str:
 
 def _columns(frame: pd.DataFrame, term: tuple[str, ...], levels: list[str]) -> np.ndarray:
     """Столбцы члена: x — сама переменная, grp — индикаторы (кроме первого), x.grp — x·индикатор."""
-    dummies = np.column_stack([(frame["grp"] == lev).to_numpy(float) for lev in levels[1:]])
-    if term == ("grp",):
+    dummies = np.column_stack([(frame[_GRP] == lev).to_numpy(float) for lev in levels[1:]])
+    if term == (_GRP,):
         return dummies
     x = frame[term[0]].to_numpy(float)[:, None]
     return x if len(term) == 1 else x * dummies
@@ -55,7 +56,7 @@ def _design(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: list[str]
 def _fit(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: list[str]) -> dict:
     """RSS, ранг и df модели."""
     design = _design(frame, terms, levels)
-    y = frame["y"].to_numpy(float)
+    y = frame[Y].to_numpy(float)
     beta, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
     rss = float(((y - design @ beta) ** 2).sum())
     return {"rss": rss, "rank": int(rank), "df": len(y) - int(rank)}
@@ -72,8 +73,8 @@ def _marginal_to(term: tuple[str, ...], terms: list[tuple[str, ...]]) -> bool:
 def _sequence(variables: list[str], group_first: bool) -> list[tuple[str, ...]]:
     """Порядок: переменные, группы, взаимодействия (или группы первыми)."""
     mains = [(v,) for v in variables]
-    order = [("grp",), *mains] if group_first else [*mains, ("grp",)]
-    return order + [(v, "grp") for v in variables]
+    order = [(_GRP,), *mains] if group_first else [*mains, (_GRP,)]
+    return order + [(v, _GRP) for v in variables]
 
 
 def _reverse_sequence(variables: list[str], group_first: bool) -> list[tuple[str, ...]]:
@@ -98,7 +99,7 @@ def sequential_table(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: 
             row.update({"ms": ss / df, "F": f, "p": float(stats.f.sf(f, df, full["df"]))})
         rows.append(row)
         prev = cur
-    total = float(((frame["y"] - frame["y"].mean()) ** 2).sum())
+    total = float(((frame[Y] - frame[Y].mean()) ** 2).sum())
     rows += [{"term": "Residual", "df": full["df"], "ss": full["rss"], "ms": res_ms},
              {"term": "Total", "df": len(frame) - 1, "ss": total}]
     return rows
@@ -146,13 +147,13 @@ def select_model(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: list
 def _simple_design(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: list[str],
                    variables: list[str]) -> tuple[np.ndarray, list[str]]:
     """Простая параметризация: α_j по группам (или общий α), β или β_j по каждой x."""
-    ind = np.column_stack([(frame["grp"] == lev).to_numpy(float) for lev in levels])
-    has_grp = ("grp",) in terms
+    ind = np.column_stack([(frame[_GRP] == lev).to_numpy(float) for lev in levels])
+    has_grp = (_GRP,) in terms
     cols, labels = ([ind], [f"α[{lev}]" for lev in levels]) if has_grp else (
         [np.ones((len(frame), 1))], ["α"])
     for v in variables:
         x = frame[v].to_numpy(float)[:, None]
-        if (v, "grp") in terms:
+        if (v, _GRP) in terms:
             cols.append(x * ind)
             labels += [f"β_{v}[{lev}]" for lev in levels]
         elif (v,) in terms:
@@ -165,7 +166,7 @@ def final_parameters(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: 
                      variables: list[str], alpha: float) -> dict:
     """Оценки, SE, t, P и ДИ итоговой модели, ковариация и R²adj (Tables 15.2, 15.10)."""
     design, labels = _simple_design(frame, terms, levels, variables)
-    y = frame["y"].to_numpy(float)
+    y = frame[Y].to_numpy(float)
     xtx_inv = np.linalg.pinv(design.T @ design)
     beta = xtx_inv @ design.T @ y
     df = len(y) - np.linalg.matrix_rank(design)
@@ -217,10 +218,10 @@ def _slope_ratios(params: dict, kind: str) -> list[dict]:
 
 def standard_models(frame: pd.DataFrame, x: str, levels: list[str]) -> list[dict]:
     """R²adj и ModSS моделей: нуль, одна линия, отдельные группы, параллельные, отдельные линии."""
-    specs = {"null": [], "single_line": [(x,)], "separate_groups": [("grp",)],
-             "parallel_lines": [(x,), ("grp",)],
-             "separate_lines": [(x,), ("grp",), (x, "grp")]}
-    tot = float(((frame["y"] - frame["y"].mean()) ** 2).sum())
+    specs = {"null": [], "single_line": [(x,)], "separate_groups": [(_GRP,)],
+             "parallel_lines": [(x,), (_GRP,)],
+             "separate_lines": [(x,), (_GRP,), (x, _GRP)]}
+    tot = float(((frame[Y] - frame[Y].mean()) ** 2).sum())
     n, rows = len(frame), []
     for name, terms in specs.items():
         fit = _fit(frame, terms, levels)
@@ -236,17 +237,17 @@ def standard_models(frame: pd.DataFrame, x: str, levels: list[str]) -> list[dict
 def _frame(y: list[float], columns: dict[str, list[float]], group: list[str],
            variables: list[str]) -> tuple[pd.DataFrame, int]:
     """Полные строки: отклик, переменные, метка группы."""
-    data = {"y": np.asarray(y, float), "grp": pd.Series(group, dtype=object).replace("", np.nan)}
+    data = {Y: np.asarray(y, float), _GRP: pd.Series(group, dtype=object).replace("", np.nan)}
     data.update({v: np.asarray(columns[v], float) for v in variables})
     frame = pd.DataFrame(data)
     clean = frame.dropna().reset_index(drop=True)
-    clean["grp"] = clean["grp"].astype(str)
+    clean[_GRP] = clean[_GRP].astype(str)
     return clean, len(frame) - len(clean)
 
 
 def _guard(frame: pd.DataFrame, levels: list[str], variables: list[str], result: StatResult) -> bool:
     """Нужно ≥ 2 групп, ≥ 3 наблюдений в группе и остаточные df у полной модели."""
-    counts = frame["grp"].value_counts()
+    counts = frame[_GRP].value_counts()
     if len(levels) < 2:
         result.add_warning("factor_one_level", "Нужно минимум 2 группы", Severity.ERROR)
         return False
@@ -259,14 +260,14 @@ def _guard(frame: pd.DataFrame, levels: list[str], variables: list[str], result:
         result.add_warning("n_too_small", "Нет остаточных df для модели отдельных линий",
                            Severity.ERROR)
         return False
-    return not refuse_constant(result, frame["y"])
+    return not refuse_constant(result, frame[Y])
 
 
 def _overlap_warning(frame: pd.DataFrame, variables: list[str], result: StatResult) -> None:
     """Сравнивать группы разумно при сходных диапазонах x (стр. 396, 400)."""
     poor = []
     for v in variables:
-        ranges = frame.groupby("grp")[v].agg(["min", "max"])
+        ranges = frame.groupby(_GRP)[v].agg(["min", "max"])
         for a, b in combinations(ranges.index, 2):
             lo, hi = max(ranges.loc[a, "min"], ranges.loc[b, "min"]), min(
                 ranges.loc[a, "max"], ranges.loc[b, "max"])
@@ -304,8 +305,8 @@ def regression_with_groups(
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
                            Severity.INFO)
-    levels = _natural_order(frame["grp"])
-    if not _transform_column(frame, "y", transform_kind, offset, result) or not _guard(
+    levels = _natural_order(frame[_GRP])
+    if not _transform_column(frame, Y, transform_kind, offset, result) or not _guard(
             frame, levels, names_x, result):
         return result
     _fill(frame, levels, names_x, group_name, group_first == "yes", result)
@@ -315,7 +316,7 @@ def regression_with_groups(
 def _fill(frame: pd.DataFrame, levels: list[str], variables: list[str], group_name: str,
           group_first: bool, result: StatResult) -> None:
     """Таблицы, отбор, итоговая модель и предупреждения."""
-    names = {"grp": group_name}
+    names = {_GRP: group_name}
     alpha = result.parameters["alpha"]
     full = _sequence(variables, group_first)
     result.parameters["sequential"] = sequential_table(frame, full, levels, names)
@@ -338,7 +339,7 @@ def _final_model(frame: pd.DataFrame, final: list[tuple[str, ...]], levels: list
     params = final_parameters(frame, final, levels, variables, alpha)
     result.parameters["parameter_tests"] = params["rows"]
     result.parameters["model_type"] = _model_type(final, variables)
-    if ("grp",) in final and not any(len(t) == 2 for t in final):
+    if (_GRP,) in final and not any(len(t) == 2 for t in final):
         result.parameters["intercept_differences"] = intercept_differences(params, levels, kind)
     result.parameters["slope_factors"] = _slope_ratios(params, kind if kind != _NONE else "")
     result.parameters["plots"] = _residual_plots(params["design"], frame)
@@ -354,13 +355,13 @@ def _final_model(frame: pd.DataFrame, final: list[tuple[str, ...]], levels: list
 
 def _residual_plots(design: np.ndarray, frame: pd.DataFrame) -> dict:
     """Стандартизованные остатки итоговой модели с метками групп (Fig. 15.4)."""
-    m = influence_measures(design, frame["y"].to_numpy(float))
+    m = influence_measures(design, frame[Y].to_numpy(float))
     r = m["std_residual"]
     n = r.size
     blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
     return {"residual_vs_fitted": {"fitted": m["fitted"].tolist(), "residuals": r.tolist()},
             "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
-            "std_residuals": r.tolist(), "groups": frame["grp"].tolist()}
+            "std_residuals": r.tolist(), "groups": frame[_GRP].tolist()}
 
 
 def _group_lines(design: np.ndarray, frame: pd.DataFrame, x: str) -> dict:
@@ -370,15 +371,15 @@ def _group_lines(design: np.ndarray, frame: pd.DataFrame, x: str) -> dict:
     подогнанными значениями в её крайних x; так не нужно разбирать матрицу
     модели, и годится любой итог отбора (одна линия, параллельные, отдельные).
     """
-    fitted = influence_measures(design, frame["y"].to_numpy(float))["fitted"]
-    xs, grp = frame[x].to_numpy(float), frame["grp"].astype(str).to_numpy()
+    fitted = influence_measures(design, frame[Y].to_numpy(float))["fitted"]
+    xs, grp = frame[x].to_numpy(float), frame[_GRP].astype(str).to_numpy()
     lines = []
-    for level in _natural_order(frame["grp"]):
+    for level in _natural_order(frame[_GRP]):
         idx = np.flatnonzero(grp == str(level))
         ends = [idx[np.argmin(xs[idx])], idx[np.argmax(xs[idx])]]
         lines.append({"group": str(level), "x": [float(xs[i]) for i in ends],
                       "fitted": [float(fitted[i]) for i in ends]})
-    return {"x": xs.tolist(), "y": frame["y"].astype(float).tolist(),
+    return {"x": xs.tolist(), "y": frame[Y].astype(float).tolist(),
             "group": grp.tolist(), "lines": lines}
 
 
@@ -389,5 +390,5 @@ def _model_type(final: list[tuple[str, ...]], variables: list[str]) -> str:
     x = variables[0]
     key = frozenset(final)
     return {frozenset(): "null", frozenset({(x,)}): "single_line",
-            frozenset({("grp",)}): "separate_groups",
-            frozenset({(x,), ("grp",)}): "parallel_lines"}.get(key, "separate_lines")
+            frozenset({(_GRP,)}): "separate_groups",
+            frozenset({(x,), (_GRP,)}): "parallel_lines"}.get(key, "separate_lines")
