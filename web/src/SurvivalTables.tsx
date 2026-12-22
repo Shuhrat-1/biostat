@@ -20,7 +20,7 @@ const p = (v: unknown) => (known(v) ? pText(v).replace(/^= /, "") : "—");
 const NOTE = { fontSize: "0.8rem", color: c.muted, margin: "0.3rem 0 0" };
 
 /** Таблица: первая колонка — заголовки строк (нет групп — без неё), остальное — числа. */
-function Table({ title, head, rows, note }: { title: string; head: string[]; rows: ReactNode[][]; note?: string }) {
+export function Table({ title, head, rows, note }: { title: string; head: string[]; rows: ReactNode[][]; note?: string }) {
   const named = rows.some((r) => r[0] !== "");
   return (
     <>

@@ -740,6 +740,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "cox_regression" and params.get("hazard_ratios"):
+        out.update(_cox(params))
     if method == "kaplan_meier" and params.get("survival_table"):
         out["survival"] = _survival(params)
     if method == "path_analysis" and params.get("effects"):
@@ -805,6 +807,21 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _cox(params: dict) -> dict:
+    """HR с ДИ (forest на логарифмической оси) и остатки Шёнфельда против времени — до шести членов."""
+    items = [{"label": r["term"], "diff": r["hr"], "lower": r["ci_lower"], "upper": r["ci_upper"]}
+             for r in params["hazard_ratios"] if _ok(r["hr"], r["ci_lower"], r["ci_upper"])]
+    out: dict[str, Any] = {}
+    if items and len(items) <= MAX_PAIRS:
+        out["differences"] = {"items": items, "reference": 1.0, "kind": "ratio", "title": "hazard", "axis": "axis.hazard"}
+    panels = []
+    for r in (params.get("schoenfeld") or [])[:6]:
+        points = [[x, y] for x, y in zip(r["time"], r["value"])]
+        panels.append({"name": r["term"], "time_name": params["time_name"], "points": points, "level": r["coef"],
+                       "smooth": _smooth(points)})
+    return out | ({"schoenfeld": panels} if panels else {})
 
 
 def _nice_step(top: float, parts: int = 6) -> float:

@@ -1949,6 +1949,27 @@ def _survival(cfg: dict) -> dict:
     return out
 
 
+def _cox(cfg: dict) -> dict:
+    """cox_regression: без кластеров (приставка a_) и с ними; hr_<i>, lo_<i>, hi_<i>, p_<i>, se_<i> по строкам HR,
+    zp — P общего теста постоянства рисков, n_1…n_4 — строки, события, цензура, кластеры."""
+    from core.stats.cox import cox_regression
+    from core.validation.parser import parse_file
+
+    ex = load_example(cfg["data"])
+    table = parse_file(("\n".join(";".join(r) for r in [ex["columns"], *ex["rows"]]) + "\n").encode("utf-8"))
+    out: dict = {}
+    for prefix, unit in (("a_", None), ("", cfg["unit"])):
+        res = cox_regression(table, cfg["value"], cfg["event"], cfg["group"], unit=unit, covariates=cfg["covariates"])
+        par, st = res.parameters, res.statistics
+        out |= {f"{prefix}chi2": st["chi2"], f"{prefix}df": st["df"], f"{prefix}p": res.p_value}
+        for i, r in enumerate(par["hazard_ratios"], start=1):
+            out |= {f"{prefix}hr_{i}": r["hr"], f"{prefix}lo_{i}": r["ci_lower"], f"{prefix}hi_{i}": r["ci_upper"],
+                    f"{prefix}p_{i}": r["p"], f"{prefix}se_{i}": r["se"]}
+    out |= {"n": res.n, "events": st["n_events"], "censored": st["n_censored"], "clusters": par["n_clusters"],
+            "c": st["concordance"], "zp": par["proportional_hazards"][-1]["p"]}
+    return out | {"hr_ab": par["pairwise"][-1]["hr"], "p_ab": par["pairwise"][-1]["p_adjusted"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1981,7 +2002,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
            "principal_components": _pca, "manova": _manova,
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
-           "kaplan_meier": _survival}
+           "kaplan_meier": _survival, "cox_regression": _cox}
 
 
 def example_values(method: str, cfg: dict) -> dict:

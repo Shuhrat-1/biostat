@@ -421,6 +421,46 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The curves cannot be compared: units of different groups were not under observation together when events happened.`,
     pt: `As curvas não se podem comparar: as unidades de grupos diferentes não estavam em observação ao mesmo tempo que os eventos.`,
   },
+  cox_no_terms: {
+    ru: `Выберите колонку групп или хотя бы одну числовую переменную: модели не из чего строиться.`,
+    en: `Choose a group column or at least one numeric variable: the model has nothing to work with.`,
+    pt: `Escolha uma coluna de grupos ou pelo menos uma variável numérica: o modelo não tem com que trabalhar.`,
+  },
+  cox_one_group: {
+    ru: `В колонке групп одна группа: сравнивать нечего.`,
+    en: `The group column has one group: there is nothing to compare.`,
+    pt: `A coluna de grupos tem um só grupo: não há nada para comparar.`,
+  },
+  cox_constant: {
+    ru: `Постоянные колонки: {columns}. Их влияние оценить нельзя — уберите их.`,
+    en: `Constant columns: {columns}. Their effect cannot be estimated — remove them.`,
+    pt: `Colunas constantes: {columns}. O seu efeito não se pode estimar — retire-as.`,
+  },
+  cox_infinite: {
+    ru: `Оценка уходит в бесконечность: {terms}. Обычно это значит, что в одной из групп нет ни одного события. HR и ДИ для этих строк не показаны; смотрите тест вклада переменной и кривые Каплана–Мейера.`,
+    en: `The estimate runs to infinity: {terms}. Usually this means one of the groups has no events at all. HR and CI are not shown for these rows; use the test of the variable's contribution and the Kaplan–Meier curves.`,
+    pt: `A estimativa tende para infinito: {terms}. Em geral significa que um dos grupos não tem nenhum evento. HR e IC não são mostrados nestas linhas; use o teste da contribuição da variável e as curvas de Kaplan–Meier.`,
+  },
+  cox_few_events: {
+    ru: `Событий {events}, коэффициентов {p}: меньше {min} событий на каждый. Оценки могут быть далеки от правды, ДИ неточны: нужно больше событий или меньше переменных.`,
+    en: `{events} events for {p} coefficients: fewer than {min} events each. The estimates may be far off and the CIs inaccurate: more events or fewer variables are needed.`,
+    pt: `{events} eventos para {p} coeficientes: menos de {min} eventos por cada um. As estimativas podem estar longe da verdade e os IC imprecisos: são precisos mais eventos ou menos variáveis.`,
+  },
+  cox_nonproportional: {
+    ru: `Отношение рисков меняется со временем: {terms}. Одно число HR — лишь среднее по срокам. Если это блок или помеха, сделайте переменную стратой; если это группа — покажите кривые и сравните средние до τ.`,
+    en: `The hazard ratio changes over time: {terms}. A single HR is only an average over time. If it is a block or a nuisance, make the variable a stratum; if it is the group, show the curves and compare the means up to τ.`,
+    pt: `A razão de riscos muda com o tempo: {terms}. Um só HR é apenas uma média no tempo. Se for um bloco ou um fator de perturbação, faça da variável um estrato; se for o grupo, mostre as curvas e compare as médias até τ.`,
+  },
+  cox_few_clusters: {
+    ru: `Кластеров {g}: при числе меньше {min} робастные SE обычно занижены, а значит, занижены и P. Близкие к порогу результаты не считайте доказанными.`,
+    en: `{g} clusters: below {min} the robust SEs are usually too small, and so are the P values. Do not treat results near the threshold as proven.`,
+    pt: `{g} conjuntos: abaixo de {min} os SE robustos costumam ser pequenos demais, e os P também. Não tome por provados resultados perto do limiar.`,
+  },
+  cox_shared_units: {
+    ru: `Одни и те же метки чашек (клеток, делянок) встречаются в разных группах: {n}. Они считаются одной чашкой. Если это разные чашки, дайте им разные имена.`,
+    en: `The same labels of dishes (cages, plots) occur in different groups: {n}. They are treated as one dish. If they are different dishes, give them different names.`,
+    pt: `As mesmas etiquetas de placas (gaiolas, parcelas) aparecem em grupos diferentes: {n}. São tratadas como uma só placa. Se forem placas diferentes, dê-lhes nomes diferentes.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

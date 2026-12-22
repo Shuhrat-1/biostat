@@ -178,6 +178,7 @@ export interface ColumnSelection {
 const METHOD_MODULES: Record<string, string> = {
   describe_all: "core.stats.descriptive",
   kaplan_meier: "core.stats.survival",
+  cox_regression: "core.stats.cox",
   mean_ci: "core.stats.descriptive",
   one_sample_t: "core.stats.hypothesis",
   two_sample_t: "core.stats.hypothesis",
@@ -380,6 +381,8 @@ const MULTIVARIATE_METHODS = new Set(["principal_components"]);
 const CLUSTER_METHODS = new Set(["cluster_analysis"]);
 /** Отклик и признаки-причины; сорт — по желанию (расчёт по средним). */
 const PATH_METHODS = new Set(["path_analysis"]);
+/** Слоты уходят именами колонок вместе с таблицей. */
+const TABLE_METHODS = new Set(["cox_regression"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -539,6 +542,8 @@ export function methodKind(method: string): string {
         ? "clusters"
       : PATH_METHODS.has(method)
         ? "path"
+      : TABLE_METHODS.has(method)
+        ? "by_table"
       : GROUPED_METHODS.has(method)
         ? method === "two_sample_t" || method === "mann_whitney"
           ? "two_groups"
@@ -696,6 +701,7 @@ export const R_METHODS = new Set([
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
   "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
+  "cox_regression",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -916,7 +922,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
     return ["value"];
   }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
-  if (method === "kaplan_meier") return ["value", "event"];
+  if (method === "kaplan_meier" || method === "cox_regression") return ["value", "event"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "heritability") return ["value", "factor_a"];
   if (method === "gge_biplot" || method === "ammi_analysis" || method === "stability_regression") {
@@ -996,6 +1002,8 @@ export interface PlotBundle {
   /** Каплан–Мейер: steps — [t, S, нижняя, верхняя] после каждого момента, censored — [t, S]; at_risk — по ticks. */
   survival?: { time_name: string; max: number; step: number; ticks: number[];
     groups: { name: string; steps: (number | null)[][]; censored: number[][]; median: number | null; at_risk: number[] }[] };
+  /** Кокс: остатки Шёнфельда + β против времени; level — β, smooth — loess. */
+  schoenfeld?: { name: string; time_name: string; points: number[][]; level: number; smooth: number[][] | null }[];
   /** Путевой анализ: paths[i][j] — вклад признака i через j (диагональ — прямой эффект), r — с откликом. */
   path?: { response: string; variables: string[]; r: number[]; direct: number[]; paths: number[][];
     correlations: number[][]; residual: number };
@@ -1141,7 +1149,7 @@ export interface PlotBundle {
     reference: number;
     kind: "diff" | "ratio";
     /** Заголовок не «разности пар»: одна разность двух групп или контрасты. */
-    title?: "two" | "contrasts";
+    title?: "two" | "contrasts" | "hazard";
     margin?: number;
     /** Подпись оси x (ключ i18n), если не «Разность»/«Отношение». */
     axis?: string;

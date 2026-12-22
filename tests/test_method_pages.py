@@ -447,8 +447,8 @@ def _example_signals(cfg: dict) -> list[dict]:
         rows = [tuple(r) for r in me.expanded(cfg, names)]
         roles = {{"response": "value"}.get(k, k): cfg[k] for k in slots}
     elif "event" in cfg:  # время до события: время, колонка события, группа
-        roles = {k: cfg[k] for k in ("value", "event", "group")}
-        names = list(roles.values())
+        roles = {k: cfg[k] for k in ("value", "event", "group", "unit") if k in cfg}
+        names = list(roles.values()) + ([cfg["covariates"]] if "covariates" in cfg else [])
         rows = list(zip(*[me.column(example, n) for n in names]))
     elif "column" in cfg:  # одна выборка: одна числовая колонка в роли отклика
         names, roles = [cfg["column"]], {"value": cfg["column"]}
@@ -723,6 +723,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_beetles", {c: ("tests.cox_data", "beetle_columns") for c in ("чашка", "обработка", "масса", "дни", "погиб")}),
     ("gehan_leukemia", {c: ("tests.survival_data", "gehan_columns") for c in ("группа", "недели", "событие")}),
     ("biostat_augmented", {c: ("tests.augmented_data", "augmented_columns") for c in ("блок", "сорт", "урожай")}),
     ("biostat_lattice", {c: ("tests.lattice_data", "lattice_columns")

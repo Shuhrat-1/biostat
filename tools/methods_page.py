@@ -426,6 +426,16 @@ BIOSTAT_RULES = [
           "that the χ² P is approximate.",
           "Tempo até ao evento: se o teste log-rank esperar menos de 5 eventos num grupo, o resultado traz uma nota "
           "de que o P de χ² é aproximado."),
+    _rule(["_MIN_CLUSTERS = 20", "_INFINITE_SE = 10.0", "_COVARIATE_VALUES = 5"],
+          "Регрессия Кокса: меньше 20 кластеров — предупреждение, что робастные SE занижены; если SE коэффициента на "
+          "одно SD переменной больше 10, оценка считается бесконечной и HR не показывается. Карта предлагает регрессию "
+          "Кокса, когда в свободной числовой колонке не меньше 5 разных чисел.",
+          "Cox regression: with fewer than 20 clusters there is a warning that robust SEs are too small; if the SE of a "
+          "coefficient per one SD of the variable exceeds 10, the estimate is treated as infinite and no HR is shown. "
+          "The map suggests Cox regression when a free numeric column has at least 5 different numbers.",
+          "Regressão de Cox: com menos de 20 conjuntos há um aviso de que os SE robustos são pequenos demais; se o SE do "
+          "coeficiente por um DP da variável passar de 10, a estimativa é tida por infinita e não se mostra HR. O mapa "
+          "sugere a regressão de Cox quando uma coluna numérica livre tem pelo menos 5 números diferentes."),
 ]
 
 

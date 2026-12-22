@@ -160,6 +160,7 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "smooth_curve": ("main", CURVE, {}),
     "curve_comparison": ("main", CURVE, {}),
     "multiple_regression": ("main", {"y": "ylin"}, MULTI),
+    "cox_regression": ("main", {"value": "y", "event": "yn", "group": "trt"}, {"covariates": "x"}),
     "kaplan_meier": ("main", {"value": "y", "event": "yn", "group": "trt"}, {}),
     "path_analysis": ("main", {"y": "ylin"}, MULTI),
     "regression_subsets": ("main", {"y": "ylin"}, MULTI),

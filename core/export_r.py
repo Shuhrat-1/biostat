@@ -903,12 +903,10 @@ def _survival(run: dict, ctx: Ctx) -> list[str] | None:
     if not par.get("groups"):
         return None
     ctx.packages.add("survival")
-    level, used = par["event_value"], [c[s] for s in ("value", "event", "group", "block") if c.get(s)]
-    number = parse_number(level, ".") if "," not in level else parse_number(level, ",")
+    used = [c[s] for s in ("value", "event", "group", "block") if c.get(s)]
     group = f"droplevels(k[[{_str(c['group'])}]])" if c.get("group") else 'factor(rep("", nrow(k)))'
     lines = ["library(survival)", f"k <- d[complete.cases(d[{_vec(used)}]), ]",
-             f"k <- data.frame(time = k[[{_str(c['value'])}]], ev = as.integer(k[[{_str(c['event'])}]] == "
-             f"{_str(level) if number is None else repr(float(number))}), g = {group}"
+             f"k <- data.frame(time = k[[{_str(c['value'])}]], {_event_column(c['event'], par['event_value'])}, g = {group}"
              + (f", b = k[[{_str(c['block'])}]]" if c.get("block") else "") + ")",
              f"km <- function(g) survfit(Surv(time, ev) ~ 1, data = k[k$g == g, ], conf.type = \"log-log\", conf.int = {1 - par['alpha']!r})",
              f"tb <- function(g) unname(summary(km(g), rmean = {par['tau']!r})$table)", ctx.check("n", res["n"], "nrow(k)")]
@@ -958,6 +956,81 @@ def _survival_tests(res: dict, strata: bool, ctx: Ctx) -> list[str]:
                     for i, r in enumerate(pairs, start=1)]
 
 
+def _cox(run: dict, ctx: Ctx) -> list[str] | None:
+    """Кокс: coxph (Эфрон) со strata() и cluster; пропорциональность — cox.zph, вклад переменной — без неё."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("hazard_ratios"):
+        return None
+    ctx.packages.add("survival")
+    xs, unit = par["variables"], bool(c.get("unit"))
+    used = [c[s] for s in ("value", "event", "group", "block", "unit") if c.get(s)] + xs
+    parts = [f"time = k[[{_str(c['value'])}]]", _event_column(c["event"], par["event_value"])]
+    if c.get("group"):
+        parts.append(f"g = relevel(droplevels(factor(k[[{_str(c['group'])}]])), ref = {_str(par['reference'])})")
+    parts += [f"x{i} = k[[{_str(x)}]]" for i, x in enumerate(xs, start=1)]
+    parts += [f"{v} = as.character(k[[{_str(c[s])}]])" for s, v in (("block", "b"), ("unit", "u")) if c.get(s)]
+    terms = (["g"] if c.get("group") else []) + [f"x{i}" for i in range(1, len(xs) + 1)]
+    formula = "Surv(time, ev) ~ " + " + ".join(terms + (["strata(b)"] if c.get("block") else []))
+    lines = ["library(survival)", f"k <- d[complete.cases(d[{_vec(used)}]), ]", f"k <- data.frame({', '.join(parts)})",
+             f"fit <- coxph({formula}, data = k{', cluster = u' if unit else ''}, control = coxph.control(eps = 1e-12, iter.max = 50))",
+             "print(summary(fit))", f"cf <- coef(fit); V <- vcov(fit); ci <- exp(confint(fit, level = {1 - par['alpha']!r}))",
+             ctx.check("n", res["n"], "fit$n"), ctx.check(ctx.t["km_events"], st["n_events"], "fit$nevent"),
+             ctx.check("log L", st["loglik"], "fit$loglik[2]"),
+             ctx.check(ctx.t["cox_c"], st["concordance"], "summary(fit)$concordance[1]")]
+    test = "fit$wald.test" if unit else "summary(fit)$logtest[1]"
+    if any(h["hr"] is None for h in par["hazard_ratios"]):
+        return lines
+    lines += [ctx.check("χ² (Wald)" if unit else "χ² (LR)", st["chi2"], test),
+              *(line for i, h in enumerate(par["hazard_ratios"], start=1) for line in _cox_ratio(h, i, ctx))]
+    return lines + _cox_tests(par, terms, unit, ctx) + _cox_pairs(par, ctx)
+
+
+def _event_column(column: str, level: str) -> str:
+    """ev = 1/0: числовой код сравнивается числом, метка — строкой."""
+    number = parse_number(level, "," if "," in level else ".")
+    return f"ev = as.integer(k[[{_str(column)}]] == {_str(level) if number is None else repr(float(number))})"
+
+
+def _cox_ratio(h: dict, i: int, ctx: Ctx) -> list[str]:
+    nm = h["term"]
+    return [ctx.check(f"HR {nm}", h["hr"], f"exp(cf[{i}])"), ctx.check(f"SE(β) {nm}", h["se"], f"sqrt(V[{i}, {i}])"),
+            ctx.check(f"HR {nm}: {ctx.t['ci_lower']}", h["ci_lower"], f"ci[{i}, 1]"),
+            ctx.check(f"HR {nm}: {ctx.t['ci_upper']}", h["ci_upper"], f"ci[{i}, 2]"),
+            ctx.check_p(f"P {nm}", h["p"], f"2 * pnorm(-abs(cf[{i}]) / sqrt(V[{i}, {i}]))")]
+
+
+def _cox_tests(par: dict, terms: list[str], unit: bool, ctx: Ctx) -> list[str]:
+    """Вклад переменной — разность 2·log L моделей; cox.zph — только без кластеров."""
+    if unit:
+        return []
+    lines = []
+    if len(terms) > 1:
+        lines.append("without <- function(x) { m <- update(fit, paste(\". ~ . -\", x)); 2 * (fit$loglik[2] - m$loglik[length(m$loglik)]) }")
+        lines += [ctx.check(f"χ² (LR) {r['term']}", r["chi2"], f"without({_str(v)})") for r, v in zip(par["term_tests"], terms)]
+    lines += ["zp <- cox.zph(fit)$table", "print(zp)"]
+    return lines + [ctx.check(f"cox.zph χ² {r['term'] or 'GLOBAL'}", r["chi2"], f"zp[{_str(v)}, 1]", tol=1e-5)
+                    for r, v in zip(par["proportional_hazards"], [*terms, "GLOBAL"])]
+
+
+def _cox_pairs(par: dict, ctx: Ctx) -> list[str]:
+    """HR пар групп — контрасты коэффициентов, P — p.adjust."""
+    pairs = par.get("pairwise") or []
+    if not pairs:
+        return []
+    levels = [par["reference"], *(r["group2"] for r in pairs if r["group1"] == par["reference"])]
+    at = [(levels.index(r["group1"]) + 1, levels.index(r["group2"]) + 1) for r in pairs]
+    m, method = len(levels), {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}[par["correction"]]
+    lines = [f"b0 <- c(0, cf[1:{m - 1}]); V0 <- matrix(0, {m}, {m}); V0[-1, -1] <- V[1:{m - 1}, 1:{m - 1}]",
+             f"i1 <- c({', '.join(str(a) for a, _ in at)}); i2 <- c({', '.join(str(b) for _, b in at)})",
+             "dif <- b0[i2] - b0[i1]; sed <- sqrt(diag(V0)[i1] + diag(V0)[i2] - 2 * V0[cbind(i1, i2)])",
+             f"adj <- p.adjust(2 * pnorm(-abs(dif / sed)), {_str(method)})"]
+    for i, r in enumerate(pairs, start=1):
+        what = f"{r['group2']} / {r['group1']}"
+        lines += [ctx.check(f"HR {what}", r["hr"], f"exp(dif[{i}])"), ctx.check_p(f"{what}: P ({method})", r["p_adjusted"], f"adj[{i}]")]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -966,7 +1039,7 @@ TEMPLATES: dict[str, Template] = {
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
     "stability_regression": _stability, "heritability": _heritability,
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
-    "path_analysis": _path, "kaplan_meier": _survival,
+    "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
 }
 
 

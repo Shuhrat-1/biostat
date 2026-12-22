@@ -801,19 +801,20 @@ function caterpillarOption(cat: NonNullable<PlotBundle["caterpillar"]>[number], 
 }
 
 /** Частные остатки (component + residual): ê + b·x против x, прямая b·x и loess. */
-function partialOption(pr: NonNullable<PlotBundle["partial_residuals"]>[number], t: T): Option {
+function partialOption(pr: NonNullable<PlotBundle["partial_residuals"]>[number], t: T, yKey = "axis.partial",
+  level = 0): Option {
   const xs = pr.points.map((p) => p[0]);
   const lo = Math.min(...xs);
   const hi = Math.max(...xs);
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item", formatter: (p: any) => (p.seriesIndex === 0
-      ? `${esc(pr.name)} ${fmt(p.value[0])} · ${t("axis.partial")} ${fmt(p.value[1])}` : "") },
+      ? `${esc(pr.name)} ${fmt(p.value[0])} · ${t(yKey)} ${fmt(p.value[1])}` : "") },
     xAxis: { type: "value", scale: true, name: pr.name, nameLocation: "middle", nameGap: 26, ...AXIS_STYLE },
-    yAxis: { type: "value", scale: true, name: t("axis.partial"), ...AXIS_STYLE },
+    yAxis: { type: "value", scale: true, name: t(yKey), ...AXIS_STYLE },
     series: [
       { type: "scatter", data: pr.points, symbolSize: 5, itemStyle: { color: c.accent, opacity: 0.6 } },
-      { type: "line", silent: true, symbol: "none", data: [[lo, pr.slope * lo], [hi, pr.slope * hi]],
+      { type: "line", silent: true, symbol: "none", data: [[lo, level + pr.slope * lo], [hi, level + pr.slope * hi]],
         lineStyle: { color: chart.ref, type: "dashed", width: 1.5 } },
       ...(pr.smooth ? [{ type: "line", silent: true, symbol: "none", smooth: true, data: pr.smooth,
         lineStyle: { color: chart.fit, width: 2 } }] : []),
@@ -1048,7 +1049,7 @@ function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Opt
     animation: false,
     tooltip: { trigger: "item", formatter: tip },
     xAxis: ratio
-      ? { type: "log", name: t("axis.ratio"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
+      ? { type: "log", name: t(d.axis ?? "axis.ratio"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
           min: lo / 1.15, max: hi * 1.15, logBase: 10,
           axisLabel: { color: chart.axis, formatter: (v: number) => String(Number(v.toPrecision(3))) } }
       : { type: "value", name: t(d.axis ?? "axis.difference"), nameLocation: "middle", nameGap: 24,
@@ -1532,7 +1533,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.differences && !est) {
     const d = bundle.differences;
     const key = d.margin !== undefined ? "plots.equivalence"
-      : d.title === "two" ? "plots.difference_two" : d.title === "contrasts" ? "plots.contrasts"
+      : d.title === "two" ? "plots.difference_two" : d.title === "contrasts" ? "plots.contrasts" : d.title === "hazard" ? "plots.hazard"
         : d.kind === "ratio" ? "plots.ratios" : "plots.differences";
     items.push({ key: "differences", title: t(key), option: differencesOption(d, t),
       height: Math.max(180, 26 * d.items.length + 70) });
@@ -1562,6 +1563,9 @@ function diagnosticItems(bundle: PlotBundle, t: T): Item[] {
   if (bundle.predictive) add("predictive", predictiveOption(bundle.predictive, t));
   (bundle.partial_residuals ?? []).forEach((pr, i) => items.push({ key: `partial_${i}`,
     title: `${t("plots.partial")}: ${pr.name}`, option: partialOption(pr, t) }));
+  (bundle.schoenfeld ?? []).forEach((r, i) => items.push({ key: `schoenfeld_${i}`,
+    title: `${t("plots.schoenfeld")}: ${r.name}`,
+    option: partialOption({ name: r.time_name, points: r.points, slope: 0, smooth: r.smooth }, t, "axis.schoenfeld", r.level) }));
   if (bundle.vif) {
     items.push({ key: "vif", title: t("plots.vif"), option: vifOption(bundle.vif),
       height: Math.max(160, 30 * bundle.vif.length + 70) });
@@ -1671,6 +1675,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "mosaic") notes.push(t("plots.note.mosaic"));
   if (key === "survival") notes.push(t("plots.note.survival"));
   if (key === "predictive") notes.push(t("plots.note.predictive"));
+  if (key === "schoenfeld_0") notes.push(t("plots.note.schoenfeld"));
   if (key === "partial_0") notes.push(t("plots.note.partial"));
   if (key === "vif") notes.push(t("plots.note.vif"));
   if (key.startsWith("gge_") || key.startsWith("ammi") || key.startsWith("pca_")

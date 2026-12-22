@@ -1,0 +1,393 @@
+{
+ "id": "cox_regression",
+ "leaf": "R2.survival.cox",
+ "example": {
+  "data": "biostat_beetles",
+  "value": "дни",
+  "event": "погиб",
+  "group": "обработка",
+  "unit": "чашка",
+  "covariates": "масса"
+ },
+ "ru": {
+  "description": "Регрессия Кокса: отношение рисков (HR) для групп и числовых переменных при цензуре, страты по блокам, SE с учётом чашек и клеток, проверка постоянства отношения рисков; место на карте BioStat.",
+  "summary": "показывает, во сколько раз чаще наступает событие в группе или при росте дозы, массы, температуры, когда часть объектов события не дождалась",
+  "lead": "Каплан–Мейер говорит, что кривые различаются. Регрессия Кокса говорит, во сколько раз. Она учитывает группу вместе с числовыми переменными, например массой насекомого, и умеет работать с чашками, где объекты похожи друг на друга. Цензура при этом учтена так же, как в кривых.",
+  "idea": [
+   "Риск — это частота события в данный момент среди тех, у кого его ещё не было. Модель считает, что группа умножает риск на одно и то же число во все моменты. Это число — отношение рисков, HR [предл.: Cox 1972].",
+   "Как риск сам по себе меняется со временем, задавать не нужно. В каждый момент события модель спрашивает только одно: почему событие случилось именно у этого объекта, а не у других, ещё живых.",
+   "При осмотре раз в день у многих объектов время совпадает. Такие совпадения BioStat обрабатывает по Эфрону, как и `coxph` в R [предл.: Efron 1977]."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "h(t \\mid \\mathbf x) = h_0(t)\\,\\exp(\\beta_1 x_1 + \\dots + \\beta_p x_p),\\qquad \\mathrm{HR}_j = e^{\\beta_j}",
+    "text_after": "$h_0(t)$ — базовый риск, общий для всех; с блоками он свой у каждого блока. HR = 2 значит вдвое чаще, HR = 0.5 — вдвое реже."
+   },
+   {
+    "title": "Частное правдоподобие",
+    "tex": "L(\\boldsymbol\\beta) = \\prod_{i:\\,\\delta_i = 1} \\frac{\\exp(\\mathbf x_i^{\\top}\\boldsymbol\\beta)}{\\sum_{j \\in R(t_i)} \\exp(\\mathbf x_j^{\\top}\\boldsymbol\\beta)}",
+    "text_after": "Произведение идёт по событиям. В знаменателе — все, кто в этот момент ещё под риском. $h_0(t)$ сокращается, поэтому его и не нужно знать."
+   },
+   {
+    "title": "Доверительный интервал",
+    "tex": "\\exp\\left(\\hat\\beta_j \\pm z\\,SE(\\hat\\beta_j)\\right)",
+    "text_after": "Интервал строится для $\\beta$ и переводится в HR, поэтому он несимметричен."
+   },
+   {
+    "title": "SE с учётом чашек",
+    "tex": "\\widehat{\\mathrm{Var}}(\\hat{\\boldsymbol\\beta}) = \\mathbf I^{-1}\\left(\\sum_c \\mathbf u_c \\mathbf u_c^{\\top}\\right)\\mathbf I^{-1}",
+    "text_after": "$\\mathbf u_c$ — сумма вкладов объектов чашки в производную правдоподобия. HR не меняется, меняется его точность [предл.: Lin & Wei 1989]."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные: ⟦n⟧ жуков в ⟦clusters⟧ чашке, по 7 чашек на обработку, осмотр раз в день до 14-го дня. Погибли ⟦events⟧, живы ⟦censored⟧. По сравнению с контролем жуки гибнут чаще: на препарате А в ⟦hr_1:.2f⟧ раза, на препарате Б в ⟦hr_2:.2f⟧ раза. Каждый лишний миллиграмм массы снижает риск: HR = ⟦hr_3:.2f⟧. Препарат получала чашка, а не жук, и это меняет вывод о препарате А. Если считать всех жуков независимыми, ДИ ⟦a_lo_1:.2f⟧–⟦a_hi_1:.2f⟧, P ⟦a_p_1:p⟧. С учётом чашек ДИ шире, ⟦lo_1:.2f⟧–⟦hi_1:.2f⟧, и P ⟦p_1:p⟧. Общий тест постоянства рисков нарушений не показывает: P ⟦zp:p⟧."
+  },
+  "pros": [
+   "**Размер эффекта, а не только P:** HR с ДИ для каждой группы и переменной [предл.: Cox 1972].",
+   "**Несколько причин сразу:** обработка сравнивается при одинаковой массе, дозе или температуре [BioStat].",
+   "**Чашки и клетки учитываются:** SE не занижены из-за того, что объекты в одной чашке похожи [предл.: Lin & Wei 1989]."
+  ],
+  "cons": [
+   "**HR — не отношение времён:** HR = 2 не значит, что объекты живут вдвое меньше. Для сроков берите медианы или среднее до τ [BioStat].",
+   "**Одно число на весь опыт:** если препарат действует только в первые дни, HR это спрячет [BioStat].",
+   "**Нужно много событий:** ориентир — не меньше 10 на каждый коэффициент. Считаются события, а не объекты [предл.: Peduzzi et al. 1995].",
+   "**Группа без событий ломает оценку:** HR уходит в ноль или бесконечность. BioStat пишет об этом вместо числа [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Отношение рисков постоянно",
+    "meaning": "Обработка умножает риск на одно и то же число и в начале, и в конце опыта.",
+    "biostat": "Проверяется тестом Грамбша–Терно; графики остатков Шёнфельда показывают, где эффект меняется."
+   },
+   {
+    "name": "Объекты независимы",
+    "meaning": "Насекомые одной чашки похожи, их нельзя считать отдельными повторностями.",
+    "biostat": "Задайте колонку чашки, клетки или делянки: SE станут робастными. При числе чашек меньше 20 будет предупреждение."
+   },
+   {
+    "name": "Числовая переменная действует линейно",
+    "meaning": "Каждая лишняя единица умножает риск на одно и то же число.",
+    "biostat": "Не проверяется. Если сомневаетесь, разбейте дозу на группы и сравните."
+   },
+   {
+    "name": "Цензура не связана с событием",
+    "meaning": "Объект выбыл не потому, что событие было близко.",
+    "biostat": "Не проверяется — это знает только тот, кто вёл опыт."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит на развилке «Время до события», рядом с Капланом–Мейером. Сигнал R2.16 ведёт сюда, когда колонка события назначена, а в таблице есть ещё числовые колонки: доза, масса, температура.",
+   "Из результата Каплана–Мейера сюда ведёт кнопка с теми же колонками."
+  ],
+  "neighbours": [
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "группы нужно только показать и сравнить",
+    "advantage": "Кривые, медианы и среднее до τ без предположений о рисках",
+    "cost": "Числовые переменные не учесть"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "вместо времени записано число погибших при каждой дозе",
+    "advantage": "Кривая дозы и LD50",
+    "cost": "Не описывает ход во времени"
+   },
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "важна доля в один заранее выбранный день и никто не выбыл раньше",
+    "advantage": "Проще: разность долей с ДИ",
+    "cost": "Не видит, раньше или позже случались события"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.15",
+     "R2.16"
+    ],
+    "text": "В примере карта указывает на время до события, а масса без роли даёт подсказку о регрессии Кокса."
+   },
+   {
+    "signals": [],
+    "text": "Начните с кривых Каплана–Мейера. Если они пересекаются, одно число HR их не опишет."
+   },
+   {
+    "signals": [],
+    "text": "Метки чашек должны быть разными во всём опыте. Если в каждой группе чашки названы 1, 2, 3, BioStat примет их за одни и те же и предупредит."
+   }
+  ],
+  "next": "Рядом с HR приведите кривые и медианы из **[Каплана–Мейера](method:kaplan_meier)**: читателю проще понять сроки, чем риски. Если отношение рисков меняется, сравните средние до τ — они от этого условия не зависят.",
+  "sources": {
+   "model": "[предл.: Cox 1972; Efron 1977; Lin & Wei 1989].",
+   "pros_cons": "[предл.: Cox 1972; Peduzzi et al. 1995]; [BioStat].",
+   "assumptions": "[предл.: Grambsch & Therneau 1994; Lin & Wei 1989; Peduzzi et al. 1995]; [BioStat]."
+  },
+  "symbols": [
+   "h_cox",
+   "beta_cox",
+   "R_cox",
+   "z_cox",
+   "I_cox"
+  ]
+ },
+ "en": {
+  "description": "Cox regression: the hazard ratio (HR) for groups and numeric variables with censoring, strata for blocks, SEs that account for dishes and cages, a check that the hazard ratio is constant; the place on the BioStat map.",
+  "summary": "shows how many times more often the event happens in a group or as dose, weight or temperature rises, when some units never had the event",
+  "lead": "Kaplan–Meier tells you that curves differ. Cox regression tells you by what factor. It takes the group together with numeric variables, such as insect weight, and it can handle dishes whose units resemble each other. Censoring is accounted for just as in the curves.",
+  "idea": [
+   "The hazard is how often the event happens at a given moment among those who have not had it yet. The model assumes that a group multiplies the hazard by the same number at all times. That number is the hazard ratio, HR [proposed: Cox 1972].",
+   "You need not say how the hazard itself changes over time. At each event the model asks only one thing: why did it happen to this unit and not to the others still alive.",
+   "With one inspection a day many units share the same time. BioStat handles such ties by Efron's method, as `coxph` in R does [proposed: Efron 1977]."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "h(t \\mid \\mathbf x) = h_0(t)\\,\\exp(\\beta_1 x_1 + \\dots + \\beta_p x_p),\\qquad \\mathrm{HR}_j = e^{\\beta_j}",
+    "text_after": "$h_0(t)$ is the baseline hazard common to all; with blocks each block has its own. HR = 2 means twice as often, HR = 0.5 half as often."
+   },
+   {
+    "title": "Partial likelihood",
+    "tex": "L(\\boldsymbol\\beta) = \\prod_{i:\\,\\delta_i = 1} \\frac{\\exp(\\mathbf x_i^{\\top}\\boldsymbol\\beta)}{\\sum_{j \\in R(t_i)} \\exp(\\mathbf x_j^{\\top}\\boldsymbol\\beta)}",
+    "text_after": "The product runs over the events. The denominator holds everyone still at risk at that moment. $h_0(t)$ cancels out, which is why it need not be known."
+   },
+   {
+    "title": "Confidence interval",
+    "tex": "\\exp\\left(\\hat\\beta_j \\pm z\\,SE(\\hat\\beta_j)\\right)",
+    "text_after": "The interval is built for $\\beta$ and converted to HR, so it is not symmetric."
+   },
+   {
+    "title": "SE that accounts for dishes",
+    "tex": "\\widehat{\\mathrm{Var}}(\\hat{\\boldsymbol\\beta}) = \\mathbf I^{-1}\\left(\\sum_c \\mathbf u_c \\mathbf u_c^{\\top}\\right)\\mathbf I^{-1}",
+    "text_after": "$\\mathbf u_c$ is the sum of the contributions of the units of a dish to the derivative of the likelihood. The HR stays the same, its precision changes [proposed: Lin & Wei 1989]."
+   }
+  ],
+  "example_table": {
+   "note": "Training data: ⟦n⟧ beetles in ⟦clusters⟧ dishes, 7 dishes per treatment, one inspection a day up to day 14. ⟦events⟧ died and ⟦censored⟧ were alive. Compared with the control, beetles die more often: ⟦hr_1:.2f⟧ times on product A and ⟦hr_2:.2f⟧ times on product B. Each extra milligram of weight lowers the hazard: HR = ⟦hr_3:.2f⟧. The product was given to a dish, not to a beetle, and this changes the conclusion about product A. If all beetles are treated as independent, the CI is ⟦a_lo_1:.2f⟧–⟦a_hi_1:.2f⟧ and P ⟦a_p_1:p⟧. With dishes accounted for, the CI is wider, ⟦lo_1:.2f⟧–⟦hi_1:.2f⟧, and P ⟦p_1:p⟧. The overall test of constant hazard ratios shows no violation: P ⟦zp:p⟧."
+  },
+  "pros": [
+   "**The size of an effect, not only P:** an HR with a CI for every group and variable [proposed: Cox 1972].",
+   "**Several causes at once:** treatments are compared at the same weight, dose or temperature [BioStat].",
+   "**Dishes and cages are accounted for:** the SEs are not too small just because units in one dish are alike [proposed: Lin & Wei 1989]."
+  ],
+  "cons": [
+   "**HR is not a ratio of times:** HR = 2 does not mean that units live half as long. For durations use medians or the mean up to τ [BioStat].",
+   "**One number for the whole trial:** if a product works only in the first days, the HR hides it [BioStat].",
+   "**Many events are needed:** a guideline is at least 10 per coefficient. Events count, not units [proposed: Peduzzi et al. 1995].",
+   "**A group without events breaks the estimate:** the HR runs to zero or infinity. BioStat says so instead of giving a number [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The hazard ratio is constant",
+    "meaning": "A treatment multiplies the hazard by the same number early and late in the trial.",
+    "biostat": "Checked with the Grambsch–Therneau test; plots of Schoenfeld residuals show where the effect changes."
+   },
+   {
+    "name": "Units are independent",
+    "meaning": "Insects of one dish are alike and cannot be counted as separate replicates.",
+    "biostat": "Assign the column of the dish, cage or plot: the SEs become robust. A warning appears with fewer than 20 dishes."
+   },
+   {
+    "name": "A numeric variable acts linearly",
+    "meaning": "Each extra unit multiplies the hazard by the same number.",
+    "biostat": "Not checked. If in doubt, split the dose into groups and compare."
+   },
+   {
+    "name": "Censoring is unrelated to the event",
+    "meaning": "A unit did not leave because the event was near.",
+    "biostat": "Not checked — only the person who ran the trial knows."
+   }
+  ],
+  "map_intro": [
+   "On the map the method is at the “Time to event” fork, next to Kaplan–Meier. Signal R2.16 leads here when the event column is assigned and the table has other numeric columns: dose, weight, temperature.",
+   "A button under the Kaplan–Meier result leads here with the same columns."
+  ],
+  "neighbours": [
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "groups only need to be shown and compared",
+    "advantage": "Curves, medians and the mean up to τ with no assumption about hazards",
+    "cost": "Cannot take numeric variables into account"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "the number of dead at each dose was recorded instead of time",
+    "advantage": "A dose curve and the LD50",
+    "cost": "Does not describe the course over time"
+   },
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "the proportion on one day chosen in advance matters and no one left earlier",
+    "advantage": "Simpler: a difference of proportions with a CI",
+    "cost": "Does not see whether events came earlier or later"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.15",
+     "R2.16"
+    ],
+    "text": "In the example the map points to time to event, and weight, which has no role, triggers the hint about Cox regression."
+   },
+   {
+    "signals": [],
+    "text": "Start with Kaplan–Meier curves. If they cross, a single HR will not describe them."
+   },
+   {
+    "signals": [],
+    "text": "Dish labels must differ across the whole trial. If the dishes of every group are called 1, 2, 3, BioStat takes them for the same dishes and warns you."
+   }
+  ],
+  "next": "Next to the HR give curves and medians from **[Kaplan–Meier](method:kaplan_meier)**: times are easier to grasp than hazards. If the hazard ratio changes, compare the means up to τ — they do not depend on this condition.",
+  "sources": {
+   "model": "[proposed: Cox 1972; Efron 1977; Lin & Wei 1989].",
+   "pros_cons": "[proposed: Cox 1972; Peduzzi et al. 1995]; [BioStat].",
+   "assumptions": "[proposed: Grambsch & Therneau 1994; Lin & Wei 1989; Peduzzi et al. 1995]; [BioStat]."
+  },
+  "symbols": [
+   "h_cox",
+   "beta_cox",
+   "R_cox",
+   "z_cox",
+   "I_cox"
+  ]
+ },
+ "pt": {
+  "description": "Regressão de Cox: razão de riscos (HR) para grupos e variáveis numéricas com censura, estratos por bloco, SE que têm em conta placas e gaiolas, verificação de que a razão de riscos é constante; o lugar no mapa do BioStat.",
+  "summary": "mostra quantas vezes mais frequente é o evento num grupo ou quando sobe a dose, a massa ou a temperatura, havendo unidades sem evento",
+  "lead": "O Kaplan–Meier diz que as curvas diferem. A regressão de Cox diz quantas vezes. Considera o grupo em conjunto com variáveis numéricas, como a massa do inseto, e sabe lidar com placas cujas unidades se parecem. A censura é tida em conta tal como nas curvas.",
+  "idea": [
+   "O risco é a frequência do evento num dado momento entre os que ainda não o tiveram. O modelo supõe que um grupo multiplica o risco pelo mesmo número em todos os momentos. Esse número é a razão de riscos, HR [proposta: Cox 1972].",
+   "Não é preciso dizer como o próprio risco muda com o tempo. Em cada evento o modelo pergunta só uma coisa: porque aconteceu a esta unidade e não às outras ainda vivas.",
+   "Com uma inspeção por dia, muitas unidades têm o mesmo tempo. O BioStat trata esses empates pelo método de Efron, tal como o `coxph` no R [proposta: Efron 1977]."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "h(t \\mid \\mathbf x) = h_0(t)\\,\\exp(\\beta_1 x_1 + \\dots + \\beta_p x_p),\\qquad \\mathrm{HR}_j = e^{\\beta_j}",
+    "text_after": "$h_0(t)$ é o risco de base, comum a todos; com blocos, cada bloco tem o seu. HR = 2 significa duas vezes mais, HR = 0.5 metade."
+   },
+   {
+    "title": "Verosimilhança parcial",
+    "tex": "L(\\boldsymbol\\beta) = \\prod_{i:\\,\\delta_i = 1} \\frac{\\exp(\\mathbf x_i^{\\top}\\boldsymbol\\beta)}{\\sum_{j \\in R(t_i)} \\exp(\\mathbf x_j^{\\top}\\boldsymbol\\beta)}",
+    "text_after": "O produto percorre os eventos. No denominador estão todos os que nesse momento ainda estão em risco. $h_0(t)$ cancela-se, e por isso não é preciso conhecê-lo."
+   },
+   {
+    "title": "Intervalo de confiança",
+    "tex": "\\exp\\left(\\hat\\beta_j \\pm z\\,SE(\\hat\\beta_j)\\right)",
+    "text_after": "O intervalo constrói-se para $\\beta$ e converte-se em HR, por isso não é simétrico."
+   },
+   {
+    "title": "SE que tem em conta as placas",
+    "tex": "\\widehat{\\mathrm{Var}}(\\hat{\\boldsymbol\\beta}) = \\mathbf I^{-1}\\left(\\sum_c \\mathbf u_c \\mathbf u_c^{\\top}\\right)\\mathbf I^{-1}",
+    "text_after": "$\\mathbf u_c$ é a soma das contribuições das unidades de uma placa para a derivada da verosimilhança. O HR não muda, muda a sua precisão [proposta: Lin & Wei 1989]."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos: ⟦n⟧ escaravelhos em ⟦clusters⟧ placas, 7 placas por tratamento, uma inspeção por dia até ao dia 14. Morreram ⟦events⟧ e ⟦censored⟧ estavam vivos. Em comparação com o controlo, os escaravelhos morrem mais: ⟦hr_1:.2f⟧ vezes com o produto A e ⟦hr_2:.2f⟧ vezes com o produto B. Cada miligrama a mais de massa baixa o risco: HR = ⟦hr_3:.2f⟧. O produto foi dado à placa, e não ao escaravelho, e isso muda a conclusão sobre o produto A. Se todos os escaravelhos forem tidos por independentes, o IC é ⟦a_lo_1:.2f⟧–⟦a_hi_1:.2f⟧ e P ⟦a_p_1:p⟧. Tendo em conta as placas, o IC é mais largo, ⟦lo_1:.2f⟧–⟦hi_1:.2f⟧, e P ⟦p_1:p⟧. O teste global de razões de riscos constantes não mostra violação: P ⟦zp:p⟧."
+  },
+  "pros": [
+   "**O tamanho do efeito, e não só o P:** um HR com IC para cada grupo e variável [proposta: Cox 1972].",
+   "**Várias causas de uma vez:** os tratamentos comparam-se com a mesma massa, dose ou temperatura [BioStat].",
+   "**Placas e gaiolas são tidas em conta:** os SE não ficam pequenos demais só porque as unidades da mesma placa se parecem [proposta: Lin & Wei 1989]."
+  ],
+  "cons": [
+   "**O HR não é uma razão de tempos:** HR = 2 não significa que as unidades vivem metade do tempo. Para durações use medianas ou a média até τ [BioStat].",
+   "**Um só número para todo o ensaio:** se um produto só atua nos primeiros dias, o HR esconde-o [BioStat].",
+   "**São precisos muitos eventos:** a orientação é pelo menos 10 por coeficiente. Contam os eventos, não as unidades [proposta: Peduzzi et al. 1995].",
+   "**Um grupo sem eventos estraga a estimativa:** o HR tende para zero ou infinito. O BioStat di-lo em vez de dar um número [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A razão de riscos é constante",
+    "meaning": "O tratamento multiplica o risco pelo mesmo número no início e no fim do ensaio.",
+    "biostat": "Verificado com o teste de Grambsch–Therneau; os gráficos dos resíduos de Schoenfeld mostram onde o efeito muda."
+   },
+   {
+    "name": "As unidades são independentes",
+    "meaning": "Os insetos da mesma placa parecem-se e não contam como repetições separadas.",
+    "biostat": "Atribua a coluna da placa, gaiola ou parcela: os SE passam a robustos. Com menos de 20 placas há um aviso."
+   },
+   {
+    "name": "A variável numérica atua linearmente",
+    "meaning": "Cada unidade a mais multiplica o risco pelo mesmo número.",
+    "biostat": "Não é verificado. Em caso de dúvida, divida a dose em grupos e compare."
+   },
+   {
+    "name": "A censura não está ligada ao evento",
+    "meaning": "A unidade não saiu por o evento estar próximo.",
+    "biostat": "Não é verificado — só quem conduziu o ensaio sabe."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está na bifurcação «Tempo até ao evento», ao lado do Kaplan–Meier. O sinal R2.16 conduz aqui quando a coluna do evento está atribuída e a tabela tem outras colunas numéricas: dose, massa, temperatura.",
+   "Um botão por baixo do resultado do Kaplan–Meier conduz aqui com as mesmas colunas."
+  ],
+  "neighbours": [
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "os grupos só precisam de ser mostrados e comparados",
+    "advantage": "Curvas, medianas e média até τ sem supor nada sobre os riscos",
+    "cost": "Não tem em conta variáveis numéricas"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "em vez do tempo registou-se o número de mortos em cada dose",
+    "advantage": "Curva de dose e LD50",
+    "cost": "Não descreve o percurso no tempo"
+   },
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "importa a proporção num dia escolhido de antemão e ninguém saiu antes",
+    "advantage": "Mais simples: diferença de proporções com IC",
+    "cost": "Não vê se os eventos vieram mais cedo ou mais tarde"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.15",
+     "R2.16"
+    ],
+    "text": "No exemplo o mapa aponta para o tempo até ao evento, e a massa, sem papel, dá a sugestão da regressão de Cox."
+   },
+   {
+    "signals": [],
+    "text": "Comece pelas curvas de Kaplan–Meier. Se se cruzarem, um só HR não as descreve."
+   },
+   {
+    "signals": [],
+    "text": "As etiquetas das placas têm de ser diferentes em todo o ensaio. Se as placas de cada grupo se chamarem 1, 2, 3, o BioStat toma-as pelas mesmas e avisa."
+   }
+  ],
+  "next": "Junto do HR apresente as curvas e medianas do **[Kaplan–Meier](method:kaplan_meier)**: os tempos percebem-se melhor do que os riscos. Se a razão de riscos muda, compare as médias até τ — não dependem desta condição.",
+  "sources": {
+   "model": "[proposta: Cox 1972; Efron 1977; Lin & Wei 1989].",
+   "pros_cons": "[proposta: Cox 1972; Peduzzi et al. 1995]; [BioStat].",
+   "assumptions": "[proposta: Grambsch & Therneau 1994; Lin & Wei 1989; Peduzzi et al. 1995]; [BioStat]."
+  },
+  "symbols": [
+   "h_cox",
+   "beta_cox",
+   "R_cox",
+   "z_cox",
+   "I_cox"
+  ]
+ }
+}

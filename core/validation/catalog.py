@@ -1675,6 +1675,28 @@ CATALOG: list[MethodSpec] = [
         description="Гибель, прорастание, зацветание: кривые S(t) с учётом цензуры, медианы, сравнение групп.",
     ),
     MethodSpec(
+        method="cox_regression",
+        label="Регрессия Кокса (отношение рисков)",
+        group="Время до события",
+        slots={"value": _NUM, "event": _FACTOR, "group": _FACTOR, "block": _FACTOR, "unit": _FACTOR},
+        slot_labels={
+            "value": "Время до события или до конца наблюдения",
+            "event": "Событие случилось (1/0, да/нет)",
+            "group": "Колонка групп (необязательно)",
+            "block": "Блоки или страты (необязательно)",
+            "unit": "Чашка, клетка или делянка с несколькими объектами (необязательно)",
+        },
+        optional_slots=("group", "block", "unit"),
+        params=[
+            Param("covariates", "Числовые переменные (необязательно)", "text", ""),
+            Param("reference", "Опорная группа (пусто — контроль или первая)", "text", ""),
+            Param("event_value", "Какое значение — событие (пусто — определить)", "text", ""),
+            Param("correction", "Поправка для пар групп", "select", "holm", options=["holm", "bonferroni", "fdr"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Во сколько раз чаще наступает событие: группы вместе с дозой, массой, температурой.",
+    ),
+    MethodSpec(
         method="cluster_analysis",
         label="Иерархический кластерный анализ (Уорд)",
         group="Связь переменных",

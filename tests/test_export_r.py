@@ -25,7 +25,8 @@ KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd
         "kruskal_wallis": "many_groups", "principal_components": "multivariate", "manova": "batch",
         "discriminant_analysis": "batch", "cluster_analysis": "clusters", "strip_plot_anova": "structured",
         "stability_regression": "structured", "heritability": "structured",
-        "alpha_lattice_anova": "structured", "augmented_rcbd": "structured", "path_analysis": "path", "kaplan_meier": "categorical"}
+        "alpha_lattice_anova": "structured", "augmented_rcbd": "structured", "path_analysis": "path", "kaplan_meier": "categorical",
+        "cox_regression": "by_table"}
 
 
 def _example(name: str):

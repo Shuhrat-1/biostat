@@ -378,6 +378,24 @@ def time_to_event(ctx: Context) -> Signal | None:
                   strength=STRONG if assigned else HINT)
 
 
+_COVARIATE_VALUES = 5  # разных чисел в колонке не меньше — переменная для регрессии Кокса, а не код [BioStat]
+
+
+@rule("R2.16", "R2", "cox_regression", HINT, "предл.: Cox 1972")
+def time_with_covariates(ctx: Context) -> Signal | None:
+    """Время до события и свободные числовые колонки: их влияние оценивает регрессия Кокса."""
+    if not ctx.role("event") or ctx.response is None:
+        return None
+    taken = set(ctx.roles.values())
+    free = [c for c in ctx.columns_of("numeric") if c not in taken and not names.is_index(c) and not names.is_block(c)
+            and len(np.unique(_valid(ctx.numbers(c)))) >= _COVARIATE_VALUES]
+    if not free:
+        return None
+    listed = ", ".join(free[:3]) + (", …" if len(free) > 3 else "")
+    return Signal("Есть числовые колонки без роли ({c}): вместе с группой их влияние на время до события оценит регрессия "
+                  "Кокса.", {"c": listed})
+
+
 _TWEEDIE_ZEROS = 0.1  # доля точных нулей у непрерывного отклика для R2.14 [BioStat]
 
 

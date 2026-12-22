@@ -13,6 +13,7 @@ import { StabilityTable } from "./StabilityTable";
 import { HeritabilityTables } from "./HeritabilityTables";
 import { AugmentedTables } from "./AugmentedTables";
 import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
+import { COX_METHOD, CoxTables, LinkToCox } from "./CoxTables";
 import { SURVIVAL_METHOD, SurvivalTables } from "./SurvivalTables";
 import type {
   ColumnProfile,
@@ -1192,17 +1193,19 @@ function optionLabel(t: (key: string) => string, param: string, value: string): 
  * Отклики пакетного режима: чипы числовых колонок. Пусто («все числовые») — ядро берёт все
  * числовые колонки, кроме групп и блоков; выбор — по строке на отклик (в имени бывает запятая).
  */
-function ResponsesField({ numeric, value, onChange, label }: {
+function ResponsesField({ numeric, value, onChange, label, optional = false }: {
   numeric: string[]; value: string; onChange: (v: string) => void; label: string;
+  /** Пусто — «ни одной» (ковариаты Кокса), а не «все числовые». */
+  optional?: boolean;
 }) {
   const t = useT();
-  const picked = value.trim() ? value.split("\n").filter((x) => numeric.includes(x)) : numeric;
+  const picked = value.trim() ? value.split("\n").filter((x) => numeric.includes(x)) : optional ? [] : numeric;
   const all = !value.trim() || picked.length === numeric.length;
   const toggle = (col: string) => {
     const next = picked.includes(col) ? picked.filter((x) => x !== col) : [...picked, col];
-    if (!next.length) return; // последний отклик не снимается: пусто значило бы «все»
+    if (!next.length && !optional) return; // последний отклик не снимается: пусто значило бы «все»
     const ordered = numeric.filter((x) => next.includes(x));
-    onChange(ordered.length === numeric.length ? "" : ordered.join("\n"));
+    onChange(ordered.length === numeric.length && !optional ? "" : ordered.join("\n"));
   };
   const chip = (on: boolean) => ({
     border: `1px ${on ? "solid" : "dashed"} ${on ? c.accent : c.borderInput}`, borderRadius: 999,
@@ -1219,9 +1222,11 @@ function ResponsesField({ numeric, value, onChange, label }: {
             {col}{picked.includes(col) ? " ✓" : ""}
           </button>
         ))}
-        <button type="button" aria-pressed={all} onClick={() => onChange("")} style={chip(false)}>
-          {t("param.responsesAll")}
-        </button>
+        {!optional && (
+          <button type="button" aria-pressed={all} onClick={() => onChange("")} style={chip(false)}>
+            {t("param.responsesAll")}
+          </button>
+        )}
       </div>
     </fieldset>
   );
@@ -1251,6 +1256,12 @@ function ParamField({
   const id = useId();
   // Источник подстановки: "" = ручной ввод, иначе имя колонки.
   const [source, setSource] = useState<string>("");
+
+  if (param.name === "covariates") {
+    const numeric = Object.keys(summaryValues).filter((col) => !taken.includes(col));
+    return numeric.length ? <ResponsesField numeric={numeric} value={String(value ?? "")} onChange={onChange}
+      label="param.covariates" optional /> : null;
+  }
 
   if (param.name === "responses" || param.name === "variables") {
     const numeric = Object.keys(summaryValues).filter((col) => !taken.includes(col));
@@ -2224,6 +2235,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
           ))}
         </p>
       )}
+      {onOpenMethod && <LinkToCox result={result} columns={provenance?.columns} onOpenMethod={onOpenMethod} />}
       {onOpenMethod && <LinkToPath result={result} columns={provenance?.columns} onOpenMethod={onOpenMethod} />}
       <ComparisonsBlock params={result.parameters ?? {}} />
       <PredictionsBlock params={result.parameters ?? {}} />
@@ -2234,6 +2246,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : clusters ? <ClusterTables result={result} />
         : result.method === PATH_METHOD ? <PathTables result={result} />
         : result.method === SURVIVAL_METHOD ? <SurvivalTables result={result} />
+        : result.method === COX_METHOD ? <CoxTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cox regression (hazard ratio) — BioStat</title>
+    <meta name="description" content="Cox regression: the hazard ratio (HR) for groups and numeric variables with censoring, strata for blocks, SEs that account for dishes and cages, a check that the hazard ratio is constant; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/cox_regression/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/cox_regression/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/cox_regression/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/cox_regression/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/cox_regression/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/cox_regression/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/cox_regression/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/cox_regression/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-time-to-event">Time to event</a> › Cox regression (hazard ratio)</nav>
+  <h1>Cox regression (hazard ratio)</h1>
+  <p class="lead">Kaplan–Meier tells you that curves differ. Cox regression tells you by what factor. It takes the group together with numeric variables, such as insect weight, and it can handle dishes whose units resemble each other. Censoring is accounted for just as in the curves.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>The hazard is how often the event happens at a given moment among those who have not had it yet. The model assumes that a group multiplies the hazard by the same number at all times. That number is the hazard ratio, HR [proposed: Cox 1972].</p>
+    <p>You need not say how the hazard itself changes over time. At each event the model asks only one thing: why did it happen to this unit and not to the others still alive.</p>
+    <p>With one inspection a day many units share the same time. BioStat handles such ties by Efron&#x27;s method, as <span class="sig">coxph</span> in R does [proposed: Efron 1977].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo stretchy="false">(</mo><mi>t</mi><mo>∣</mo><mi mathvariant="bold">x</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mi>h</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h(t \mid \mathbf x),\ h_0(t)</annotation></semantics></math></span></td><td>hazard of the event at time <i>t</i> given the variables <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">x</mi></mrow><annotation encoding="application/x-tex">\mathbf x</annotation></semantics></math></span>, and the baseline hazard</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mi>j</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">R</mi></mrow><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\beta_j,\ \mathrm{HR}_j</annotation></semantics></math></span></td><td>coefficient of variable <i>j</i> and the hazard ratio per one unit of it</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi>R</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\delta_i,\ R(t_i)</annotation></semantics></math></span></td><td>event indicator of unit <i>i</i> and all units at risk at time <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo separator="true">,</mo><mtext> </mtext><mi>S</mi><mi>E</mi><mo stretchy="false">(</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">z,\ SE(\hat\beta_j)</annotation></semantics></math></span></td><td>normal quantile (1.96 for 95%) and the standard error of the coefficient</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">I</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi mathvariant="bold">u</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf I,\ \mathbf u_c</annotation></semantics></math></span></td><td>information matrix of the model and the sum of score residuals of cluster <i>c</i> (dish, cage)</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Model</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>h</mi><mo stretchy="false">(</mo><mi>t</mi><mo>∣</mo><mi mathvariant="bold">x</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>h</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><mo>⋯</mo><mo>+</mo><msub><mi>β</mi><mi>p</mi></msub><msub><mi>x</mi><mi>p</mi></msub><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mrow><mi mathvariant="normal">H</mi><mi mathvariant="normal">R</mi></mrow><mi>j</mi></msub><mo>=</mo><msup><mi>e</mi><msub><mi>β</mi><mi>j</mi></msub></msup></mrow><annotation encoding="application/x-tex">h(t \mid \mathbf x) = h_0(t)\,\exp(\beta_1 x_1 + \dots + \beta_p x_p),\qquad \mathrm{HR}_j = e^{\beta_j}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h_0(t)</annotation></semantics></math></span> is the baseline hazard common to all; with blocks each block has its own. HR = 2 means twice as often, HR = 0.5 half as often.</p>
+    <h3>Partial likelihood</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>L</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">β</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>i</mi><mo>:</mo><mtext> </mtext><msub><mi>δ</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow></munder><mfrac><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msubsup><mi mathvariant="bold">x</mi><mi>i</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi><mo stretchy="false">)</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>j</mi><mo>∈</mo><mi>R</mi><mo stretchy="false">(</mo><msub><mi>t</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></munder><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><msubsup><mi mathvariant="bold">x</mi><mi>j</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">L(\boldsymbol\beta) = \prod_{i:\,\delta_i = 1} \frac{\exp(\mathbf x_i^{\top}\boldsymbol\beta)}{\sum_{j \in R(t_i)} \exp(\mathbf x_j^{\top}\boldsymbol\beta)}</annotation></semantics></math></span></div>
+    <p>The product runs over the events. The denominator holds everyone still at risk at that moment. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mn>0</mn></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h_0(t)</annotation></semantics></math></span> cancels out, which is why it need not be known.</p>
+    <h3>Confidence interval</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>exp</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>j</mi></msub><mo>±</mo><mi>z</mi><mtext> </mtext><mi>S</mi><mi>E</mi><mo stretchy="false">(</mo><msub><mover accent="true"><mi>β</mi><mo>^</mo></mover><mi>j</mi></msub><mo stretchy="false">)</mo><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\exp\left(\hat\beta_j \pm z\,SE(\hat\beta_j)\right)</annotation></semantics></math></span></div>
+    <p>The interval is built for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi></mrow><annotation encoding="application/x-tex">\beta</annotation></semantics></math></span> and converted to HR, so it is not symmetric.</p>
+    <h3>SE that accounts for dishes</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="true">^</mo></mover><mo stretchy="false">(</mo><mover accent="true"><mi mathvariant="bold-italic">β</mi><mo>^</mo></mover><mo stretchy="false">)</mo><mo>=</mo><msup><mi mathvariant="bold">I</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mrow><mo fence="true">(</mo><munder><mo>∑</mo><mi>c</mi></munder><msub><mi mathvariant="bold">u</mi><mi>c</mi></msub><msubsup><mi mathvariant="bold">u</mi><mi>c</mi><mi mathvariant="normal">⊤</mi></msubsup><mo fence="true">)</mo></mrow><msup><mi mathvariant="bold">I</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\widehat{\mathrm{Var}}(\hat{\boldsymbol\beta}) = \mathbf I^{-1}\left(\sum_c \mathbf u_c \mathbf u_c^{\top}\right)\mathbf I^{-1}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">u</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf u_c</annotation></semantics></math></span> is the sum of the contributions of the units of a dish to the derivative of the likelihood. The HR stays the same, its precision changes [proposed: Lin &amp; Wei 1989].</p>
+    <h3>On the example</h3>
+    <p class="note">Training data: 168 beetles in 21 dishes, 7 dishes per treatment, one inspection a day up to day 14. 125 died and 43 were alive. Compared with the control, beetles die more often: 2.23 times on product A and 4.23 times on product B. Each extra milligram of weight lowers the hazard: HR = 0.88. The product was given to a dish, not to a beetle, and this changes the conclusion about product A. If all beetles are treated as independent, the CI is 1.39–3.56 and P &lt; 0.001. With dishes accounted for, the CI is wider, 1.12–4.40, and P 0.022. The overall test of constant hazard ratios shows no violation: P 0.293.</p>
+    <p class="src">[proposed: Cox 1972; Efron 1977; Lin &amp; Wei 1989].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>The size of an effect, not only P:</b> an HR with a CI for every group and variable [proposed: Cox 1972].</li>
+      <li><b>Several causes at once:</b> treatments are compared at the same weight, dose or temperature [BioStat].</li>
+      <li><b>Dishes and cages are accounted for:</b> the SEs are not too small just because units in one dish are alike [proposed: Lin &amp; Wei 1989].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>HR is not a ratio of times:</b> HR = 2 does not mean that units live half as long. For durations use medians or the mean up to τ [BioStat].</li>
+      <li><b>One number for the whole trial:</b> if a product works only in the first days, the HR hides it [BioStat].</li>
+      <li><b>Many events are needed:</b> a guideline is at least 10 per coefficient. Events count, not units [proposed: Peduzzi et al. 1995].</li>
+      <li><b>A group without events breaks the estimate:</b> the HR runs to zero or infinity. BioStat says so instead of giving a number [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Cox 1972; Peduzzi et al. 1995]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The hazard ratio is constant</td><td>A treatment multiplies the hazard by the same number early and late in the trial.</td><td>Checked with the Grambsch–Therneau test; plots of Schoenfeld residuals show where the effect changes.</td></tr>
+<tr><td>Units are independent</td><td>Insects of one dish are alike and cannot be counted as separate replicates.</td><td>Assign the column of the dish, cage or plot: the SEs become robust. A warning appears with fewer than 20 dishes.</td></tr>
+<tr><td>A numeric variable acts linearly</td><td>Each extra unit multiplies the hazard by the same number.</td><td>Not checked. If in doubt, split the dose into groups and compare.</td></tr>
+<tr><td>Censoring is unrelated to the event</td><td>A unit did not leave because the event was near.</td><td>Not checked — only the person who ran the trial knows.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Grambsch &amp; Therneau 1994; Lin &amp; Wei 1989; Peduzzi et al. 1995]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Time to event (survival)</span>›<span class="here">Groups together with numeric variables (Cox)</span></div>
+    <p>On the map the method is at the “Time to event” fork, next to Kaplan–Meier. Signal R2.16 leads here when the event column is assigned and the table has other numeric columns: dose, weight, temperature.</p>
+    <p>A button under the Kaplan–Meier result leads here with the same columns.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/kaplan_meier/" title="Open the method description">Kaplan–Meier and log-rank test</a></td><td><span class="sig">R2.15</span> groups only need to be shown and compared</td><td>Curves, medians and the mean up to τ with no assumption about hazards</td><td>Cannot take numeric variables into account</td></tr>
+<tr><td><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions, counts and positive responses (gamma, Tweedie)</a></td><td>the number of dead at each dose was recorded instead of time</td><td>A dose curve and the LD50</td><td>Does not describe the course over time</td></tr>
+<tr><td><a class="mlink" href="/methods/two_proportions/" title="Open the method description">Two proportions: difference with CI</a></td><td>the proportion on one day chosen in advance matters and no one left earlier</td><td>Simpler: a difference of proportions with a CI</td><td>Does not see whether events came earlier or later</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">R2.15</span> / <span class="sig">R2.16</span> (hint) In the example the map points to time to event, and weight, which has no role, triggers the hint about Cox regression.</li>
+      <li> Start with Kaplan–Meier curves. If they cross, a single HR will not describe them.</li>
+      <li> Dish labels must differ across the whole trial. If the dishes of every group are called 1, 2, 3, BioStat takes them for the same dishes and warns you.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>Next to the HR give curves and medians from <b><a class="mlink" href="/methods/kaplan_meier/" title="Open the method description">Kaplan–Meier</a></b>: times are easier to grasp than hazards. If the hazard ratio changes, compare the means up to τ — they do not depend on this condition.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Cox 1972</li>
+      <li>Tests that call the method: 11</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R, survival::coxph + cox.zph, 2026-12-22): HR, CI, P, log L and C — coxph (Efron ties), also with strata() and cluster; contribution of a variable — difference in 2·log L of the models; proportionality — cox.zph; pairs — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=cox_regression&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/kaplan_meier/"><small>← Previous</small>Kaplan–Meier and log-rank test</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=cox_regression&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#cox_regression">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#cox_regression" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

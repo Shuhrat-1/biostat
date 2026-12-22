@@ -171,6 +171,7 @@ def test_catalog_params_match_function_signatures():
         "augmented_rcbd": "core.stats.augmented",
         "path_analysis": "core.stats.path_analysis",
         "kaplan_meier": "core.stats.survival",
+        "cox_regression": "core.stats.cox",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

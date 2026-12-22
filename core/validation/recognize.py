@@ -34,8 +34,8 @@ STRUCTURAL, COMPUTED, OUTCOME = "structural", "computed", "outcome"
 _RESPONSE_SLOTS = ("value", "y", "response", "count")
 _FACTOR_SLOTS = ("group", "factor_a")
 # Назначена колонка события — отклик стал временем с цензурой: правила о средних, счётах и
-# нормальности к нему не относятся, остаётся только правило выживаемости.
-_TIME_TO_EVENT_RULES = frozenset({"R2.15"})
+# нормальности к нему не относятся, остаются только правила выживаемости.
+_TIME_TO_EVENT_RULES = frozenset({"R2.15", "R2.16"})
 
 
 @dataclass(frozen=True)

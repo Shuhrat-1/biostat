@@ -1,6 +1,6 @@
 {
  "id": "kaplan_meier",
- "leaf": "R2.survival",
+ "leaf": "R2.survival.km",
  "example": {
   "data": "gehan_leukemia",
   "value": "недели",
@@ -62,7 +62,7 @@
    {
     "name": "Объекты независимы",
     "meaning": "Насекомые из одной чашки и растения одной делянки похожи друг на друга.",
-    "biostat": "Блок учтёт лог-ранг. Если обработку получала чашка, а не насекомое, P занижены."
+    "biostat": "Блок учтёт лог-ранг. Если обработку получала чашка, а не насекомое, P занижены: берите регрессию Кокса с колонкой чашек."
    },
    {
     "name": "Время известно точно",
@@ -102,6 +102,15 @@
     "when": "вместо времени записано число погибших при каждой дозе",
     "advantage": "Кривая дозы и LD50",
     "cost": "Не описывает ход во времени"
+   },
+   {
+    "method": "cox_regression",
+    "signals": [
+     "R2.16"
+    ],
+    "when": "нужно учесть дозу, массу или чашки",
+    "advantage": "Отношение рисков с ДИ, числовые переменные, SE с учётом чашек",
+    "cost": "Предполагает постоянное отношение рисков"
    }
   ],
   "checks": [
@@ -120,7 +129,7 @@
     "text": "Время считайте от общего начала: посева, обработки, вылупления. Объекты, взятые под наблюдение позже, сравнивать так нельзя."
    }
   ],
-  "next": "Когда группы различаются, скажите насколько: медианы или средние до τ с ДИ, а не только P. Доли выживших в выбранный день даёт параметр «Показать S(t) в моменты времени». Если событие случилось у всех, подойдёт и **[Краскел–Уоллис](method:kruskal_wallis)**.",
+  "next": "Когда группы различаются, скажите насколько: медианы или средние до τ с ДИ, а не только P. Доли выживших в выбранный день даёт параметр «Показать S(t) в моменты времени». Во сколько раз чаще наступает событие, скажет **[регрессия Кокса](method:cox_regression)**. Если событие случилось у всех, подойдёт и **[Краскел–Уоллис](method:kruskal_wallis)**.",
   "sources": {
    "model": "[предл.: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002; Mantel 1966].",
    "pros_cons": "[предл.: Kaplan & Meier 1958; Royston & Parmar 2013]; [BioStat].",
@@ -190,7 +199,7 @@
    {
     "name": "Units are independent",
     "meaning": "Insects from one dish and plants from one plot resemble each other.",
-    "biostat": "The log-rank test accounts for a block. If the dish, not the insect, received the treatment, the P values are too small."
+    "biostat": "The log-rank test accounts for a block. If the dish, not the insect, received the treatment, the P values are too small: use Cox regression with the dish column."
    },
    {
     "name": "Time is known exactly",
@@ -230,6 +239,15 @@
     "when": "the number of dead at each dose was recorded instead of time",
     "advantage": "A dose curve and the LD50",
     "cost": "Does not describe the course over time"
+   },
+   {
+    "method": "cox_regression",
+    "signals": [
+     "R2.16"
+    ],
+    "when": "dose, weight or dishes have to be taken into account",
+    "advantage": "Hazard ratios with CIs, numeric variables, SEs that account for dishes",
+    "cost": "Assumes a constant hazard ratio"
    }
   ],
   "checks": [
@@ -248,7 +266,7 @@
     "text": "Count time from a common start: sowing, treatment, hatching. Units taken under observation later cannot be compared this way."
    }
   ],
-  "next": "When the groups differ, say by how much: medians or means up to τ with CIs, not only P. The parameter “Show S(t) at times” gives the proportions surviving on a chosen day. If every unit had the event, **[Kruskal–Wallis](method:kruskal_wallis)** will do as well.",
+  "next": "When the groups differ, say by how much: medians or means up to τ with CIs, not only P. The parameter “Show S(t) at times” gives the proportions surviving on a chosen day. How many times more often the event happens is a question for **[Cox regression](method:cox_regression)**. If every unit had the event, **[Kruskal–Wallis](method:kruskal_wallis)** will do as well.",
   "sources": {
    "model": "[proposed: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002; Mantel 1966].",
    "pros_cons": "[proposed: Kaplan & Meier 1958; Royston & Parmar 2013]; [BioStat].",
@@ -318,7 +336,7 @@
    {
     "name": "As unidades são independentes",
     "meaning": "Os insetos da mesma placa e as plantas da mesma parcela parecem-se.",
-    "biostat": "O log-rank tem em conta um bloco. Se foi a placa, e não o inseto, a receber o tratamento, os P são pequenos demais."
+    "biostat": "O log-rank tem em conta um bloco. Se foi a placa, e não o inseto, a receber o tratamento, os P são pequenos demais: use a regressão de Cox com a coluna das placas."
    },
    {
     "name": "O tempo é conhecido com exatidão",
@@ -358,6 +376,15 @@
     "when": "em vez do tempo registou-se o número de mortos em cada dose",
     "advantage": "Curva de dose e LD50",
     "cost": "Não descreve o percurso no tempo"
+   },
+   {
+    "method": "cox_regression",
+    "signals": [
+     "R2.16"
+    ],
+    "when": "é preciso ter em conta a dose, a massa ou as placas",
+    "advantage": "Razões de riscos com IC, variáveis numéricas, SE que têm em conta as placas",
+    "cost": "Supõe uma razão de riscos constante"
    }
   ],
   "checks": [
@@ -376,7 +403,7 @@
     "text": "Conte o tempo desde um início comum: sementeira, tratamento, eclosão. Unidades postas em observação mais tarde não se podem comparar assim."
    }
   ],
-  "next": "Quando os grupos diferem, diga em quanto: medianas ou médias até τ com IC, e não só o P. O parâmetro «Mostrar S(t) nos momentos» dá as proporções de sobreviventes num dia escolhido. Se o evento aconteceu em todas as unidades, serve também o **[Kruskal–Wallis](method:kruskal_wallis)**.",
+  "next": "Quando os grupos diferem, diga em quanto: medianas ou médias até τ com IC, e não só o P. O parâmetro «Mostrar S(t) nos momentos» dá as proporções de sobreviventes num dia escolhido. Quantas vezes mais frequente é o evento, diz a **[regressão de Cox](method:cox_regression)**. Se o evento aconteceu em todas as unidades, serve também o **[Kruskal–Wallis](method:kruskal_wallis)**.",
   "sources": {
    "model": "[proposta: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002; Mantel 1966].",
    "pros_cons": "[proposta: Kaplan & Meier 1958; Royston & Parmar 2013]; [BioStat].",
