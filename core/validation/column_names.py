@@ -57,6 +57,18 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "ru": ("id", "номер", "ном", "строка", "делянка", "делянки", "образец", "проба",
                "наблюдение"),
     },
+    "event": {  # случилось ли событие (выживаемость): 1/0, да/нет
+        "en": ("event", "status", "dead", "death", "died", "failure", "failed", "censor", "censored",
+               "censoring", "cens"),
+        "pt": ("evento", "morte", "morto", "obito", "falha", "censura", "censurado"),
+        "ru": ("событие", "статус", "гибель", "погиб", "погибло", "смерть", "отказ", "цензура",
+               "цензурировано", "цензурирование", "ценз"),
+    },
+    "censoring": {  # подмножество: 1 здесь — «события не было»
+        "en": ("censor", "censored", "censoring", "cens"),
+        "pt": ("censura", "censurado"),
+        "ru": ("цензура", "цензурировано", "цензурирование", "ценз"),
+    },
     "control": {
         "en": ("control", "ctrl", "ck", "check", "untreated", "standard"),
         "pt": ("controle", "controlo", "testemunha", "padrao", "testigo"),
@@ -117,6 +129,16 @@ def is_block(name: str) -> bool:
 def is_time(name: str) -> bool:
     """Имя колонки похоже на время, дату или срок."""
     return _has(name, "time")
+
+
+def is_event(name: str) -> bool:
+    """Имя колонки похоже на признак события (выживаемость): «событие», «status», «dead»."""
+    return _has(name, "event")
+
+
+def is_censoring(name: str) -> bool:
+    """Колонка отмечает цензуру, а не событие: 1 в «censored» — события не было."""
+    return _has(name, "censoring")
 
 
 def is_percent(name: str) -> bool:

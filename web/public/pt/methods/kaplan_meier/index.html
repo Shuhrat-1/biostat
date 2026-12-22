@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kaplan–Meier e teste log-rank — BioStat</title>
+    <meta name="description" content="Kaplan–Meier e teste log-rank: curvas de sobrevivência com censura, tempo mediano com IC, média até τ, comparação de grupos e pares, estratificação por blocos; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/kaplan_meier/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/kaplan_meier/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/kaplan_meier/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/kaplan_meier/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-time-to-event">Tempo até ao evento</a> › Kaplan–Meier e teste log-rank</nav>
+  <h1>Kaplan–Meier e teste log-rank</h1>
+  <p class="lead">Espera que um inseto morra, que uma semente germine ou que uma planta floresça. O ensaio acaba e em parte das unidades o evento ainda não aconteceu. O seu tempo é desconhecido, mas é certamente maior do que a observação: isto é a censura. Não se podem eliminar essas unidades nem dar-lhes o último dia, porque o tempo médio sairia curto demais. O método de Kaplan–Meier usa-as também.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Cada unidade dá dois valores: um tempo e se o evento aconteceu. A curva S(t) só desce nos momentos dos eventos, de cada vez pela fração dos que ainda estavam em observação [proposta: Kaplan &amp; Meier 1958].</p>
+    <p>Uma unidade sem evento fica no denominador enquanto é observada e depois sai do cálculo. Assim diz exatamente o que se sabe: até esse dia não houve evento.</p>
+    <p>O teste log-rank compara as curvas inteiras. Em cada momento de evento calcula quantos eventos teria o grupo se as curvas fossem iguais e soma os desvios [proposta: Mantel 1966].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat S(t)</annotation></semantics></math></span></td><td>proporção estimada de unidades sem evento até ao momento <i>t</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>d</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i,\ d_i,\ n_i</annotation></semantics></math></span></td><td>um momento de evento, o número de eventos nele e o número de unidades em risco antes dele</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo separator="true">,</mo><mtext> </mtext><mi>s</mi></mrow><annotation encoding="application/x-tex">z,\ s</annotation></semantics></math></span></td><td>quantil normal para o IC (1.96 para 95%) e o SE na escala log(−log)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="bold">E</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>E</mi><mi>g</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf O,\ \mathbf E,\ E_g,\ n_{gi}</annotation></semantics></math></span></td><td>eventos por grupo — observados e esperados com curvas iguais; unidades do grupo <i>g</i> em risco no momento <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup></mrow><annotation encoding="application/x-tex">\mathbf V^{-}</annotation></semantics></math></span></td><td>inversa generalizada da matriz de covariância de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\chi^2</annotation></semantics></math></span></td><td>estatística qui-quadrado: soma dos quadrados das diferenças entre frequências observadas e esperadas, divididos pelas esperadas</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau</annotation></semantics></math></span></td><td>horizonte comum: o menor fim de observação entre os grupos</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Curva de sobrevivência</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mrow><mo fence="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>d</mi><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat S(t) = \prod_{t_i \le t}\left(1 - \frac{d_i}{n_i}\right)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i</annotation></semantics></math></span> são os eventos no momento <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> as unidades em risco imediatamente antes.</p>
+    <h3>Intervalo de confiança</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><msup><mo stretchy="false">)</mo><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>±</mo><mi>z</mi><mtext> </mtext><mi>s</mi><mo stretchy="false">)</mo></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mi>s</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mo fence="true">∣</mo><mi>ln</mi><mo>⁡</mo><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo fence="true">∣</mo></mrow></mfrac><msqrt><mrow><munder><mo>∑</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mfrac><msub><mi>d</mi><mi>i</mi></msub><mrow><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><msub><mi>d</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">\hat S(t)^{\exp(\pm z\,s)},\qquad s = \frac{1}{\left|\ln \hat S(t)\right|}\sqrt{\sum_{t_i \le t} \frac{d_i}{n_i (n_i - d_i)}}</annotation></semantics></math></span></div>
+    <p>Sob a raiz está a soma de Greenwood. A escala log(−log) mantém os limites entre 0 e 1 [proposta: Kalbfleisch &amp; Prentice 2002]. No R é <span class="sig">conf.type = &quot;log-log&quot;</span>; por omissão o <span class="sig">survfit</span> dá outro intervalo, <span class="sig">log</span>.</p>
+    <h3>Teste log-rank</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>d</mi><mi>i</mi></msub><mtext> </mtext><mfrac><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mtext> </mtext><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup><mtext> </mtext><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">E_g = \sum_i d_i\,\frac{n_{gi}}{n_i},\qquad \chi^2 = (\mathbf O - \mathbf E)^{\top}\,\mathbf V^{-}\,(\mathbf O - \mathbf E)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>O</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">O_g</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">E_g</annotation></semantics></math></span> são os eventos de um grupo: observados e esperados. Com um bloco, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">V</mi></mrow><annotation encoding="application/x-tex">\mathbf V</annotation></semantics></math></span> somam-se pelos blocos.</p>
+    <h3>Média até τ</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">T</mi></mrow><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>τ</mi></msubsup><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{RMST}(\tau) = \int_0^{\tau} \hat S(t)\,dt</annotation></semantics></math></span></div>
+    <p>A área sob a curva. Com censura a média habitual não se pode estimar, mas esta pode [proposta: Royston &amp; Parmar 2013].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Remissão na leucemia aguda, semanas até à recaída (Freireich et al. 1963; Gehan 1965): 6-mercaptopurina contra placebo, 21 doentes em cada grupo. Com placebo todos recaíram; com 6-MP recaíram 9 e os outros 12 estão censurados. A mediana é de 23 semanas contra 8; no 6-MP o IC não tem limite superior, porque a curva do limite não desceu até 0.5. Ao fim de 10 semanas continuam sem recaída 0.75 e 0.38. Log-rank: χ² = 16.79, gl = 1, P &lt; 0.001. Com curvas iguais esperar-se-iam 19.3 recaídas com 6-MP, e houve 9. O tempo médio que ignora a censura, 17.1 semanas, é curto demais para o 6-MP: em 12 doentes a remissão ainda continuava.</p>
+    <p class="src">[proposta: Kaplan &amp; Meier 1958; Kalbfleisch &amp; Prentice 2002; Mantel 1966].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>A censura é tida em conta:</b> as unidades sem evento dão a informação que têm [proposta: Kaplan &amp; Meier 1958].</li>
+      <li><b>Não se supõe a forma da curva:</b> não é preciso escolher uma distribuição dos tempos [BioStat].</li>
+      <li><b>Conta também o momento do evento:</b> compara-se todo o percurso, e não a proporção de sobreviventes num só dia escolhido [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Só grupos:</b> um fator contínuo, como a dose ou a temperatura, não entra no teste — para isso é precisa a regressão de Cox [BioStat].</li>
+      <li><b>Curvas que se cruzam escondem o efeito:</b> os desvios iniciais e finais anulam-se e o P sai grande. Veja o gráfico [BioStat].</li>
+      <li><b>A cauda é pouco fiável:</b> ali só há algumas unidades em observação e um evento faz cair muito a curva [proposta: Royston &amp; Parmar 2013].</li>
+      <li><b>Pode não haver mediana:</b> se menos de metade teve o evento, use a média até τ [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Kaplan &amp; Meier 1958; Royston &amp; Parmar 2013]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>A censura não está ligada ao evento</td><td>A unidade não saiu por o evento estar próximo. Se as plantas fracas foram retiradas mais cedo, a curva fica alta demais.</td><td>Não é verificado — só quem conduziu o ensaio sabe.</td></tr>
+<tr><td>As unidades são independentes</td><td>Os insetos da mesma placa e as plantas da mesma parcela parecem-se.</td><td>O log-rank tem em conta um bloco. Se foi a placa, e não o inseto, a receber o tratamento, os P são pequenos demais.</td></tr>
+<tr><td>O tempo é conhecido com exatidão</td><td>Com inspeções semanais o evento aconteceu algures entre elas.</td><td>Usa-se o tempo da inspeção; com inspeções frequentes isso não importa.</td></tr>
+<tr><td>Há eventos suficientes</td><td>O P vem da distribuição χ², válida para muitos eventos.</td><td>Verificado: aparece uma nota quando se esperam menos de 5 eventos num grupo.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Kaplan &amp; Meier 1958; Kalbfleisch &amp; Prentice 2002]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span class="here">Tempo até ao evento (sobrevivência)</span></div>
+    <p>No mapa é uma folha da bifurcação pelo tipo de resposta, «Tempo até ao evento». Conduz lá o sinal R2.15: a tabela tem um tempo e uma coluna que indica se o evento aconteceu.</p>
+    <p>Se a coluna se chama «evento», «status» ou «dead», o BioStat sugere-a. Depois de a atribuir, desaparecem as sugestões sobre médias e normalidade: não se aplicam a um tempo com censura.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/two_proportions/" title="Abrir a descrição do método">Duas proporções: diferença com IC</a></td><td>importa a proporção num dia escolhido de antemão e ninguém saiu antes</td><td>Mais simples: diferença de proporções com IC</td><td>Não vê se os eventos vieram mais cedo ou mais tarde</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/kruskal_wallis/" title="Abrir a descrição do método">Teste de Kruskal-Wallis (não paramétrico)</a></td><td><span class="sig">B4.8</span> (sugestão) o evento aconteceu em todas as unidades, sem censura</td><td>Um teste de ordens habitual</td><td>Não se aplica com censura</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/glm_analysis/" title="Abrir a descrição do método">GLM: proporções, contagens e resposta positiva (gama, Tweedie)</a></td><td>em vez do tempo registou-se o número de mortos em cada dose</td><td>Curva de dose e LD50</td><td>Não descreve o percurso no tempo</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">R2.15</span> Nestes dados o mapa aponta para o tempo até ao evento: a coluna do evento está atribuída.</li>
+      <li> Veja que valor o BioStat tomou como evento: di-lo por baixo do resultado. Se na sua tabela 1 significa «sobreviveu», indique o valor do evento.</li>
+      <li> Conte o tempo desde um início comum: sementeira, tratamento, eclosão. Unidades postas em observação mais tarde não se podem comparar assim.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>Quando os grupos diferem, diga em quanto: medianas ou médias até τ com IC, e não só o P. O parâmetro «Mostrar S(t) nos momentos» dá as proporções de sobreviventes num dia escolhido. Se o evento aconteceu em todas as unidades, serve também o <b><a class="mlink" href="/pt/methods/kruskal_wallis/" title="Abrir a descrição do método">Kruskal–Wallis</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Kaplan &amp; Meier 1958; Mantel 1966</li>
+      <li>Testes que chamam o método: 11</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R, survival::survfit + survdiff, 22.12.2026): S(t) e IC — survfit(conf.type = &quot;log-log&quot;); mediana com IC e média até τ — summary(rmean = τ); χ², eventos esperados e P, também com blocos — survdiff; pares — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=kaplan_meier&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=kaplan_meier&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#kaplan_meier">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#kaplan_meier" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

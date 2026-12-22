@@ -1,0 +1,395 @@
+{
+ "id": "kaplan_meier",
+ "leaf": "R2.survival",
+ "example": {
+  "data": "gehan_leukemia",
+  "value": "недели",
+  "event": "событие",
+  "group": "группа",
+  "at": 10
+ },
+ "ru": {
+  "description": "Каплан–Мейер и лог-ранговый тест: кривые выживаемости с цензурой, медиана времени с ДИ, среднее до τ, сравнение групп и пар, стратификация по блокам; место на карте BioStat.",
+  "summary": "оценивает, какая доля объектов дожила без события до каждого момента, и сравнивает группы, когда часть объектов события не дождалась",
+  "lead": "Вы ждёте, когда насекомое погибнет, семя прорастёт или растение зацветёт. Опыт закончился, а у части объектов события ещё нет. Их время неизвестно, но оно точно больше срока наблюдения: это цензура. Выбросить такие объекты или записать им последний день нельзя — среднее время получится заниженным. Метод Каплана–Мейера использует и их.",
+  "idea": [
+   "Каждый объект даёт два числа: время и признак, случилось ли событие. Кривая S(t) опускается только в моменты событий, каждый раз на долю тех, кто ещё был под наблюдением [предл.: Kaplan & Meier 1958].",
+   "Объект без события остаётся в знаменателе, пока за ним наблюдают, а потом выходит из расчёта. Так он сообщает ровно то, что известно: до этого дня события не было.",
+   "Лог-ранговый тест сравнивает кривые целиком. В каждый момент события он считает, сколько событий пришлось бы на группу, будь кривые одинаковы, и складывает отклонения [предл.: Mantel 1966]."
+  ],
+  "formulas": [
+   {
+    "title": "Кривая выживаемости",
+    "tex": "\\hat S(t) = \\prod_{t_i \\le t}\\left(1 - \\frac{d_i}{n_i}\\right)",
+    "text_after": "$d_i$ — события в момент $t_i$, $n_i$ — сколько объектов было под риском прямо перед ним."
+   },
+   {
+    "title": "Доверительный интервал",
+    "tex": "\\hat S(t)^{\\exp(\\pm z\\,s)},\\qquad s = \\frac{1}{\\left|\\ln \\hat S(t)\\right|}\\sqrt{\\sum_{t_i \\le t} \\frac{d_i}{n_i (n_i - d_i)}}",
+    "text_after": "Под корнем — сумма Гринвуда. Шкала log(−log) не даёт границам выйти за 0 и 1 [предл.: Kalbfleisch & Prentice 2002]. В R это `conf.type = \"log-log\"`; по умолчанию `survfit` строит другой интервал, `log`."
+   },
+   {
+    "title": "Лог-ранговый тест",
+    "tex": "E_g = \\sum_i d_i\\,\\frac{n_{gi}}{n_i},\\qquad \\chi^2 = (\\mathbf O - \\mathbf E)^{\\top}\\,\\mathbf V^{-}\\,(\\mathbf O - \\mathbf E)",
+    "text_after": "$O_g$ и $E_g$ — события в группе: сколько было и сколько ожидалось. Если задан блок, $\\mathbf O - \\mathbf E$ и $\\mathbf V$ складываются по блокам."
+   },
+   {
+    "title": "Среднее до τ",
+    "tex": "\\mathrm{RMST}(\\tau) = \\int_0^{\\tau} \\hat S(t)\\,dt",
+    "text_after": "Площадь под кривой. Обычное среднее при цензуре не оценить, а это — можно [предл.: Royston & Parmar 2013]."
+   }
+  ],
+  "example_table": {
+   "note": "Ремиссия при остром лейкозе, недели до рецидива (Freireich et al. 1963; Gehan 1965): 6-меркаптопурин против плацебо, по ⟦n_1⟧ больному. На плацебо рецидив был у всех, на 6-MP — у ⟦ev_1⟧, остальные ⟦cens_1⟧ цензурированы. Медиана — ⟦med_1:.0f⟧ недели против ⟦med_2:.0f⟧; у 6-MP верхней границы ДИ нет: кривая границы не опустилась до 0.5. Через ⟦at⟧ недель без рецидива остаются ⟦s_1:.2f⟧ и ⟦s_2:.2f⟧. Лог-ранг: χ² = ⟦chi2:.2f⟧, df = ⟦df⟧, P ⟦p:p⟧. При одинаковых кривых на 6-MP ждали бы ⟦exp_1:.1f⟧ рецидива, а было ⟦ev_1⟧. Среднее время, если забыть о цензуре (⟦naive_1:.1f⟧ недели), для 6-MP занижено: у ⟦cens_1⟧ больных ремиссия ещё продолжалась."
+  },
+  "pros": [
+   "**Цензура учтена:** объекты без события дают столько информации, сколько в них есть [предл.: Kaplan & Meier 1958].",
+   "**Форма кривой не задаётся:** не нужно выбирать распределение времени [BioStat].",
+   "**Видно и время события:** сравнивается весь ход опыта, а не доля выживших в один выбранный день [BioStat]."
+  ],
+  "cons": [
+   "**Только группы:** непрерывный фактор, например дозу или температуру, в тест не включить — для этого нужна регрессия Кокса [BioStat].",
+   "**Пересекающиеся кривые прячут эффект:** ранние и поздние отклонения гасят друг друга, и P выходит большим. Смотрите на график [BioStat].",
+   "**Хвост ненадёжен:** там под наблюдением единицы объектов, одно событие роняет кривую сильно [предл.: Royston & Parmar 2013].",
+   "**Медианы может не быть:** если событие случилось меньше чем у половины, берите среднее до τ [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Цензура не связана с событием",
+    "meaning": "Объект выбыл не потому, что событие было близко. Если слабых растений убирали раньше, кривая завышена.",
+    "biostat": "Не проверяется — это знает только тот, кто вёл опыт."
+   },
+   {
+    "name": "Объекты независимы",
+    "meaning": "Насекомые из одной чашки и растения одной делянки похожи друг на друга.",
+    "biostat": "Блок учтёт лог-ранг. Если обработку получала чашка, а не насекомое, P занижены."
+   },
+   {
+    "name": "Время известно точно",
+    "meaning": "При осмотре раз в неделю событие произошло где-то между осмотрами.",
+    "biostat": "Считается временем осмотра; при частых осмотрах это неважно."
+   },
+   {
+    "name": "Событий достаточно",
+    "meaning": "P берётся из распределения χ², оно верно при большом числе событий.",
+    "biostat": "Проверяется: при ожидаемых событиях меньше 5 в группе будет пометка."
+   }
+  ],
+  "map_intro": [
+   "На карте это лист развилки по типу отклика: «Время до события». Туда ведёт сигнал R2.15: в таблице есть время и колонка, где отмечено, случилось ли событие.",
+   "Если колонка называется «событие», «status» или «dead», BioStat подскажет её сам. Когда вы её назначите, подсказки о средних и нормальности исчезнут: ко времени с цензурой они не относятся."
+  ],
+  "neighbours": [
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "важна доля в один заранее выбранный день и никто не выбыл раньше",
+    "advantage": "Проще: разность долей с ДИ",
+    "cost": "Не видит, раньше или позже случались события"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "событие случилось у всех, цензуры нет",
+    "advantage": "Обычный ранговый тест",
+    "cost": "С цензурой неприменим"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "вместо времени записано число погибших при каждой дозе",
+    "advantage": "Кривая дозы и LD50",
+    "cost": "Не описывает ход во времени"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.15"
+    ],
+    "text": "На этих данных карта указывает на время до события: колонка события назначена."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите, какое значение BioStat принял за событие: он пишет об этом под результатом. Если 1 у вас значит «выжил», задайте значение события сами."
+   },
+   {
+    "signals": [],
+    "text": "Время считайте от общего начала: посева, обработки, вылупления. Объекты, взятые под наблюдение позже, сравнивать так нельзя."
+   }
+  ],
+  "next": "Когда группы различаются, скажите насколько: медианы или средние до τ с ДИ, а не только P. Доли выживших в выбранный день даёт параметр «Показать S(t) в моменты времени». Если событие случилось у всех, подойдёт и **[Краскел–Уоллис](method:kruskal_wallis)**.",
+  "sources": {
+   "model": "[предл.: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002; Mantel 1966].",
+   "pros_cons": "[предл.: Kaplan & Meier 1958; Royston & Parmar 2013]; [BioStat].",
+   "assumptions": "[предл.: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002]; [BioStat]."
+  },
+  "symbols": [
+   "S_km",
+   "dn_km",
+   "z_km",
+   "OE_km",
+   "V_km",
+   "chi2_stat",
+   "tau_km"
+  ]
+ },
+ "en": {
+  "description": "Kaplan–Meier and the log-rank test: survival curves with censoring, median time with a CI, mean up to τ, comparison of groups and pairs, stratification by blocks; the place on the BioStat map.",
+  "summary": "estimates what proportion of units reach each moment without the event, and compares groups when some units never had the event",
+  "lead": "You wait for an insect to die, a seed to germinate or a plant to flower. The trial ends, and some units still have no event. Their time is unknown, but it is certainly longer than the observation: this is censoring. You cannot drop such units or give them the last day, because the mean time would come out too short. The Kaplan–Meier method uses them too.",
+  "idea": [
+   "Each unit gives two values: a time and whether the event happened. The curve S(t) falls only at the times of events, each time by the share of those still under observation [proposed: Kaplan & Meier 1958].",
+   "A unit without the event stays in the denominator while it is observed and then leaves the calculation. It thus tells exactly what is known: no event up to that day.",
+   "The log-rank test compares whole curves. At each event time it computes how many events the group would have if the curves were the same, and adds up the deviations [proposed: Mantel 1966]."
+  ],
+  "formulas": [
+   {
+    "title": "Survival curve",
+    "tex": "\\hat S(t) = \\prod_{t_i \\le t}\\left(1 - \\frac{d_i}{n_i}\\right)",
+    "text_after": "$d_i$ is the number of events at time $t_i$, $n_i$ the number of units at risk just before it."
+   },
+   {
+    "title": "Confidence interval",
+    "tex": "\\hat S(t)^{\\exp(\\pm z\\,s)},\\qquad s = \\frac{1}{\\left|\\ln \\hat S(t)\\right|}\\sqrt{\\sum_{t_i \\le t} \\frac{d_i}{n_i (n_i - d_i)}}",
+    "text_after": "Under the root is Greenwood's sum. The log(−log) scale keeps the limits between 0 and 1 [proposed: Kalbfleisch & Prentice 2002]. In R this is `conf.type = \"log-log\"`; by default `survfit` gives a different interval, `log`."
+   },
+   {
+    "title": "Log-rank test",
+    "tex": "E_g = \\sum_i d_i\\,\\frac{n_{gi}}{n_i},\\qquad \\chi^2 = (\\mathbf O - \\mathbf E)^{\\top}\\,\\mathbf V^{-}\\,(\\mathbf O - \\mathbf E)",
+    "text_after": "$O_g$ and $E_g$ are the events in a group: observed and expected. With a block, $\\mathbf O - \\mathbf E$ and $\\mathbf V$ are summed over the blocks."
+   },
+   {
+    "title": "Mean up to τ",
+    "tex": "\\mathrm{RMST}(\\tau) = \\int_0^{\\tau} \\hat S(t)\\,dt",
+    "text_after": "The area under the curve. With censoring the ordinary mean cannot be estimated, but this one can [proposed: Royston & Parmar 2013]."
+   }
+  ],
+  "example_table": {
+   "note": "Remission in acute leukemia, weeks to relapse (Freireich et al. 1963; Gehan 1965): 6-mercaptopurine against placebo, ⟦n_1⟧ patients each. On placebo everyone relapsed; on 6-MP ⟦ev_1⟧ did and the other ⟦cens_1⟧ are censored. The median is ⟦med_1:.0f⟧ weeks against ⟦med_2:.0f⟧; for 6-MP the CI has no upper limit, because the limit curve never fell to 0.5. After ⟦at⟧ weeks ⟦s_1:.2f⟧ and ⟦s_2:.2f⟧ remain without relapse. Log-rank: χ² = ⟦chi2:.2f⟧, df = ⟦df⟧, P ⟦p:p⟧. With equal curves ⟦exp_1:.1f⟧ relapses would be expected on 6-MP, and ⟦ev_1⟧ were observed. The mean time that ignores censoring, ⟦naive_1:.1f⟧ weeks, is too short for 6-MP: in ⟦cens_1⟧ patients the remission was still going on."
+  },
+  "pros": [
+   "**Censoring is accounted for:** units without the event give as much information as they hold [proposed: Kaplan & Meier 1958].",
+   "**No curve shape to assume:** you do not choose a distribution of times [BioStat].",
+   "**The timing of events counts:** the whole course is compared, not the proportion of survivors on one chosen day [BioStat]."
+  ],
+  "cons": [
+   "**Groups only:** a continuous factor such as dose or temperature cannot enter the test — that takes Cox regression [BioStat].",
+   "**Crossing curves hide an effect:** early and late deviations cancel out and P comes out large. Look at the plot [BioStat].",
+   "**The tail is unreliable:** only a few units are observed there, and one event drops the curve a lot [proposed: Royston & Parmar 2013].",
+   "**There may be no median:** if fewer than half had the event, use the mean up to τ [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Censoring is unrelated to the event",
+    "meaning": "A unit did not leave because the event was near. If weak plants were removed earlier, the curve is too high.",
+    "biostat": "Not checked — only the person who ran the trial knows."
+   },
+   {
+    "name": "Units are independent",
+    "meaning": "Insects from one dish and plants from one plot resemble each other.",
+    "biostat": "The log-rank test accounts for a block. If the dish, not the insect, received the treatment, the P values are too small."
+   },
+   {
+    "name": "Time is known exactly",
+    "meaning": "With weekly inspections the event happened somewhere between them.",
+    "biostat": "The inspection time is used; with frequent inspections this does not matter."
+   },
+   {
+    "name": "There are enough events",
+    "meaning": "P comes from the χ² distribution, which holds for a large number of events.",
+    "biostat": "Checked: a note appears when fewer than 5 events are expected in a group."
+   }
+  ],
+  "map_intro": [
+   "On the map this is a leaf of the fork by type of response, “Time to event”. Signal R2.15 leads there: the table has a time and a column that marks whether the event happened.",
+   "If the column is called “event”, “status” or “dead”, BioStat suggests it. Once you assign it, the hints about means and normality disappear: they do not apply to a time with censoring."
+  ],
+  "neighbours": [
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "the proportion on one day chosen in advance matters and no one left earlier",
+    "advantage": "Simpler: a difference of proportions with a CI",
+    "cost": "Does not see whether events came earlier or later"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "every unit had the event, with no censoring",
+    "advantage": "An ordinary rank test",
+    "cost": "Not applicable with censoring"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "the number of dead at each dose was recorded instead of time",
+    "advantage": "A dose curve and the LD50",
+    "cost": "Does not describe the course over time"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.15"
+    ],
+    "text": "On these data the map points to time to event: the event column is assigned."
+   },
+   {
+    "signals": [],
+    "text": "Check which value BioStat took as the event: it says so under the result. If 1 means “survived” in your table, set the event value yourself."
+   },
+   {
+    "signals": [],
+    "text": "Count time from a common start: sowing, treatment, hatching. Units taken under observation later cannot be compared this way."
+   }
+  ],
+  "next": "When the groups differ, say by how much: medians or means up to τ with CIs, not only P. The parameter “Show S(t) at times” gives the proportions surviving on a chosen day. If every unit had the event, **[Kruskal–Wallis](method:kruskal_wallis)** will do as well.",
+  "sources": {
+   "model": "[proposed: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002; Mantel 1966].",
+   "pros_cons": "[proposed: Kaplan & Meier 1958; Royston & Parmar 2013]; [BioStat].",
+   "assumptions": "[proposed: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002]; [BioStat]."
+  },
+  "symbols": [
+   "S_km",
+   "dn_km",
+   "z_km",
+   "OE_km",
+   "V_km",
+   "chi2_stat",
+   "tau_km"
+  ]
+ },
+ "pt": {
+  "description": "Kaplan–Meier e teste log-rank: curvas de sobrevivência com censura, tempo mediano com IC, média até τ, comparação de grupos e pares, estratificação por blocos; o lugar no mapa do BioStat.",
+  "summary": "estima a proporção de unidades sem o evento em cada momento e compara grupos quando em parte das unidades o evento não aconteceu",
+  "lead": "Espera que um inseto morra, que uma semente germine ou que uma planta floresça. O ensaio acaba e em parte das unidades o evento ainda não aconteceu. O seu tempo é desconhecido, mas é certamente maior do que a observação: isto é a censura. Não se podem eliminar essas unidades nem dar-lhes o último dia, porque o tempo médio sairia curto demais. O método de Kaplan–Meier usa-as também.",
+  "idea": [
+   "Cada unidade dá dois valores: um tempo e se o evento aconteceu. A curva S(t) só desce nos momentos dos eventos, de cada vez pela fração dos que ainda estavam em observação [proposta: Kaplan & Meier 1958].",
+   "Uma unidade sem evento fica no denominador enquanto é observada e depois sai do cálculo. Assim diz exatamente o que se sabe: até esse dia não houve evento.",
+   "O teste log-rank compara as curvas inteiras. Em cada momento de evento calcula quantos eventos teria o grupo se as curvas fossem iguais e soma os desvios [proposta: Mantel 1966]."
+  ],
+  "formulas": [
+   {
+    "title": "Curva de sobrevivência",
+    "tex": "\\hat S(t) = \\prod_{t_i \\le t}\\left(1 - \\frac{d_i}{n_i}\\right)",
+    "text_after": "$d_i$ são os eventos no momento $t_i$, $n_i$ as unidades em risco imediatamente antes."
+   },
+   {
+    "title": "Intervalo de confiança",
+    "tex": "\\hat S(t)^{\\exp(\\pm z\\,s)},\\qquad s = \\frac{1}{\\left|\\ln \\hat S(t)\\right|}\\sqrt{\\sum_{t_i \\le t} \\frac{d_i}{n_i (n_i - d_i)}}",
+    "text_after": "Sob a raiz está a soma de Greenwood. A escala log(−log) mantém os limites entre 0 e 1 [proposta: Kalbfleisch & Prentice 2002]. No R é `conf.type = \"log-log\"`; por omissão o `survfit` dá outro intervalo, `log`."
+   },
+   {
+    "title": "Teste log-rank",
+    "tex": "E_g = \\sum_i d_i\\,\\frac{n_{gi}}{n_i},\\qquad \\chi^2 = (\\mathbf O - \\mathbf E)^{\\top}\\,\\mathbf V^{-}\\,(\\mathbf O - \\mathbf E)",
+    "text_after": "$O_g$ e $E_g$ são os eventos de um grupo: observados e esperados. Com um bloco, $\\mathbf O - \\mathbf E$ e $\\mathbf V$ somam-se pelos blocos."
+   },
+   {
+    "title": "Média até τ",
+    "tex": "\\mathrm{RMST}(\\tau) = \\int_0^{\\tau} \\hat S(t)\\,dt",
+    "text_after": "A área sob a curva. Com censura a média habitual não se pode estimar, mas esta pode [proposta: Royston & Parmar 2013]."
+   }
+  ],
+  "example_table": {
+   "note": "Remissão na leucemia aguda, semanas até à recaída (Freireich et al. 1963; Gehan 1965): 6-mercaptopurina contra placebo, ⟦n_1⟧ doentes em cada grupo. Com placebo todos recaíram; com 6-MP recaíram ⟦ev_1⟧ e os outros ⟦cens_1⟧ estão censurados. A mediana é de ⟦med_1:.0f⟧ semanas contra ⟦med_2:.0f⟧; no 6-MP o IC não tem limite superior, porque a curva do limite não desceu até 0.5. Ao fim de ⟦at⟧ semanas continuam sem recaída ⟦s_1:.2f⟧ e ⟦s_2:.2f⟧. Log-rank: χ² = ⟦chi2:.2f⟧, gl = ⟦df⟧, P ⟦p:p⟧. Com curvas iguais esperar-se-iam ⟦exp_1:.1f⟧ recaídas com 6-MP, e houve ⟦ev_1⟧. O tempo médio que ignora a censura, ⟦naive_1:.1f⟧ semanas, é curto demais para o 6-MP: em ⟦cens_1⟧ doentes a remissão ainda continuava."
+  },
+  "pros": [
+   "**A censura é tida em conta:** as unidades sem evento dão a informação que têm [proposta: Kaplan & Meier 1958].",
+   "**Não se supõe a forma da curva:** não é preciso escolher uma distribuição dos tempos [BioStat].",
+   "**Conta também o momento do evento:** compara-se todo o percurso, e não a proporção de sobreviventes num só dia escolhido [BioStat]."
+  ],
+  "cons": [
+   "**Só grupos:** um fator contínuo, como a dose ou a temperatura, não entra no teste — para isso é precisa a regressão de Cox [BioStat].",
+   "**Curvas que se cruzam escondem o efeito:** os desvios iniciais e finais anulam-se e o P sai grande. Veja o gráfico [BioStat].",
+   "**A cauda é pouco fiável:** ali só há algumas unidades em observação e um evento faz cair muito a curva [proposta: Royston & Parmar 2013].",
+   "**Pode não haver mediana:** se menos de metade teve o evento, use a média até τ [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "A censura não está ligada ao evento",
+    "meaning": "A unidade não saiu por o evento estar próximo. Se as plantas fracas foram retiradas mais cedo, a curva fica alta demais.",
+    "biostat": "Não é verificado — só quem conduziu o ensaio sabe."
+   },
+   {
+    "name": "As unidades são independentes",
+    "meaning": "Os insetos da mesma placa e as plantas da mesma parcela parecem-se.",
+    "biostat": "O log-rank tem em conta um bloco. Se foi a placa, e não o inseto, a receber o tratamento, os P são pequenos demais."
+   },
+   {
+    "name": "O tempo é conhecido com exatidão",
+    "meaning": "Com inspeções semanais o evento aconteceu algures entre elas.",
+    "biostat": "Usa-se o tempo da inspeção; com inspeções frequentes isso não importa."
+   },
+   {
+    "name": "Há eventos suficientes",
+    "meaning": "O P vem da distribuição χ², válida para muitos eventos.",
+    "biostat": "Verificado: aparece uma nota quando se esperam menos de 5 eventos num grupo."
+   }
+  ],
+  "map_intro": [
+   "No mapa é uma folha da bifurcação pelo tipo de resposta, «Tempo até ao evento». Conduz lá o sinal R2.15: a tabela tem um tempo e uma coluna que indica se o evento aconteceu.",
+   "Se a coluna se chama «evento», «status» ou «dead», o BioStat sugere-a. Depois de a atribuir, desaparecem as sugestões sobre médias e normalidade: não se aplicam a um tempo com censura."
+  ],
+  "neighbours": [
+   {
+    "method": "two_proportions",
+    "signals": [],
+    "when": "importa a proporção num dia escolhido de antemão e ninguém saiu antes",
+    "advantage": "Mais simples: diferença de proporções com IC",
+    "cost": "Não vê se os eventos vieram mais cedo ou mais tarde"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "o evento aconteceu em todas as unidades, sem censura",
+    "advantage": "Um teste de ordens habitual",
+    "cost": "Não se aplica com censura"
+   },
+   {
+    "method": "glm_analysis",
+    "signals": [],
+    "when": "em vez do tempo registou-se o número de mortos em cada dose",
+    "advantage": "Curva de dose e LD50",
+    "cost": "Não descreve o percurso no tempo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.15"
+    ],
+    "text": "Nestes dados o mapa aponta para o tempo até ao evento: a coluna do evento está atribuída."
+   },
+   {
+    "signals": [],
+    "text": "Veja que valor o BioStat tomou como evento: di-lo por baixo do resultado. Se na sua tabela 1 significa «sobreviveu», indique o valor do evento."
+   },
+   {
+    "signals": [],
+    "text": "Conte o tempo desde um início comum: sementeira, tratamento, eclosão. Unidades postas em observação mais tarde não se podem comparar assim."
+   }
+  ],
+  "next": "Quando os grupos diferem, diga em quanto: medianas ou médias até τ com IC, e não só o P. O parâmetro «Mostrar S(t) nos momentos» dá as proporções de sobreviventes num dia escolhido. Se o evento aconteceu em todas as unidades, serve também o **[Kruskal–Wallis](method:kruskal_wallis)**.",
+  "sources": {
+   "model": "[proposta: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002; Mantel 1966].",
+   "pros_cons": "[proposta: Kaplan & Meier 1958; Royston & Parmar 2013]; [BioStat].",
+   "assumptions": "[proposta: Kaplan & Meier 1958; Kalbfleisch & Prentice 2002]; [BioStat]."
+  },
+  "symbols": [
+   "S_km",
+   "dn_km",
+   "z_km",
+   "OE_km",
+   "V_km",
+   "chi2_stat",
+   "tau_km"
+  ]
+ }
+}

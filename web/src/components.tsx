@@ -13,6 +13,7 @@ import { StabilityTable } from "./StabilityTable";
 import { HeritabilityTables } from "./HeritabilityTables";
 import { AugmentedTables } from "./AugmentedTables";
 import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
+import { SURVIVAL_METHOD, SurvivalTables } from "./SurvivalTables";
 import type {
   ColumnProfile,
   ColumnSelection,
@@ -2232,6 +2233,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : lda ? <LdaTables result={result} />
         : clusters ? <ClusterTables result={result} />
         : result.method === PATH_METHOD ? <PathTables result={result} />
+        : result.method === SURVIVAL_METHOD ? <SurvivalTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 
       <EffectSizes statistics={result.statistics} />

@@ -896,6 +896,68 @@ def _path(run: dict, ctx: Ctx) -> list[str] | None:
                     "if (requireNamespace(\"agricolae\", quietly = TRUE)) try(agricolae::path.analysis(rxx, as.matrix(ry)))"]
 
 
+def _survival(run: dict, ctx: Ctx) -> list[str] | None:
+    """Каплан–Мейер: survfit(conf.type = "log-log") по группам, RMST — summary(rmean = τ), тест — survdiff."""
+    res, c = run["result"], run["columns"]
+    par = res["parameters"]
+    if not par.get("groups"):
+        return None
+    ctx.packages.add("survival")
+    level, used = par["event_value"], [c[s] for s in ("value", "event", "group", "block") if c.get(s)]
+    number = parse_number(level, ".") if "," not in level else parse_number(level, ",")
+    group = f"droplevels(k[[{_str(c['group'])}]])" if c.get("group") else 'factor(rep("", nrow(k)))'
+    lines = ["library(survival)", f"k <- d[complete.cases(d[{_vec(used)}]), ]",
+             f"k <- data.frame(time = k[[{_str(c['value'])}]], ev = as.integer(k[[{_str(c['event'])}]] == "
+             f"{_str(level) if number is None else repr(float(number))}), g = {group}"
+             + (f", b = k[[{_str(c['block'])}]]" if c.get("block") else "") + ")",
+             f"km <- function(g) survfit(Surv(time, ev) ~ 1, data = k[k$g == g, ], conf.type = \"log-log\", conf.int = {1 - par['alpha']!r})",
+             f"tb <- function(g) unname(summary(km(g), rmean = {par['tau']!r})$table)", ctx.check("n", res["n"], "nrow(k)")]
+    for g in par["groups"]:
+        lines += _survival_group(g, par, ctx)
+    return lines + (_survival_tests(res, bool(c.get("block")), ctx) if par.get("observed_expected") else [])
+
+
+def _survival_group(g: dict, par: dict, ctx: Ctx) -> list[str]:
+    """Медиана с ДИ, RMST и три точки кривой одной группы."""
+    name, head = _str(g["group"]), f"{g['group']}: " if g["group"] else ""
+    lines = [f"print(km({name}))", ctx.check(f"{head}{ctx.t['km_events']}", g["events"], f"tb({name})[4]")]
+    for key, i in (("median", 7), ("median_lower", 8), ("median_upper", 9)):
+        what, value = f"{head}{ctx.t['km_' + key]}", f"tb({name})[{i}]"
+        lines.append(ctx.check(what, g[key], value) if g[key] is not None
+                     else ctx.check(f"{what} — {ctx.t['km_not_reached']}", 1, f"is.na({value})"))
+    lines += [ctx.check(f"{head}{ctx.t['km_rmst']}", g["rmst"], f"tb({name})[5]"),
+              ctx.check(f"{head}{ctx.t['km_rmst']}: SE", g["rmst_se"], f"tb({name})[6]")]
+    rows = [r for r in par["survival_table"] if r.get("group", "") == g["group"] and r["events"] and r["ci_lower"] is not None]
+    for r in rows[::max(1, len(rows) // 3)][:3]:
+        at = f"summary(km({name}), times = {r['time']!r})"
+        lines += [ctx.check(f"{head}S({r['time']:g})", r["survival"], f"{at}$surv"),
+                  ctx.check(f"{head}S({r['time']:g}): {ctx.t['ci_lower']}", r["ci_lower"], f"{at}$lower"),
+                  ctx.check(f"{head}S({r['time']:g}): {ctx.t['ci_upper']}", r["ci_upper"], f"{at}$upper")]
+    return lines
+
+
+def _survival_tests(res: dict, strata: bool, ctx: Ctx) -> list[str]:
+    """survdiff: ρ = 0 — лог-ранг, 1 — Пето–Пето; пары — на строках двух групп, p.adjust."""
+    par, st = res["parameters"], res["statistics"]
+    rho = 1 if par["test"] == "peto" else 0
+    formula = "Surv(time, ev) ~ g" + (" + strata(b)" if strata else "")
+    lines = [f"lr <- function(x) survdiff({formula}, data = droplevels(x), rho = {rho})", "s <- lr(k); print(s)",
+             "total <- function(v) if (is.matrix(v)) rowSums(v) else v",
+             "p_of <- function(s) pchisq(s$chisq, sum(total(s$exp) > 0) - 1, lower.tail = FALSE)",
+             ctx.check("χ²", st["chi2"], "s$chisq"), ctx.check_p("P", res["p_value"], "p_of(s)")]
+    lines += [ctx.check(f"{r['group']}: {ctx.t['km_expected']}", r["expected"], f"total(s$exp)[{i}]")
+              for i, r in enumerate(par["observed_expected"], start=1)]
+    pairs = [r for r in par.get("pairwise") or [] if r["p"] is not None]
+    if not pairs:
+        return lines
+    method = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}[par["correction"]]
+    lines += [f"pairs <- list({', '.join(_vec([r['group1'], r['group2']]) for r in pairs)})",
+              "raw <- vapply(pairs, function(z) p_of(lr(k[k$g %in% z, ])), numeric(1))",
+              f"adj <- p.adjust(raw, {_str(method)})"]
+    return lines + [ctx.check_p(f"{r['group1']} – {r['group2']}: P ({method})", r["p_adjusted"], f"adj[{i}]")
+                    for i, r in enumerate(pairs, start=1)]
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -904,7 +966,7 @@ TEMPLATES: dict[str, Template] = {
     "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
     "stability_regression": _stability, "heritability": _heritability,
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
-    "path_analysis": _path,
+    "path_analysis": _path, "kaplan_meier": _survival,
 }
 
 

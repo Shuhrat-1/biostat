@@ -170,6 +170,7 @@ def test_catalog_params_match_function_signatures():
         "alpha_lattice_anova": "core.stats.alpha_lattice",
         "augmented_rcbd": "core.stats.augmented",
         "path_analysis": "core.stats.path_analysis",
+        "kaplan_meier": "core.stats.survival",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

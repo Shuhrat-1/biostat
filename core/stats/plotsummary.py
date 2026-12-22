@@ -740,6 +740,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "kaplan_meier" and params.get("survival_table"):
+        out["survival"] = _survival(params)
     if method == "path_analysis" and params.get("effects"):
         out.update(_path(result))
     if method == "stability_regression" and params.get("stability_rows"):
@@ -803,6 +805,29 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _nice_step(top: float, parts: int = 6) -> float:
+    """Шаг оси 1, 2, 2.5 или 5 × 10ᵏ: не больше parts делений до top."""
+    raw = max(top, 1e-12) / parts
+    base = 10 ** math.floor(math.log10(raw))
+    return next(m * base for m in (1, 2, 2.5, 5, 10) if m * base >= raw * (1 - 1e-9))
+
+
+def _survival(params: dict) -> dict:
+    """Ступеньки S(t) с ДИ, отметки цензуры и число объектов под риском в делениях оси времени."""
+    rows = params["survival_table"]
+    top = max(r["time"] for r in rows)
+    step = _nice_step(top)
+    ticks = [round(step * i, 10) for i in range(int(top / step + 1e-9) + 1)]
+    groups = []
+    for g in params["groups"]:
+        own = [r for r in rows if r.get("group", "") == g["group"]]
+        groups.append({"name": g["group"], "median": g["median"],
+                       "steps": [[r["time"], r["survival"], r["ci_lower"], r["ci_upper"]] for r in own],
+                       "censored": [[r["time"], r["survival"]] for r in own if r["censored"]],
+                       "at_risk": [g["n"] - sum(r["events"] + r["censored"] for r in own if r["time"] < t) for t in ticks]})
+    return {"time_name": params["time_name"], "max": top, "step": step, "ticks": ticks, "groups": groups}
 
 
 def _path(result: dict) -> dict:

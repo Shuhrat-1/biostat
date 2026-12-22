@@ -33,6 +33,9 @@ STRUCTURAL, COMPUTED, OUTCOME = "structural", "computed", "outcome"
 # фронт по той же таблице вытесняет прежний отклик новым.
 _RESPONSE_SLOTS = ("value", "y", "response", "count")
 _FACTOR_SLOTS = ("group", "factor_a")
+# Назначена колонка события — отклик стал временем с цензурой: правила о средних, счётах и
+# нормальности к нему не относятся, остаётся только правило выживаемости.
+_TIME_TO_EVENT_RULES = frozenset({"R2.15"})
 
 
 @dataclass(frozen=True)
@@ -249,6 +252,8 @@ def recognize(table: Any, roles: dict[str, str] | None = None,
     for rec in REGISTRY:
         if rec.fn is None or (cls is not None and rec.cls != cls) \
                 or (cls is None and rec.cls == OUTCOME):
+            continue
+        if ctx.role("event") and rec.id not in _TIME_TO_EVENT_RULES:
             continue
         try:
             signal = rec.fn(ctx)

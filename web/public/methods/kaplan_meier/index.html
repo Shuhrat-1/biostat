@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kaplan–Meier and log-rank test — BioStat</title>
+    <meta name="description" content="Kaplan–Meier and the log-rank test: survival curves with censoring, median time with a CI, mean up to τ, comparison of groups and pairs, stratification by blocks; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/kaplan_meier/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/kaplan_meier/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/kaplan_meier/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/kaplan_meier/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-time-to-event">Time to event</a> › Kaplan–Meier and log-rank test</nav>
+  <h1>Kaplan–Meier and log-rank test</h1>
+  <p class="lead">You wait for an insect to die, a seed to germinate or a plant to flower. The trial ends, and some units still have no event. Their time is unknown, but it is certainly longer than the observation: this is censoring. You cannot drop such units or give them the last day, because the mean time would come out too short. The Kaplan–Meier method uses them too.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>Each unit gives two values: a time and whether the event happened. The curve S(t) falls only at the times of events, each time by the share of those still under observation [proposed: Kaplan &amp; Meier 1958].</p>
+    <p>A unit without the event stays in the denominator while it is observed and then leaves the calculation. It thus tells exactly what is known: no event up to that day.</p>
+    <p>The log-rank test compares whole curves. At each event time it computes how many events the group would have if the curves were the same, and adds up the deviations [proposed: Mantel 1966].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat S(t)</annotation></semantics></math></span></td><td>estimated proportion of units with no event by time <i>t</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>d</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i,\ d_i,\ n_i</annotation></semantics></math></span></td><td>an event time, the number of events at it and the number of units at risk before it</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo separator="true">,</mo><mtext> </mtext><mi>s</mi></mrow><annotation encoding="application/x-tex">z,\ s</annotation></semantics></math></span></td><td>normal quantile for the CI (1.96 for 95%) and the SE on the log(−log) scale</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="bold">E</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>E</mi><mi>g</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf O,\ \mathbf E,\ E_g,\ n_{gi}</annotation></semantics></math></span></td><td>events by group — observed and expected under equal curves; units of group <i>g</i> at risk at time <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup></mrow><annotation encoding="application/x-tex">\mathbf V^{-}</annotation></semantics></math></span></td><td>generalized inverse of the covariance matrix of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\chi^2</annotation></semantics></math></span></td><td>chi-square statistic: sum of squared differences between observed and expected frequencies, divided by the expected ones</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau</annotation></semantics></math></span></td><td>common horizon: the smallest end of observation among the groups</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Survival curve</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mrow><mo fence="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>d</mi><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat S(t) = \prod_{t_i \le t}\left(1 - \frac{d_i}{n_i}\right)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i</annotation></semantics></math></span> is the number of events at time <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> the number of units at risk just before it.</p>
+    <h3>Confidence interval</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><msup><mo stretchy="false">)</mo><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>±</mo><mi>z</mi><mtext> </mtext><mi>s</mi><mo stretchy="false">)</mo></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mi>s</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mo fence="true">∣</mo><mi>ln</mi><mo>⁡</mo><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo fence="true">∣</mo></mrow></mfrac><msqrt><mrow><munder><mo>∑</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mfrac><msub><mi>d</mi><mi>i</mi></msub><mrow><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><msub><mi>d</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">\hat S(t)^{\exp(\pm z\,s)},\qquad s = \frac{1}{\left|\ln \hat S(t)\right|}\sqrt{\sum_{t_i \le t} \frac{d_i}{n_i (n_i - d_i)}}</annotation></semantics></math></span></div>
+    <p>Under the root is Greenwood&#x27;s sum. The log(−log) scale keeps the limits between 0 and 1 [proposed: Kalbfleisch &amp; Prentice 2002]. In R this is <span class="sig">conf.type = &quot;log-log&quot;</span>; by default <span class="sig">survfit</span> gives a different interval, <span class="sig">log</span>.</p>
+    <h3>Log-rank test</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>d</mi><mi>i</mi></msub><mtext> </mtext><mfrac><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mtext> </mtext><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup><mtext> </mtext><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">E_g = \sum_i d_i\,\frac{n_{gi}}{n_i},\qquad \chi^2 = (\mathbf O - \mathbf E)^{\top}\,\mathbf V^{-}\,(\mathbf O - \mathbf E)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>O</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">O_g</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">E_g</annotation></semantics></math></span> are the events in a group: observed and expected. With a block, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">V</mi></mrow><annotation encoding="application/x-tex">\mathbf V</annotation></semantics></math></span> are summed over the blocks.</p>
+    <h3>Mean up to τ</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">T</mi></mrow><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>τ</mi></msubsup><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{RMST}(\tau) = \int_0^{\tau} \hat S(t)\,dt</annotation></semantics></math></span></div>
+    <p>The area under the curve. With censoring the ordinary mean cannot be estimated, but this one can [proposed: Royston &amp; Parmar 2013].</p>
+    <h3>On the example</h3>
+    <p class="note">Remission in acute leukemia, weeks to relapse (Freireich et al. 1963; Gehan 1965): 6-mercaptopurine against placebo, 21 patients each. On placebo everyone relapsed; on 6-MP 9 did and the other 12 are censored. The median is 23 weeks against 8; for 6-MP the CI has no upper limit, because the limit curve never fell to 0.5. After 10 weeks 0.75 and 0.38 remain without relapse. Log-rank: χ² = 16.79, df = 1, P &lt; 0.001. With equal curves 19.3 relapses would be expected on 6-MP, and 9 were observed. The mean time that ignores censoring, 17.1 weeks, is too short for 6-MP: in 12 patients the remission was still going on.</p>
+    <p class="src">[proposed: Kaplan &amp; Meier 1958; Kalbfleisch &amp; Prentice 2002; Mantel 1966].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Censoring is accounted for:</b> units without the event give as much information as they hold [proposed: Kaplan &amp; Meier 1958].</li>
+      <li><b>No curve shape to assume:</b> you do not choose a distribution of times [BioStat].</li>
+      <li><b>The timing of events counts:</b> the whole course is compared, not the proportion of survivors on one chosen day [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Groups only:</b> a continuous factor such as dose or temperature cannot enter the test — that takes Cox regression [BioStat].</li>
+      <li><b>Crossing curves hide an effect:</b> early and late deviations cancel out and P comes out large. Look at the plot [BioStat].</li>
+      <li><b>The tail is unreliable:</b> only a few units are observed there, and one event drops the curve a lot [proposed: Royston &amp; Parmar 2013].</li>
+      <li><b>There may be no median:</b> if fewer than half had the event, use the mean up to τ [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Kaplan &amp; Meier 1958; Royston &amp; Parmar 2013]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>Censoring is unrelated to the event</td><td>A unit did not leave because the event was near. If weak plants were removed earlier, the curve is too high.</td><td>Not checked — only the person who ran the trial knows.</td></tr>
+<tr><td>Units are independent</td><td>Insects from one dish and plants from one plot resemble each other.</td><td>The log-rank test accounts for a block. If the dish, not the insect, received the treatment, the P values are too small.</td></tr>
+<tr><td>Time is known exactly</td><td>With weekly inspections the event happened somewhere between them.</td><td>The inspection time is used; with frequent inspections this does not matter.</td></tr>
+<tr><td>There are enough events</td><td>P comes from the χ² distribution, which holds for a large number of events.</td><td>Checked: a note appears when fewer than 5 events are expected in a group.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Kaplan &amp; Meier 1958; Kalbfleisch &amp; Prentice 2002]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span class="here">Time to event (survival)</span></div>
+    <p>On the map this is a leaf of the fork by type of response, “Time to event”. Signal R2.15 leads there: the table has a time and a column that marks whether the event happened.</p>
+    <p>If the column is called “event”, “status” or “dead”, BioStat suggests it. Once you assign it, the hints about means and normality disappear: they do not apply to a time with censoring.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/two_proportions/" title="Open the method description">Two proportions: difference with CI</a></td><td>the proportion on one day chosen in advance matters and no one left earlier</td><td>Simpler: a difference of proportions with a CI</td><td>Does not see whether events came earlier or later</td></tr>
+<tr><td><a class="mlink" href="/methods/kruskal_wallis/" title="Open the method description">Kruskal-Wallis test (nonparametric)</a></td><td><span class="sig">B4.8</span> (hint) every unit had the event, with no censoring</td><td>An ordinary rank test</td><td>Not applicable with censoring</td></tr>
+<tr><td><a class="mlink" href="/methods/glm_analysis/" title="Open the method description">GLM: proportions, counts and positive responses (gamma, Tweedie)</a></td><td>the number of dead at each dose was recorded instead of time</td><td>A dose curve and the LD50</td><td>Does not describe the course over time</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">R2.15</span> On these data the map points to time to event: the event column is assigned.</li>
+      <li> Check which value BioStat took as the event: it says so under the result. If 1 means “survived” in your table, set the event value yourself.</li>
+      <li> Count time from a common start: sowing, treatment, hatching. Units taken under observation later cannot be compared this way.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>When the groups differ, say by how much: medians or means up to τ with CIs, not only P. The parameter “Show S(t) at times” gives the proportions surviving on a chosen day. If every unit had the event, <b><a class="mlink" href="/methods/kruskal_wallis/" title="Open the method description">Kruskal–Wallis</a></b> will do as well.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Kaplan &amp; Meier 1958; Mantel 1966</li>
+      <li>Tests that call the method: 11</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R, survival::survfit + survdiff, 2026-12-22): S(t) and CI — survfit(conf.type = &quot;log-log&quot;); median with CI and mean up to τ — summary(rmean = τ); χ², expected events and P, also with blocks — survdiff; pairs — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=kaplan_meier&amp;lang=en">Try the method in the calculator →</a></p>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=kaplan_meier&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#kaplan_meier">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#kaplan_meier" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

@@ -42,11 +42,17 @@ export function blockCandidate(fired: FiredSignal[]): string | undefined {
   return typeof params?.c === "string" && (n === undefined || n === 1) ? params.c : undefined;
 }
 
-/** Роли карты + блок, распознанный по имени колонки (если роли блока нет). */
+/** Колонка события, распознанная по имени (сигнал R2.15). */
+export function eventCandidate(fired: FiredSignal[]): string | undefined {
+  const e = fired.find((f) => f.id === "R2.15")?.message.params?.e;
+  return typeof e === "string" ? e : undefined;
+}
+
+/** Роли карты + блок и колонка события, распознанные по имени (если этих ролей нет). */
 export function knownRoles(roles: ColumnSelection, fired: FiredSignal[]): ColumnSelection {
-  const block = blockCandidate(fired);
-  if (roles.block || !block) return roles;
-  return { ...roles, block };
+  const block = roles.block ?? blockCandidate(fired);
+  const event = roles.event ?? eventCandidate(fired);
+  return { ...roles, ...(block ? { block } : {}), ...(event ? { event } : {}) };
 }
 
 /**

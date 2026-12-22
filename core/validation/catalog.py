@@ -141,6 +141,7 @@ GROUPS = [
     "Сравнение нескольких групп",
     "Парные измерения",
     "Связь переменных",
+    "Время до события",
     "Проверка допущений",
     "Планирование опыта",
 ]
@@ -1651,6 +1652,27 @@ CATALOG: list[MethodSpec] = [
         slot_labels={"x": "Переменная X", "y": "Переменная Y"},
         params=[_ALTERNATIVE, _REG_CI_LEVEL],
         description="Сила и направление линейной связи двух переменных (r) и тест ρ = 0.",
+    ),
+    MethodSpec(
+        method="kaplan_meier",
+        label="Каплан–Мейер и лог-ранговый тест",
+        group="Время до события",
+        slots={"value": _NUM, "event": _FACTOR, "group": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Время до события или до конца наблюдения",
+            "event": "Событие случилось (1/0, да/нет)",
+            "group": "Колонка групп (необязательно)",
+            "block": "Блоки или страты (необязательно)",
+        },
+        optional_slots=("group", "block"),
+        params=[
+            Param("event_value", "Какое значение — событие (пусто — определить)", "text", ""),
+            Param("test", "Сравнение кривых", "select", "logrank", options=["logrank", "peto"]),
+            Param("correction", "Поправка для пар групп", "select", "holm", options=["holm", "bonferroni", "fdr"]),
+            Param("times", "Показать S(t) в моменты времени (через ;)", "text", ""),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Гибель, прорастание, зацветание: кривые S(t) с учётом цензуры, медианы, сравнение групп.",
     ),
     MethodSpec(
         method="cluster_analysis",

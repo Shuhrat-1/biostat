@@ -30,6 +30,7 @@ import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
 import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stabilitySummary } from "./ggeCharts";
 import { pathItems, pathSummary } from "./pathCharts";
+import { survivalItems, survivalSummary } from "./survivalCharts";
 import { clusterItems, clusterSummary, ldaItems, ldaSummary, pcaItems, pcaSummary } from "./pcaCharts";
 import type { PlotBundle } from "./pyodide/bridge";
 import { c, chart, groupColor, seriesStyle } from "./styles";
@@ -1466,6 +1467,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
     : bundle.pca ? pcaItems(bundle.pca, t) : bundle.lda ? ldaItems(bundle.lda, t)
     : bundle.cluster ? clusterItems(bundle.cluster, t)
     : bundle.path ? pathItems(bundle.path, t)
+    : bundle.survival ? survivalItems(bundle.survival, t)
     : bundle.stability ? stabilityItems(bundle.stability, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
@@ -1605,6 +1607,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
   if (key.startsWith("pca_") && bundle.pca) return pcaSummary(key, bundle.pca, t);
   if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
   if (key.startsWith("path_") && bundle.path) return pathSummary(key, bundle.path, t);
+  if (key === "survival" && bundle.survival) return survivalSummary(bundle.survival, t);
   if (key.startsWith("cluster_") && bundle.cluster) return clusterSummary(key, bundle.cluster);
   const n = (k: string, v: number) => t(k).replace("{n}", String(v));
   switch (key) {
@@ -1666,6 +1669,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "profiles") notes.push(t("plots.note.profilesBand"));
   if (key === "coefficients") notes.push(t("plots.note.coefficients"));
   if (key === "mosaic") notes.push(t("plots.note.mosaic"));
+  if (key === "survival") notes.push(t("plots.note.survival"));
   if (key === "predictive") notes.push(t("plots.note.predictive"));
   if (key === "partial_0") notes.push(t("plots.note.partial"));
   if (key === "vif") notes.push(t("plots.note.vif"));

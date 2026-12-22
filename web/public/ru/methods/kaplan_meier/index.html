@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Каплан–Мейер и лог-ранговый тест — BioStat</title>
+    <meta name="description" content="Каплан–Мейер и лог-ранговый тест: кривые выживаемости с цензурой, медиана времени с ДИ, среднее до τ, сравнение групп и пар, стратификация по блокам; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/kaplan_meier/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/kaplan_meier/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/kaplan_meier/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/kaplan_meier/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/kaplan_meier/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-time-to-event">Время до события</a> › Каплан–Мейер и лог-ранговый тест</nav>
+  <h1>Каплан–Мейер и лог-ранговый тест</h1>
+  <p class="lead">Вы ждёте, когда насекомое погибнет, семя прорастёт или растение зацветёт. Опыт закончился, а у части объектов события ещё нет. Их время неизвестно, но оно точно больше срока наблюдения: это цензура. Выбросить такие объекты или записать им последний день нельзя — среднее время получится заниженным. Метод Каплана–Мейера использует и их.</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Каждый объект даёт два числа: время и признак, случилось ли событие. Кривая S(t) опускается только в моменты событий, каждый раз на долю тех, кто ещё был под наблюдением [предл.: Kaplan &amp; Meier 1958].</p>
+    <p>Объект без события остаётся в знаменателе, пока за ним наблюдают, а потом выходит из расчёта. Так он сообщает ровно то, что известно: до этого дня события не было.</p>
+    <p>Лог-ранговый тест сравнивает кривые целиком. В каждый момент события он считает, сколько событий пришлось бы на группу, будь кривые одинаковы, и складывает отклонения [предл.: Mantel 1966].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat S(t)</annotation></semantics></math></span></td><td>оценка доли объектов, у которых к моменту <i>t</i> события ещё не было</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>d</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i,\ d_i,\ n_i</annotation></semantics></math></span></td><td>момент события, число событий в нём и число объектов под риском перед ним</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo separator="true">,</mo><mtext> </mtext><mi>s</mi></mrow><annotation encoding="application/x-tex">z,\ s</annotation></semantics></math></span></td><td>квантиль нормального распределения для ДИ (1.96 при 95%) и SE на шкале log(−log)</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="bold">E</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>E</mi><mi>g</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf O,\ \mathbf E,\ E_g,\ n_{gi}</annotation></semantics></math></span></td><td>события по группам — наблюдаемые и ожидаемые при одинаковых кривых; объекты группы <i>g</i> под риском в момент <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup></mrow><annotation encoding="application/x-tex">\mathbf V^{-}</annotation></semantics></math></span></td><td>обобщённая обратная к ковариационной матрице <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\chi^2</annotation></semantics></math></span></td><td>статистика хи-квадрат: сумма квадратов расхождений наблюдённых и ожидаемых частот, делённых на ожидаемые</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi></mrow><annotation encoding="application/x-tex">\tau</annotation></semantics></math></span></td><td>общий горизонт: наименьший по группам конец наблюдения</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Кривая выживаемости</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mrow><mo fence="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>d</mi><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\hat S(t) = \prod_{t_i \le t}\left(1 - \frac{d_i}{n_i}\right)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i</annotation></semantics></math></span> — события в момент <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">t_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> — сколько объектов было под риском прямо перед ним.</p>
+    <h3>Доверительный интервал</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><msup><mo stretchy="false">)</mo><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>±</mo><mi>z</mi><mtext> </mtext><mi>s</mi><mo stretchy="false">)</mo></mrow></msup><mo separator="true">,</mo><mspace width="2em"/><mi>s</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mo fence="true">∣</mo><mi>ln</mi><mo>⁡</mo><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo fence="true">∣</mo></mrow></mfrac><msqrt><mrow><munder><mo>∑</mo><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>≤</mo><mi>t</mi></mrow></munder><mfrac><msub><mi>d</mi><mi>i</mi></msub><mrow><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="false">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo>−</mo><msub><mi>d</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow></msqrt></mrow><annotation encoding="application/x-tex">\hat S(t)^{\exp(\pm z\,s)},\qquad s = \frac{1}{\left|\ln \hat S(t)\right|}\sqrt{\sum_{t_i \le t} \frac{d_i}{n_i (n_i - d_i)}}</annotation></semantics></math></span></div>
+    <p>Под корнем — сумма Гринвуда. Шкала log(−log) не даёт границам выйти за 0 и 1 [предл.: Kalbfleisch &amp; Prentice 2002]. В R это <span class="sig">conf.type = &quot;log-log&quot;</span>; по умолчанию <span class="sig">survfit</span> строит другой интервал, <span class="sig">log</span>.</p>
+    <h3>Лог-ранговый тест</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>d</mi><mi>i</mi></msub><mtext> </mtext><mfrac><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo separator="true">,</mo><mspace width="2em"/><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mtext> </mtext><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup><mtext> </mtext><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">E_g = \sum_i d_i\,\frac{n_{gi}}{n_i},\qquad \chi^2 = (\mathbf O - \mathbf E)^{\top}\,\mathbf V^{-}\,(\mathbf O - \mathbf E)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>O</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">O_g</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>g</mi></msub></mrow><annotation encoding="application/x-tex">E_g</annotation></semantics></math></span> — события в группе: сколько было и сколько ожидалось. Если задан блок, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">V</mi></mrow><annotation encoding="application/x-tex">\mathbf V</annotation></semantics></math></span> складываются по блокам.</p>
+    <h3>Среднее до τ</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">M</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">T</mi></mrow><mo stretchy="false">(</mo><mi>τ</mi><mo stretchy="false">)</mo><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>τ</mi></msubsup><mover accent="true"><mi>S</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\mathrm{RMST}(\tau) = \int_0^{\tau} \hat S(t)\,dt</annotation></semantics></math></span></div>
+    <p>Площадь под кривой. Обычное среднее при цензуре не оценить, а это — можно [предл.: Royston &amp; Parmar 2013].</p>
+    <h3>На примере</h3>
+    <p class="note">Ремиссия при остром лейкозе, недели до рецидива (Freireich et al. 1963; Gehan 1965): 6-меркаптопурин против плацебо, по 21 больному. На плацебо рецидив был у всех, на 6-MP — у 9, остальные 12 цензурированы. Медиана — 23 недели против 8; у 6-MP верхней границы ДИ нет: кривая границы не опустилась до 0.5. Через 10 недель без рецидива остаются 0.75 и 0.38. Лог-ранг: χ² = 16.79, df = 1, P &lt; 0.001. При одинаковых кривых на 6-MP ждали бы 19.3 рецидива, а было 9. Среднее время, если забыть о цензуре (17.1 недели), для 6-MP занижено: у 12 больных ремиссия ещё продолжалась.</p>
+    <p class="src">[предл.: Kaplan &amp; Meier 1958; Kalbfleisch &amp; Prentice 2002; Mantel 1966].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Цензура учтена:</b> объекты без события дают столько информации, сколько в них есть [предл.: Kaplan &amp; Meier 1958].</li>
+      <li><b>Форма кривой не задаётся:</b> не нужно выбирать распределение времени [BioStat].</li>
+      <li><b>Видно и время события:</b> сравнивается весь ход опыта, а не доля выживших в один выбранный день [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Только группы:</b> непрерывный фактор, например дозу или температуру, в тест не включить — для этого нужна регрессия Кокса [BioStat].</li>
+      <li><b>Пересекающиеся кривые прячут эффект:</b> ранние и поздние отклонения гасят друг друга, и P выходит большим. Смотрите на график [BioStat].</li>
+      <li><b>Хвост ненадёжен:</b> там под наблюдением единицы объектов, одно событие роняет кривую сильно [предл.: Royston &amp; Parmar 2013].</li>
+      <li><b>Медианы может не быть:</b> если событие случилось меньше чем у половины, берите среднее до τ [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Kaplan &amp; Meier 1958; Royston &amp; Parmar 2013]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Цензура не связана с событием</td><td>Объект выбыл не потому, что событие было близко. Если слабых растений убирали раньше, кривая завышена.</td><td>Не проверяется — это знает только тот, кто вёл опыт.</td></tr>
+<tr><td>Объекты независимы</td><td>Насекомые из одной чашки и растения одной делянки похожи друг на друга.</td><td>Блок учтёт лог-ранг. Если обработку получала чашка, а не насекомое, P занижены.</td></tr>
+<tr><td>Время известно точно</td><td>При осмотре раз в неделю событие произошло где-то между осмотрами.</td><td>Считается временем осмотра; при частых осмотрах это неважно.</td></tr>
+<tr><td>Событий достаточно</td><td>P берётся из распределения χ², оно верно при большом числе событий.</td><td>Проверяется: при ожидаемых событиях меньше 5 в группе будет пометка.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Kaplan &amp; Meier 1958; Kalbfleisch &amp; Prentice 2002]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span class="here">Время до события (выживаемость)</span></div>
+    <p>На карте это лист развилки по типу отклика: «Время до события». Туда ведёт сигнал R2.15: в таблице есть время и колонка, где отмечено, случилось ли событие.</p>
+    <p>Если колонка называется «событие», «status» или «dead», BioStat подскажет её сам. Когда вы её назначите, подсказки о средних и нормальности исчезнут: ко времени с цензурой они не относятся.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/two_proportions/" title="Открыть описание метода">Две доли: разность с ДИ</a></td><td>важна доля в один заранее выбранный день и никто не выбыл раньше</td><td>Проще: разность долей с ДИ</td><td>Не видит, раньше или позже случались события</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Тест Краскела-Уоллиса (непараметрический)</a></td><td><span class="sig">B4.8</span> (подсказка) событие случилось у всех, цензуры нет</td><td>Обычный ранговый тест</td><td>С цензурой неприменим</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/glm_analysis/" title="Открыть описание метода">GLM: доли, счёты и положительный отклик (гамма, Твиди)</a></td><td>вместо времени записано число погибших при каждой дозе</td><td>Кривая дозы и LD50</td><td>Не описывает ход во времени</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">R2.15</span> На этих данных карта указывает на время до события: колонка события назначена.</li>
+      <li> Посмотрите, какое значение BioStat принял за событие: он пишет об этом под результатом. Если 1 у вас значит «выжил», задайте значение события сами.</li>
+      <li> Время считайте от общего начала: посева, обработки, вылупления. Объекты, взятые под наблюдение позже, сравнивать так нельзя.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>Когда группы различаются, скажите насколько: медианы или средние до τ с ДИ, а не только P. Доли выживших в выбранный день даёт параметр «Показать S(t) в моменты времени». Если событие случилось у всех, подойдёт и <b><a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Краскел–Уоллис</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Kaplan &amp; Meier 1958; Mantel 1966</li>
+      <li>Тестов, вызывающих метод: 11</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R, survival::survfit + survdiff, 22.12.2026): S(t) и ДИ — survfit(conf.type = &quot;log-log&quot;); медиана с ДИ и среднее до τ — summary(rmean = τ); χ², ожидаемые события и P, в том числе по блокам — survdiff; пары — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=kaplan_meier&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=kaplan_meier&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#kaplan_meier">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#kaplan_meier" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

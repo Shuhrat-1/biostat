@@ -381,6 +381,46 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The direct effect has the opposite sign to the correlation: {names}. The correlation comes from the indirect paths, through other traits.`,
     pt: `O efeito direto tem sinal oposto ao da correlação: {names}. A correlação vem dos caminhos indiretos, por outros caracteres.`,
   },
+  survival_no_data: {
+    ru: `Нужно хотя бы две строки со временем и признаком события.`,
+    en: `At least two rows with a time and an event indicator are needed.`,
+    pt: `São precisas pelo menos duas linhas com tempo e indicador de evento.`,
+  },
+  survival_negative_time: {
+    ru: `Время до события не может быть отрицательным.`,
+    en: `The time to an event cannot be negative.`,
+    pt: `O tempo até ao evento não pode ser negativo.`,
+  },
+  survival_no_events: {
+    ru: `Ни одного события: оценивать нечего. Проверьте, какое значение означает событие.`,
+    en: `Not a single event: there is nothing to estimate. Check which value means the event.`,
+    pt: `Nenhum evento: não há nada para estimar. Verifique que valor significa o evento.`,
+  },
+  survival_event_levels: {
+    ru: `В колонке события {k} значений ({levels}), а нужно два: событие случилось или нет.`,
+    en: `The event column has {k} values ({levels}), but two are needed: the event happened or not.`,
+    pt: `A coluna do evento tem {k} valores ({levels}), mas são precisos dois: o evento aconteceu ou não.`,
+  },
+  survival_event_unknown: {
+    ru: `По значениям {levels} не понять, какое из них — событие: укажите его в параметрах.`,
+    en: `The values {levels} do not show which one is the event: set it in the parameters.`,
+    pt: `Os valores {levels} não mostram qual é o evento: indique-o nos parâmetros.`,
+  },
+  survival_event_value: {
+    ru: `Событием считается «{event}», отсутствием события (цензурой) — «{other}». Если наоборот, задайте значение события в параметрах.`,
+    en: `“{event}” is taken as the event and “{other}” as no event (censoring). If it is the other way round, set the event value in the parameters.`,
+    pt: `«{event}» é tomado como evento e «{other}» como ausência de evento (censura). Se for ao contrário, indique o valor do evento nos parâmetros.`,
+  },
+  survival_few_expected: {
+    ru: `Ожидаемых событий меньше {min}: {groups}. P по χ² приближённый, вывод делайте осторожно.`,
+    en: `Fewer than {min} expected events: {groups}. The χ² P is approximate, so be careful with the conclusion.`,
+    pt: `Menos de {min} eventos esperados: {groups}. O P de χ² é aproximado, tire conclusões com cuidado.`,
+  },
+  survival_no_comparison: {
+    ru: `Сравнить кривые нельзя: объекты разных групп не были под наблюдением одновременно с событиями.`,
+    en: `The curves cannot be compared: units of different groups were not under observation together when events happened.`,
+    pt: `As curvas não se podem comparar: as unidades de grupos diferentes não estavam em observação ao mesmo tempo que os eventos.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

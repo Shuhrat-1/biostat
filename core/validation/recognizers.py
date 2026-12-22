@@ -356,6 +356,28 @@ def detection_limit(ctx: Context) -> Signal | None:
     return None
 
 
+def _event_guess(ctx: Context) -> str | None:
+    """Колонка без роли, похожая на признак события: имя из словаря и не больше двух значений [предл.]."""
+    taken = set(ctx.roles.values())
+    return next((c for c in ctx.table.header if c not in taken and names.is_event(c)
+                 and 1 <= len(_label_set(ctx, c)) <= 2), None)
+
+
+@rule("R2.15", "R2", "kaplan_meier", STRONG, "предл.: Kaplan & Meier 1958")
+def time_to_event(ctx: Context) -> Signal | None:
+    """Время до события с цензурой: колонка события назначена (сильный) или видна по имени (подсказка)."""
+    v = _response_values(ctx)
+    if v is None or v.min() < 0:
+        return None
+    assigned = ctx.role("event")
+    col = assigned or _event_guess(ctx)
+    if col is None or len(_label_set(ctx, col)) > 2:
+        return None
+    return Signal("Отклик — время, «{e}» отмечает, случилось ли событие: методы для времени до события учитывают "
+                  "наблюдения без события (цензуру), а средние и ANOVA — нет.", {"e": col},
+                  strength=STRONG if assigned else HINT)
+
+
 _TWEEDIE_ZEROS = 0.1  # доля точных нулей у непрерывного отклика для R2.14 [BioStat]
 
 

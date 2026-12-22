@@ -166,6 +166,8 @@ export interface ColumnSelection {
   exposure?: string;
   count?: string;
   response?: string;
+  /** Время до события: колонка «событие случилось». */
+  event?: string;
   /** Метки объектов кластерного анализа (сорт, образец). */
   label?: string;
   /** Расположение делянки на поле — только для карты остатков. */
@@ -175,6 +177,7 @@ export interface ColumnSelection {
 
 const METHOD_MODULES: Record<string, string> = {
   describe_all: "core.stats.descriptive",
+  kaplan_meier: "core.stats.survival",
   mean_ci: "core.stats.descriptive",
   one_sample_t: "core.stats.hypothesis",
   two_sample_t: "core.stats.hypothesis",
@@ -355,6 +358,7 @@ const CATEGORICAL_METHODS = new Set([
   "two_proportions",
   "one_proportion",
   "chi2_goodness_of_fit",
+  "kaplan_meier",
 ]);
 
 /** Множественная регрессия (гл. 14): отклик y и все числовые колонки, выровненные по строкам. */
@@ -691,7 +695,7 @@ export const R_METHODS = new Set([
   "simple_linear_regression", "tukey_hsd", "mean_comparisons", "batch_group_comparison",
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
-  "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis",
+  "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -912,6 +916,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
     return ["value"];
   }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
+  if (method === "kaplan_meier") return ["value", "event"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "heritability") return ["value", "factor_a"];
   if (method === "gge_biplot" || method === "ammi_analysis" || method === "stability_regression") {
@@ -988,6 +993,9 @@ export interface PlotBundle {
     pct: number[]; dims: number; scores: number[][]; groups: string[]; levels: string[];
     centroids: number[][]; structure: number[][]; variables: string[];
   };
+  /** Каплан–Мейер: steps — [t, S, нижняя, верхняя] после каждого момента, censored — [t, S]; at_risk — по ticks. */
+  survival?: { time_name: string; max: number; step: number; ticks: number[];
+    groups: { name: string; steps: (number | null)[][]; censored: number[][]; median: number | null; at_risk: number[] }[] };
   /** Путевой анализ: paths[i][j] — вклад признака i через j (диагональ — прямой эффект), r — с откликом. */
   path?: { response: string; variables: string[]; r: number[]; direct: number[]; paths: number[][];
     correlations: number[][]; residual: number };

@@ -1929,6 +1929,26 @@ def _path(cfg: dict) -> dict:
     return out
 
 
+def _survival(cfg: dict) -> dict:
+    """kaplan_meier: по группам (порядок уровней) n_<i>, ev_<i>, med_<i>, lo_<i>, hi_<i>, rm_<i>, exp_<i>; χ², P, τ;
+    S(t) группы i в момент cfg["at"] — s_<i>; naive_<i> — среднее время, если забыть о цензуре."""
+    from core.stats.survival import kaplan_meier
+
+    ex = load_example(cfg["data"])
+    cols = {k: column(ex, cfg[k]) for k in ("value", "event", "group")}
+    res = kaplan_meier(**cols, column_names={k: cfg[k] for k in cols}, times=str(cfg["at"]))
+    par, st = res.parameters, res.statistics
+    out = {"n": res.n, "events": st["n_events"], "censored": st["n_censored"], "chi2": st["chi2"], "df": st["df"],
+           "p": res.p_value, "tau": par["tau"], "at": cfg["at"]}
+    for i, (g, oe, at) in enumerate(zip(par["groups"], par["observed_expected"], par["at_times"]), start=1):
+        times = [t for t, k in zip(numbers(cols["value"]), cols["group"]) if k == g["group"]]
+        out |= {f"n_{i}": g["n"], f"ev_{i}": g["events"], f"cens_{i}": g["censored"], f"med_{i}": g["median"],
+                f"lo_{i}": g["median_lower"], f"hi_{i}": g["median_upper"], f"rm_{i}": g["rmst"],
+                f"exp_{i}": oe["expected"], f"ratio_{i}": oe["ratio"], f"s_{i}": at["survival"],
+                f"naive_{i}": sum(times) / len(times)}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -1960,7 +1980,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "gge_biplot": _gge, "ammi_analysis": _ammi, "replication_plan": _replan,
            "split_plot_plan": _splitplan, "batch_group_comparison": _batch,
            "principal_components": _pca, "manova": _manova,
-           "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path}
+           "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
+           "kaplan_meier": _survival}
 
 
 def example_values(method: str, cfg: dict) -> dict:

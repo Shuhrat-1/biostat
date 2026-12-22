@@ -419,6 +419,13 @@ BIOSTAT_RULES = [
           "the result carries a note that SEDs and comparisons are rough.",
           "Novas entradas sem repetição (augmented RCBD): se o erro estimado pelas testemunhas tiver menos de 10 gl, "
           "o resultado traz um aviso de que os SED e as comparações são grosseiros."),
+    _rule(["_MIN_EXPECTED = 5  # ожидаемых событий в группе меньше"],
+          "Время до события: если в какой-то группе лог-ранговый тест ожидает меньше 5 событий, результат "
+          "сопровождается пометкой, что P по χ² приближённый.",
+          "Time to event: if the log-rank test expects fewer than 5 events in a group, the result carries a note "
+          "that the χ² P is approximate.",
+          "Tempo até ao evento: se o teste log-rank esperar menos de 5 eventos num grupo, o resultado traz uma nota "
+          "de que o P de χ² é aproximado."),
 ]
 
 
@@ -702,6 +709,7 @@ GROUP_IDS = {  # якоря групп; ключи — группы CATALOG (т�
     "Описательная статистика": "descriptive", "Сравнение с эталоном": "reference",
     "Сравнение двух групп": "two-groups", "Парные измерения": "paired",
     "Сравнение нескольких групп": "several-groups", "Связь переменных": "relationships",
+    "Время до события": "time-to-event",
     "Проверка допущений": "assumptions", "Планирование опыта": "planning",
 }
 AUDIT_ID = json.loads(REFERENCE.read_text(encoding="utf-8"))["audit"]
