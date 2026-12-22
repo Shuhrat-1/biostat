@@ -1044,14 +1044,17 @@ function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Opt
   };
   const lo = Math.min(...edges);
   const hi = Math.max(...edges);
+  // Деления отношений — степени двойки (0.5, 1, 2, 4); при размахе в сотни раз — десятки.
+  const base = hi / lo > 200 ? 10 : 2;
+  const wide = hi / lo > 3; // делений хватает и без подписей краёв оси
   return {
     grid: { left: 12, right: 12, top: d.margin !== undefined ? 36 : 20, bottom: 36, containLabel: true },
     animation: false,
     tooltip: { trigger: "item", formatter: tip },
     xAxis: ratio
       ? { type: "log", name: t(d.axis ?? "axis.ratio"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
-          min: lo / 1.15, max: hi * 1.15, logBase: 10,
-          axisLabel: { color: chart.axis, formatter: (v: number) => String(Number(v.toPrecision(3))) } }
+          min: lo / 1.15, max: hi * 1.15, logBase: base,
+          axisLabel: { color: chart.axis, showMinLabel: !wide, showMaxLabel: !wide, hideOverlap: true, formatter: (v: number) => String(Number(v.toPrecision(3))) } }
       : { type: "value", name: t(d.axis ?? "axis.difference"), nameLocation: "middle", nameGap: 24,
           ...AXIS_STYLE, ...bounds(edges) },
     yAxis: [
