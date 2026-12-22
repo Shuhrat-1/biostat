@@ -15,13 +15,21 @@ import { ManovaTables } from "./ManovaTables";
 import { LdaTables } from "./LdaTables";
 import { PcaTables } from "./PcaTables";
 import { ClusterTables } from "./ClusterTables";
+import { SurvivalTables } from "./SurvivalTables";
+import { CoxTables } from "./CoxTables";
+import { BlandTables } from "./BlandTables";
+import { IccTables } from "./IccTables";
+import { KappaTables } from "./KappaTables";
+import { agreementProblem, LimitField, pickable, SurvivalOptions } from "./AutopilotExtras";
 import { pText } from "./conclusion";
 import { useT } from "./i18n";
 import { c, s } from "./styles";
 
-export const AUTOPILOT_GOALS: Goal[] = ["compare", "relate", "mcompare", "structure"];
+export const AUTOPILOT_GOALS: Goal[] = ["compare", "relate", "mcompare", "structure", "survival", "agreement"];
 /** Многомерные цели (core/autopilot_mv.py): колонки — чипами, по умолчанию все числовые. */
 const MV_GOALS: Goal[] = ["mcompare", "structure"];
+/** Цели, где отчёт показывает таблицы каждого метода, а не средние групп. */
+const TABLE_GOALS: Goal[] = [...MV_GOALS, "survival", "agreement"];
 
 /** Переход в ручной режим: метод, пресет параметров и колонки. */
 export type ToManual = (method: string, preset: Record<string, string>, columns: ColumnSelection) => void;
@@ -83,30 +91,41 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
   const [useBlock, setUseBlock] = useState(true);
   const [extra, setExtra] = useState<string[]>([]);
   const [dropped, setDropped] = useState<string[]>([]);
+  const [useUnit, setUseUnit] = useState(true);
+  const [eventValue, setEventValue] = useState("");
+  const [limit, setLimit] = useState("");
   const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const mv = MV_GOALS.includes(props.goal);
-  const { value, group, block, label } = props.roles;
-  const key = JSON.stringify([props.goal, value, group, block, props.table.n_rows]);
+  const survival = props.goal === "survival", agreement = props.goal === "agreement";
+  const { value, group, block, label, event } = props.roles;
+  const key = JSON.stringify([props.goal, value, group, block, event, props.table.n_rows]);
   useEffect(() => {
     let live = true;
     setExtra([]);
     setDropped([]);
-    prepareAutopilot(props.goal, props.roles).then((p) => live && setPrep(p)).catch(() => live && setPrep(null));
+    prepareAutopilot(props.goal, props.roles).then((p) => {
+      if (!live) return;
+      setPrep(p);
+      setExtra(p.columns ?? []);
+      setEventValue(p.event_value ?? "");
+    }).catch(() => live && setPrep(null));
     return () => { live = false; };
   }, [key]);
-  const taken = [value, group, block, label, useBlock ? prep?.block : null];
-  const others = props.goal === "compare" || mv
-    ? props.table.profiles.filter((p) => p.detected_type === "numeric" && !taken.includes(p.name)).map((p) => p.name)
-    : [];
+  const taken = [value, group, block, label, event, useBlock ? prep?.block : null];
+  const others = props.goal === "relate" ? [] : pickable(props.goal, props.table, taken);
   // Многомерная цель: выбраны все, кроме снятых; сравнение групп: отмечены дополнительные.
   const picked = mv ? others.filter((x) => !dropped.includes(x)) : extra.filter((x) => others.includes(x));
   const pick = mv ? (next: string[]) => setDropped(others.filter((x) => !next.includes(x))) : setExtra;
-  const ready = !mv || picked.length >= 2;
+  const problem = mv && picked.length < 2 ? "ap.mv.needTwo" : agreement ? agreementProblem(props.table, picked)
+    : survival && !eventValue ? "ap.sv.needEvent" : null;
+  const numbers = agreement && picked.length === 2
+    && props.table.profiles.every((p) => !picked.includes(p.name) || p.detected_type === "numeric");
   const start = async () => {
     setState({ busy: true, error: null });
     try {
       props.onReport(await runAutopilot(props.goal, props.roles, {
         use_block: useBlock, comparisons: props.comparisons, context: props.context, responses: picked,
+        ...(survival ? { use_unit: useUnit, event_value: eventValue } : {}), ...(numbers ? { limit } : {}),
       }));
       setState({ busy: false, error: null });
     } catch (e) {
@@ -127,12 +146,14 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
         </span>
       )}
       {props.goal === "structure" && <StructureRoles {...props} />}
+      {survival && <SurvivalOptions prep={prep} event={eventValue} onEvent={setEventValue} useUnit={useUnit} onUnit={setUseUnit} />}
       {others.length > 0 && (
         <MoreResponses others={others} picked={picked} onChange={pick} goal={props.goal} />
       )}
-      {!ready && <span style={{ fontSize: "0.85rem", color: c.warn }}>{tf("ap.mv.needTwo")}</span>}
+      {numbers && <LimitField value={limit} onChange={setLimit} />}
+      {problem && <span style={{ fontSize: "0.85rem", color: c.warn }}>{tf(problem)}</span>}
       <div style={{ display: "flex", gap: "0.8rem", alignItems: "center", flexWrap: "wrap" }}>
-        <button style={s.button} onClick={start} disabled={state.busy || !ready}>
+        <button style={s.button} onClick={start} disabled={state.busy || problem !== null}>
           {tf(state.busy ? "ap.running" : props.report ? "ap.rerun" : "ap.run")}
         </button>
         {state.error && <span role="alert" style={{ color: c.warn, fontSize: "0.85rem" }}>
@@ -183,7 +204,8 @@ function MoreResponses({ others, picked, onChange, goal }: {
   return (
     <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
       <legend style={{ fontSize: "0.85rem", color: c.muted, marginBottom: "0.3rem" }}>
-        {t(goal === "mcompare" ? "ap.mv.responses" : goal === "structure" ? "ap.st.columns" : "ap.more")}</legend>
+        {t({ mcompare: "ap.mv.responses", structure: "ap.st.columns", survival: "ap.sv.covariates", agreement: "ap.ag.columns" }[goal as string]
+          ?? "ap.more")}</legend>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {others.map((col) => (
           <button key={col} type="button" aria-pressed={picked.includes(col)} onClick={() => toggle(col)}
@@ -193,7 +215,7 @@ function MoreResponses({ others, picked, onChange, goal }: {
           {t(all ? "ap.moreClear" : "ap.moreAll")}
         </button>
       </div>
-      {picked.length > (goal === "compare" ? 0 : 1) && (
+      {(goal === "compare" || MV_GOALS.includes(goal)) && picked.length > (goal === "compare" ? 0 : 1) && (
         <p style={{ margin: "0.35rem 0 0", fontSize: "0.82rem", color: c.muted }}>
           {goal === "compare" ? tf("ap.moreSelected", { m: picked.length + 1 })
             : tf(goal === "mcompare" ? "ap.mv.selected" : "ap.st.selected", { m: picked.length })}
@@ -224,7 +246,7 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
   const { report } = props;
   const main = report.steps.find((st) => st.role === "main") as ApStep;
   const batch = main.method === BATCH_METHOD;
-  const mv = report.goal === "mcompare" || report.goal === "structure";
+  const mv = TABLE_GOALS.includes(report.goal);
   const edit = () => props.toManual(main.method, stringParams(main.params), main.columns);
   return (
     <>
@@ -253,7 +275,7 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
   );
 }
 
-/** Многомерные цели: таблицы каждого метода (как в ручном режиме) и под ними его графики. */
+/** Цели без средних по группам: таблицы каждого метода (как в ручном режиме) и под ними его графики. */
 function MvTables(props: AutopilotProps & { report: AutopilotReport }) {
   const open = (method: string, columns: ColumnSelection, preset?: Record<string, string>) =>
     props.toManual(method, preset ?? {}, columns);
@@ -264,13 +286,21 @@ function MvTables(props: AutopilotProps & { report: AutopilotReport }) {
       case BATCH_METHOD: return <BatchTable result={st.result} onOpenMethod={(m, cols) => open(m, cols)} />;
       case "principal_components": return <PcaTables result={st.result} />;
       case "cluster_analysis": return <ClusterTables result={st.result} />;
+      case "kaplan_meier": return <SurvivalTables result={st.result} />;
+      case "cox_regression": return <CoxTables result={st.result} />;
+      case "bland_altman": return <BlandTables result={st.result} />;
+      case "icc": return <IccTables result={st.result} />;
+      case "cohen_kappa": return <KappaTables result={st.result} />;
       default: return null;
     }
   };
+  // Кривые Каплана–Мейера понятнее отношений рисков, поэтому стоят первыми и когда вывод — по Коксу.
+  const ordered = props.report.steps.map((st, i) => [st, i] as const)
+    .sort((a, b) => Number(b[0].method === "kaplan_meier") - Number(a[0].method === "kaplan_meier"));
   return (
     <>
-      {props.report.steps.map((st, i) => (
-        <div key={i} style={{ marginTop: i ? "1rem" : "0.3rem" }}>
+      {ordered.map(([st, i], k) => (
+        <div key={i} style={{ marginTop: k ? "1rem" : "0.3rem" }}>
           <h4 style={{ margin: "0 0 0.3rem", fontSize: "0.95rem" }}>{props.methodLabel(st.method)}</h4>
           {table(st)}
           <StepPlots {...props} roles={[]} index={i} />
@@ -319,6 +349,8 @@ function planText(report: AutopilotReport, tf: Tf): string {
   const m = report.options.responses?.length ?? 0;
   if (report.goal === "mcompare") return tf("ap.plan.mcompare", { ...cols, m, alpha: report.options.alpha });
   if (report.goal === "structure") return tf("ap.plan.structure", { m });
+  if (report.goal === "survival") return tf(cols.group ? "ap.plan.survival" : "ap.plan.survivalOne", { ...cols, alpha: report.options.alpha });
+  if (report.goal === "agreement") return tf("ap.plan.agreement", { cols: (report.options.responses ?? []).map((x) => `«${x}»`).join(", ") });
   if (report.options.responses && report.options.responses.length > 1) {
     return tf("ap.plan.batch", { ...cols, m: report.options.responses.length, alpha: report.options.alpha });
   }
@@ -346,6 +378,7 @@ function noteText(note: ApNote, prefix: string, tf: Tf, extra: Record<string, un
   const p = { ...extra, ...note.params } as Record<string, unknown>;
   if (typeof p.p === "number") p.p = pText(p.p);
   if (Array.isArray(p.ci)) [p.lo, p.hi] = p.ci as number[];
+  if (typeof p.level === "string") p.level = tf(p.level);
   if (typeof p.source === "string") p.source = tf(`ap.src.${p.source}`);
   const variant = prefix === "ap.r." && ("t" in p ? "_t" : "F" in p ? "_F" : "");
   return tf(`${prefix}${note.code}${variant || ""}`, p);
@@ -429,6 +462,7 @@ function limitTarget(note: ApNote, report: AutopilotReport): [string, Record<str
   if (note.code === "control_dunnett") {
     return ["mean_comparisons", { procedure: "dunnett", control: String(note.params.control) }, cols];
   }
+  if (note.code === "ag_use_ratio") return ["bland_altman", { scale: "ratio" }, cols];
   if (note.code === "ancova") return ["ancova", {}, { ...cols, covariate: String(note.params.c) }];
   if (note.code === "not_straight") return ["polynomial_regression", {}, cols];
   if (note.code === "normality_doubt" && report.goal === "compare" && !cols.block) return ["kruskal_wallis", {}, cols];

@@ -9,7 +9,8 @@
   с блоками — все пары (Тьюки), с контролем — Даннет, если так задано в плане;
 - связь: простая регрессия, диагностика остатков и влияния; при повторах x (A2.1) —
   проверка неадекватности прямой;
-- многомерные цели («сравнить по многим откликам», «найти структуру») — core/autopilot_mv.py.
+- многомерные цели («сравнить по многим откликам», «найти структуру») — core/autopilot_mv.py;
+- «время до события» — core/autopilot_survival.py, «проверить измерения» — core/autopilot_agreement.py.
 
 Тексты не собираются здесь: шаги, развилки, проверки, выводы и ограничения — коды с
 параметрами, сайт переводит их на язык интерфейса. Поэтому текст не расходится с числами.
@@ -41,15 +42,22 @@ METHODS: dict[str, tuple[str, str]] = {
     "discriminant_analysis": ("core.stats.lda", "batch"),
     "principal_components": ("core.stats.pca", "multivariate"),
     "cluster_analysis": ("core.stats.cluster", "clusters"),
+    "kaplan_meier": ("core.stats.survival", "categorical"),
+    "cox_regression": ("core.stats.cox", "by_table"),
+    "bland_altman": ("core.stats.bland_altman", "by_table"),
+    "icc": ("core.stats.icc", "by_table"),
+    "cohen_kappa": ("core.stats.kappa", "by_table"),
 }
 # Лист карты метода (decisionTree.json): сайт рисует путь от корня до него.
 LEAVES = {"two_sample_t": "B4a.t", "welch_anova": "B4b.welch", "rcbd_anova": "B4b.rcbd",
           "simple_linear_regression": "A3.slr", "regression_details": "A3.details",
           "regression_diagnostics": "A4.diag", "batch_group_comparison": "R2.batch", "manova": "R2.manova",
-          "discriminant_analysis": "R2.lda", "principal_components": "R2.pca", "cluster_analysis": "R2.cluster"}
+          "discriminant_analysis": "R2.lda", "principal_components": "R2.pca", "cluster_analysis": "R2.cluster",
+          "kaplan_meier": "R2.survival.km", "cox_regression": "R2.survival.cox", "bland_altman": "M.bland", "icc": "M.icc",
+          "cohen_kappa": "M.kappa"}
 MIN_DF, GOOD_DF = 10, 20  # правило 10–20 остаточных df (Welham, стр. 245, 521)
 OUTLIER_Z = 3.0  # много откликов и строк: |ст. остаток| > 2 ждём у ~5 % — считаем только > 3
-GOALS = ("compare", "relate", "mcompare", "structure")  # многомерные — core/autopilot_mv.py
+GOALS = ("compare", "relate", "mcompare", "structure", "survival", "agreement")
 
 
 @dataclass
@@ -76,6 +84,14 @@ def prepare(table: Any, goal: str, roles: dict[str, str]) -> dict:
         from core.autopilot_mv import prepare_mv
 
         return prepare_mv(table, roles)
+    if goal == "survival":
+        from core.autopilot_survival import prepare_survival
+
+        return prepare_survival(table, roles)
+    if goal == "agreement":
+        from core.autopilot_agreement import prepare_agreement
+
+        return prepare_agreement(table)
     if goal != "compare" or not (roles.get("value") and roles.get("group")):
         return {"block": None, "block_source": None, "control": None, "levels": None}
     fired = _fired(table, {"value": roles["value"], "group": roles["group"]})
@@ -204,6 +220,14 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
         from core.autopilot_mv import run_mv
 
         return run_mv(table, goal, roles, opts, keep)
+    if goal == "survival":
+        from core.autopilot_survival import run_survival
+
+        return run_survival(table, roles, opts, keep)
+    if goal == "agreement":
+        from core.autopilot_agreement import run_agreement
+
+        return run_agreement(table, opts, keep)
     if goal == "compare" and len(responses_of(roles, opts)) > 1:
         return _run_batch(table, roles, opts, keep)
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)

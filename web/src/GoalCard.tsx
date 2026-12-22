@@ -9,17 +9,17 @@ import type { ColumnSelection, ColumnType, ParsedTable } from "./pyodide/bridge"
 import { useT } from "./i18n";
 import { c, s } from "./styles";
 
-export type Goal = "describe" | "compare" | "relate" | "mcompare" | "structure" | "response" | "plan";
+export type Goal = "describe" | "compare" | "relate" | "mcompare" | "structure" | "survival" | "agreement" | "response" | "plan";
 
-const GOALS: Goal[] = ["describe", "compare", "relate", "mcompare", "structure", "response", "plan"];
+const GOALS: Goal[] = ["describe", "compare", "relate", "mcompare", "structure", "survival", "agreement", "response", "plan"];
 
 /** Узел карты, который открывает цель. */
 export const GOAL_NODE: Record<Goal, string> = {
   describe: "D", compare: "B0", relate: "A0", mcompare: "R2.multivariate", structure: "R2.multivariate",
-  response: "R2", plan: "P",
+  survival: "R2.survival", agreement: "M", response: "R2", plan: "P",
 };
 
-type Slot = "value" | "group" | "y" | "x" | "response";
+type Slot = "value" | "group" | "y" | "x" | "response" | "event";
 
 /** Главные роли цели и типы колонок, годные для каждой. */
 const GOAL_SLOTS: Record<Goal, Array<[Slot, ColumnType[]]>> = {
@@ -28,13 +28,18 @@ const GOAL_SLOTS: Record<Goal, Array<[Slot, ColumnType[]]>> = {
   relate: [["y", ["numeric"]], ["x", ["numeric"]]],
   mcompare: [["group", ["categorical"]]],
   structure: [],
+  survival: [["value", ["numeric"]], ["event", ["numeric", "categorical"]], ["group", ["categorical"]]],
+  agreement: [],
   response: [["response", ["numeric", "categorical"]]],
   plan: [],
 };
 
+/** Роли, без которых цель тоже работает: у времени до события без групп — одна кривая. */
+const optional = (goal: Goal, slot: Slot) => goal === "survival" && slot === "group";
+
 /** Все главные роли цели заполнены. */
 export function goalReady(goal: Goal, roles: ColumnSelection): boolean {
-  return GOAL_SLOTS[goal].every(([slot]) => Boolean(roles[slot]));
+  return GOAL_SLOTS[goal].every(([slot]) => optional(goal, slot) || Boolean(roles[slot]));
 }
 
 /**
@@ -49,6 +54,7 @@ export function goalMethod(goal: Goal, roles: ColumnSelection, table: ParsedTabl
   if (goal === "relate") return pick("simple_linear_regression");
   if (goal === "mcompare") return pick("manova");
   if (goal === "structure") return pick("principal_components");
+  if (goal === "survival") return pick("kaplan_meier");
   if (goal === "compare") return pick(levels(table, roles.group) === 2 ? "two_sample_t" : "one_way_anova");
   return null;
 }
@@ -87,7 +93,7 @@ export function GoalCard({ table, goal, roles, onGoal, onRoles, goals = GOALS }:
       {goal && GOAL_SLOTS[goal].length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", marginTop: "1rem" }}>
           {GOAL_SLOTS[goal].map(([slot, types]) => (
-            <RoleSelect key={slot} slot={slot} types={types} table={table} value={roles[slot] ?? ""}
+            <RoleSelect key={slot} slot={slot} types={types} table={table} value={roles[slot] ?? ""} goal={goal}
               onChange={(name) => onRoles({ ...roles, [slot]: name || undefined })} />
           ))}
         </div>
@@ -99,25 +105,27 @@ export function GoalCard({ table, goal, roles, onGoal, onRoles, goals = GOALS }:
   );
 }
 
-function RoleSelect({ slot, types, table, value, onChange }: {
+function RoleSelect({ slot, types, table, value, onChange, goal }: {
   slot: Slot;
+  goal: Goal;
   types: ColumnType[];
   table: ParsedTable;
   value: string;
   onChange: (name: string) => void;
 }) {
   const t = useT();
-  const columns = table.profiles.filter((p) => types.includes(p.detected_type)).map((p) => p.name);
+  // Событие — колонка из двух значений: остальные только мешали бы выбору.
+  const columns = table.profiles.filter((p) => types.includes(p.detected_type) && (slot !== "event" || p.n_unique <= 2)).map((p) => p.name);
   const id = `goal-role-${slot}`;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem", minWidth: 220 }}>
-      <label htmlFor={id} style={{ color: c.muted }}>{t(`goal.role.${slot}`)}</label>
+      <label htmlFor={id} style={{ color: c.muted }}>{t(goal === "survival" ? `goal.role.survival.${slot}` : `goal.role.${slot}`)}</label>
       <select id={id} style={{ ...s.select, padding: "0.35rem 0.5rem" }} value={value}
         onChange={(e) => onChange(e.target.value)}>
-        <option value="">{t("goal.pick")}</option>
+        <option value="">{t(optional(goal, slot) ? "ap.st.none" : "goal.pick")}</option>
         {columns.map((name) => <option key={name} value={name}>{name}</option>)}
       </select>
-      {slot === "group" && columns.length === 0 && (
+      {slot === "group" && columns.length === 0 && !optional(goal, slot) && (
         <span style={{ fontSize: "0.78rem", color: c.warn, maxWidth: 420 }}>{t("goal.noGroups")}</span>
       )}
       {slot === "group" && value && (

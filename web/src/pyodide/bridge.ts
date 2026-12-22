@@ -643,7 +643,7 @@ export interface ApStep {
 
 /** Отчёт автопилота (core/autopilot.py, run). */
 export interface AutopilotReport {
-  goal: "compare" | "relate" | "mcompare" | "structure";
+  goal: "compare" | "relate" | "mcompare" | "structure" | "survival" | "agreement";
   /** responses — отклики сводной таблицы (их больше одного) или колонки многомерной цели. */
   options: { use_block: boolean; comparisons: string; alpha: number; context: string; responses?: string[] };
   steps: ApStep[];
@@ -659,6 +659,10 @@ export interface AutopilotReport {
 export interface AutopilotPrep {
   block: string | null; block_source: "role" | "B1.8" | "B1.1" | null; control: string | null;
   levels: number | null;
+  /** Время до события: колонка чашек, клеток или делянок внутри групп, значения события и догадка, какое из них «случилось». */
+  unit?: string | null; event_levels?: string[]; event_value?: string | null;
+  /** Проверка измерений: колонки приборов или наблюдателей, видные по именам. */
+  columns?: string[];
 }
 
 export async function prepareAutopilot(goal: string, roles: ColumnSelection): Promise<AutopilotPrep> {
