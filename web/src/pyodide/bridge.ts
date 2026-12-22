@@ -738,6 +738,11 @@ export const R_METHODS = new Set([
   "rcbd_subsampling_anova", "simple_effects", "nested_anova", "latin_square_anova",
   "split_plot_anova", "bibd_anova", "unbalanced_anova", "replication_power",
   "replication_plan", "split_plot_plan", "sampling_scheme_power",
+  "regression_details", "inverse_prediction", "regression_diagnostics", "regression_cross_validation",
+  "x_transform_regression", "polynomial_regression", "trigonometric_regression", "nonlinear_regression",
+  "smooth_curve", "curve_comparison", "multiple_regression", "regression_subsets",
+  "stepwise_selection", "model_cross_validation", "response_surface", "regression_with_groups",
+  "blocked_regression", "ancova",
 ]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */

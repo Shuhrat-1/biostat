@@ -18,6 +18,7 @@ from core.export import sha256
 from core.export_r_base import Ctx, _col, _num, _str, _vec
 from core.export_r_basic import BASIC
 from core.export_r_designs import DESIGNS
+from core.export_r_regression import REGRESSION
 from core.export_r_texts import RT
 from core.stats.levels import natural_key
 from core.stats.linear_regression import parse_numbers
@@ -29,7 +30,7 @@ LABEL_SLOTS = {"rm_anova": ("condition", "subject"), "friedman": ("condition", "
                "two_proportions": ("response",), "chi2_goodness_of_fit": ("response",), "mcnemar_test": ("first", "second"),
                "rcbd_subsampling_anova": ("unit",), "nested_anova": ("member",), "latin_square_anova": ("row", "column"), "split_plot_anova": ("whole_plot",),
                "equivalence_test": ("factor_c",), "unbalanced_anova": ("factor_c", "extraneous")}
-NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count")
+NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count", "covariate")
 Template = Callable[[dict, Ctx], list[str] | None]
 
 
@@ -1543,6 +1544,7 @@ TEMPLATES: dict[str, Template] = {
     "cochran_q": _cochran, "partial_correlation": _partial, "kendall_correlation": _kendall,
     **BASIC,
     **DESIGNS,
+    **REGRESSION,
 }
 
 
@@ -1577,7 +1579,7 @@ def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[
     factors = set().union(*(_run_factors(run) for run in runs)) if runs else set()
     types = {p.name: p.detected_type.value for p in table.profiles}
     raw = {(r.get("columns") or {}).get("value") for r in runs if r.get("method") in LIMIT_METHODS}  # «<0.05» — текстом
-    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS)}
+    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS, *REGRESSION)}
     numeric = {n: (types.get(n) == "numeric" or n in numbers) and n not in factors and n not in raw for n in table.header}
     columns = {n: table.column_values(n) for n in table.header}
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
@@ -1591,7 +1593,7 @@ def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[
 def _numbers_again(run: dict, table: Any, levels: dict[str, list[str]], t: dict) -> list[str]:
     """Колонка — категория в другом прогоне журнала (дозы в ANOVA), а здесь число: вернуть числа."""
     own, params = _run_factors(run), " ".join(str(v) for v in (run.get("params") or {}).values())
-    used = set((run.get("columns") or {}).values()) | set(run["result"]["parameters"].get("summary") or {})
+    used = set((run.get("columns") or {}).values()) | set(run["result"]["parameters"].get("summary") or {}) | set(run["result"]["parameters"].get("variables") or [])
     lines = []
     for name in (n for n in levels if n not in own and (n in used or n in params)):
         values = [parse_number(v, table.dialect.decimal) for v in levels[name]]

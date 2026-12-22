@@ -239,7 +239,12 @@ DESIGN_KIND = {**{m: "many_groups" for m in ("treatment_means", "scheffe_test", 
                **{m: "structured" for m in ("treatment_contrasts", "polynomial_contrasts", "equivalence_test", "simple_effects", "nested_anova",
                                             "latin_square_anova", "split_plot_anova", "bibd_anova", "unbalanced_anova", "replication_power")},
                **{m: "planning" for m in ("replication_plan", "split_plot_plan", "sampling_scheme_power")}, "rcbd_subsampling_anova": "blocked"}
-KINDS = {**BASIC_KIND, **DESIGN_KIND}
+REGRESSION_KIND = {**{m: "xy" for m in ("regression_details", "inverse_prediction", "regression_diagnostics", "regression_cross_validation", "x_transform_regression",
+                                       "polynomial_regression", "trigonometric_regression", "nonlinear_regression", "smooth_curve", "curve_comparison")},
+                   **{m: "multi" for m in ("multiple_regression", "regression_subsets", "stepwise_selection", "model_cross_validation", "response_surface")},
+                   "regression_with_groups": "multi_group", "blocked_regression": "structured", "ancova": "structured"}
+KINDS = {**BASIC_KIND, **DESIGN_KIND, **REGRESSION_KIND}
+EXTRA = {"chi2_goodness_of_fit": {"proportions": ""}, "response_surface": {"error_ms": 1.0, "error_df": 30}}  # в таблице замеров повторов нет
 
 
 def _basic_run(method: str, params: dict | None = None, cols: dict | None = None, table=None) -> tuple:
@@ -255,20 +260,21 @@ def _basic_run(method: str, params: dict | None = None, cols: dict | None = None
 @pytest.mark.parametrize("lang", ["ru", "en", "pt"])
 @pytest.mark.parametrize("method", sorted(KINDS))
 def test_templates_check_the_main_numbers(method: str, lang: str) -> None:
-    table, run = _basic_run(method, {"proportions": ""} if method == "chi2_goodness_of_fit" else None)
+    table, run = _basic_run(method, EXTRA.get(method))
     text = r_script(table, None, [run], {}, lang)
     assert RT[lang]["no_template"] not in text and RT[lang]["unsupported"] not in text
     assert _balanced_brackets(text) and "two-sided" not in text.split("CHECKS <- list()")[1]
     assert len(re.findall(r"check(?:_p|_all)?\(1, ", text)) >= 3
     if run["result"]["p_value"] is not None and method not in ("anova_permutation_test", "rcbd_subsampling_anova"):
-        assert f'"P", {run["result"]["p_value"]!r}' in text
+        assert repr(run["result"]["p_value"]) in text
     assert "nan" not in re.sub(r'"[^"]*"', "", text.split("prelude")[-1].split("CHECKS <- list()")[1])
 
 
 def test_basic_module_has_a_kind_for_every_method() -> None:
     from core.export_r_basic import BASIC
     from core.export_r_designs import DESIGNS
-    assert set(BASIC) == set(BASIC_KIND) and set(DESIGNS) == set(DESIGN_KIND)
+    from core.export_r_regression import REGRESSION
+    assert set(BASIC) == set(BASIC_KIND) and set(DESIGNS) == set(DESIGN_KIND) and set(REGRESSION) == set(REGRESSION_KIND)
 
 
 def test_a_dose_is_a_factor_in_anova_and_a_number_in_regression() -> None:
@@ -325,3 +331,38 @@ def test_planning_without_a_file_has_the_r_button_and_no_empty_n() -> None:
     app = (ROOT / "web" / "src" / "App.tsx").read_text(encoding="utf-8")
     assert "onRScript={exportRScript}" in app  # и без таблицы: у планирования свой шаблон
     assert "result.n != null" in (ROOT / "web" / "src" / "components.tsx").read_text(encoding="utf-8")
+
+
+def _xy_table(text: str):
+    return parse_file(("x\ty\n" + text).encode())
+
+
+def test_nls_starts_from_rounded_estimates_and_refits() -> None:
+    _, run = _basic_run("nonlinear_regression")
+    table, run = _basic_run("nonlinear_regression", {"model": "logistic"}, {"x": "x", "y": "ycurve"})
+    text = r_script(table, None, [run], {}, "en")
+    start = re.search(r"start = list\(([^)]*)\)", text).group(1)
+    assert "nls(y ~ al + be / (1 + exp(-ga * (x - de)))" in text and all(len(v.split("=")[1].strip(" -").replace(".", "").lstrip("0").split("e")[0].rstrip("0")) <= 3 for v in start.split(","))
+
+
+def test_groups_with_parallel_lines_compare_intercepts() -> None:
+    rows = [f"{x}\t{2 + 3 * (g == 'b') + 0.5 * x + 0.1 * ((x * 7) % 3 - 1)}\t{g}" for g in "ab" for x in range(8)]
+    table = parse_file(("x\ty\tg\n" + "\n".join(rows)).encode())
+    _, run = _basic_run("regression_with_groups", {"variables": "x"}, {"y": "y", "group": "g"}, table)
+    assert run["result"]["parameters"]["model_type"] == "parallel_lines"
+    text = r_script(table, None, [run], {}, "ru")
+    assert "0 + g + x1" in text and 'names(coef(fit)) == "gb"' in text and '"b − a"' in text
+
+
+def test_folds_of_the_site_are_used_in_r() -> None:
+    """Перекрёстная проверка моделей: части — из генератора NumPy; каждая строка попадает в проверку один раз."""
+    table, run = _basic_run("model_cross_validation", {"models": "x | x, x2", "k_folds": 3})
+    text = r_script(table, None, [run], {}, "en")
+    rows = [int(v) for part in re.findall(r"c\(([\d, ]+)\)", re.search(r"folds <- list\((.*?)\); test", text).group(1)) for v in part.split(",")]
+    assert sorted(rows) == list(range(1, run["result"]["n"] + 1))
+
+
+def test_aic_selection_is_compared_with_step() -> None:
+    table, run = _basic_run("stepwise_selection", {"criterion": "AIC", "strategy": "backward"})
+    text = r_script(table, None, [run], {}, "en")
+    assert 'direction = "backward"' in text and "setequal(attr(terms(s)" in text

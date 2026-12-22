@@ -9,12 +9,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from itertools import combinations
 
-from core.export_r_base import Ctx, _d, _named, _num, _side, _str, _vec
+from core.export_r_base import _LOGIT_TOP, Ctx, _d, _named, _num, _rescaled, _side, _str, _vec, _vector
 
 Lines = list[str] | None
 SHORT = {"factor_a": "a", "factor_b": "b", "factor_c": "c", "group": "g", "block": "blk", "member": "m", "unit": "u",
          "row": "r", "column": "cl", "whole_plot": "w", "extraneous": "e"}
-_TOP = {"logit": 1, "logit_pct": 100}
 STRATA_R = ("s <- tab$`Sum Sq`; f <- tab$Df; names(s) <- names(f) <- trimws(rownames(tab)); ms <- s / f\n"
             "fv <- function(i, e) unname(ms[i] / ms[e]); fp <- function(i, e) unname(pf(ms[i] / ms[e], f[i], f[e], lower.tail = FALSE))")
 POWER_R = """power <- function(delta, sed, df, a, side = "two.sided") {
@@ -34,19 +33,14 @@ def _scale(res: dict) -> tuple[str, float]:
 
 def _response(run: dict) -> str:
     """Отклик на шкале анализа: как есть, log, √ или logit со сдвигом."""
-    kind, offset = _scale(run["result"])
-    y = _d(run["columns"]["value"])
-    shifted = f"({y} + {offset!r})" if offset else y
-    if kind in _TOP:
-        return f"log({shifted} / ({_TOP[kind]} - {y} + {offset!r}))"
-    return {"log10": f"log10({shifted})", "ln": f"log({shifted})", "sqrt": f"sqrt({shifted})"}.get(kind, y)
+    return _rescaled(_d(run["columns"]["value"]), *_scale(run["result"]))
 
 
 def _back(res: dict, z: str) -> str:
     """Обратное преобразование выражения R."""
     kind, offset = _scale(res)
-    if kind in _TOP:
-        return f"(({_TOP[kind]} + {offset!r}) * exp({z}) - {offset!r}) / (1 + exp({z}))"
+    if kind in _LOGIT_TOP:
+        return f"(({_LOGIT_TOP[kind]} + {offset!r}) * exp({z}) - {offset!r}) / (1 + exp({z}))"
     return {"log10": f"10^({z}) - {offset!r}", "ln": f"exp({z}) - {offset!r}", "sqrt": f"pmax({z}, 0)^2 - {offset!r}"}.get(kind, z)
 
 
@@ -68,11 +62,6 @@ def _strata(res: dict, terms: dict[str, tuple[str, str]], ctx: Ctx) -> list[str]
         if row.get("F") is not None and error:
             lines += [ctx.check(f"{term}: F", row["F"], f"fv({_str(name)}, {_str(error)})"), ctx.check_p(f"{term}: P", row["p"], f"fp({_str(name)}, {_str(error)})")]
     return lines
-
-
-def _vector(ctx: Ctx, what: str, values: dict, r: str, tol: float = 1e-6, p: bool = False) -> str:
-    extra = (f", tol = {tol:g}" if tol != 1e-6 else "") + (", fun = check_p" if p else "")
-    return f"check_all({ctx.k}, {_str(what + ': ')}, {_named(values)}, {r}{extra})"
 
 
 def _pairs(ctx: Ctx, rows: list[dict], sed: str = "sqrt(s2 * (1 / n[A] + 1 / n[B]))") -> list[str]:

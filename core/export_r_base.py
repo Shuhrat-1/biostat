@@ -56,3 +56,22 @@ def _d(name: str) -> str:
 def _side(params: dict) -> str:
     """Направление гипотезы словами R: «two.sided», а не «two-sided»."""
     return {"two-sided": "two.sided"}.get(params.get("alternative", "two-sided"), params.get("alternative"))
+
+
+_LOGIT_TOP = {"logit": 1, "logit_pct": 100}
+
+
+def _rescaled(y: str, kind: str, offset: float = 0.0) -> str:
+    """Выражение R на шкале анализа: log, √, logit и преобразования x со сдвигом."""
+    shifted = f"({y} + {float(offset)!r})" if offset else y
+    if kind in _LOGIT_TOP:
+        return f"log({shifted} / ({_LOGIT_TOP[kind]} - {y} + {float(offset)!r}))"
+    return {"log10": f"log10({shifted})", "ln": f"log({shifted})", "sqrt": f"sqrt({shifted})", "square": f"{shifted}^2",
+            "exp": f"exp({shifted})", "reciprocal": f"1 / {shifted}"}.get(kind, y)
+
+
+def _vector(ctx: Ctx, what: str, values: dict, r: str, tol: float = 1e-6, p: bool = False) -> str:
+    """Сверка именованного набора чисел одной строкой."""
+    extra = (f", tol = {tol:g}" if tol != 1e-6 else "") + (", fun = check_p" if p else "")
+    head = f"{what}: " if what else ""
+    return f"check_all({ctx.k}, {_str(head)}, {_named(values)}, {r}{extra})"
