@@ -288,7 +288,8 @@ def _mcnemar_stats(tab: np.ndarray, alpha: float) -> dict[str, float]:
                "p_chi2_corrected": 1.0}
     else:
         exact = mcnemar(tab, exact=True)
-        corr = mcnemar(tab, exact=False, correction=True)
+        # b = c: поправка не может отодвинуть χ² от нуля (statsmodels даёт 1/(b + c), R — 0).
+        corr = mcnemar(tab, exact=False, correction=b != c)
         raw = mcnemar(tab, exact=False, correction=False)
         chi = {"p_exact": float(exact.pvalue), "chi2": float(raw.statistic),
                "p_chi2": float(raw.pvalue), "chi2_corrected": float(corr.statistic),

@@ -204,3 +204,16 @@ def test_kruskal_wallis_is_silent_when_every_group_has_four() -> None:
     text = (WEB / "coreMessages.tsx").read_text("utf-8")
     block = text.split("kruskal_small_groups: {")[1].split("\n  },")[0]
     assert all(f"{lang}: `" in block for lang in ("ru", "en", "pt"))
+
+
+def test_small_group_against_a_large_one_is_labelled_exact() -> None:
+    """N > 100, но в одной группе ≤ 8 и совпадений нет: scipy считает точно — так и подписываем."""
+    from scipy import stats
+
+    from core.stats.hypothesis import mann_whitney
+    rng = np.random.default_rng(1)
+    a, b = rng.normal(1, 1, 6), rng.normal(0, 1, 110)
+    res = mann_whitney(a, b)
+    assert res.parameters["p_method"] == "exact"
+    assert res.p_value == stats.mannwhitneyu(a, b, method="exact").pvalue
+    assert mann_whitney(a.round(1), b.round(1)).parameters["p_method"] == "normal"

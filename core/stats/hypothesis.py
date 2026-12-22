@@ -23,6 +23,7 @@ _ASSUMPTION_ALPHA = 0.05
 _SHAPIRO_MIN = 3
 _SHAPIRO_MAX = 5000
 _ALTERNATIVES = ("two-sided", "less", "greater")
+_SCIPY_EXACT_MIN = 8  # mannwhitneyu(method="auto"): точное P, если меньшая группа не больше 8
 
 
 def _clean(data: np.ndarray | list[float]) -> np.ndarray:
@@ -453,6 +454,8 @@ def mann_whitney(
 
     res = stats.mannwhitneyu(arr_a, arr_b, alternative=alternative)
     _set_rank_p(result, rank_sum_p(arr_a, arr_b, alternative), res.pvalue)
+    if min(arr_a.size, arr_b.size) <= _SCIPY_EXACT_MIN and np.unique(np.concatenate([arr_a, arr_b])).size == result.n:
+        result.parameters["p_method"] = "exact"  # N > 100: без совпадений scipy сам считает точно
     result.statistics = {
         "U": float(res.statistic),
         "median_a": float(np.median(arr_a)),

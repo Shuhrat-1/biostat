@@ -170,3 +170,9 @@ def test_mcnemar_guards():
     assert mcnemar_test(["a", "b", "c"], ["a", "b", "c"]).warnings[0].code == "mcnemar_levels"
     with pytest.raises(ValueError):
         mcnemar_test(["a"], ["a", "b"])
+
+
+def test_mcnemar_correction_is_zero_when_changes_balance():
+    """b = c: поправка не делает χ² больше нуля (как mcnemar.test в R)."""
+    st = mcnemar_test(*_paired(3, 4, 4, 2), success="y").statistics
+    assert st["chi2_corrected"] == 0 and st["p_chi2_corrected"] == 1
