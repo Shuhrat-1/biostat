@@ -1585,7 +1585,7 @@ def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
     for i in range(table.n_rows):
         lines.append("\t".join(_cell(columns[n][i], numeric[n], table.dialect.decimal) for n in table.header))
-    levels = {n: sorted({_label(v) for v in columns[n] if not is_missing(v)}, key=natural_key) for n in factors}
+    levels = {n: sorted({_label(v) for v in columns[n] if not is_missing(v)}, key=natural_key) for n in table.header if n in factors}  # порядок колонок файла: скрипт одинаков при каждом запуске
     classes = {n: "numeric" if numeric[n] else "character" for n in table.header}
     return "\n".join(lines), classes, levels
 

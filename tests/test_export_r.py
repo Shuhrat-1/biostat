@@ -366,3 +366,11 @@ def test_aic_selection_is_compared_with_step() -> None:
     table, run = _basic_run("stepwise_selection", {"criterion": "AIC", "strategy": "backward"})
     text = r_script(table, None, [run], {}, "en")
     assert 'direction = "backward"' in text and "setequal(attr(terms(s)" in text
+
+
+def test_factor_lines_follow_the_file_columns() -> None:
+    """Порядок строк factor() не зависит от хеша множества — иначе скрипт менялся от запуска к запуску."""
+    table, run = _basic_run("latin_square_anova")
+    text = r_script(table, None, [run], {}, "en")
+    lines = re.findall(r'^d\[\["(\w+)"\]\] <- factor', text, flags=re.M)
+    assert len(lines) >= 3 and lines == [n for n in table.header if n in lines]
