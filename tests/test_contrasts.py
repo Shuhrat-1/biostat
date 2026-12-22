@@ -316,3 +316,30 @@ def test_polynomial_degree_capped_by_levels() -> None:
 
 def test_contrast_results_serialisable(voltage) -> None:
     json.dumps(voltage.to_dict(), allow_nan=False)
+
+
+@pytest.mark.parametrize("degree", [1, 2, 3])
+def test_polynomial_ss_with_unequal_replication_match_the_sequential_regression(degree: int) -> None:
+    """Сверка в R 22.12.2026: при n = 5, 7, 6, 6 SS тренда были 108 вместо 204 и менялись от сдвига отклика.
+    Эталон — прирост SS регрессии при добавлении каждой степени x (последовательная anova)."""
+    x = np.repeat([0.0, 40.0, 80.0, 150.0], [5, 7, 3, 9])
+    y = 20 + 0.1 * x - 0.0004 * x**2 + np.random.default_rng(5).normal(0, 2, x.size)
+    rss = [float(((y - np.polyval(np.polyfit(x / 50, y, q), x / 50)) ** 2).sum()) for q in range(degree + 1)]
+    levels = [str(int(v)) for v in x]
+    for shift in (0.0, 1000.0):
+        result = polynomial_contrasts(list(y + shift), levels, degree=degree)
+        rows = result.parameters["contrasts"]
+        assert [r["ss"] for r in rows] == pytest.approx([a - b for a, b in zip(rss, rss[1:])], rel=1e-6)
+        assert all(abs(sum(r["coefficients"].values())) < 1e-6 * max(map(abs, r["coefficients"].values())) for r in rows)
+        assert not result.parameters["non_orthogonal_pairs"]
+
+
+def test_large_doses_do_not_look_non_orthogonal() -> None:
+    """Допуск ортогональности — относительный: x в тысячах, степень 4, ранг и предупреждение не зависят от единиц."""
+    x = np.repeat([0.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0], [3, 4, 3, 5, 3, 4])
+    y = list(np.random.default_rng(1).normal(10, 1, x.size))
+    big, small = (polynomial_contrasts(y, [str(v) for v in x / k], degree=4) for k in (1, 1000))
+    for result in (big, small):
+        assert not result.parameters["non_orthogonal_pairs"] and result.parameters["remainder"]["df"] == 1
+    assert [r["ss"] for r in big.parameters["contrasts"]] == pytest.approx([r["ss"] for r in small.parameters["contrasts"]], rel=1e-6)
+    assert big.parameters["remainder"]["ss"] == pytest.approx(small.parameters["remainder"]["ss"], rel=1e-6)

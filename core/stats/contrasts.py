@@ -199,8 +199,9 @@ def _orthogonality(contrasts: list[tuple[str, np.ndarray]], n: np.ndarray) -> li
     pairs = []
     for i in range(len(contrasts)):
         for k in range(i + 1, len(contrasts)):
-            product = float(np.sum(contrasts[i][1] * contrasts[k][1] / n))
-            if abs(product) > _TOL:
+            a, b = contrasts[i][1], contrasts[k][1]
+            product = float(np.sum(a * b / n))
+            if abs(product) > _TOL * float(np.sqrt(np.sum(a**2 / n) * np.sum(b**2 / n))):
                 pairs.append({"contrast1": contrasts[i][0], "contrast2": contrasts[k][0],
                               "product": product})
     return pairs
@@ -208,6 +209,8 @@ def _orthogonality(contrasts: list[tuple[str, np.ndarray]], n: np.ndarray) -> li
 
 def _remainder(coef_matrix: np.ndarray, fit: dict) -> dict | None:
     """Остаток TrtSS после совместной подгонки контрастов (не зависит от порядка)."""
+    # Строки — к единичной длине: у степеней x масштабы различаются на порядки, и ранг терялся бы.
+    coef_matrix = coef_matrix / np.linalg.norm(coef_matrix, axis=1, keepdims=True)
     psi = coef_matrix @ fit["means"]
     cov = (coef_matrix / fit["n"]) @ coef_matrix.T
     rank = int(np.linalg.matrix_rank(cov))
@@ -370,7 +373,9 @@ def polynomial_contrasts(
         _design_error(result, "levels_not_numeric", str(exc))
         return result
     degree = int(min(max(degree, 1), len(x) - 1, len(_POLY_NAMES)))
-    poly = orthogonal_polynomials(x, fit["n"], degree)
+    # Коэффициент наклона по средним — Σ n_j·P(x_j)·ȳ_j: вес n_j входит в контраст, иначе при неравной
+    # повторности Σ l ≠ 0 и «тренд» зависит от общего среднего.
+    poly = orthogonal_polynomials(x, fit["n"], degree) * fit["n"] / fit["n"].mean()
     parsed = [(_POLY_NAMES[q], poly[q]) for q in range(degree)]
     _evaluate_contrasts(parsed, fit, settings, "none", result)
     result.parameters.update({"degree": degree, "x": x.tolist(),
