@@ -450,6 +450,13 @@ BIOSTAT_RULES = [
           "carries a note that the χ² P is approximate.",
           "Kaplan–Meier com limite de deteção: se o teste esperar menos de 5 valores detetados num grupo, o resultado "
           "traz uma nota de que o P de χ² é aproximado."),
+    _rule(["_MIN_EFFECTIVE = 15", "_NEAR_ONE = 0.9", "_MIN_N = 15  # наблюдений меньше"],
+          "Регрессия с AR(1): предупреждение, если наблюдений меньше 15, если ряд равноценен меньше чем 15 независимым "
+          "наблюдениям, n(1 − ρ)/(1 + ρ), или если ρ больше 0.9 — тогда тренд не отличить от случайного блуждания.",
+          "Regression with AR(1): a warning appears with fewer than 15 observations, when the series is worth fewer than 15 "
+          "independent observations, n(1 − ρ)/(1 + ρ), or when ρ exceeds 0.9, where a trend cannot be told from a random walk.",
+          "Regressão com AR(1): há um aviso com menos de 15 observações, quando a série vale menos de 15 observações "
+          "independentes, n(1 − ρ)/(1 + ρ), ou quando ρ passa de 0.9 e a tendência não se distingue de um passeio aleatório."),
 ]
 
 

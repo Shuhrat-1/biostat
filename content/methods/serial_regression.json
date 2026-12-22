@@ -1,0 +1,396 @@
+{
+ "id": "serial_regression",
+ "leaf": "DIAG.serial",
+ "example": {
+  "data": "biostat_yearly",
+  "x": "год",
+  "y": "урожай"
+ },
+ "ru": {
+  "description": "Регрессия с автокорреляцией AR(1) для годовых, дневных и пространственных рядов: тренд с честным ДИ, тест Дарбина–Уотсона с точным P, сравнение с обычной регрессией; место на карте BioStat.",
+  "summary": "оценивает тренд и связи в ряду, где соседние наблюдения похожи, и проверяет это тестом Дарбина–Уотсона",
+  "lead": "Урожай одного поля за много лет, температура по дням, влажность вдоль трансекты: соседние наблюдения похожи, и каждое новое добавляет меньше сведений, чем независимое. Обычная регрессия об этом не знает, занижает ошибку и находит тренды, которых нет. Здесь похожесть соседей входит в модель.",
+  "idea": [
+   "К обычной регрессии добавлено одно число, ρ: какую долю ошибки прошлого момента хранит следующая. При ρ = 0 получается обычная регрессия, при ρ близком к 1 ряд блуждает [предл.: Pinheiro & Bates 2000].",
+   "Чем дальше моменты друг от друга, тем слабее связь: через два шага остаётся ρ², через три ρ³. Поэтому пропущенные годы не мешают, расчёт знает, что промежуток там длиннее.",
+   "Тест Дарбина–Уотсона отвечает на вопрос «а нужна ли эта ρ». Он сравнивает соседние остатки обычной регрессии: около 2 — связи нет, ближе к 0 — соседи похожи [предл.: Durbin & Watson 1950]."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "y_t = \\mathbf x_t^{\\top}\\boldsymbol\\beta + e_t,\\qquad e_t = \\rho\\,e_{t-1} + u_t",
+    "text_after": "$u_t$ — независимые нормальные добавки. Момент времени $t$ может быть годом, днём или номером точки на трансекте."
+   },
+   {
+    "title": "Коэффициенты",
+    "tex": "\\hat{\\boldsymbol\\beta} = (\\mathbf X^{\\top}\\mathbf R^{-1}\\mathbf X)^{-1}\\mathbf X^{\\top}\\mathbf R^{-1}\\mathbf y,\\qquad R_{ij} = \\rho^{|t_i - t_j|}",
+    "text_after": "Обобщённый метод наименьших квадратов; $\\rho$ подбирается по REML. ДИ для $\\rho$ — профильный, у коэффициентов — по $t$-распределению [предл.: Pinheiro & Bates 2000]."
+   },
+   {
+    "title": "Дарбин–Уотсон",
+    "tex": "d = \\frac{\\sum_{t \\ge 2}(\\hat e_t - \\hat e_{t-1})^2}{\\sum_t \\hat e_t^2} \\approx 2(1 - \\rho)",
+    "text_after": "$\\hat e_t$ — остатки обычной регрессии. P точный для этой матрицы модели, таблицы с зоной неопределённости не нужны."
+   },
+   {
+    "title": "Сколько здесь независимых наблюдений",
+    "tex": "n_{\\mathrm{eff}} = n\\,\\frac{1 - \\rho}{1 + \\rho}",
+    "text_after": "Приближение для среднего длинного ряда [предл.: Bayley & Hammersley 1946]. Оно объясняет, почему много лет наблюдений могут дать мало сведений."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat: урожай одного поля, т/га, ⟦n⟧ лет. Данные имитированы, и тренда в них нет: каждый год хранит 0.6 отклонения прошлого. Ряд выбран нарочно, чтобы показать ошибку. Обычная регрессия находит падение на ⟦b0a:.2f⟧ т/га за 10 лет, P ⟦p0:p⟧. Дарбин–Уотсон ⟦dw:.2f⟧, P ⟦pdw:p⟧: соседние годы похожи, ρ = ⟦rho:.2f⟧ (95% ДИ ⟦rlo:.2f⟧–⟦rhi:.0f⟧). С этой ρ SE наклона больше в ⟦ratio:.1f⟧ раза, наклон ⟦b:.2f⟧ (от ⟦lo:.2f⟧ до ⟦hi:.2f⟧) т/га за 10 лет, P ⟦p:p⟧: тренда не видно. Ряд равноценен примерно ⟦neff:.0f⟧ независимым наблюдениям."
+  },
+  "pros": [
+   "**Меньше ложных трендов:** в имитации 40 лет без тренда при ρ = 0.6 обычная регрессия ошибается в каждом третьем ряду, эта — примерно в одном из одиннадцати [BioStat].",
+   "**Пропуски во времени допустимы:** и пропущенные годы, и неравные промежутки [предл.: Pinheiro & Bates 2000].",
+   "**Видно, на что повлияла ρ:** SE и P обычной регрессии стоят рядом [BioStat]."
+  ],
+  "cons": [
+   "**На коротком ряду P немного занижены:** ρ сама оценена с ошибкой. Если ряд равноценен меньше чем 15 независимым наблюдениям, будет предупреждение [BioStat].",
+   "**Одна ρ описывает только затухающую память:** сезонность и двухлетний цикл плодоношения она не заменит [BioStat].",
+   "**Тренд и блуждание неразличимы при ρ около 1:** данных для вывода просто нет [предл.: Pinheiro & Bates 2000]."
+  ],
+  "assumptions": [
+   {
+    "name": "Порядок наблюдений задан верно",
+    "meaning": "Соседи в таблице должны быть соседями во времени или вдоль трансекты.",
+    "biostat": "Назначьте колонку времени; без неё порядок берётся по строкам, и об этом будет пометка."
+   },
+   {
+    "name": "Память ряда затухает как ρ, ρ², ρ³",
+    "meaning": "После учёта ρ остатки должны стать независимыми.",
+    "biostat": "Проверяется тестом Льюнга–Бокса и графиком автокорреляции."
+   },
+   {
+    "name": "Связь с переменными прямолинейна",
+    "meaning": "Изгиб тренда выглядит как автокорреляция: остатки долго держатся по одну сторону.",
+    "biostat": "Смотрите график ряда: линия модели должна проходить через середину точек на всём протяжении."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит в разделе «Диагностика модели», лист «Серийная корреляция». Сигнал DIAG.2 ведёт сюда, когда Дарбин–Уотсон по остаткам открытой модели выходит за пределы от 1 до 3.",
+   "Если в таблице одна колонка времени (по имени или с датами), сигнал подставит её в форму вместе с откликом."
+  ],
+  "neighbours": [
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "наблюдения независимы: разные делянки, разные растения",
+    "advantage": "Проще, не тратит данные на оценку ρ",
+    "cost": "При похожих соседях занижает P"
+   },
+   {
+    "method": "trigonometric_regression",
+    "signals": [
+     "A2.5"
+    ],
+    "when": "ряд повторяет цикл известной длины: сутки, год",
+    "advantage": "Описывает подъёмы и спады волной",
+    "cost": "Предполагает независимые ошибки"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B0.3"
+    ],
+    "when": "много делянок или растений, у каждого несколько измерений",
+    "advantage": "Учитывает различия самих объектов и сравнивает варианты",
+    "cost": "Считает все измерения одного объекта одинаково похожими"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.2"
+    ],
+    "text": "На этих данных карта после обычной регрессии замечает серийную корреляцию и называет Дарбина–Уотсона."
+   },
+   {
+    "signals": [],
+    "text": "Сравните столбцы «SE» и «SE без ρ». Если они почти равны, автокорреляция вывод не меняет."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите на автокорреляцию с учётом ρ: столбики за пунктиром через равные промежутки говорят о сезонности."
+   },
+   {
+    "signals": [],
+    "text": "Если рядов несколько (станции, делянки), назначьте колонку ряда. Иначе конец одного ряда окажется соседом начала другого."
+   }
+  ],
+  "next": "В отчёте назовите ρ с ДИ, наклон с ДИ и длину ряда. Если тренд искали из-за волны с известным периодом, откройте **[тригонометрическую регрессию](method:trigonometric_regression)**.",
+  "sources": {
+   "model": "[предл.: Pinheiro & Bates 2000; Durbin & Watson 1950; Bayley & Hammersley 1946].",
+   "pros_cons": "[предл.: Pinheiro & Bates 2000]; [BioStat].",
+   "assumptions": "[предл.: Pinheiro & Bates 2000; Ljung & Box 1978]; [BioStat]."
+  },
+  "symbols": [
+   "yxb_ar",
+   "et_ar",
+   "rho_ar",
+   "R_ar",
+   "d_dw",
+   "neff_ar"
+  ]
+ },
+ "en": {
+  "description": "Regression with AR(1) autocorrelation for yearly, daily and spatial series: a trend with an honest CI, the Durbin–Watson test with exact P, comparison with ordinary regression; the place on the BioStat map.",
+  "summary": "estimates a trend and relationships in a series whose neighboring observations are alike, and checks this with Durbin–Watson",
+  "lead": "The yield of one field over many years, daily temperature, moisture along a transect: neighboring observations are alike, and each new one adds less information than an independent one. Ordinary regression does not know this, understates the error and finds trends that do not exist. Here the likeness of neighbors is part of the model.",
+  "idea": [
+   "One number, ρ, is added to ordinary regression: what share of the previous error the next one keeps. With ρ = 0 this is ordinary regression, with ρ close to 1 the series wanders [proposed: Pinheiro & Bates 2000].",
+   "The farther apart the moments, the weaker the link: ρ² remains after two steps, ρ³ after three. So missing years do no harm, the calculation knows that the gap there is longer.",
+   "The Durbin–Watson test answers the question “is this ρ needed at all”. It compares neighboring residuals of the ordinary regression: near 2 there is no link, closer to 0 neighbors are alike [proposed: Durbin & Watson 1950]."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "y_t = \\mathbf x_t^{\\top}\\boldsymbol\\beta + e_t,\\qquad e_t = \\rho\\,e_{t-1} + u_t",
+    "text_after": "$u_t$ are independent normal additions. The moment $t$ can be a year, a day or the number of a point on a transect."
+   },
+   {
+    "title": "Coefficients",
+    "tex": "\\hat{\\boldsymbol\\beta} = (\\mathbf X^{\\top}\\mathbf R^{-1}\\mathbf X)^{-1}\\mathbf X^{\\top}\\mathbf R^{-1}\\mathbf y,\\qquad R_{ij} = \\rho^{|t_i - t_j|}",
+    "text_after": "Generalized least squares; $\\rho$ is chosen by REML. The CI for $\\rho$ is a profile one, for the coefficients it uses the $t$ distribution [proposed: Pinheiro & Bates 2000]."
+   },
+   {
+    "title": "Durbin–Watson",
+    "tex": "d = \\frac{\\sum_{t \\ge 2}(\\hat e_t - \\hat e_{t-1})^2}{\\sum_t \\hat e_t^2} \\approx 2(1 - \\rho)",
+    "text_after": "$\\hat e_t$ are the residuals of the ordinary regression. P is exact for this model matrix, no tables with an inconclusive zone are needed."
+   },
+   {
+    "title": "How many independent observations there are",
+    "tex": "n_{\\mathrm{eff}} = n\\,\\frac{1 - \\rho}{1 + \\rho}",
+    "text_after": "An approximation for the mean of a long series [proposed: Bayley & Hammersley 1946]. It explains why many years of observations can carry little information."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data: yield of one field, t/ha, ⟦n⟧ years. The data are simulated and have no trend: each year keeps 0.6 of the previous deviation. The series was picked on purpose, to show the mistake. Ordinary regression finds a decline of ⟦b0a:.2f⟧ t/ha per 10 years, P ⟦p0:p⟧. Durbin–Watson is ⟦dw:.2f⟧, P ⟦pdw:p⟧: neighboring years are alike, ρ = ⟦rho:.2f⟧ (95% CI ⟦rlo:.2f⟧–⟦rhi:.0f⟧). With this ρ the SE of the slope is ⟦ratio:.1f⟧ times larger, the slope is ⟦b:.2f⟧ (from ⟦lo:.2f⟧ to ⟦hi:.2f⟧) t/ha per 10 years, P ⟦p:p⟧: no trend is visible. The series is worth about ⟦neff:.0f⟧ independent observations."
+  },
+  "pros": [
+   "**Fewer false trends:** in a simulation of 40 years without a trend at ρ = 0.6 ordinary regression errs in every third series, this one in about one of eleven [BioStat].",
+   "**Gaps in time are allowed:** both missing years and unequal intervals [proposed: Pinheiro & Bates 2000].",
+   "**You see what ρ changed:** SE and P of ordinary regression stand alongside [BioStat]."
+  ],
+  "cons": [
+   "**On a short series P is slightly too small:** ρ itself is estimated with error. If the series is worth fewer than 15 independent observations, a warning appears [BioStat].",
+   "**One ρ describes only a fading memory:** it does not replace seasonality or a two-year bearing cycle [BioStat].",
+   "**A trend and wandering cannot be told apart when ρ is near 1:** the data simply do not allow a conclusion [proposed: Pinheiro & Bates 2000]."
+  ],
+  "assumptions": [
+   {
+    "name": "The order of observations is right",
+    "meaning": "Neighbors in the table must be neighbors in time or along the transect.",
+    "biostat": "Assign a time column; without it the order of the rows is used, and a note says so."
+   },
+   {
+    "name": "The memory of the series fades as ρ, ρ², ρ³",
+    "meaning": "Once ρ is accounted for, the residuals should become independent.",
+    "biostat": "Checked by the Ljung–Box test and the autocorrelation plot."
+   },
+   {
+    "name": "The relationship with the variables is straight",
+    "meaning": "A bend in the trend looks like autocorrelation: residuals stay on one side for long.",
+    "biostat": "Look at the plot of the series: the model line should pass through the middle of the points all along."
+   }
+  ],
+  "map_intro": [
+   "On the map the method is in the “Model diagnostics” section, leaf “Serial correlation”. Signal DIAG.2 leads here when Durbin–Watson for the residuals of the open model falls outside the range from 1 to 3.",
+   "If the table has one time column (by name or with dates), the signal puts it into the form together with the response."
+  ],
+  "neighbours": [
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "observations are independent: different plots, different plants",
+    "advantage": "Simpler, spends no data on estimating ρ",
+    "cost": "Understates P when neighbors are alike"
+   },
+   {
+    "method": "trigonometric_regression",
+    "signals": [
+     "A2.5"
+    ],
+    "when": "the series repeats a cycle of known length: a day, a year",
+    "advantage": "Describes rises and falls with a wave",
+    "cost": "Assumes independent errors"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B0.3"
+    ],
+    "when": "there are many plots or plants with several measurements each",
+    "advantage": "Accounts for differences between the units and compares treatments",
+    "cost": "Treats all measurements of a unit as equally alike"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.2"
+    ],
+    "text": "On these data, after an ordinary regression, the map notices serial correlation and names Durbin–Watson."
+   },
+   {
+    "signals": [],
+    "text": "Compare the columns “SE” and “SE without ρ”. If they are almost equal, autocorrelation does not change the conclusion."
+   },
+   {
+    "signals": [],
+    "text": "Look at the autocorrelation with ρ: bars beyond the dashed lines at equal intervals point to seasonality."
+   },
+   {
+    "signals": [],
+    "text": "If there are several series (stations, plots), assign the series column. Otherwise the end of one series becomes a neighbor of the start of another."
+   }
+  ],
+  "next": "In a report give ρ with a CI, the slope with a CI and the length of the series. If you were looking for a wave with a known period rather than a trend, open **[trigonometric regression](method:trigonometric_regression)**.",
+  "sources": {
+   "model": "[proposed: Pinheiro & Bates 2000; Durbin & Watson 1950; Bayley & Hammersley 1946].",
+   "pros_cons": "[proposed: Pinheiro & Bates 2000]; [BioStat].",
+   "assumptions": "[proposed: Pinheiro & Bates 2000; Ljung & Box 1978]; [BioStat]."
+  },
+  "symbols": [
+   "yxb_ar",
+   "et_ar",
+   "rho_ar",
+   "R_ar",
+   "d_dw",
+   "neff_ar"
+  ]
+ },
+ "pt": {
+  "description": "Regressão com autocorrelação AR(1) para séries anuais, diárias e espaciais: tendência com IC honesto, teste de Durbin–Watson com P exato, comparação com a regressão habitual; o lugar no mapa do BioStat.",
+  "summary": "estima a tendência e as relações numa série em que observações vizinhas se parecem, e verifica-o com Durbin–Watson",
+  "lead": "A produção de um campo ao longo de muitos anos, a temperatura por dias, a humidade ao longo de um transecto: as observações vizinhas parecem-se, e cada nova acrescenta menos informação do que uma independente. A regressão habitual não sabe disso, subestima o erro e encontra tendências que não existem. Aqui a semelhança dos vizinhos faz parte do modelo.",
+  "idea": [
+   "À regressão habitual junta-se um número, ρ: que parte do erro do momento anterior o seguinte guarda. Com ρ = 0 obtém-se a regressão habitual, com ρ perto de 1 a série vagueia [proposta: Pinheiro & Bates 2000].",
+   "Quanto mais afastados os momentos, mais fraca a ligação: ao fim de dois passos resta ρ², ao fim de três ρ³. Por isso os anos em falta não atrapalham, o cálculo sabe que aí o intervalo é maior.",
+   "O teste de Durbin–Watson responde à pergunta «será esta ρ necessária». Compara resíduos vizinhos da regressão habitual: perto de 2 não há ligação, mais perto de 0 os vizinhos parecem-se [proposta: Durbin & Watson 1950]."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "y_t = \\mathbf x_t^{\\top}\\boldsymbol\\beta + e_t,\\qquad e_t = \\rho\\,e_{t-1} + u_t",
+    "text_after": "$u_t$ são acréscimos normais independentes. O momento $t$ pode ser um ano, um dia ou o número de um ponto no transecto."
+   },
+   {
+    "title": "Coeficientes",
+    "tex": "\\hat{\\boldsymbol\\beta} = (\\mathbf X^{\\top}\\mathbf R^{-1}\\mathbf X)^{-1}\\mathbf X^{\\top}\\mathbf R^{-1}\\mathbf y,\\qquad R_{ij} = \\rho^{|t_i - t_j|}",
+    "text_after": "Mínimos quadrados generalizados; $\\rho$ escolhe-se por REML. O IC de $\\rho$ é de perfil, o dos coeficientes usa a distribuição $t$ [proposta: Pinheiro & Bates 2000]."
+   },
+   {
+    "title": "Durbin–Watson",
+    "tex": "d = \\frac{\\sum_{t \\ge 2}(\\hat e_t - \\hat e_{t-1})^2}{\\sum_t \\hat e_t^2} \\approx 2(1 - \\rho)",
+    "text_after": "$\\hat e_t$ são os resíduos da regressão habitual. O P é exato para esta matriz do modelo, não são precisas tabelas com zona de indecisão."
+   },
+   {
+    "title": "Quantas observações independentes há aqui",
+    "tex": "n_{\\mathrm{eff}} = n\\,\\frac{1 - \\rho}{1 + \\rho}",
+    "text_after": "Uma aproximação para a média de uma série longa [proposta: Bayley & Hammersley 1946]. Explica porque muitos anos de observações podem trazer pouca informação."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat: produção de um campo, t/ha, ⟦n⟧ anos. Os dados são simulados e não têm tendência: cada ano guarda 0.6 do desvio do anterior. A série foi escolhida de propósito para mostrar o erro. A regressão habitual encontra uma queda de ⟦b0a:.2f⟧ t/ha por 10 anos, P ⟦p0:p⟧. Durbin–Watson é ⟦dw:.2f⟧, P ⟦pdw:p⟧: os anos vizinhos parecem-se, ρ = ⟦rho:.2f⟧ (IC 95% ⟦rlo:.2f⟧–⟦rhi:.0f⟧). Com esta ρ o SE do declive é ⟦ratio:.1f⟧ vezes maior, o declive é ⟦b:.2f⟧ (de ⟦lo:.2f⟧ a ⟦hi:.2f⟧) t/ha por 10 anos, P ⟦p:p⟧: não se vê tendência. A série vale cerca de ⟦neff:.0f⟧ observações independentes."
+  },
+  "pros": [
+   "**Menos tendências falsas:** numa simulação de 40 anos sem tendência com ρ = 0.6 a regressão habitual erra numa série em cada três, esta em cerca de uma em onze [BioStat].",
+   "**Admite falhas no tempo:** tanto anos em falta como intervalos desiguais [proposta: Pinheiro & Bates 2000].",
+   "**Vê-se o que ρ alterou:** o SE e o P da regressão habitual estão ao lado [BioStat]."
+  ],
+  "cons": [
+   "**Numa série curta o P é um pouco pequeno demais:** a própria ρ é estimada com erro. Se a série valer menos de 15 observações independentes, aparece um aviso [BioStat].",
+   "**Uma só ρ descreve apenas uma memória que se apaga:** não substitui a sazonalidade nem um ciclo bienal de frutificação [BioStat].",
+   "**Tendência e deriva não se distinguem quando ρ está perto de 1:** os dados simplesmente não permitem concluir [proposta: Pinheiro & Bates 2000]."
+  ],
+  "assumptions": [
+   {
+    "name": "A ordem das observações está certa",
+    "meaning": "Os vizinhos na tabela têm de ser vizinhos no tempo ou ao longo do transecto.",
+    "biostat": "Atribua uma coluna de tempo; sem ela usa-se a ordem das linhas, e uma nota di-lo."
+   },
+   {
+    "name": "A memória da série apaga-se como ρ, ρ², ρ³",
+    "meaning": "Depois de considerar ρ, os resíduos devem tornar-se independentes.",
+    "biostat": "Verificado pelo teste de Ljung–Box e pelo gráfico de autocorrelação."
+   },
+   {
+    "name": "A relação com as variáveis é retilínea",
+    "meaning": "Uma curva na tendência parece autocorrelação: os resíduos ficam muito tempo do mesmo lado.",
+    "biostat": "Veja o gráfico da série: a linha do modelo deve passar pelo meio dos pontos em toda a extensão."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está na secção «Diagnóstico do modelo», folha «Correlação serial». O sinal DIAG.2 conduz aqui quando o Durbin–Watson dos resíduos do modelo aberto sai do intervalo de 1 a 3.",
+   "Se a tabela tiver uma só coluna de tempo (pelo nome ou com datas), o sinal coloca-a no formulário juntamente com a resposta."
+  ],
+  "neighbours": [
+   {
+    "method": "multiple_regression",
+    "signals": [
+     "A1.1"
+    ],
+    "when": "as observações são independentes: parcelas diferentes, plantas diferentes",
+    "advantage": "Mais simples, não gasta dados a estimar ρ",
+    "cost": "Com vizinhos parecidos dá um P pequeno demais"
+   },
+   {
+    "method": "trigonometric_regression",
+    "signals": [
+     "A2.5"
+    ],
+    "when": "a série repete um ciclo de duração conhecida: um dia, um ano",
+    "advantage": "Descreve subidas e descidas com uma onda",
+    "cost": "Supõe erros independentes"
+   },
+   {
+    "method": "mixed_model",
+    "signals": [
+     "B0.3"
+    ],
+    "when": "há muitas parcelas ou plantas, cada uma com várias medições",
+    "advantage": "Tem em conta as diferenças entre as unidades e compara tratamentos",
+    "cost": "Toma todas as medições de uma unidade por igualmente parecidas"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "DIAG.2"
+    ],
+    "text": "Nestes dados, depois da regressão habitual, o mapa deteta a correlação serial e indica o Durbin–Watson."
+   },
+   {
+    "signals": [],
+    "text": "Compare as colunas «SE» e «SE sem ρ». Se forem quase iguais, a autocorrelação não altera a conclusão."
+   },
+   {
+    "signals": [],
+    "text": "Veja a autocorrelação com ρ: barras fora das linhas tracejadas a intervalos iguais apontam para sazonalidade."
+   },
+   {
+    "signals": [],
+    "text": "Se houver várias séries (estações, parcelas), atribua a coluna da série. Senão o fim de uma série fica vizinho do início de outra."
+   }
+  ],
+  "next": "No relatório indique ρ com IC, o declive com IC e a duração da série. Se procurava uma onda de período conhecido e não uma tendência, abra a **[regressão trigonométrica](method:trigonometric_regression)**.",
+  "sources": {
+   "model": "[proposta: Pinheiro & Bates 2000; Durbin & Watson 1950; Bayley & Hammersley 1946].",
+   "pros_cons": "[proposta: Pinheiro & Bates 2000]; [BioStat].",
+   "assumptions": "[proposta: Pinheiro & Bates 2000; Ljung & Box 1978]; [BioStat]."
+  },
+  "symbols": [
+   "yxb_ar",
+   "et_ar",
+   "rho_ar",
+   "R_ar",
+   "d_dw",
+   "neff_ar"
+  ]
+ }
+}

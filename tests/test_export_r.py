@@ -11,14 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from core.export_r import DEAD_ENDS, TEMPLATES, data_block, dead_end_script, r_script
+from core.export_r import TEMPLATES, data_block, r_script
 from core.export_r_texts import RT
 from core.runner import run_method
 from core.validation.parser import parse_file
 
 ROOT = Path(__file__).resolve().parents[1]
 BRIDGE = (ROOT / "web" / "src" / "pyodide" / "bridge.ts").read_text(encoding="utf-8")
-TREE = json.loads((ROOT / "web" / "src" / "decisionTree.json").read_text(encoding="utf-8"))["nodes"]
 KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd": "many_groups",
         "two_sample_t": "two_groups", "rcbd_anova": "blocked", "factorial_anova": "structured",
         "mean_comparisons": "structured", "simple_linear_regression": "xy", "batch_group_comparison": "batch",
@@ -27,7 +26,7 @@ KIND = {"one_way_anova": "many_groups", "welch_anova": "many_groups", "tukey_hsd
         "stability_regression": "structured", "heritability": "structured",
         "alpha_lattice_anova": "structured", "augmented_rcbd": "structured", "path_analysis": "path", "kaplan_meier": "categorical",
         "cox_regression": "by_table", "censored_regression": "by_table",
-        "censored_km": "by_table"}
+        "censored_km": "by_table", "serial_regression": "by_table"}
 
 
 def _example(name: str):
@@ -57,8 +56,6 @@ def _set(name: str) -> set[str]:
 
 def test_front_lists_match_the_core() -> None:
     assert _set("R_METHODS") == set(TEMPLATES)
-    assert _set("R_DEAD_ENDS") == set(DEAD_ENDS)
-    assert set(DEAD_ENDS) == {n["id"] for n in TREE if n.get("status") == "missing"}
 
 
 def test_texts_have_the_same_keys_in_every_language() -> None:
@@ -113,14 +110,6 @@ def test_data_block_keeps_labels_and_natural_level_order() -> None:
     assert classes == {"доза": "character", "у": "numeric"}
     assert levels == {"доза": ["N0", "N40", "N120"]}
     assert text.splitlines()[1:] == ["N120\t1.5", "N40\t2.0", "N0\tNA", "N40\t3.25"]
-
-
-@pytest.mark.parametrize("leaf", DEAD_ENDS)
-def test_dead_end_scripts_name_the_map_columns(leaf: str) -> None:
-    raw, table = _example("welham_calcium")
-    text = dead_end_script(table, raw, leaf, CALCIUM, {"file": "calcium", "rows": 20}, "ru")
-    assert RT["ru"]["dead_about"][0] in text and "sessionInfo()" in text
-    assert 'RESPONSE <- "длина"' in text
 
 
 @pytest.mark.parametrize("test, call", [("welch", "oneway.test("), ("f", "summary(aov("),

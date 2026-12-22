@@ -30,7 +30,7 @@ LABELS = json.loads((WEB / "treeLabels.json").read_text(encoding="utf-8"))
 BY_ID = {n["id"]: n for n in TREE}
 SPECS = {s.method: s for s in CATALOG}
 KINDS = {"choice", "test", "pre", "leaf", "post"}
-DEAD_ENDS = {"DIAG.serial"}
+DEAD_ENDS: set[str] = set()  # с декабря 2026 каждый лист карты — метод BioStat
 
 
 def _children(node_id: str) -> list[dict]:

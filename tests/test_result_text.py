@@ -85,7 +85,7 @@ Promise.all([import({json.dumps((WEB / 'conclusion.ts').as_uri())}),
 def test_every_method_with_p_gets_a_conclusion() -> None:
     front = _front()
     with_p = {m for m, r in _results().items() if r["p_value"] is not None}
-    assert with_p == set(front["methods"]) and len(with_p) == 42
+    assert with_p == set(front["methods"]) and len(with_p) == 43
     for m in with_p:
         key = front["lines"][m].split(":")[0]
         assert re.fullmatch(r"conclusion\.[a-z_]+\.(yes|no)", key), m
@@ -112,7 +112,7 @@ def test_p_format_and_alpha_of_the_method() -> None:
 
 def test_wording_never_claims_no_difference() -> None:
     texts = re.findall(r'"conclusion\.[a-z_]+\.no": "([^"]+)"', I18N)
-    assert len(texts) == 48
+    assert len(texts) == 51
     for text in texts:
         assert re.search(r"обнаружен|detected|detetad", text), text
     assert not re.search(r"различий нет|нет различий|не различаются", I18N)

@@ -15,6 +15,7 @@ import { AugmentedTables } from "./AugmentedTables";
 import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
 import { CENSORED_KM_METHOD, CENSORED_METHOD, CensoredKmTables, CensoredTables, LinkCensored } from "./CensoredTables";
 import { COX_METHOD, CoxTables, LinkToCox } from "./CoxTables";
+import { SERIAL_METHOD, SerialTables } from "./SerialTables";
 import { SURVIVAL_METHOD, SurvivalTables } from "./SurvivalTables";
 import type {
   ColumnProfile,
@@ -2250,6 +2251,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : result.method === SURVIVAL_METHOD ? <SurvivalTables result={result} />
         : result.method === COX_METHOD ? <CoxTables result={result} />
         : result.method === CENSORED_METHOD ? <CensoredTables result={result} />
+        : result.method === SERIAL_METHOD ? <SerialTables result={result} />
         : result.method === CENSORED_KM_METHOD ? <CensoredKmTables result={result} />
         : <ExtraTables params={result.parameters ?? {}} method={result.method} />}
 

@@ -781,7 +781,7 @@ def outliers(ctx: Context) -> Signal | None:
 _MIN_N_SERIAL = 15
 
 
-@rule("DIAG.2", "DIAG", "dead_end_serial", HINT, "кн. стр. 98–100; пороги BioStat",
+@rule("DIAG.2", "DIAG", "serial_regression", HINT, "кн. стр. 98–100; пороги BioStat",
       cls=COMPUTED)
 def serial_correlation(ctx: Context) -> Signal | None:
     fit = model_fit(ctx)
@@ -792,7 +792,14 @@ def serial_correlation(ctx: Context) -> Signal | None:
     if 1 < dw < 3:
         return None
     return Signal("Остатки по порядку строк коррелированы (Дарбин–Уотсон {dw}):"
-                  " серийная корреляция.", {"dw": round(dw, 2)})
+                  " серийная корреляция.", {"dw": round(dw, 2)} | _time_column(ctx))
+
+
+def _time_column(ctx: Context) -> dict[str, str]:
+    """Единственная колонка времени (по имени или с датами) — для формы регрессии с AR(1)."""
+    dates = set(ctx.columns_of("date"))
+    found = [c for c in ctx.table.header if (c in dates or names.is_time(c)) and c != ctx.response]
+    return {"t": found[0]} if len(found) == 1 else {}
 
 
 @rule("DIAG.4", "DIAG", "regression_diagnostics", STRONG, "кн. стр. 333–336; порог BioStat",

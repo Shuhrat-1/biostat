@@ -561,6 +561,61 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The median is below the detection limit ({groups}): more than half of the samples were not detected. Report it just like that.`,
     pt: `A mediana está abaixo do limite de deteção ({groups}): mais de metade das amostras não foi detetada. Indique-o assim no relatório.`,
   },
+  serial_row_order: {
+    ru: `Колонка времени не назначена: порядок взят по строкам файла. Если строки переставлены, результат неверен.`,
+    en: `No time column is assigned: the order of the rows in the file is used. If the rows were rearranged, the result is wrong.`,
+    pt: `Nenhuma coluna de tempo atribuída: usa-se a ordem das linhas do ficheiro. Se as linhas foram trocadas, o resultado está errado.`,
+  },
+  serial_same_time: {
+    ru: `В один момент времени приходится несколько наблюдений одного ряда: {n}. Назначьте колонку ряда (станция, делянка, растение) или усредните повторы.`,
+    en: `Several observations of one series fall on the same time: {n}. Assign the series column (station, plot, plant) or average the replicates.`,
+    pt: `Várias observações da mesma série caem no mesmo momento: {n}. Atribua a coluna da série (estação, parcela, planta) ou calcule a média das repetições.`,
+  },
+  serial_too_short: {
+    ru: `Наблюдений {n}, коэффициентов {p}: ряд слишком короткий, чтобы оценить ещё и ρ.`,
+    en: `{n} observations for {p} coefficients: the series is too short to estimate ρ as well.`,
+    pt: `{n} observações para {p} coeficientes: a série é curta demais para estimar também ρ.`,
+  },
+  serial_no_error: {
+    ru: `Модель проходит через все точки: ошибки нет, оценивать нечего.`,
+    en: `The model passes through every point: there is no error to estimate.`,
+    pt: `O modelo passa por todos os pontos: não há erro para estimar.`,
+  },
+  serial_no_pairs: {
+    ru: `В каждом ряду одно наблюдение: соседей нет, автокорреляцию не оценить. Проверьте колонку ряда.`,
+    en: `Each series has one observation: there are no neighbors and autocorrelation cannot be estimated. Check the series column.`,
+    pt: `Cada série tem uma só observação: não há vizinhos e a autocorrelação não se pode estimar. Verifique a coluna da série.`,
+  },
+  serial_short: {
+    ru: `Наблюдений {n}, меньше {min}: по такому короткому ряду ρ почти не оценить. Вывод о связи соседей ненадёжен.`,
+    en: `{n} observations, fewer than {min}: ρ can hardly be estimated from such a short series. The conclusion about neighbors is unreliable.`,
+    pt: `{n} observações, menos de {min}: numa série tão curta ρ quase não se pode estimar. A conclusão sobre os vizinhos não é fiável.`,
+  },
+  serial_uneven: {
+    ru: `Промежутки времени неравные. Модель непрерывная: ρ относится к наименьшему промежутку, а с расстоянием связь слабеет.`,
+    en: `The time gaps are unequal. The model is continuous: ρ refers to the smallest gap, and the correlation fades with distance.`,
+    pt: `Os intervalos de tempo são desiguais. O modelo é contínuo: ρ refere-se ao menor intervalo e a correlação enfraquece com a distância.`,
+  },
+  serial_near_one: {
+    ru: `ρ = {rho}, почти 1: ряд ведёт себя как случайное блуждание. Тренд от такого блуждания не отличить, выводу о тренде не доверяйте.`,
+    en: `ρ = {rho}, almost 1: the series behaves like a random walk. A trend cannot be told from such a walk, so do not trust the conclusion about it.`,
+    pt: `ρ = {rho}, quase 1: a série comporta-se como um passeio aleatório. Uma tendência não se distingue desse passeio, por isso não confie na conclusão sobre ela.`,
+  },
+  serial_effective: {
+    ru: `Из-за автокорреляции ряд равноценен примерно {n} независимым наблюдениям, меньше {min}. P здесь немного занижены: близкие к порогу результаты не считайте доказанными.`,
+    en: `Because of autocorrelation the series is worth about {n} independent observations, fewer than {min}. The P values are slightly too small here: do not treat results near the threshold as proven.`,
+    pt: `Devido à autocorrelação, a série vale cerca de {n} observações independentes, menos de {min}. Aqui os P são um pouco pequenos demais: não tome por provados resultados perto do limiar.`,
+  },
+  serial_not_found: {
+    ru: `Автокорреляция не обнаружена: обычная регрессия здесь тоже подходит.`,
+    en: `No autocorrelation was detected: ordinary regression is suitable here as well.`,
+    pt: `Não foi detetada autocorrelação: a regressão habitual também serve aqui.`,
+  },
+  serial_left: {
+    ru: `После учёта ρ остатки всё ещё связаны (Льюнг–Бокс, P = {p}). Возможны сезонность или изгиб тренда: посмотрите на график автокорреляции.`,
+    en: `After accounting for ρ the residuals are still correlated (Ljung–Box, P = {p}). There may be seasonality or a bend in the trend: look at the autocorrelation plot.`,
+    pt: `Depois de considerar ρ, os resíduos continuam correlacionados (Ljung–Box, P = {p}). Pode haver sazonalidade ou uma curva na tendência: veja o gráfico de autocorrelação.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

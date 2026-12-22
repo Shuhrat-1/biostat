@@ -149,6 +149,7 @@ GROUPS = [
 
 _NUM = ColumnType.NUMERIC
 _CAT = ColumnType.CATEGORICAL
+_TIME = (ColumnType.NUMERIC, ColumnType.DATE)  # порядок во времени: число или дата
 # Структурный фактор (блок, делянка): категориальный или числовой код.
 _FACTOR = (ColumnType.CATEGORICAL, ColumnType.NUMERIC)
 
@@ -1150,6 +1151,26 @@ CATALOG: list[MethodSpec] = [
             Param("offset", "Сдвиг c", "float", 0.0, min=0.0, max=1000.0),
         ],
         description="Несколько x: ANOVA типов I и III, параметры, VIF, R², AIC, частные остатки.",
+    ),
+    MethodSpec(
+        method="serial_regression",
+        label="Регрессия с автокорреляцией AR(1)",
+        group="Связь переменных",
+        slots={"value": _NUM, "time": _TIME, "group": _FACTOR, "unit": _FACTOR},
+        slot_labels={
+            "value": "Y (отклик)",
+            "time": "Время или порядок: год, дата, номер (пусто — порядок строк)",
+            "group": "Колонка групп (необязательно)",
+            "unit": "Ряд: станция, делянка, растение (если рядов несколько)",
+        },
+        optional_slots=("time", "group", "unit"),
+        params=[
+            Param("trend", "Тренд по времени", "select", "linear", options=["linear", "none"]),
+            Param("covariates", "Числовые переменные (необязательно)", "text", ""),
+            Param("reference", "Опорная группа (пусто — контроль или первая)", "text", ""),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Годовые, дневные и пространственные ряды: тренд и связи, когда соседние наблюдения похожи; Дарбин–Уотсон.",
     ),
     MethodSpec(
         method="path_analysis",

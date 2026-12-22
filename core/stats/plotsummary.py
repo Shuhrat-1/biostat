@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 import re
+from datetime import date
 from typing import Any
 
 from scipy import stats
@@ -740,6 +741,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "serial_regression" and params.get("fitted_table"):
+        out["serial"] = _serial(params)
     if method == "censored_km" and params.get("curve"):
         out["cdf"] = _cdf(params)
     if method == "censored_regression" and params.get("groups"):
@@ -811,6 +814,23 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _moment(time: float | str) -> float:
+    """Место на оси: число; 2024 — год, 2024-03 — 12·год + месяц, 2024-03-01 — номер дня."""
+    if not isinstance(time, str):
+        return time
+    parts = [int(p) for p in time.split("-")]
+    return parts[0] if len(parts) == 1 else 12 * parts[0] + parts[1] if len(parts) == 2 else date(*parts).toordinal()
+
+
+def _serial(params: dict) -> dict:
+    """Ряды с линией модели (до шести) и автокорреляция остатков до и после учёта ρ."""
+    rows = params["fitted_table"]
+    names = list(dict.fromkeys(r.get("unit", "") for r in rows))[:6]
+    series = [{"name": n, "points": [[_moment(r["time"]), r["observed"], r["fitted"]] for r in rows if r.get("unit", "") == n]} for n in names]
+    return {"time_name": params["time_name"] or "", "time_unit": params["time_unit"], "value_name": params["value_name"],
+            "series": series, "acf": params["acf"]}
 
 
 def _cdf(params: dict) -> dict:

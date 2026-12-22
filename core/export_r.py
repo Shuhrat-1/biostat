@@ -1172,6 +1172,99 @@ def _censored_group(g: dict, par: dict, ctx: Ctx) -> list[str]:
     return lines
 
 
+def _serial(run: dict, ctx: Ctx) -> list[str] | None:
+    """AR(1): nlme::gls(corAR1 или corCAR1, REML); ρ = 0 — разность 2·log L; Дарбин–Уотсон — lmtest, если есть."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("autocorrelation"):
+        return None
+    ctx.packages.add("nlme")
+    auto, xs = par["autocorrelation"], par["variables"]
+    terms = (["g"] if c.get("group") else []) + (["t"] if par["trend"] == "linear" else []) + [f"x{i}" for i in range(1, len(xs) + 1)]
+    parts = [f"y = d[[{_str(c['value'])}]]", _time_column(c.get("time"), par),
+             f"s = {'as.character(d[[' + _str(c['unit']) + ']])' if c.get('unit') else _str('')}"]
+    if c.get("group"):
+        parts.append(f"g = relevel(droplevels(factor(d[[{_str(c['group'])}]])), ref = {_str(par['reference'])})")
+    parts += [f"x{i} = d[[{_str(x)}]]" for i, x in enumerate(xs, start=1)]
+    kind = "corAR1" if par["regular"] else "corCAR1"
+    lines = ["library(nlme)", f"k <- na.omit(data.frame({', '.join(parts)})); k <- k[order(k$s, k$t), ]",
+             "step <- min(unlist(tapply(k$t, k$s, diff))); k$pos <- (k$t - min(k$t)) / step"
+             + ("; k$pos <- as.integer(round(k$pos - ave(k$pos, k$s, FUN = min)))" if par["regular"] else ""),
+             f"form <- y ~ {' + '.join(terms) or '1'}",
+             "ctl <- glsControl(tolerance = 1e-10, msTol = 1e-12, msMaxIter = 500, maxIter = 500)",
+             f"ar <- gls(form, data = k, correlation = {kind}(form = ~ pos | s), method = \"REML\", control = ctl)",
+             "ols <- gls(form, data = k, method = \"REML\")", "print(summary(ar))",
+             "rho <- unname(coef(ar$modelStruct$corStruct, unconstrained = FALSE))",
+             ctx.check("n", res["n"], "nrow(k)"), ctx.check("ρ", auto["rho"], "rho", tol=1e-3),
+             ctx.check("log L (REML)", st["loglik"], "as.numeric(logLik(ar))"),
+             ctx.check("χ² (ρ = 0)", auto["chi2"], "2 * (as.numeric(logLik(ar)) - as.numeric(logLik(ols)))", tol=1e-5)]
+    lines += _serial_bounds(auto, par, kind, ctx) + _serial_coefs(par, terms, ctx)
+    return lines + _serial_checks(par, terms, c, ctx)
+
+
+def _time_column(column: str | None, par: dict) -> str:
+    """t — число; дата — дни, месяцы или годы от первой даты, как в BioStat."""
+    unit, start = par["time_unit"], int(par.get("time_origin", 0))
+    if column is None:
+        return "t = seq_len(nrow(d))"
+    raw = f"d[[{_str(column)}]]"
+    if unit == "number":
+        return f"t = as.numeric({raw})"
+    date = f"as.Date(sub(\"[T ].*$\", \"\", {raw}), format = {_str(par['time_format'])})"
+    if unit == "day":
+        return f"t = as.numeric({date}) - {start - 719163}"
+    lt = f"as.POSIXlt({date})"
+    return f"t = {lt}$year - {start - 1900}" if unit == "year" else f"t = 12 * ({lt}$year + 1900) + {lt}$mon + 1 - {start}"
+
+
+def _serial_bounds(auto: dict, par: dict, kind: str, ctx: Ctx) -> list[str]:
+    """Границы профильного ДИ: там 2·(max log L − log L) равно квантилю χ²₁."""
+    lines = []
+    for key, what in (("ci_lower", ctx.t["ci_lower"]), ("ci_upper", ctx.t["ci_upper"])):
+        b = auto[key]
+        if abs(b) == 1 or (kind == "corCAR1" and b < 1e-6):  # ДИ дошёл до края области ρ
+            continue
+        at = f"gls(form, data = k, correlation = {kind}({b!r}, form = ~ pos | s, fixed = TRUE), method = \"REML\")"
+        lines.append(ctx.check(f"ρ {what} = {b:.4f}: 2Δ log L", _chi2_quantile(par["alpha"]),
+                               f"2 * (as.numeric(logLik(ar)) - as.numeric(logLik({at})))", tol=1e-4))
+    return lines
+
+
+def _chi2_quantile(alpha: float) -> float:
+    from scipy import stats
+
+    return float(stats.chi2.ppf(1 - alpha, 1))
+
+
+def _serial_coefs(par: dict, terms: list[str], ctx: Ctx) -> list[str]:
+    lines = ["tt <- summary(ar)$tTable; t0 <- summary(ols)$tTable"]
+    for i, r in enumerate(par["coefficients_table"], start=1):
+        name = ctx.t["intercept"] if r["term"] == "intercept" else r["term"]
+        lines += [ctx.check(name, r["estimate"], f"tt[{i}, 1]", tol=1e-3), ctx.check(f"{name}: SE", r["se"], f"tt[{i}, 2]", tol=1e-3),
+                  ctx.check_p(f"{name}: P", r["p"], f"tt[{i}, 4]", tol=1e-2), ctx.check(f"{name}: SE (OLS)", r["ols_se"], f"t0[{i}, 2]")]
+    if terms:
+        lines.append("av <- anova(ar, type = \"marginal\")")
+        lines += [ctx.check(f"F {r['term']}", r["f"], f"av[{_str(v)}, \"F-value\"]", tol=1e-3) for r, v in zip(par["term_tests"], terms)]
+    return lines
+
+
+def _serial_checks(par: dict, terms: list[str], c: dict, ctx: Ctx) -> list[str]:
+    """Дарбин–Уотсон и Льюнг–Бокс — для одного ряда без пропусков."""
+    auto, box = par["autocorrelation"], par.get("ljung_box")
+    lines = ["e <- residuals(lm(form, data = k)); same <- k$s[-1] == k$s[-nrow(k)]",
+             ctx.check(ctx.t["dw"], auto["dw"], "sum((diff(e)^2)[same]) / sum(e^2)")]
+    if not c.get("unit") and auto["dw_exact"]:
+        dw_check = (ctx.check(f"{ctx.t['dw']}: P < 0.0001", 1, "as.numeric(dw$p.value < 1e-4)") if auto["dw_p"] < 1e-4 else  # точность lmtest
+                    ctx.check_p(f"{ctx.t['dw']}: P", auto["dw_p"], "dw$p.value", tol=1e-3))
+        lines += ["if (requireNamespace(\"lmtest\", quietly = TRUE)) {",
+                  "  dw <- lmtest::dwtest(form, data = k, alternative = \"two.sided\", exact = TRUE)",
+                  "  " + dw_check, f"}} else cat({_str(ctx.t['dw_no_lmtest'])}, \"\\n\")"]
+    if box:
+        lines.append(ctx.check(f"{ctx.t['ljung']} Q({box['lags']})", box["q"],
+                               f"Box.test(residuals(ar, type = \"normalized\"), lag = {box['lags']}, type = \"Ljung-Box\")$statistic", tol=1e-2))
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1182,6 +1275,7 @@ TEMPLATES: dict[str, Template] = {
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
+    "serial_regression": _serial,
 }
 
 
@@ -1312,55 +1406,3 @@ def _prepared(run: dict, table: Any) -> dict:
     if run["method"] == "factorial_anova":
         out["balanced"] = _balanced(table, run["columns"])
     return out
-
-
-# --- Тупики карты: расчёт в R без сверки -------------------------------------------------------------
-
-DEAD_ENDS = ("DIAG.serial",)
-_RESPONSE = ("value", "y", "response", "count")
-
-
-def _role(roles: dict, *slots: str) -> str | None:
-    return next((roles[s] for s in slots if roles.get(s)), None)
-
-
-def _r_name(value: str | None) -> str:
-    return "NULL" if value is None else _str(value)
-
-
-def _serial(table: Any, roles: dict, t: dict) -> tuple[list[str], set[str], list[str]]:
-    response = _role(roles, *_RESPONSE)
-    predictor = _role(roles, "x", "group", "factor_a")
-    order = next((p.name for p in table.profiles if p.detected_type.value == "date"), None)
-    subject = _role(roles, "stratum_1", "unit", "member")
-    settings = [f"RESPONSE <- {_r_name(response)}  # {t['response']}",
-                f"PREDICTOR <- {_r_name(predictor)}  # {t['predictor']}",
-                f"ORDER <- {_r_name(order)}  # {t['order']}",
-                f"SUBJECT <- {_r_name(subject)}  # {t['subject']}"]
-    code = ["dd <- data.frame(y = d[[RESPONSE]])",
-            "dd$x <- if (is.null(PREDICTOR)) 0 else d[[PREDICTOR]]",
-            "dd$s <- if (is.null(SUBJECT)) factor(1) else factor(d[[SUBJECT]])",
-            "if (!is.null(ORDER)) dd <- dd[order(dd$s, d[[ORDER]]), ]",
-            "dd <- na.omit(dd)",
-            "form <- if (is.null(PREDICTOR)) y ~ 1 else y ~ x",
-            "plain <- nlme::gls(form, data = dd, method = \"REML\")",
-            "ar1 <- nlme::gls(form, data = dd, correlation = nlme::corAR1(form = ~ 1 | s), method = \"REML\")",
-            "print(summary(ar1))",
-            "print(anova(plain, ar1))"]
-    return settings, {"nlme"}, code
-
-
-DEAD_BUILDERS = {"DIAG.serial": _serial}
-
-
-def dead_end_script(table: Any, raw: bytes | None, leaf: str, roles: dict, meta: dict, lang: str) -> str:
-    """R-скрипт для тупикового листа карты: данные, настройки по ролям карты, расчёт в R."""
-    t = RT[lang]
-    settings, packages, code = DEAD_BUILDERS[leaf](table, roles, t)
-    text, classes, levels = data_block(table, [{"columns": {k: v for k, v in roles.items() if k in FACTOR_SLOTS}}])
-    head = [f"# BioStat — {t['dead_title']} ({leaf})",
-            f"# {t['file']}: {meta.get('file') or '—'} · SHA-256 {sha256(raw) if raw else '—'}"
-            f" · {meta.get('rows') or 0} {t['rows']}", *[f"# {line}" for line in t["dead_about"]]]
-    return "\n".join([*head, "", *_packages(t, packages), *_data_lines(t, text, classes, levels), "",
-                      f"## 2. {t['settings']} " + "-" * 40, *settings, "",
-                      f"## 3. {t['analysis']} " + "-" * 40, *code, "", "sessionInfo()"]) + "\n"

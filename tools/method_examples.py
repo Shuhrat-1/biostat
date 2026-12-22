@@ -2013,6 +2013,18 @@ def _residues_km(cfg: dict) -> dict:
     return out
 
 
+
+def _yearly(cfg: dict) -> dict:
+    """serial_regression: b, lo, hi, p — тренд за 10 лет с учётом ρ; b0a, p0 — падение и P обычной регрессии; rho, rlo, rhi, dw, pdw, neff."""
+    from core.stats.serial import serial_regression
+
+    res = serial_regression(_example_table(cfg), cfg["y"], time=cfg["x"])
+    auto, r = res.parameters["autocorrelation"], res.parameters["coefficients_table"][1]
+    return {"n": res.n, "neff": res.statistics["n_effective"], "rho": auto["rho"], "rlo": auto["ci_lower"], "rhi": auto["ci_upper"],
+            "prho": auto["p"], "dw": auto["dw"], "pdw": auto["dw_p"], "b": 10 * r["estimate"], "lo": 10 * r["ci_lower"],
+            "hi": 10 * r["ci_upper"], "p": r["p"], "b0a": -10 * r["ols_estimate"], "p0": r["ols_p"], "ratio": r["se"] / r["ols_se"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2046,7 +2058,8 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "principal_components": _pca, "manova": _manova,
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
-           "censored_regression": _residues, "censored_km": _residues_km}
+           "censored_regression": _residues, "censored_km": _residues_km,
+           "serial_regression": _yearly}
 
 
 def example_values(method: str, cfg: dict) -> dict:

@@ -30,6 +30,7 @@ import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
 import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stabilitySummary } from "./ggeCharts";
 import { pathItems, pathSummary } from "./pathCharts";
+import { serialItems, serialSummary } from "./serialCharts";
 import { cdfItems, cdfSummary, censoredItems, censoredSummary } from "./censoredCharts";
 import { survivalItems, survivalSummary } from "./survivalCharts";
 import { clusterItems, clusterSummary, ldaItems, ldaSummary, pcaItems, pcaSummary } from "./pcaCharts";
@@ -1475,6 +1476,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
     : bundle.survival ? survivalItems(bundle.survival, t)
     : bundle.censored ? censoredItems(bundle.censored, t)
     : bundle.cdf ? cdfItems(bundle.cdf, t)
+    : bundle.serial ? serialItems(bundle.serial, t)
     : bundle.stability ? stabilityItems(bundle.stability, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
@@ -1617,6 +1619,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
   if (key.startsWith("pca_") && bundle.pca) return pcaSummary(key, bundle.pca, t);
   if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
   if (key.startsWith("path_") && bundle.path) return pathSummary(key, bundle.path, t);
+  if (key.startsWith("serial_") && bundle.serial) return serialSummary(key, bundle.serial, t);
   if (key === "cdf" && bundle.cdf) return cdfSummary(bundle.cdf, t);
   if (key === "censored" && bundle.censored) return censoredSummary(bundle.censored, t);
   if (key === "survival" && bundle.survival) return survivalSummary(bundle.survival, t);
@@ -1684,6 +1687,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "survival") notes.push(t("plots.note.survival"));
   if (key === "censored") notes.push(t("plots.note.censored"));
   if (key === "cdf") notes.push(t("plots.note.cdf"));
+  if (key === "serial_line" || key === "serial_acf") notes.push(t(`plots.note.${key}`));
   if (key === "qq" && bundle.censored) notes.push(t("plots.note.censoredQq"));
   if (key === "predictive") notes.push(t("plots.note.predictive"));
   if (key === "schoenfeld_0") notes.push(t("plots.note.schoenfeld"));

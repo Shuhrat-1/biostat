@@ -27,7 +27,6 @@ import {
 } from "./provenance";
 import {
   currentCall,
-  deadEndR,
   exportJournal,
   exportR,
   getPlotData,
@@ -437,8 +436,6 @@ function AppInner({
     if (!runs.length) throw new Error("empty journal");
     saveR(await exportR(runs, rMeta()), `biostat-journal-${journal[0].at.slice(0, 10)}.R`);
   };
-  const exportDeadEnd = async (leaf: string) =>
-    saveR(await deadEndR(leaf, map.roles, rMeta()), `biostat-${leaf}.R`);
 
   // Из плана без файла: сначала режим планирования (методы без данных), затем форма метода.
   const openFromPlan = async (method: string) => {
@@ -674,7 +671,6 @@ function AppInner({
                 <SensoryMap
                   suggestions={table.suggestions}
                   goalNode={goal ? GOAL_NODE[goal] : undefined}
-                  onDeadEndScript={exportDeadEnd}
                   selection={map.selection}
                   recognition={map.recognition}
                   computing={map.computing}

@@ -48,11 +48,18 @@ export function eventCandidate(fired: FiredSignal[]): string | undefined {
   return typeof e === "string" ? e : undefined;
 }
 
-/** Роли карты + блок и колонка события, распознанные по имени (если этих ролей нет). */
+/** Колонка времени из сигнала серийной корреляции (DIAG.2). */
+export function timeCandidate(fired: FiredSignal[]): string | undefined {
+  const time = fired.find((f) => f.id === "DIAG.2")?.message.params?.t;
+  return typeof time === "string" ? time : undefined;
+}
+
+/** Роли карты + блок, время и колонка события, распознанные по имени (если этих ролей нет). */
 export function knownRoles(roles: ColumnSelection, fired: FiredSignal[]): ColumnSelection {
   const block = roles.block ?? blockCandidate(fired);
   const event = roles.event ?? eventCandidate(fired);
-  return { ...roles, ...(block ? { block } : {}), ...(event ? { event } : {}) };
+  const time = roles.time ?? timeCandidate(fired);
+  return { ...roles, ...(block ? { block } : {}), ...(event ? { event } : {}), ...(time ? { time } : {}) };
 }
 
 /**

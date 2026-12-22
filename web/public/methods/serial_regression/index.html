@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Regression with AR(1) autocorrelation — BioStat</title>
+    <meta name="description" content="Regression with AR(1) autocorrelation for yearly, daily and spatial series: a trend with an honest CI, the Durbin–Watson test with exact P, comparison with ordinary regression; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/serial_regression/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/serial_regression/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/serial_regression/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/serial_regression/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/serial_regression/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/serial_regression/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/serial_regression/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/serial_regression/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Regression with AR(1) autocorrelation</nav>
+  <h1>Regression with AR(1) autocorrelation</h1>
+  <p class="lead">The yield of one field over many years, daily temperature, moisture along a transect: neighboring observations are alike, and each new one adds less information than an independent one. Ordinary regression does not know this, understates the error and finds trends that do not exist. Here the likeness of neighbors is part of the model.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>One number, ρ, is added to ordinary regression: what share of the previous error the next one keeps. With ρ = 0 this is ordinary regression, with ρ close to 1 the series wanders [proposed: Pinheiro &amp; Bates 2000].</p>
+    <p>The farther apart the moments, the weaker the link: ρ² remains after two steps, ρ³ after three. So missing years do no harm, the calculation knows that the gap there is longer.</p>
+    <p>The Durbin–Watson test answers the question “is this ρ needed at all”. It compares neighboring residuals of the ordinary regression: near 2 there is no link, closer to 0 neighbors are alike [proposed: Durbin &amp; Watson 1950].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>t</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi mathvariant="bold">x</mi><mi>t</mi></msub><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="bold-italic">β</mi></mrow><annotation encoding="application/x-tex">y_t,\ \mathbf x_t,\ \boldsymbol\beta</annotation></semantics></math></span></td><td>response at moment <i>t</i>, the model row (one, time, groups, variables) and the coefficients</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mi>t</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>u</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">e_t,\ u_t</annotation></semantics></math></span></td><td>deviation from the model at moment <i>t</i> and its new, independent part</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span></td><td>autocorrelation: the share of the previous deviation that stays in the next one</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">R</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf R,\ t_i</annotation></semantics></math></span></td><td>correlation matrix of the errors and the time of observation <i>i</i>; errors of different series are independent</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span></td><td>Durbin–Watson statistic, from 0 to 4</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">n,\ n_{\mathrm{eff}}</annotation></semantics></math></span></td><td>number of observations and the number of independent ones they are worth</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Model</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><msubsup><mi mathvariant="bold">x</mi><mi>t</mi><mi mathvariant="normal">⊤</mi></msubsup><mi mathvariant="bold-italic">β</mi><mo>+</mo><msub><mi>e</mi><mi>t</mi></msub><mo separator="true">,</mo><mspace width="2em"/><msub><mi>e</mi><mi>t</mi></msub><mo>=</mo><mi>ρ</mi><mtext> </mtext><msub><mi>e</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">y_t = \mathbf x_t^{\top}\boldsymbol\beta + e_t,\qquad e_t = \rho\,e_{t-1} + u_t</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">u_t</annotation></semantics></math></span> are independent normal additions. The moment <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> can be a year, a day or the number of a point on a transect.</p>
+    <h3>Coefficients</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi mathvariant="bold-italic">β</mi><mo>^</mo></mover><mo>=</mo><mo stretchy="false">(</mo><msup><mi mathvariant="bold">X</mi><mi mathvariant="normal">⊤</mi></msup><msup><mi mathvariant="bold">R</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi mathvariant="bold">X</mi><msup><mo stretchy="false">)</mo><mrow><mo>−</mo><mn>1</mn></mrow></msup><msup><mi mathvariant="bold">X</mi><mi mathvariant="normal">⊤</mi></msup><msup><mi mathvariant="bold">R</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mi mathvariant="bold">y</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msup><mi>ρ</mi><mrow><mi mathvariant="normal">∣</mi><msub><mi>t</mi><mi>i</mi></msub><mo>−</mo><msub><mi>t</mi><mi>j</mi></msub><mi mathvariant="normal">∣</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\hat{\boldsymbol\beta} = (\mathbf X^{\top}\mathbf R^{-1}\mathbf X)^{-1}\mathbf X^{\top}\mathbf R^{-1}\mathbf y,\qquad R_{ij} = \rho^{|t_i - t_j|}</annotation></semantics></math></span></div>
+    <p>Generalized least squares; <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span> is chosen by REML. The CI for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span> is a profile one, for the coefficients it uses the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> distribution [proposed: Pinheiro &amp; Bates 2000].</p>
+    <h3>Durbin–Watson</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>d</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>t</mi><mo>≥</mo><mn>2</mn></mrow></munder><mo stretchy="false">(</mo><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mi>t</mi></msub><mo>−</mo><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><munder><mo>∑</mo><mi>t</mi></munder><msubsup><mover accent="true"><mi>e</mi><mo>^</mo></mover><mi>t</mi><mn>2</mn></msubsup></mrow></mfrac><mo>≈</mo><mn>2</mn><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>ρ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">d = \frac{\sum_{t \ge 2}(\hat e_t - \hat e_{t-1})^2}{\sum_t \hat e_t^2} \approx 2(1 - \rho)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>e</mi><mo>^</mo></mover><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\hat e_t</annotation></semantics></math></span> are the residuals of the ordinary regression. P is exact for this model matrix, no tables with an inconclusive zone are needed.</p>
+    <h3>How many independent observations there are</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>n</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub><mo>=</mo><mi>n</mi><mtext> </mtext><mfrac><mrow><mn>1</mn><mo>−</mo><mi>ρ</mi></mrow><mrow><mn>1</mn><mo>+</mo><mi>ρ</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">n_{\mathrm{eff}} = n\,\frac{1 - \rho}{1 + \rho}</annotation></semantics></math></span></div>
+    <p>An approximation for the mean of a long series [proposed: Bayley &amp; Hammersley 1946]. It explains why many years of observations can carry little information.</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat training data: yield of one field, t/ha, 40 years. The data are simulated and have no trend: each year keeps 0.6 of the previous deviation. The series was picked on purpose, to show the mistake. Ordinary regression finds a decline of 0.15 t/ha per 10 years, P 0.015. Durbin–Watson is 0.89, P &lt; 0.001: neighboring years are alike, ρ = 0.66 (95% CI 0.34–1). With this ρ the SE of the slope is 2.2 times larger, the slope is −0.07 (from −0.33 to 0.19) t/ha per 10 years, P 0.575: no trend is visible. The series is worth about 8 independent observations.</p>
+    <p class="src">[proposed: Pinheiro &amp; Bates 2000; Durbin &amp; Watson 1950; Bayley &amp; Hammersley 1946].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Fewer false trends:</b> in a simulation of 40 years without a trend at ρ = 0.6 ordinary regression errs in every third series, this one in about one of eleven [BioStat].</li>
+      <li><b>Gaps in time are allowed:</b> both missing years and unequal intervals [proposed: Pinheiro &amp; Bates 2000].</li>
+      <li><b>You see what ρ changed:</b> SE and P of ordinary regression stand alongside [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>On a short series P is slightly too small:</b> ρ itself is estimated with error. If the series is worth fewer than 15 independent observations, a warning appears [BioStat].</li>
+      <li><b>One ρ describes only a fading memory:</b> it does not replace seasonality or a two-year bearing cycle [BioStat].</li>
+      <li><b>A trend and wandering cannot be told apart when ρ is near 1:</b> the data simply do not allow a conclusion [proposed: Pinheiro &amp; Bates 2000].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Pinheiro &amp; Bates 2000]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The order of observations is right</td><td>Neighbors in the table must be neighbors in time or along the transect.</td><td>Assign a time column; without it the order of the rows is used, and a note says so.</td></tr>
+<tr><td>The memory of the series fades as ρ, ρ², ρ³</td><td>Once ρ is accounted for, the residuals should become independent.</td><td>Checked by the Ljung–Box test and the autocorrelation plot.</td></tr>
+<tr><td>The relationship with the variables is straight</td><td>A bend in the trend looks like autocorrelation: residuals stay on one side for long.</td><td>Look at the plot of the series: the model line should pass through the middle of the points all along.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Pinheiro &amp; Bates 2000; Ljung &amp; Box 1978]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Model diagnostics</span>›<span class="here">Serial correlation</span></div>
+    <p>On the map the method is in the “Model diagnostics” section, leaf “Serial correlation”. Signal DIAG.2 leads here when Durbin–Watson for the residuals of the open model falls outside the range from 1 to 3.</p>
+    <p>If the table has one time column (by name or with dates), the signal puts it into the form together with the response.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/multiple_regression/" title="Open the method description">Multiple regression</a></td><td><span class="sig">A1.1</span> (hint) observations are independent: different plots, different plants</td><td>Simpler, spends no data on estimating ρ</td><td>Understates P when neighbors are alike</td></tr>
+<tr><td><a class="mlink" href="/methods/trigonometric_regression/" title="Open the method description">Curve: periodic (trigonometric) regression</a></td><td><span class="sig">A2.5</span> (hint) the series repeats a cycle of known length: a day, a year</td><td>Describes rises and falls with a wave</td><td>Assumes independent errors</td></tr>
+<tr><td><a class="mlink" href="/methods/mixed_model/" title="Open the method description">Mixed model (REML)</a></td><td><span class="sig">B0.3</span> (hint) there are many plots or plants with several measurements each</td><td>Accounts for differences between the units and compares treatments</td><td>Treats all measurements of a unit as equally alike</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">DIAG.2</span> (hint) On these data, after an ordinary regression, the map notices serial correlation and names Durbin–Watson.</li>
+      <li> Compare the columns “SE” and “SE without ρ”. If they are almost equal, autocorrelation does not change the conclusion.</li>
+      <li> Look at the autocorrelation with ρ: bars beyond the dashed lines at equal intervals point to seasonality.</li>
+      <li> If there are several series (stations, plots), assign the series column. Otherwise the end of one series becomes a neighbor of the start of another.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>In a report give ρ with a CI, the slope with a CI and the length of the series. If you were looking for a wave with a known period rather than a trend, open <b><a class="mlink" href="/methods/trigonometric_regression/" title="Open the method description">trigonometric regression</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: Welham et al. (2015), p. 100, 462</li>
+      <li>Tests that call the method: 13</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R, nlme::gls + lmtest::dwtest, 2026-12-22): ρ, REML log L, coefficients, SE, P and F — gls(correlation = corAR1), or corCAR1 with unequal gaps; ρ = 0 and CI limits — difference in 2·log L; Durbin–Watson — lmtest::dwtest; Ljung–Box — Box.test</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=serial_regression&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/multiple_regression/"><small>← Previous</small>Multiple regression</a><a class="next" href="/methods/path_analysis/"><small>Next →</small>Path analysis (direct and indirect effects)</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=serial_regression&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#serial_regression">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#serial_regression" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>
