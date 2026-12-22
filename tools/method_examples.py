@@ -1998,6 +1998,21 @@ def _residues(cfg: dict) -> dict:
                   "half": filled(0.5), "full": filled(1), "tenth": filled(0.1)}
 
 
+def _residues_km(cfg: dict) -> dict:
+    """censored_km: n_<i>, b_<i>, med_<i>, ml_<i>, mh_<i> (границы среднего), ab_<i>, al_<i>, ah_<i> — % выше порога."""
+    from core.stats.censored_km import censored_km
+
+    res = censored_km(_example_table(cfg), cfg["value"], group=cfg["group"], thresholds=str(cfg["threshold"]))
+    par, st = res.parameters, res.statistics
+    out = {"lod": cfg["limit"], "thr": cfg["threshold"], "chi2": st["chi2"], "df": st["df"], "p": res.p_value}
+    for i, (g, a) in enumerate(zip(par["groups"], par["above"]), start=1):
+        out |= {f"n_{i}": g["n"], f"b_{i}": g["below"], f"med_{i}": g["median"], f"ml_{i}": g["mean_low"],
+                f"mh_{i}": g["mean_high"], f"ab_{i}": 100 * a["share_above"]}
+        if a["ci_lower"] is not None:
+            out |= {f"al_{i}": 100 * a["ci_lower"], f"ah_{i}": 100 * a["ci_upper"]}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2031,7 +2046,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "principal_components": _pca, "manova": _manova,
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
-           "censored_regression": _residues}
+           "censored_regression": _residues, "censored_km": _residues_km}
 
 
 def example_values(method: str, cfg: dict) -> dict:

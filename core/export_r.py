@@ -20,7 +20,7 @@ from core.stats.levels import natural_key
 from core.stats.linear_regression import parse_numbers
 from core.validation.parser import is_missing, parse_number
 
-LIMIT_METHODS = ("censored_regression",)  # отклик с ячейками «<0.05»: в R разбирается текст
+LIMIT_METHODS = ("censored_regression", "censored_km")  # отклик с ячейками «<0.05»: в R разбирается текст
 FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
 Template = Callable[[dict, "Ctx"], list[str] | None]
 
@@ -936,6 +936,19 @@ def _survival_group(g: dict, par: dict, ctx: Ctx) -> list[str]:
     return lines
 
 
+def _rank_pairs(par: dict, ctx: Ctx) -> list[str]:
+    """Пары групп: тот же тест lr() на строках двух групп и p.adjust."""
+    pairs = [r for r in par.get("pairwise") or [] if r["p"] is not None]
+    if not pairs:
+        return []
+    method = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}[par["correction"]]
+    lines = [f"pairs <- list({', '.join(_vec([r['group1'], r['group2']]) for r in pairs)})",
+              "raw <- vapply(pairs, function(z) p_of(lr(k[k$g %in% z, ])), numeric(1))",
+              f"adj <- p.adjust(raw, {_str(method)})"]
+    return lines + [ctx.check_p(f"{r['group1']} – {r['group2']}: P ({method})", r["p_adjusted"], f"adj[{i}]")
+                    for i, r in enumerate(pairs, start=1)]
+
+
 def _survival_tests(res: dict, strata: bool, ctx: Ctx) -> list[str]:
     """survdiff: ρ = 0 — лог-ранг, 1 — Пето–Пето; пары — на строках двух групп, p.adjust."""
     par, st = res["parameters"], res["statistics"]
@@ -947,15 +960,7 @@ def _survival_tests(res: dict, strata: bool, ctx: Ctx) -> list[str]:
              ctx.check("χ²", st["chi2"], "s$chisq"), ctx.check_p("P", res["p_value"], "p_of(s)")]
     lines += [ctx.check(f"{r['group']}: {ctx.t['km_expected']}", r["expected"], f"total(s$exp)[{i}]")
               for i, r in enumerate(par["observed_expected"], start=1)]
-    pairs = [r for r in par.get("pairwise") or [] if r["p"] is not None]
-    if not pairs:
-        return lines
-    method = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}[par["correction"]]
-    lines += [f"pairs <- list({', '.join(_vec([r['group1'], r['group2']]) for r in pairs)})",
-              "raw <- vapply(pairs, function(z) p_of(lr(k[k$g %in% z, ])), numeric(1))",
-              f"adj <- p.adjust(raw, {_str(method)})"]
-    return lines + [ctx.check_p(f"{r['group1']} – {r['group2']}: P ({method})", r["p_adjusted"], f"adj[{i}]")
-                    for i, r in enumerate(pairs, start=1)]
+    return lines + _rank_pairs(par, ctx)
 
 
 def _cox(run: dict, ctx: Ctx) -> list[str] | None:
@@ -1120,6 +1125,53 @@ def _tobit_tests(res: dict, terms: list[str], dist: str, ctx: Ctx) -> list[str]:
     return lines
 
 
+def _censored_km(run: dict, ctx: Ctx) -> list[str] | None:
+    """Перевёрнутая шкала t = M − y: survfit(conf.type = "log-log") по группам и survdiff, как NADA::cendiff."""
+    res, c = run["result"], run["columns"]
+    par = res["parameters"]
+    if not par.get("groups"):
+        return None
+    ctx.packages.add("survival")
+    parts = ["y = y", "seen = seen", f"g = {'d[[' + _str(c['group']) + ']]' if c.get('group') else 'factor(rep(' + _str('') + ', nrow(d)))'}"]
+    parts += [f"b = d[[{_str(c['block'])}]]"] if c.get("block") else []
+    lines = ["library(survival)", *_limit_lines(run), f"k <- droplevels(na.omit(data.frame({', '.join(parts)})))",
+             f"M <- max(k$y) + 1; k$t <- M - k$y  # {ctx.t['flip']}",
+             f"km <- function(g) survfit(Surv(t, seen) ~ 1, data = k[k$g == g, ], conf.type = \"log-log\", conf.int = {1 - par['alpha']!r})",
+             "qu <- function(g, p) M - unname(quantile(km(g), probs = 1 - p)$quantile)",
+             ctx.check("n", res["n"], "nrow(k)"), ctx.check(ctx.t["below_n"], res["statistics"]["n_below"], "sum(!k$seen)")]
+    for g in par["groups"]:
+        lines += _censored_group(g, par, ctx)
+    if res["p_value"] is None:
+        return lines
+    st, rho = res["statistics"], 1 if par["rank_test"] == "peto" else 0
+    lines += [f"lr <- function(x) survdiff(Surv(t, seen) ~ g{' + strata(b)' if c.get('block') else ''}, data = droplevels(x), rho = {rho})",
+              "s <- lr(k); print(s)", "total <- function(v) if (is.matrix(v)) rowSums(v) else v",
+              "p_of <- function(s) pchisq(s$chisq, sum(total(s$exp) > 0) - 1, lower.tail = FALSE)",
+              ctx.check("χ²", st["chi2"], "s$chisq"), ctx.check_p("P", res["p_value"], "p_of(s)")]
+    return lines + _rank_pairs(par, ctx)
+
+
+def _censored_group(g: dict, par: dict, ctx: Ctx) -> list[str]:
+    """Квантили, ДИ медианы и доли проб выше порогов одной группы."""
+    name, head = _str(g["group"]), f"{g['group']}: " if g["group"] else ""
+    lines = [f"print(km({name}))"]
+    ends = {"ci_lower": f"M - unname(quantile(km({name}), probs = 0.5)$upper)", "ci_upper": f"M - unname(quantile(km({name}), probs = 0.5)$lower)"}
+    labels = {"q25": "25%", "median": ctx.t["km_median"], "q75": "75%", "ci_lower": ctx.t["km_median_lower"], "ci_upper": ctx.t["km_median_upper"]}
+    for key, label in labels.items():
+        expr = ends.get(key) or f"qu({name}, {dict(q25=0.25, median=0.5, q75=0.75)[key]})"
+        lines.append(ctx.check(head + label, g[key], expr) if g[key] is not None
+                     else ctx.check(f"{head}{label} — {ctx.t['below_n']}", 1, f"as.numeric(is.na({expr}))"))
+    for r in par.get("above") or []:
+        if r["group"] != g["group"] or r["ci_lower"] is None:
+            continue
+        at = f"summary(km({name}), times = M - {r['threshold']!r} - 1e-9, extend = TRUE)"
+        what = f"{head}> {r['threshold']:g}"
+        lines += [ctx.check(what, r["share_above"], f"1 - {at}$surv"),
+                  ctx.check(f"{what}: {ctx.t['ci_lower']}", r["ci_lower"], f"1 - {at}$upper"),
+                  ctx.check(f"{what}: {ctx.t['ci_upper']}", r["ci_upper"], f"1 - {at}$lower")]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1129,7 +1181,7 @@ TEMPLATES: dict[str, Template] = {
     "stability_regression": _stability, "heritability": _heritability,
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
-    "censored_regression": _tobit,
+    "censored_regression": _tobit, "censored_km": _censored_km,
 }
 
 

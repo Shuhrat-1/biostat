@@ -541,6 +541,26 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The spread differs between the groups, but the model assumes it is equal. Comparisons between groups with small and large spread are inaccurate.`,
     pt: `A dispersão difere entre os grupos, mas o modelo supõe-na igual. As comparações entre grupos com dispersão pequena e grande são imprecisas.`,
   },
+  censored_none_detected: {
+    ru: `Ни одного обнаруженного значения: известны только пределы, оценивать нечего.`,
+    en: `Not a single detected value: only the limits are known, there is nothing to estimate.`,
+    pt: `Nenhum valor detetado: só se conhecem os limites, não há nada para estimar.`,
+  },
+  censored_no_comparison: {
+    ru: `Сравнить группы нельзя: пределы и обнаруженные значения разных групп не пересекаются.`,
+    en: `The groups cannot be compared: the limits and the detected values of different groups do not overlap.`,
+    pt: `Os grupos não se podem comparar: os limites e os valores detetados de grupos diferentes não se sobrepõem.`,
+  },
+  censored_few_expected: {
+    ru: `Ожидаемых обнаруженных значений меньше {min}: {groups}. P по χ² приближённый, вывод делайте осторожно.`,
+    en: `Fewer than {min} expected detected values: {groups}. The χ² P is approximate, so be careful with the conclusion.`,
+    pt: `Menos de {min} valores detetados esperados: {groups}. O P de χ² é aproximado, tire conclusões com cuidado.`,
+  },
+  censored_median_hidden: {
+    ru: `Медиана ниже предела обнаружения ({groups}): больше половины проб не обнаружены. В отчёте так и пишите.`,
+    en: `The median is below the detection limit ({groups}): more than half of the samples were not detected. Report it just like that.`,
+    pt: `A mediana está abaixo do limite de deteção ({groups}): mais de metade das amostras não foi detetada. Indique-o assim no relatório.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

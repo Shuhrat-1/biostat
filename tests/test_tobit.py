@@ -190,6 +190,8 @@ def test_map_and_file_check_name_the_cells() -> None:
     table = _table(residue_columns())
     fired = {f["id"]: f for f in recognize(table, {})["fired"]}
     assert fired["R2.17"]["message"]["params"] == {"c": "остаток", "x": "<0.05", "n": 12}
+    assert "R2.5" not in fired  # «<0.05» — не метки
+    assert {f["id"] for f in recognize(table, RESIDUES)["fired"]} == {"R2.17"}  # нормальность и разброс — не по обнаруженным
     issue = {i["code"]: i for i in table.profiles[1].issues}["censored_cells"]
     assert issue["params"] == {"n": 12, "example": "<0.05"}
     assert "R2.17" not in {f["id"] for f in recognize(_table({"y": [1.5, 2, 3], "g": ["a", "b", "< b"]}), {"value": "y"})["fired"]}

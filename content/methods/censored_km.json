@@ -1,0 +1,374 @@
+{
+ "id": "censored_km",
+ "leaf": "R2.censored.km",
+ "example": {
+  "data": "biostat_residues",
+  "value": "остаток",
+  "group": "срок",
+  "limit": 0.05,
+  "threshold": 0.2
+ },
+ "ru": {
+  "description": "Каплан–Мейер с пределом обнаружения: медианы и квартили для значений «<0.05», доля проб выше ПДК с ДИ, сравнение групп тестом Пето–Пето без выбора распределения; место на карте BioStat.",
+  "summary": "даёт медианы, долю проб выше порога и сравнение групп, когда часть значений ниже предела, без выбора распределения",
+  "lead": "Часть проб помечена «<0.05», а распределение непонятно: проб мало или Q–Q у Тобита кривой. Каплан–Мейер ничего не предполагает о форме. Он говорит только то, что следует из данных, и честно останавливается там, где данные кончились: если больше половины проб ниже предела, медиана так и называется — «меньше 0.05».",
+  "idea": [
+   "Метод придуман для выживаемости, где известно «время больше 10 дней». Если перевернуть шкалу, «меньше 0.05» превращается в то же самое «больше», и годится готовый расчёт [предл.: Gillespie et al. 2010].",
+   "Кривая показывает, какая доля проб не выше каждого значения. Она поднимается только в обнаруженных значениях. Проба «<0.05» не добавляет ступеньки, но входит в число проб, о которых известно, что они низкие.",
+   "Группы сравнивает тест Пето–Пето. В каждом обнаруженном значении он смотрит, сколько таких находок пришлось бы на группу при одинаковых уровнях [предл.: Peto & Peto 1972]."
+  ],
+  "formulas": [
+   {
+    "title": "Доля проб не выше значения",
+    "tex": "t_i = -y_i,\\qquad \\hat P(Y \\le y) = \\prod_{y_i > y}\\left(1 - \\frac{d_i}{n_i}\\right)",
+    "text_after": "Произведение идёт по обнаруженным значениям выше $y$. $d_i$ — сколько проб равно $y_i$, $n_i$ — сколько проб не выше него, считая ненайденные с пределом не больше $y_i$ [предл.: Kaplan & Meier 1958]."
+   },
+   {
+    "title": "Квантиль",
+    "tex": "\\hat y_{p} = \\min\\{y : \\hat P(Y \\le y) \\ge p\\}",
+    "text_after": "Медиана — при $p = 0.5$. Если доля ненайденных снизу уже больше $p$, квантиль меньше наименьшего предела."
+   },
+   {
+    "title": "Сравнение групп",
+    "tex": "\\chi^2 = (\\mathbf O - \\mathbf E)^{\\top}\\,\\mathbf V^{-}\\,(\\mathbf O - \\mathbf E),\\qquad w_i = \\hat P(Y \\le y_i)",
+    "text_after": "$\\mathbf O$ и $\\mathbf E$ — обнаруженные значения по группам, наблюдаемые и ожидаемые, с весами $w_i$. Блоки входят как страты."
+   }
+  ],
+  "example_table": {
+   "note": "Те же учебные данные, что и у Тобита: остатки фунгицида, мг/кг, по ⟦n_1⟧ проб через 3, 7 и 14 дней после обработки, предел ⟦lod:.2f⟧. Медианы — ⟦med_1:.2f⟧, ⟦med_2:.2f⟧ и «меньше ⟦lod:.2f⟧»: через 14 дней не обнаружены ⟦b_3⟧ проб из ⟦n_3⟧. Выше порога ⟦thr:.1f⟧ мг/кг через 3 дня ⟦ab_1:.0f⟧% проб, через 7 дней ⟦ab_2:.0f⟧% (95% ДИ ⟦al_2:.0f⟧–⟦ah_2:.0f⟧%), через 14 дней ни одной. Тест Пето–Пето: χ² = ⟦chi2:.1f⟧, df = ⟦df⟧, P ⟦p:p⟧. Среднее арифметическое через 14 дней лежит между ⟦ml_3:.3f⟧ и ⟦mh_3:.3f⟧: точнее данные не позволяют. Тобит назвал бы и среднее геометрическое этой группы, но взял бы его из предположения о форме."
+  },
+  "pros": [
+   "**Не нужно угадывать распределение:** ни логнормального, ни какого-либо другого [предл.: Helsel 2012].",
+   "**Видно, где данные кончились:** вместо выдуманного числа — «меньше предела» [BioStat].",
+   "**Отвечает на вопрос о норме:** доля проб выше ПДК с ДИ [BioStat]."
+  ],
+  "cons": [
+   "**Нет отношений групп:** тест говорит, что уровни различаются, а во сколько раз — нет [BioStat].",
+   "**Только группы и блоки:** дозу или температуру не включить, для них нужен Тобит [BioStat].",
+   "**При многих ненайденных мало что скажет:** если ниже предела больше половины проб, медианы нет [предл.: Helsel 2012]."
+  ],
+  "assumptions": [
+   {
+    "name": "Предел не связан с самим значением",
+    "meaning": "Разные пределы — из-за прибора или навески, а не потому, что проба грязная или чистая.",
+    "biostat": "Не проверяется: сверьтесь с протоколом лаборатории."
+   },
+   {
+    "name": "Пробы независимы",
+    "meaning": "Повторные измерения одной пробы — не новые пробы.",
+    "biostat": "Не проверяется. Усредните повторы заранее; блоки учитывает тест."
+   },
+   {
+    "name": "Обнаруженных значений достаточно",
+    "meaning": "P берётся из распределения χ², оно верно при большом числе находок.",
+    "biostat": "Проверяется: если в группе ожидается меньше 5 обнаруженных значений, будет пометка."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит на развилке «Предел обнаружения», рядом с Тобитом. Сигнал R2.17 ведёт туда, когда в таблице есть ячейки вида «<0.05».",
+   "Под результатом Тобита есть кнопка, которая открывает этот метод с теми же колонками, и наоборот."
+  ],
+  "neighbours": [
+   {
+    "method": "censored_regression",
+    "signals": [
+     "R2.17"
+    ],
+    "when": "нужны отношения групп, доза или другие числовые переменные",
+    "advantage": "Средние с ДИ и эффекты даже там, где много ненайденных",
+    "cost": "Держится на форме распределения"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "предел один на все пробы, и нужен только P",
+    "advantage": "Привычный ранговый тест: ненайденные делят один ранг",
+    "cost": "Не примет разные пределы и не даст доли выше порога"
+   },
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "измеряли время, и у части объектов событие не наступило",
+    "advantage": "Та же кривая для цензуры справа",
+    "cost": "Нужна колонка события, а не предел"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.17"
+    ],
+    "text": "На этих данных карта указывает на предел обнаружения: ячейки «<0.05» она находит сама."
+   },
+   {
+    "signals": [],
+    "text": "Порог задавайте выше предела обнаружения. Про порог 0.01 при пределе 0.05 данные ничего не говорят."
+   },
+   {
+    "signals": [],
+    "text": "Запустите и Тобит. Если медианы двух методов близки, предположение о распределении не мешает."
+   }
+  ],
+  "next": "В отчёте назовите долю ненайденных, медиану (или «меньше предела») и долю проб выше нормы с ДИ. Чтобы сказать, во сколько раз уровни различаются, откройте **[Тобит](method:censored_regression)**.",
+  "sources": {
+   "model": "[предл.: Kaplan & Meier 1958; Gillespie et al. 2010; Peto & Peto 1972].",
+   "pros_cons": "[предл.: Helsel 2012]; [BioStat].",
+   "assumptions": "[предл.: Gillespie et al. 2010; Helsel 2012]; [BioStat]."
+  },
+  "symbols": [
+   "y_flip",
+   "dn_flip",
+   "yp_flip",
+   "OE_km",
+   "V_km",
+   "w_flip",
+   "chi2_stat"
+  ]
+ },
+ "en": {
+  "description": "Kaplan–Meier with a detection limit: medians and quartiles for “<0.05” values, share of samples above a legal limit with a CI, comparison of groups by the Peto–Peto test with no distribution to choose; the place on the BioStat map.",
+  "summary": "gives medians, the share of samples above a threshold and a comparison of groups with values below the limit, with no distribution to choose",
+  "lead": "Some samples are marked “<0.05” and the distribution is unclear: there are few samples, or the Tobit Q–Q plot is bent. Kaplan–Meier assumes nothing about the shape. It says only what follows from the data and stops honestly where the data end: if more than half of the samples are below the limit, the median is reported just so, “less than 0.05”.",
+  "idea": [
+   "The method was made for survival, where you know that “the time is over 10 days”. If the scale is flipped, “less than 0.05” turns into the same “more than”, and the existing calculation applies [proposed: Gillespie et al. 2010].",
+   "The curve shows what share of the samples is not above each value. It rises only at detected values. A “<0.05” sample adds no step, but it counts among the samples known to be low.",
+   "Groups are compared by the Peto–Peto test. At each detected value it looks at how many such findings the group would have if the levels were the same [proposed: Peto & Peto 1972]."
+  ],
+  "formulas": [
+   {
+    "title": "Share of samples not above a value",
+    "tex": "t_i = -y_i,\\qquad \\hat P(Y \\le y) = \\prod_{y_i > y}\\left(1 - \\frac{d_i}{n_i}\\right)",
+    "text_after": "The product runs over the detected values above $y$. $d_i$ is how many samples equal $y_i$, $n_i$ how many are not above it, counting undetected ones whose limit is at most $y_i$ [proposed: Kaplan & Meier 1958]."
+   },
+   {
+    "title": "Quantile",
+    "tex": "\\hat y_{p} = \\min\\{y : \\hat P(Y \\le y) \\ge p\\}",
+    "text_after": "The median is $p = 0.5$. If the undetected share at the bottom already exceeds $p$, the quantile is below the smallest limit."
+   },
+   {
+    "title": "Comparison of groups",
+    "tex": "\\chi^2 = (\\mathbf O - \\mathbf E)^{\\top}\\,\\mathbf V^{-}\\,(\\mathbf O - \\mathbf E),\\qquad w_i = \\hat P(Y \\le y_i)",
+    "text_after": "$\\mathbf O$ and $\\mathbf E$ are the detected values by group, observed and expected, with weights $w_i$. Blocks enter as strata."
+   }
+  ],
+  "example_table": {
+   "note": "The same training data as for Tobit: fungicide residues, mg/kg, ⟦n_1⟧ samples each at 3, 7 and 14 days after treatment, limit ⟦lod:.2f⟧. The medians are ⟦med_1:.2f⟧, ⟦med_2:.2f⟧ and “less than ⟦lod:.2f⟧”: at 14 days ⟦b_3⟧ of ⟦n_3⟧ samples were not detected. Above a threshold of ⟦thr:.1f⟧ mg/kg there are ⟦ab_1:.0f⟧% of the samples at 3 days, ⟦ab_2:.0f⟧% at 7 days (95% CI ⟦al_2:.0f⟧–⟦ah_2:.0f⟧%) and none at 14 days. Peto–Peto test: χ² = ⟦chi2:.1f⟧, df = ⟦df⟧, P ⟦p:p⟧. The arithmetic mean at 14 days lies between ⟦ml_3:.3f⟧ and ⟦mh_3:.3f⟧: the data allow nothing sharper. Tobit would also name the geometric mean of this group, but would take it from an assumption about the shape."
+  },
+  "pros": [
+   "**No distribution to guess:** neither lognormal nor any other [proposed: Helsel 2012].",
+   "**You see where the data end:** “less than the limit” instead of an invented number [BioStat].",
+   "**Answers the question about a legal limit:** the share of samples above it with a CI [BioStat]."
+  ],
+  "cons": [
+   "**No ratios of groups:** the test says that the levels differ, not by how many times [BioStat].",
+   "**Groups and blocks only:** dose or temperature cannot be included, they need Tobit [BioStat].",
+   "**Says little when much is undetected:** if more than half of the samples are below the limit, there is no median [proposed: Helsel 2012]."
+  ],
+  "assumptions": [
+   {
+    "name": "The limit is unrelated to the value",
+    "meaning": "Limits differ because of the instrument or the sample weight, not because a sample is dirty or clean.",
+    "biostat": "Not checked: consult the laboratory report."
+   },
+   {
+    "name": "Samples are independent",
+    "meaning": "Repeated measurements of one sample are not new samples.",
+    "biostat": "Not checked. Average the repeats beforehand; the test accounts for blocks."
+   },
+   {
+    "name": "There are enough detected values",
+    "meaning": "P comes from the χ² distribution, which holds for many findings.",
+    "biostat": "Checked: a note appears when fewer than 5 detected values are expected in a group."
+   }
+  ],
+  "map_intro": [
+   "On the map the method is at the “Detection limit” fork, next to Tobit. Signal R2.17 leads there when the table has cells like “<0.05”.",
+   "Under the Tobit result there is a button that opens this method with the same columns, and the other way round."
+  ],
+  "neighbours": [
+   {
+    "method": "censored_regression",
+    "signals": [
+     "R2.17"
+    ],
+    "when": "you need ratios of groups, dose or other numeric variables",
+    "advantage": "Means with CIs and effects even where much is undetected",
+    "cost": "Rests on the shape of the distribution"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "all samples share one limit and only P is needed",
+    "advantage": "A familiar rank test: undetected values share one rank",
+    "cost": "Does not accept different limits and gives no share above a threshold"
+   },
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "time was measured and some units never had the event",
+    "advantage": "The same curve for right censoring",
+    "cost": "Needs an event column, not a limit"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.17"
+    ],
+    "text": "On these data the map points to the detection limit: it finds the “<0.05” cells by itself."
+   },
+   {
+    "signals": [],
+    "text": "Set the threshold above the detection limit. With a limit of 0.05 the data say nothing about a threshold of 0.01."
+   },
+   {
+    "signals": [],
+    "text": "Run Tobit too. If the medians of the two methods are close, the assumption about the distribution does no harm."
+   }
+  ],
+  "next": "In a report give the share of undetected samples, the median (or “less than the limit”) and the share of samples above the legal limit with a CI. To say by how many times the levels differ, open **[Tobit](method:censored_regression)**.",
+  "sources": {
+   "model": "[proposed: Kaplan & Meier 1958; Gillespie et al. 2010; Peto & Peto 1972].",
+   "pros_cons": "[proposed: Helsel 2012]; [BioStat].",
+   "assumptions": "[proposed: Gillespie et al. 2010; Helsel 2012]; [BioStat]."
+  },
+  "symbols": [
+   "y_flip",
+   "dn_flip",
+   "yp_flip",
+   "OE_km",
+   "V_km",
+   "w_flip",
+   "chi2_stat"
+  ]
+ },
+ "pt": {
+  "description": "Kaplan–Meier com limite de deteção: medianas e quartis para valores «<0.05», proporção de amostras acima do limite legal com IC, comparação de grupos pelo teste de Peto–Peto sem escolher distribuição; o lugar no mapa do BioStat.",
+  "summary": "dá medianas, proporção de amostras acima de um limiar e comparação de grupos com valores abaixo do limite, sem escolher distribuição",
+  "lead": "Parte das amostras está marcada com «<0.05» e a distribuição não é clara: há poucas amostras, ou o Q–Q do Tobit está torto. O Kaplan–Meier não supõe nada sobre a forma. Diz só o que resulta dos dados e para honestamente onde os dados acabam: se mais de metade das amostras está abaixo do limite, a mediana indica-se assim mesmo, «menos de 0.05».",
+  "idea": [
+   "O método foi feito para a sobrevivência, onde se sabe que «o tempo passa de 10 dias». Invertendo a escala, «menos de 0.05» transforma-se no mesmo «mais do que», e serve o cálculo já existente [proposta: Gillespie et al. 2010].",
+   "A curva mostra que proporção das amostras não é superior a cada valor. Só sobe nos valores detetados. Uma amostra «<0.05» não acrescenta degrau, mas conta entre as amostras que se sabe serem baixas.",
+   "Os grupos comparam-se com o teste de Peto–Peto. Em cada valor detetado vê quantos achados desses teria o grupo se os níveis fossem iguais [proposta: Peto & Peto 1972]."
+  ],
+  "formulas": [
+   {
+    "title": "Proporção de amostras não superiores a um valor",
+    "tex": "t_i = -y_i,\\qquad \\hat P(Y \\le y) = \\prod_{y_i > y}\\left(1 - \\frac{d_i}{n_i}\\right)",
+    "text_after": "O produto percorre os valores detetados acima de $y$. $d_i$ é quantas amostras são iguais a $y_i$, $n_i$ quantas não são superiores a ele, contando as não detetadas com limite até $y_i$ [proposta: Kaplan & Meier 1958]."
+   },
+   {
+    "title": "Quantil",
+    "tex": "\\hat y_{p} = \\min\\{y : \\hat P(Y \\le y) \\ge p\\}",
+    "text_after": "A mediana é $p = 0.5$. Se a proporção não detetada em baixo já passa de $p$, o quantil está abaixo do menor limite."
+   },
+   {
+    "title": "Comparação dos grupos",
+    "tex": "\\chi^2 = (\\mathbf O - \\mathbf E)^{\\top}\\,\\mathbf V^{-}\\,(\\mathbf O - \\mathbf E),\\qquad w_i = \\hat P(Y \\le y_i)",
+    "text_after": "$\\mathbf O$ e $\\mathbf E$ são os valores detetados por grupo, observados e esperados, com pesos $w_i$. Os blocos entram como estratos."
+   }
+  ],
+  "example_table": {
+   "note": "Os mesmos dados didáticos do Tobit: resíduos de fungicida, mg/kg, ⟦n_1⟧ amostras aos 3, 7 e 14 dias após o tratamento, limite ⟦lod:.2f⟧. As medianas são ⟦med_1:.2f⟧, ⟦med_2:.2f⟧ e «menos de ⟦lod:.2f⟧»: aos 14 dias ⟦b_3⟧ de ⟦n_3⟧ amostras não foram detetadas. Acima de um limiar de ⟦thr:.1f⟧ mg/kg estão ⟦ab_1:.0f⟧% das amostras aos 3 dias, ⟦ab_2:.0f⟧% aos 7 dias (IC 95% ⟦al_2:.0f⟧–⟦ah_2:.0f⟧%) e nenhuma aos 14 dias. Teste de Peto–Peto: χ² = ⟦chi2:.1f⟧, gl = ⟦df⟧, P ⟦p:p⟧. A média aritmética aos 14 dias está entre ⟦ml_3:.3f⟧ e ⟦mh_3:.3f⟧: os dados não permitem maior precisão. O Tobit daria também a média geométrica deste grupo, mas tirá-la-ia de uma suposição sobre a forma."
+  },
+  "pros": [
+   "**Não é preciso adivinhar a distribuição:** nem lognormal nem outra [proposta: Helsel 2012].",
+   "**Vê-se onde acabam os dados:** «menos do que o limite» em vez de um número inventado [BioStat].",
+   "**Responde à pergunta sobre o limite legal:** a proporção de amostras acima dele com IC [BioStat]."
+  ],
+  "cons": [
+   "**Não há razões entre grupos:** o teste diz que os níveis diferem, mas não quantas vezes [BioStat].",
+   "**Só grupos e blocos:** a dose ou a temperatura não se podem incluir, para isso é preciso o Tobit [BioStat].",
+   "**Diz pouco quando há muito por detetar:** se mais de metade das amostras está abaixo do limite, não há mediana [proposta: Helsel 2012]."
+  ],
+  "assumptions": [
+   {
+    "name": "O limite não está ligado ao próprio valor",
+    "meaning": "Os limites diferem por causa do aparelho ou da massa pesada, e não por a amostra estar suja ou limpa.",
+    "biostat": "Não é verificado: consulte o relatório do laboratório."
+   },
+   {
+    "name": "As amostras são independentes",
+    "meaning": "Medições repetidas da mesma amostra não são amostras novas.",
+    "biostat": "Não é verificado. Calcule antes a média das repetições; o teste tem em conta os blocos."
+   },
+   {
+    "name": "Há valores detetados suficientes",
+    "meaning": "O P vem da distribuição χ², válida para muitos achados.",
+    "biostat": "Verificado: aparece uma nota quando se esperam menos de 5 valores detetados num grupo."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está na bifurcação «Limite de deteção», ao lado do Tobit. O sinal R2.17 conduz lá quando a tabela tem células como «<0.05».",
+   "Por baixo do resultado do Tobit há um botão que abre este método com as mesmas colunas, e vice-versa."
+  ],
+  "neighbours": [
+   {
+    "method": "censored_regression",
+    "signals": [
+     "R2.17"
+    ],
+    "when": "são precisas razões entre grupos, a dose ou outras variáveis numéricas",
+    "advantage": "Médias com IC e efeitos mesmo onde há muito por detetar",
+    "cost": "Assenta na forma da distribuição"
+   },
+   {
+    "method": "kruskal_wallis",
+    "signals": [
+     "B4.8"
+    ],
+    "when": "o limite é o mesmo em todas as amostras e só é preciso o P",
+    "advantage": "Um teste de ordens habitual: os não detetados partilham uma ordem",
+    "cost": "Não aceita limites diferentes nem dá a proporção acima de um limiar"
+   },
+   {
+    "method": "kaplan_meier",
+    "signals": [
+     "R2.15"
+    ],
+    "when": "mediu-se o tempo e em parte das unidades o evento não aconteceu",
+    "advantage": "A mesma curva para censura à direita",
+    "cost": "Precisa de uma coluna do evento, e não de um limite"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "R2.17"
+    ],
+    "text": "Nestes dados o mapa aponta para o limite de deteção: encontra sozinho as células «<0.05»."
+   },
+   {
+    "signals": [],
+    "text": "Indique um limiar acima do limite de deteção. Com um limite de 0.05 os dados nada dizem sobre um limiar de 0.01."
+   },
+   {
+    "signals": [],
+    "text": "Execute também o Tobit. Se as medianas dos dois métodos forem próximas, a suposição sobre a distribuição não prejudica."
+   }
+  ],
+  "next": "No relatório indique a proporção de não detetados, a mediana (ou «menos do que o limite») e a proporção de amostras acima do limite legal com IC. Para dizer quantas vezes diferem os níveis, abra o **[Tobit](method:censored_regression)**.",
+  "sources": {
+   "model": "[proposta: Kaplan & Meier 1958; Gillespie et al. 2010; Peto & Peto 1972].",
+   "pros_cons": "[proposta: Helsel 2012]; [BioStat].",
+   "assumptions": "[proposta: Gillespie et al. 2010; Helsel 2012]; [BioStat]."
+  },
+  "symbols": [
+   "y_flip",
+   "dn_flip",
+   "yp_flip",
+   "OE_km",
+   "V_km",
+   "w_flip",
+   "chi2_stat"
+  ]
+ }
+}

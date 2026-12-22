@@ -1721,6 +1721,28 @@ CATALOG: list[MethodSpec] = [
         description="Остатки пестицидов, металлы, микотоксины: средние и сравнение групп, когда часть значений «<0.05».",
     ),
     MethodSpec(
+        method="censored_km",
+        label="Каплан–Мейер с пределом обнаружения",
+        group="Предел обнаружения",
+        slots={"value": _FACTOR, "below": _FACTOR, "group": _FACTOR, "block": _FACTOR},
+        slot_labels={
+            "value": "Измерение («<0.05» — ниже предела)",
+            "below": "Признак «ниже предела», если он в отдельной колонке (необязательно)",
+            "group": "Колонка групп (необязательно)",
+            "block": "Блоки (необязательно)",
+        },
+        optional_slots=("below", "group", "block"),
+        params=[
+            Param("lod", "Предел обнаружения: числа не больше него — «ниже предела» (пусто — из ячеек «<…»)", "text", ""),
+            Param("thresholds", "Доля проб выше порогов, например ПДК (через ;)", "text", ""),
+            Param("rank_test", "Сравнение групп", "select", "peto", options=["peto", "logrank"]),
+            Param("below_value", "Какое значение признака — «ниже предела» (пусто — определить)", "text", ""),
+            Param("correction", "Поправка для пар групп", "select", "holm", options=["holm", "bonferroni", "fdr"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Медианы, доля проб выше ПДК и сравнение групп со значениями «<0.05» — без выбора распределения.",
+    ),
+    MethodSpec(
         method="cluster_analysis",
         label="Иерархический кластерный анализ (Уорд)",
         group="Связь переменных",

@@ -22,7 +22,7 @@ from typing import Any, Callable
 import numpy as np
 
 from core.validation.messages import msg
-from core.validation.types import is_missing, parse_number
+from core.validation.types import below_limit, is_missing, parse_number
 
 STRONG, HINT = "strong", "hint"
 _ERROR_LIMIT = 200  # символов текста исключения в ответе recognize()
@@ -36,6 +36,9 @@ _FACTOR_SLOTS = ("group", "factor_a")
 # Назначена колонка события — отклик стал временем с цензурой: правила о средних, счётах и
 # нормальности к нему не относятся, остаются только правила выживаемости.
 _TIME_TO_EVENT_RULES = frozenset({"R2.15", "R2.16"})
+# В отклике есть «<0.05» или назначен признак «ниже предела»: остальные правила увидели бы только
+# обнаруженные значения (нормальность, разброс, средние) и посоветовали бы методы, которые их не читают.
+_LIMIT_RULES = frozenset({"R2.17"})
 
 
 @dataclass(frozen=True)
@@ -135,6 +138,16 @@ class Context:
         """Метки колонки по строкам; пропуск → "" (разбор один раз на вызов)."""
         return self.memo(f"labels:{column}", lambda: [
             "" if is_missing(v) else v.strip() for v in self.table.column_values(column)])
+
+    def limit_cells(self, column: str) -> list[str]:
+        """Ячейки «<0.05» колонки — значения ниже предела обнаружения."""
+        decimal = self.table.dialect.decimal
+        return self.memo(f"limits:{column}", lambda: [
+            v.strip() for v in self.table.column_values(column) if below_limit(v, decimal) is not None])
+
+    def has_limits(self) -> bool:
+        """Отклик с ячейками «<0.05» или назначенная колонка-признак «ниже предела»."""
+        return bool(self.role("below") or (self.response and self.limit_cells(self.response)))
 
     def columns_of(self, kind: str) -> list[str]:
         """Имена колонок определённого типа (numeric, categorical …)."""
@@ -254,6 +267,8 @@ def recognize(table: Any, roles: dict[str, str] | None = None,
                 or (cls is None and rec.cls == OUTCOME):
             continue
         if ctx.role("event") and rec.id not in _TIME_TO_EVENT_RULES:
+            continue
+        if ctx.has_limits() and rec.id not in _LIMIT_RULES:
             continue
         try:
             signal = rec.fn(ctx)

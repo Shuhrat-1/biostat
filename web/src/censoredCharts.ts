@@ -89,3 +89,79 @@ export function censoredSummary(p: Censored, t: T): string {
   return p.groups.map((g) => `${g.name ? `${g.name}: ` : ""}${t("plots.censored.seen")} ${g.seen.length}/${g.seen.length + g.limits.length}, `
     + `${t("lod.mean")} ${g.mean === null ? "—" : short(g.mean)}`).join("; ");
 }
+
+// --- Каплан–Мейер: доля проб не выше значения -------------------------------------------------
+
+export type Cdf = NonNullable<PlotBundle["cdf"]>;
+type CdfGroup = Cdf["groups"][number];
+const MAX_BANDS = 3; // полос больше — они закрывают кривые
+
+/** Ступеньки вправо: доля держится до следующего значения; i — столбец (1 — доля, 2 и 3 — ДИ). */
+function stairs(g: CdfGroup, i: 1 | 2 | 3, end: number): [number, number][] {
+  const rows = g.steps.filter((r) => r[i] !== null).map((r) => [r[0], r[i]] as [number, number]);
+  const out = rows.flatMap(([x, y], k) => (k ? [[x, rows[k - 1][1]], [x, y]] : [[x, y]]) as [number, number][]);
+  // Левее первого значения доля известна, только когда всё обнаружено: кривая встаёт с нуля.
+  if (g.unresolved < 1e-9 && rows.length) out.unshift([rows[0][0], 0]);
+  return rows.length ? [...out, [end, rows[rows.length - 1][1]]] : out;
+}
+
+function shareAt(g: CdfGroup, x: number): number | null {
+  const past = g.steps.filter((r) => (r[0] as number) <= x);
+  return past.length ? (past[past.length - 1][1] as number) : g.unresolved < 1e-9 ? 0 : null;
+}
+
+function cdfBand(g: CdfGroup, color: string, end: number): object {
+  const outline = [...stairs(g, 3, end), ...stairs(g, 2, end).reverse()];
+  return { type: "custom", silent: true, z: 1, clip: true, data: [[outline[0]?.[0] ?? end, 0]],
+    renderItem: (_: unknown, api: any) => ({ type: "polygon", shape: { points: outline.map((q) => api.coord(q)) },
+      style: { fill: color, opacity: 0.12 } }) };
+}
+
+function cdfOption(p: Cdf, t: T): echarts.EChartsCoreOption {
+  const single = p.groups.length === 1;
+  const all = [...p.groups.flatMap((g) => g.steps.map((r) => r[0] as number)), ...p.thresholds.filter((v) => !p.log || v > 0)];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const pad = (hi - lo) * 0.04 || 1;
+  const min = p.log ? lo / 1.25 : lo - pad, max = p.log ? hi * 1.25 : hi + pad;
+  const axis = { axisLabel: { color: chart.axis }, nameTextStyle: { color: chart.axis },
+    axisLine: { lineStyle: { color: chart.axisLine } }, splitLine: { lineStyle: { color: chart.grid } } };
+  const lines: Record<string, unknown>[] = p.groups.map((g, i) => ({ name: single ? t("plots.cdf.y") : g.name, type: "line", z: 3,
+    showSymbol: false, data: stairs(g, 1, max), itemStyle: { color: seriesStyle(i).color },
+    lineStyle: { color: seriesStyle(i).color, width: 2.2, type: seriesStyle(i).lineType } }));
+  lines[0].markLine = { silent: true, symbol: "none", label: { show: false }, data: [
+    { yAxis: 0.5, lineStyle: { color: chart.ref, type: "dashed", width: 1 } },
+    ...p.thresholds.map((v) => ({ xAxis: v, lineStyle: { color: chart.outlier, type: "solid", width: 1.2 } }))] };
+  const marks = p.groups.map((g, i) => ({ name: single ? t("plots.cdf.y") : g.name, type: "scatter", symbol: "triangle", symbolRotate: 180,
+    symbolSize: 9, z: 4, silent: true, data: g.limits,
+    itemStyle: { color: "#ffffff", borderColor: seriesStyle(i).color, borderWidth: 1.5 } }));
+  const bands = p.groups.length <= MAX_BANDS ? p.groups.map((g, i) => cdfBand(g, seriesStyle(i).color, max)) : [];
+  return {
+    animation: false,
+    legend: { show: !single, type: "scroll", top: 0, textStyle: { color: chart.axis }, data: p.groups.map((g) => g.name) },
+    grid: { left: 58, right: 24, top: single ? 16 : 36, bottom: 50 },
+    tooltip: { trigger: "axis", axisPointer: { type: "line", snap: false }, formatter: (qs: any) => {
+      const at = Number((Array.isArray(qs) ? qs[0] : qs)?.axisValue);
+      if (!Number.isFinite(at)) return "";
+      return `<b>${esc(p.value_name)} ${short(at)}</b><br/>` + p.groups.map((g, i) => {
+        const v = shareAt(g, at);
+        return `<span style="color:${seriesStyle(i).color}">●</span> ${single ? "" : `${esc(g.name)}: `}${v === null ? "—" : `${(100 * v).toFixed(0)}%`}`;
+      }).join("<br/>");
+    } },
+    xAxis: { type: p.log ? "log" : "value", ...(p.log ? { logBase: max / min > 200 ? 10 : 2 } : {}), min, max, name: p.value_name,
+      nameLocation: "middle", nameGap: 28, ...axis, splitLine: { show: false },
+      axisLabel: { color: chart.axis, showMinLabel: false, showMaxLabel: false, hideOverlap: true, formatter: short } },
+    yAxis: { type: "value", min: 0, max: 1, name: t("plots.cdf.y"), nameLocation: "middle", nameGap: 40, ...axis,
+      axisLine: { onZero: false, lineStyle: { color: chart.axisLine } }, axisLabel: { color: chart.axis, formatter: (v: number) => `${Math.round(100 * v)}%` } },
+    series: [...bands, ...lines, ...marks],
+  };
+}
+
+export function cdfItems(p: Cdf, t: T) {
+  return [{ key: "cdf", title: t("plots.cdf"), option: cdfOption(p, t), height: 390 }];
+}
+
+/** Сводка для диктора: медиана каждой группы или «ниже предела». */
+export function cdfSummary(p: Cdf, t: T): string {
+  return p.groups.map((g) => `${g.name ? `${g.name}: ` : ""}${t("lod.median")} `
+    + (g.median === null ? `< ${short(g.steps[0][0] as number)}` : short(g.median))).join("; ");
+}

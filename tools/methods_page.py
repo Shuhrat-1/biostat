@@ -443,6 +443,13 @@ BIOSTAT_RULES = [
           "result carries a warning that the P values are slightly too small.",
           "Regressão com limite de deteção: se o número de linhas menos o número de coeficientes for inferior a 20, o "
           "resultado traz um aviso de que os P são um pouco pequenos demais."),
+    _rule(["_MIN_EXPECTED = 5  # ожидаемых обнаруженных значений в группе меньше"],
+          "Каплан–Мейер с пределом обнаружения: если в какой-то группе тест ожидает меньше 5 обнаруженных значений, "
+          "результат сопровождается пометкой, что P по χ² приближённый.",
+          "Kaplan–Meier with a detection limit: if the test expects fewer than 5 detected values in a group, the result "
+          "carries a note that the χ² P is approximate.",
+          "Kaplan–Meier com limite de deteção: se o teste esperar menos de 5 valores detetados num grupo, o resultado "
+          "traz uma nota de que o P de χ² é aproximado."),
 ]
 
 

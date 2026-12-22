@@ -182,6 +182,7 @@ const METHOD_MODULES: Record<string, string> = {
   kaplan_meier: "core.stats.survival",
   cox_regression: "core.stats.cox",
   censored_regression: "core.stats.tobit",
+  censored_km: "core.stats.censored_km",
   mean_ci: "core.stats.descriptive",
   one_sample_t: "core.stats.hypothesis",
   two_sample_t: "core.stats.hypothesis",
@@ -385,7 +386,7 @@ const CLUSTER_METHODS = new Set(["cluster_analysis"]);
 /** Отклик и признаки-причины; сорт — по желанию (расчёт по средним). */
 const PATH_METHODS = new Set(["path_analysis"]);
 /** Слоты уходят именами колонок вместе с таблицей. */
-const TABLE_METHODS = new Set(["cox_regression", "censored_regression"]);
+const TABLE_METHODS = new Set(["cox_regression", "censored_regression", "censored_km"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -704,7 +705,7 @@ export const R_METHODS = new Set([
   "kruskal_wallis", "principal_components", "manova", "discriminant_analysis",
   "cluster_analysis", "strip_plot_anova", "stability_regression",
   "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
-  "cox_regression", "censored_regression",
+  "cox_regression", "censored_regression", "censored_km",
 ]);
 
 /** Тупики карты с R-скриптом (core/export_r.py, DEAD_ENDS): расчёт в R без сверки. */
@@ -926,7 +927,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   }
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "kaplan_meier" || method === "cox_regression") return ["value", "event"];
-  if (method === "censored_regression") return ["value"];
+  if (method === "censored_regression" || method === "censored_km") return ["value"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
   if (method === "heritability") return ["value", "factor_a"];
   if (method === "gge_biplot" || method === "ammi_analysis" || method === "stability_regression") {
@@ -1009,6 +1010,9 @@ export interface PlotBundle {
   /** Предел обнаружения: seen — обнаруженные значения, limits — пределы вместо ненайденных, mean — среднее с ДИ. */
   censored?: { value_name: string; log: boolean;
     groups: { name: string; seen: number[]; limits: number[]; mean: number | null; lower: number | null; upper: number | null }[] };
+  /** Доля проб не выше y: steps — [y, доля, нижняя, верхняя] по возрастанию, limits — [предел, доля]. */
+  cdf?: { value_name: string; log: boolean; thresholds: number[];
+    groups: { name: string; steps: (number | null)[][]; limits: number[][]; median: number | null; unresolved: number }[] };
   /** Кокс: остатки Шёнфельда + β против времени; level — β, smooth — loess. */
   schoenfeld?: { name: string; time_name: string; points: number[][]; level: number; smooth: number[][] | null }[];
   /** Путевой анализ: paths[i][j] — вклад признака i через j (диагональ — прямой эффект), r — с откликом. */

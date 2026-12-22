@@ -1,15 +1,17 @@
 /**
- * Регрессия с пределом обнаружения (core/stats/tobit.py): средние групп, сравнения, числовые
- * переменные и равенство разброса. При логнормальном распределении эффекты — отношения.
+ * Предел обнаружения: регрессия Тобита (core/stats/tobit.py) — средние групп, сравнения, числовые
+ * переменные, равенство разброса; Каплан–Мейер (core/stats/censored_km.py) — квантили, доли выше порогов,
+ * пары групп. LinkCensored — переход между ними с теми же колонками.
  */
 import { pText } from "./conclusion";
 import { useT } from "./i18n";
-import type { StatResult } from "./pyodide/bridge";
+import type { ColumnSelection, StatResult } from "./pyodide/bridge";
 import { c } from "./styles";
 import { Table } from "./SurvivalTables";
 
 type Raw = Record<string, any>;
 export const CENSORED_METHOD = "censored_regression";
+export const CENSORED_KM_METHOD = "censored_km";
 
 const known = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const num = (v: unknown) => (known(v) ? String(Number(v.toPrecision(4))).replace("-", "−") : "—");
@@ -50,5 +52,63 @@ export function CensoredTables({ result }: { result: StatResult }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Квантиль или «< наименьшего предела», когда ниже него слишком много проб. */
+const quantile = (v: unknown, g: Raw) => (known(v) ? num(v) : `< ${num(g.floor)}`);
+
+function mean(g: Raw): string {
+  if (!known(g.mean_low)) return `≤ ${num(g.mean_high)}`;
+  const [low, high] = [num(g.mean_low), num(g.mean_high)];
+  return low === high ? low : `${low} … ${high}`;
+}
+
+const percent = (v: unknown) => (known(v) ? `${(100 * v).toFixed(1)}%` : "—");
+
+export function CensoredKmTables({ result }: { result: StatResult }) {
+  const t = useT();
+  const par = result.parameters as Raw;
+  if (!par.groups?.length) return null;
+  const ci = t("km.ci").replace("{level}", String(Number((100 * (1 - Number(par.alpha ?? 0.05))).toFixed(1))));
+  const shareAbove = (r: Raw) => (known(r.share_above) ? percent(r.share_above)
+    : t("lod.atLeast").replace("{p}", (100 * Number(r.at_least ?? 0)).toFixed(0)));
+  return (
+    <div style={{ margin: "0.4rem 0 0.9rem" }}>
+      <Table title={t("lod.quantiles")} note={t("lod.quantilesNote")
+        + (par.n_strata ? ` ${t("km.strata").replace("{n}", String(par.n_strata))}` : "")}
+        head={[t("km.group"), "n", t("lod.below"), "25%", t("lod.median"), ci, "75%", t("lod.arith")]}
+        rows={par.groups.map((g: Raw) => [g.group, g.n, share(g), quantile(g.q25, g), quantile(g.median, g),
+          known(g.ci_upper) ? (known(g.ci_lower) ? `${num(g.ci_lower)} … ${num(g.ci_upper)}` : `≤ ${num(g.ci_upper)}`) : "—",
+          quantile(g.q75, g), mean(g)])} />
+      {par.above?.length > 0 && (
+        <Table title={t("lod.above")} note={par.above.some((r: Raw) => !known(r.share_above)) ? t("lod.aboveNote") : undefined}
+          head={[t("km.group"), t("lod.threshold"), t("lod.share"), ci]}
+          rows={par.above.map((r: Raw) => [r.group, num(r.threshold), shareAbove(r),
+            known(r.ci_lower) && known(r.ci_upper) ? `${percent(r.ci_lower)} … ${percent(r.ci_upper)}` : "—"])} />
+      )}
+      {par.pairwise && (
+        <Table title={t("km.pairs")} head={[t("km.pair"), "χ²", "P", t("km.pAdj")]}
+          rows={par.pairwise.map((r: Raw) => [`${r.group1} – ${r.group2}`, known(r.chi2) ? r.chi2.toFixed(3) : "—", p(r.p), p(r.p_adjusted)])} />
+      )}
+    </div>
+  );
+}
+
+/** Кнопка под результатом: другой метод с теми же колонками, пределом и значением признака. */
+export function LinkCensored({ result, columns, parameters, onOpenMethod }: {
+  result: StatResult; columns?: Record<string, unknown>; parameters?: Record<string, unknown>;
+  onOpenMethod: (method: string, columns: ColumnSelection, preset?: Record<string, string>) => void;
+}) {
+  const t = useT();
+  const toKm = result.method === CENSORED_METHOD;
+  if ((!toKm && result.method !== CENSORED_KM_METHOD) || !columns || !(result.parameters as Raw).groups) return null;
+  const preset = Object.fromEntries(["lod", "below_value"].map((k) => [k, String(parameters?.[k] ?? "")]));
+  return (
+    <p style={{ margin: "0.4rem 0 0.8rem", fontSize: "0.88rem" }}>
+      <button type="button" onClick={() => onOpenMethod(toKm ? CENSORED_KM_METHOD : CENSORED_METHOD, columns as ColumnSelection, preset)}
+        style={{ border: "none", background: "transparent", color: c.accent, textDecoration: "underline",
+          cursor: "pointer", padding: 0, font: "inherit" }}>{t(toKm ? "lod.toKm" : "lod.toTobit")}</button>
+    </p>
   );
 }

@@ -740,6 +740,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "censored_km" and params.get("curve"):
+        out["cdf"] = _cdf(params)
     if method == "censored_regression" and params.get("groups"):
         out.update(_censored(params))
     if method == "cox_regression" and params.get("hazard_ratios"):
@@ -809,6 +811,18 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _cdf(params: dict) -> dict:
+    """Ступеньки доли проб не выше y по группам и пределы ненайденных значений на кривой."""
+    groups = []
+    for g in params["groups"]:
+        own = [r for r in params["curve"] if r.get("group", "") == g["group"]]
+        groups.append({"name": g["group"], "median": g["median"], "unresolved": g["unresolved"],
+                       "steps": [[r["value"], r["cdf"], r["ci_lower"], r["ci_upper"]] for r in own],
+                       "limits": [[r["value"], r["cdf"]] for r in own if r["below"]]})
+    return {"value_name": params["value_name"], "log": all(r["value"] > 0 for r in params["curve"]), "groups": groups,
+            "thresholds": sorted({r["threshold"] for r in params.get("above") or []})}
 
 
 def _censored(params: dict) -> dict:

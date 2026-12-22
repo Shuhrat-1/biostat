@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Каплан–Мейер с пределом обнаружения — BioStat</title>
+    <meta name="description" content="Каплан–Мейер с пределом обнаружения: медианы и квартили для значений «&lt;0.05», доля проб выше ПДК с ДИ, сравнение групп тестом Пето–Пето без выбора распределения; место на карте BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/ru/methods/censored_km/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/censored_km/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/censored_km/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/censored_km/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/censored_km/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Вернуться в BioStat</a><span><a href="/methods/censored_km/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/censored_km/" hreflang="ru" lang="ru" aria-current="page">Русский</a> · <a href="/pt/methods/censored_km/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Навигация"><a href="/">BioStat</a> › <a href="/ru/methods/">Методы и проверка</a> › <a href="/ru/methods/#group-detection-limit">Предел обнаружения</a> › Каплан–Мейер с пределом обнаружения</nav>
+  <h1>Каплан–Мейер с пределом обнаружения</h1>
+  <p class="lead">Часть проб помечена «&lt;0.05», а распределение непонятно: проб мало или Q–Q у Тобита кривой. Каплан–Мейер ничего не предполагает о форме. Он говорит только то, что следует из данных, и честно останавливается там, где данные кончились: если больше половины проб ниже предела, медиана так и называется — «меньше 0.05».</p>
+  <section id="idea">
+    <h2>Идея</h2>
+    <p>Метод придуман для выживаемости, где известно «время больше 10 дней». Если перевернуть шкалу, «меньше 0.05» превращается в то же самое «больше», и годится готовый расчёт [предл.: Gillespie et al. 2010].</p>
+    <p>Кривая показывает, какая доля проб не выше каждого значения. Она поднимается только в обнаруженных значениях. Проба «&lt;0.05» не добавляет ступеньки, но входит в число проб, о которых известно, что они низкие.</p>
+    <p>Группы сравнивает тест Пето–Пето. В каждом обнаруженном значении он смотрит, сколько таких находок пришлось бы на группу при одинаковых уровнях [предл.: Peto &amp; Peto 1972].</p>
+  </section>
+  <section id="model">
+    <h2>Модель и формулы</h2>
+    <details class="glossary" id="symbols">
+      <summary>Все обозначения на странице</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Символ</th><th>Значение</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i,\ t_i</annotation></semantics></math></span></td><td>значение или предел пробы <i>i</i> и то же число на перевёрнутой шкале</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i,\ n_i</annotation></semantics></math></span></td><td>сколько проб обнаружено ровно на уровне <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i</annotation></semantics></math></span> и сколько проб не выше него</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>^</mo></mover><mi>p</mi></msub></mrow><annotation encoding="application/x-tex">\hat y_p</annotation></semantics></math></span></td><td>квантиль: значение, не выше которого доля <i>p</i> проб</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo separator="true">,</mo><mtext> </mtext><mi mathvariant="bold">E</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>E</mi><mi>g</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>n</mi><mrow><mi>g</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf O,\ \mathbf E,\ E_g,\ n_{gi}</annotation></semantics></math></span></td><td>события по группам — наблюдаемые и ожидаемые при одинаковых кривых; объекты группы <i>g</i> под риском в момент <i>i</i></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup></mrow><annotation encoding="application/x-tex">\mathbf V^{-}</annotation></semantics></math></span></td><td>обобщённая обратная к ковариационной матрице <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf O - \mathbf E</annotation></semantics></math></span></td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">w_i</annotation></semantics></math></span></td><td>вес теста Пето–Пето в точке <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i</annotation></semantics></math></span>; у лог-ранга все веса равны 1</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\chi^2</annotation></semantics></math></span></td><td>статистика хи-квадрат: сумма квадратов расхождений наблюдённых и ожидаемых частот, делённых на ожидаемые</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">Те же обозначения на всех страницах методов — <a href="/ru/methods/symbols/">общий словарь символов</a>.</p>
+    </details>
+    <h3>Доля проб не выше значения</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>=</mo><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Y</mi><mo>≤</mo><mi>y</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>&gt;</mo><mi>y</mi></mrow></munder><mrow><mo fence="true">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>d</mi><mi>i</mi></msub><msub><mi>n</mi><mi>i</mi></msub></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">t_i = -y_i,\qquad \hat P(Y \le y) = \prod_{y_i &gt; y}\left(1 - \frac{d_i}{n_i}\right)</annotation></semantics></math></span></div>
+    <p>Произведение идёт по обнаруженным значениям выше <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span>. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i</annotation></semantics></math></span> — сколько проб равно <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">n_i</annotation></semantics></math></span> — сколько проб не выше него, считая ненайденные с пределом не больше <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">y_i</annotation></semantics></math></span> [предл.: Kaplan &amp; Meier 1958].</p>
+    <h3>Квантиль</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>y</mi><mo>^</mo></mover><mi>p</mi></msub><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">{</mo><mi>y</mi><mo>:</mo><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Y</mi><mo>≤</mo><mi>y</mi><mo stretchy="false">)</mo><mo>≥</mo><mi>p</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\hat y_{p} = \min\{y : \hat P(Y \le y) \ge p\}</annotation></semantics></math></span></div>
+    <p>Медиана — при <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">p = 0.5</annotation></semantics></math></span>. Если доля ненайденных снизу уже больше <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span>, квантиль меньше наименьшего предела.</p>
+    <h3>Сравнение групп</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>χ</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mtext> </mtext><msup><mi mathvariant="bold">V</mi><mo lspace="0em" rspace="0em">−</mo></msup><mtext> </mtext><mo stretchy="false">(</mo><mi mathvariant="bold">O</mi><mo>−</mo><mi mathvariant="bold">E</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mover accent="true"><mi>P</mi><mo>^</mo></mover><mo stretchy="false">(</mo><mi>Y</mi><mo>≤</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\chi^2 = (\mathbf O - \mathbf E)^{\top}\,\mathbf V^{-}\,(\mathbf O - \mathbf E),\qquad w_i = \hat P(Y \le y_i)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">O</mi></mrow><annotation encoding="application/x-tex">\mathbf O</annotation></semantics></math></span> и <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">E</mi></mrow><annotation encoding="application/x-tex">\mathbf E</annotation></semantics></math></span> — обнаруженные значения по группам, наблюдаемые и ожидаемые, с весами <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">w_i</annotation></semantics></math></span>. Блоки входят как страты.</p>
+    <h3>На примере</h3>
+    <p class="note">Те же учебные данные, что и у Тобита: остатки фунгицида, мг/кг, по 14 проб через 3, 7 и 14 дней после обработки, предел 0.05. Медианы — 0.38, 0.11 и «меньше 0.05»: через 14 дней не обнаружены 10 проб из 14. Выше порога 0.2 мг/кг через 3 дня 79% проб, через 7 дней 21% (95% ДИ 7–53%), через 14 дней ни одной. Тест Пето–Пето: χ² = 42.5, df = 2, P &lt; 0.001. Среднее арифметическое через 14 дней лежит между 0.023 и 0.059: точнее данные не позволяют. Тобит назвал бы и среднее геометрическое этой группы, но взял бы его из предположения о форме.</p>
+    <p class="src">[предл.: Kaplan &amp; Meier 1958; Gillespie et al. 2010; Peto &amp; Peto 1972].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Сильные и слабые стороны</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Сильные стороны</h3>
+        <ul>
+      <li><b>Не нужно угадывать распределение:</b> ни логнормального, ни какого-либо другого [предл.: Helsel 2012].</li>
+      <li><b>Видно, где данные кончились:</b> вместо выдуманного числа — «меньше предела» [BioStat].</li>
+      <li><b>Отвечает на вопрос о норме:</b> доля проб выше ПДК с ДИ [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Слабые стороны</h3>
+        <ul>
+      <li><b>Нет отношений групп:</b> тест говорит, что уровни различаются, а во сколько раз — нет [BioStat].</li>
+      <li><b>Только группы и блоки:</b> дозу или температуру не включить, для них нужен Тобит [BioStat].</li>
+      <li><b>При многих ненайденных мало что скажет:</b> если ниже предела больше половины проб, медианы нет [предл.: Helsel 2012].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[предл.: Helsel 2012]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Допущения</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Допущение</th><th>Что значит</th><th>Как проверяет BioStat</th></tr></thead>
+      <tbody>
+<tr><td>Предел не связан с самим значением</td><td>Разные пределы — из-за прибора или навески, а не потому, что проба грязная или чистая.</td><td>Не проверяется: сверьтесь с протоколом лаборатории.</td></tr>
+<tr><td>Пробы независимы</td><td>Повторные измерения одной пробы — не новые пробы.</td><td>Не проверяется. Усредните повторы заранее; блоки учитывает тест.</td></tr>
+<tr><td>Обнаруженных значений достаточно</td><td>P берётся из распределения χ², оно верно при большом числе находок.</td><td>Проверяется: если в группе ожидается меньше 5 обнаруженных значений, будет пометка.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[предл.: Gillespie et al. 2010; Helsel 2012]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Как метод выбирает карта</h2>
+    <h3>Путь к листу</h3>
+    <div class="path" aria-label="Путь по карте"><span>Анализ отклика</span>›<span>Предел обнаружения (цензурирование)</span>›<span class="here">Медианы и доля выше порога без выбора распределения (Каплан–Мейер)</span></div>
+    <p>На карте метод стоит на развилке «Предел обнаружения», рядом с Тобитом. Сигнал R2.17 ведёт туда, когда в таблице есть ячейки вида «&lt;0.05».</p>
+    <p>Под результатом Тобита есть кнопка, которая открывает этот метод с теми же колонками, и наоборот.</p>
+    <h3>Соседи на карте: когда выигрывают они</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Сосед</th><th>Когда карта ведёт туда</th><th>Чем сосед лучше здесь</th><th>Чем платит</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/ru/methods/censored_regression/" title="Открыть описание метода">Группы и регрессия с пределом обнаружения (Тобит)</a></td><td><span class="sig">R2.17</span> нужны отношения групп, доза или другие числовые переменные</td><td>Средние с ДИ и эффекты даже там, где много ненайденных</td><td>Держится на форме распределения</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/kruskal_wallis/" title="Открыть описание метода">Тест Краскела-Уоллиса (непараметрический)</a></td><td><span class="sig">B4.8</span> (подсказка) предел один на все пробы, и нужен только P</td><td>Привычный ранговый тест: ненайденные делят один ранг</td><td>Не примет разные пределы и не даст доли выше порога</td></tr>
+<tr><td><a class="mlink" href="/ru/methods/kaplan_meier/" title="Открыть описание метода">Каплан–Мейер и лог-ранговый тест</a></td><td><span class="sig">R2.15</span> измеряли время, и у части объектов событие не наступило</td><td>Та же кривая для цензуры справа</td><td>Нужна колонка события, а не предел</td></tr>
+</tbody>
+    </table></div>
+    <h3>Что карта проверит на этом листе</h3>
+    <ul>
+      <li><span class="sig">R2.17</span> На этих данных карта указывает на предел обнаружения: ячейки «&lt;0.05» она находит сама.</li>
+      <li> Порог задавайте выше предела обнаружения. Про порог 0.01 при пределе 0.05 данные ничего не говорят.</li>
+      <li> Запустите и Тобит. Если медианы двух методов близки, предположение о распределении не мешает.</li>
+    </ul>
+    <h3>Что дальше</h3>
+    <p>В отчёте назовите долю ненайденных, медиану (или «меньше предела») и долю проб выше нормы с ДИ. Чтобы сказать, во сколько раз уровни различаются, откройте <b><a class="mlink" href="/ru/methods/censored_regression/" title="Открыть описание метода">Тобит</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Источники</summary>
+    <ul>
+      <li>Источник: предл.: Gillespie et al. 2010; Helsel 2012</li>
+      <li>Тестов, вызывающих метод: 11</li>
+      <li>Ссылок на книги в тестах нет</li>
+      <li>Независимая сверка (R, survival::survfit + survdiff, 22.12.2026): на перевёрнутой шкале M − y: квантили и ДИ медианы, доля выше порога — survfit(conf.type = &quot;log-log&quot;); χ² и P, в том числе по блокам, — survdiff; пары — p.adjust</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=censored_km&amp;lang=ru">Проверить метод в калькуляторе →</a></p>
+  <div class="pager"><a href="/ru/methods/censored_regression/"><small>← Предыдущий</small>Группы и регрессия с пределом обнаружения (Тобит)</a></div>
+</article>
+<aside class="toc" aria-label="На этой странице">
+  <b>На странице</b>
+  <a href="#idea">Идея</a>
+  <a href="#model">Модель и формулы</a>
+  <a href="#symbols">Обозначения</a>
+  <a href="#pros-cons">Сильные и слабые стороны</a>
+  <a href="#assumptions">Допущения</a>
+  <a href="#map">Как выбирает карта</a>
+  <a href="#sources">Источники</a>
+  <a href="/?method=censored_km&amp;lang=ru">Проверить метод в калькуляторе →</a>
+  <a class="toc-back" href="/ru/methods/#censored_km">↑ К списку методов</a>
+</aside>
+<a class="to-list" href="/ru/methods/#censored_km" aria-label="К списку методов">↑</a>
+</div>
+      <footer><a href="/ru/privacy/">Конфиденциальность</a> · <a href="/ru/terms/">Условия</a> · <a href="/ru/methods/">Методы и проверка</a> · <a href="/LICENSE.txt">Лицензия Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>
