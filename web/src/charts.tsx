@@ -32,6 +32,7 @@ import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stability
 import { pathItems, pathSummary } from "./pathCharts";
 import { blandItems, blandSummary } from "./blandCharts";
 import { cochranItems, cochranSummary } from "./cochranCharts";
+import { kendallItems, kendallSummary } from "./kendallCharts";
 import { partialItems, partialNote, partialSummary } from "./partialCharts";
 import { iccItems, iccSummary } from "./iccCharts";
 import { raterItems, raterSummary } from "./kappaCharts";
@@ -1487,6 +1488,7 @@ function summaryItems(bundle: PlotBundle, t: T): Item[] {
     : bundle.bland ? blandItems(bundle.bland, t)
     : bundle.cochran ? cochranItems(bundle.cochran, t)
     : bundle.partial ? partialItems(bundle.partial, t)
+    : bundle.kendall ? kendallItems(bundle.kendall, t, bundle.axis_names)
     : bundle.stability ? stabilityItems(bundle.stability, t) : [];
   if (bundle.interaction) {
     const g = bundle.interaction;
@@ -1630,6 +1632,7 @@ export function chartSummary(key: string, bundle: PlotBundle, t: T): string | nu
   if (key.startsWith("lda_") && bundle.lda) return ldaSummary(key, bundle.lda);
   if (key.startsWith("path_") && bundle.path) return pathSummary(key, bundle.path, t);
   if (key.startsWith("bland_") && bundle.bland) return blandSummary(key, bundle.bland, t);
+  if (key === "kendall_line" && bundle.kendall) return kendallSummary(bundle.kendall, t);
   if (key.startsWith("partial_") && bundle.partial) return partialSummary(key, bundle.partial);
   if (key.startsWith("cochran_") && bundle.cochran) return cochranSummary(key, bundle.cochran, t);
   if (key.startsWith("icc_") && bundle.icc) return iccSummary(key, bundle.icc, t);
@@ -1705,7 +1708,7 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key === "cdf") notes.push(t("plots.note.cdf"));
   if (key === "serial_line" || key === "serial_acf" || key === "raters_table" || key === "raters_use"
     || key === "icc_objects" || key === "icc_shift" || key === "bland_limits" || key === "bland_line"
-    || key === "cochran_shares" || key === "cochran_answers") notes.push(t(`plots.note.${key}`));
+    || key === "kendall_line" || key === "cochran_shares" || key === "cochran_answers") notes.push(t(`plots.note.${key}`));
   if (key === "qq" && bundle.censored) notes.push(t("plots.note.censoredQq"));
   if (key === "predictive") notes.push(t("plots.note.predictive"));
   if (key === "schoenfeld_0") notes.push(t("plots.note.schoenfeld"));

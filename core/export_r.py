@@ -1486,6 +1486,73 @@ def _partial_controls(par: dict, st: dict, terms: dict[str, str], everything: st
     return lines
 
 
+_KENDALL_EXACT = [  # несогласованные пары при H0: сумма независимых статистик Манна–Уитни по группам совпадений
+    "null_d <- function(sizes) {",
+    "  p <- 1; before <- 0",
+    "  for (m in sizes) {",
+    "    if (before > 0) {",
+    "      u <- dwilcox(0:(before * m), before, m); out <- numeric(length(p) + length(u) - 1)",
+    "      for (j in seq_along(u)) { at <- j:(j + length(p) - 1); out[at] <- out[at] + p * u[j] }",
+    "      p <- out",
+    "    }",
+    "    before <- before + m",
+    "  }",
+    "  p",
+    "}",
+]
+
+
+def _kendall(run: dict, ctx: Ctx) -> list[str] | None:
+    """Кендалл: cor и cor.test; точный P при совпадениях — свёртка dwilcox или перебор; Тейл–Сен — медиана наклонов."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("tau"):
+        return None
+    lines = [f"k <- na.omit(data.frame(x = d[[{_str(c['x'])}]], y = d[[{_str(c['y'])}]])); n <- nrow(k)",
+             "sx <- sign(outer(k$x, k$x, \"-\")); sy <- sign(outer(k$y, k$y, \"-\")); a <- sx * sy; S <- sum(a) / 2",
+             ctx.check("n", res["n"], "n"), ctx.check("τ-b", st["tau_b"], "cor(k$x, k$y, method = \"kendall\")"),
+             ctx.check(ctx.t["concordant"], st["n_concordant"], "sum(a > 0) / 2"), ctx.check(ctx.t["discordant"], st["n_discordant"], "sum(a < 0) / 2"),
+             *_KENDALL_EXACT, *_kendall_p(par, res, ctx)]
+    if par["tau"]["ci_lower"] is not None:
+        lines += ["h <- rowSums(a) / (n - 1); hx <- rowSums(sx != 0) / (n - 1); hy <- rowSums(sy != 0) / (n - 1); tau <- mean(h) / sqrt(mean(hx) * mean(hy))",
+                  "v <- h / sqrt(mean(hx) * mean(hy)) - tau / 2 * (hx / mean(hx) + hy / mean(hy))",
+                  f"ci <- tanh(atanh(tau) + c(-1, 1) * qt({0.5 + par['ci_level'] / 2!r}, n - 2) * 2 * sd(v) / sqrt(n) / (1 - tau^2))",
+                  ctx.check(f"τ-b: {ctx.t['ci_lower']}", par["tau"]["ci_lower"], "ci[1]"), ctx.check(f"τ-b: {ctx.t['ci_upper']}", par["tau"]["ci_upper"], "ci[2]")]
+    return lines + (_sen(par, ctx) if par.get("line") else [])
+
+
+def _kendall_p(par: dict, res: dict, ctx: Ctx) -> list[str]:
+    """P тем же способом, что в BioStat: приближение, cor.test без совпадений, свёртка или перебор."""
+    x, y = par["x"], par["y"]
+    side = {"two-sided": "two.sided"}.get(par["alternative"], par["alternative"])
+    tail = {"two-sided": "abs({0}) >= abs(S)", "greater": "{0} >= S", "less": "{0} <= S"}[par["alternative"]]
+    if par["p_method"] != "exact":
+        return [ctx.check_p("P", res["p_value"], f"suppressWarnings(cor.test(k$x, k$y, method = \"kendall\", exact = FALSE, alternative = \"{side}\"))$p.value")]
+    lines = []
+    if len(set(x)) == len(x) == len(set(y)):
+        lines.append(ctx.check_p("P (cor.test)", res["p_value"], f"cor.test(k$x, k$y, method = \"kendall\", exact = TRUE, alternative = \"{side}\")$p.value"))
+    if len(x) in (len(set(x)), len(set(y))):
+        tied = "y" if len(set(x)) == len(x) else "x"
+        return lines + [f"p <- null_d(as.vector(table(k${tied}))); s <- length(p) - 1 - 2 * (seq_along(p) - 1)",
+                        ctx.check_p("P", res["p_value"], f"min(1, sum(p[{tail.format('s')}]))")]
+    return ["perms <- matrix(1, 1, 1); for (m in 2:n) perms <- do.call(rbind, lapply(0:(m - 1), function(p) cbind(perms[, seq_len(p), drop = FALSE], m, perms[, seq_len(m - 1 - p) + p, drop = FALSE])))",
+            "s <- numeric(nrow(perms)); for (i in 2:n) for (j in 1:(i - 1)) s <- s + sx[i, j] * sign(k$y[perms[, i]] - k$y[perms[, j]])",
+            ctx.check_p("P", res["p_value"], f"mean({tail.format('s')})")]
+
+
+def _sen(par: dict, ctx: Ctx) -> list[str]:
+    line, n = par["line"], len(par["x"])
+    half = (1 - par["ci_level"]) / 2
+    lines = ["i <- lower.tri(sx) & sx != 0; b <- sort((outer(k$y, k$y, \"-\") / outer(k$x, k$x, \"-\"))[i]); ties <- as.vector(table(k$x))",
+             ctx.check(ctx.t["sen"], line["slope"], "median(b)"), ctx.check(ctx.t["intercept"], line["intercept"], "median(k$y - median(b) * k$x)")]
+    lines.append(f"m <- sum(cumsum(null_d(ties)) <= {half!r})" if n <= 100 else
+                 f"g <- function(t) t * (t - 1) * (2 * t + 5); m <- floor((length(b) + qnorm({half!r}) * sqrt((g(n) - sum(g(ties))) / 18)) / 2)")
+    if line["ci_lower"] is not None:
+        lines += [ctx.check(f"{ctx.t['sen']}: {ctx.t['ci_lower']}", line["ci_lower"], "b[m]"),
+                  ctx.check(f"{ctx.t['sen']}: {ctx.t['ci_upper']}", line["ci_upper"], "b[length(b) + 1 - m]")]
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1497,7 +1564,7 @@ TEMPLATES: dict[str, Template] = {
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
     "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc, "bland_altman": _bland,
-    "cochran_q": _cochran, "partial_correlation": _partial,
+    "cochran_q": _cochran, "partial_correlation": _partial, "kendall_correlation": _kendall,
 }
 
 

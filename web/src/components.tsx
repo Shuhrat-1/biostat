@@ -17,6 +17,7 @@ import { CENSORED_KM_METHOD, CENSORED_METHOD, CensoredKmTables, CensoredTables, 
 import { COX_METHOD, CoxTables, LinkToCox } from "./CoxTables";
 import { BLAND_METHOD, BlandTables } from "./BlandTables";
 import { COCHRAN_METHOD, CochranTables } from "./CochranTables";
+import { KENDALL_METHOD, KendallTables } from "./KendallTables";
 import { PARTIAL_METHOD, PartialTables } from "./PartialTables";
 import { ICC_METHOD, IccTables } from "./IccTables";
 import { KAPPA_METHOD, KappaTables } from "./KappaTables";
@@ -2081,7 +2082,7 @@ function ExtraTables({ params, method }: { params: Raw; method: string }) {
   );
 }
 
-const P_METHODS = new Set(["exact", "normal"]);
+const P_METHODS = new Set(["ties", "exact", "normal"]);
 
 export function ResultPanel({ result, context, methodLabel, provenance = null, journal = [], plan = null,
   onRScript, onOpenMethod }: {
@@ -2258,6 +2259,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : result.method === CENSORED_METHOD ? <CensoredTables result={result} />
         : result.method === BLAND_METHOD ? <BlandTables result={result} />
         : result.method === COCHRAN_METHOD ? <CochranTables result={result} />
+        : result.method === KENDALL_METHOD ? <KendallTables result={result} />
         : result.method === PARTIAL_METHOD ? <PartialTables result={result} />
         : result.method === ICC_METHOD ? <IccTables result={result} />
         : result.method === KAPPA_METHOD ? <KappaTables result={result} />

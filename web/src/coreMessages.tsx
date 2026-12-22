@@ -841,6 +841,21 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Account for what affects both X and Y. A consequence of X or Y must not be accounted for: it creates or hides an association by itself. A partial correlation does not prove causation.`,
     pt: `Tenha em conta o que influencia tanto X como Y. Uma consequência de X ou Y não deve entrar: ela própria cria ou esconde uma associação. A correlação parcial não prova causalidade.`,
   },
+  kendall_monotonic: {
+    ru: `τ измеряет монотонную связь: чаще ли больший X встречается с большим Y. Причинности он не доказывает. Если X — время, соседние значения должны быть независимы: при автокорреляции P занижен.`,
+    en: `τ measures a monotonic association: whether a larger X more often goes with a larger Y. It does not prove causation. If X is time, neighboring values must be independent: with autocorrelation P is too small.`,
+    pt: `τ mede uma associação monótona: se um X maior aparece mais vezes com um Y maior. Não prova causalidade. Se X é tempo, os valores vizinhos têm de ser independentes: com autocorrelação o P sai demasiado pequeno.`,
+  },
+  kendall_ci_differs: {
+    ru: `P и ДИ для τ у самой границы расходятся. Это не ошибка: P считается в предположении, что связи нет, а ДИ — по разбросу согласия самих точек. О наличии связи судите по P, о её силе — по ДИ.`,
+    en: `P and the CI for τ disagree right at the border. This is not an error: P is computed assuming no association, the CI from how unevenly the points themselves agree. Judge whether there is an association by P and how strong it is by the CI.`,
+    pt: `O P e o IC de τ divergem mesmo na fronteira. Não é um erro: o P calcula-se supondo que não há associação e o IC a partir de quão desigual é a concordância dos próprios pontos. Avalie se há associação pelo P e quão forte é pelo IC.`,
+  },
+  kendall_many: {
+    ru: `Точек {n}, больше {limit}: наклонов всех пар слишком много, прямая Тейла–Сена не построена. τ и P посчитаны по всем точкам.`,
+    en: `There are {n} points, more than {limit}: there are too many slopes of all pairs, so the Theil–Sen line is not drawn. τ and P use all the points.`,
+    pt: `Há {n} pontos, mais de {limit}: os declives de todos os pares são demasiados, por isso a reta de Theil–Sen não foi traçada. τ e P usam todos os pontos.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

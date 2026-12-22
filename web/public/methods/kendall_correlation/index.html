@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kendall correlation and Theil–Sen slope — BioStat</title>
+    <meta name="description" content="Kendall correlation τ and the Theil–Sen line: monotonic association over pairs of points, exact P even with ties, the Mann–Kendall trend and its slope with a CI; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/kendall_correlation/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/kendall_correlation/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/kendall_correlation/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/kendall_correlation/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-relationships">Relationship between variables</a> › Kendall correlation and Theil–Sen slope</nav>
+  <h1>Kendall correlation and Theil–Sen slope</h1>
+  <p class="lead">Has the apple tree come to bloom earlier over thirty years? Take any two years and see in which of them it bloomed earlier: the later or the earlier one. Kendall τ counts this over all pairs of years. One unusually cold spring spoils only its own pairs, not the whole line.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>A pair of points is concordant if the larger X goes with the larger Y, and discordant if it is the other way round. τ is the surplus of concordant pairs: 1 means all are concordant, −1 none, 0 equal numbers [proposed: Kendall 1938].</p>
+    <p>If X is time, this is the Mann–Kendall test for a trend [proposed: Mann 1945].</p>
+    <p>The rate is given by the Theil–Sen slope: a line is drawn through every pair of points and the median of the slopes is taken. A distant point moves this median only slightly [proposed: Theil 1950; Sen 1968].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo separator="true">,</mo><mtext> </mtext><mi>D</mi></mrow><annotation encoding="application/x-tex">C,\ D</annotation></semantics></math></span></td><td>number of concordant and discordant pairs of points</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>N</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">N_x,\ N_y</annotation></semantics></math></span></td><td>number of pairs in which the X values and the Y values differ</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>S</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">S,\ S^{*}</annotation></semantics></math></span></td><td>surplus of concordant pairs in the data and with Y matched to X at random</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">SE,\ t_{n-2}</annotation></semantics></math></span></td><td>standard error of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">\tau_b</annotation></semantics></math></span> and the quantile of Student’s distribution</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>a</mi><mo>^</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>b</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat a,\ \hat b</annotation></semantics></math></span></td><td>intercept and slope of the Theil–Sen line</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Coefficient</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>τ</mi><mi>b</mi></msub><mo>=</mo><mfrac><mrow><mi>C</mi><mo>−</mo><mi>D</mi></mrow><msqrt><mrow><msub><mi>N</mi><mi>x</mi></msub><mtext> </mtext><msub><mi>N</mi><mi>y</mi></msub></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">\tau_b = \frac{C - D}{\sqrt{N_x\,N_y}}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span> are the concordant and discordant pairs, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">N_x</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">N_y</annotation></semantics></math></span> the pairs in which X and Y differ. Without ties this is simply the surplus as a share of all pairs.</p>
+    <h3>Exact P</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi mathvariant="normal">∣</mi><msup><mi>S</mi><mo lspace="0em" rspace="0em">∗</mo></msup><mi mathvariant="normal">∣</mi><mo>≥</mo><mi mathvariant="normal">∣</mi><mi>S</mi><mi mathvariant="normal">∣</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>S</mi><mo>=</mo><mi>C</mi><mo>−</mo><mi>D</mi></mrow><annotation encoding="application/x-tex">P = \Pr\bigl(|S^{*}| \ge |S|\bigr),\qquad S = C - D</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>S</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">S^{*}</annotation></semantics></math></span> is the surplus when Y is matched with X at random. P is exact up to 100 points if only one variable has ties, and up to 9 points if both do; beyond that the normal approximation corrected for ties is used [BioStat].</p>
+    <h3>CI for τ</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>tanh</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">h</mi></mrow><mtext> </mtext><msub><mi>τ</mi><mi>b</mi></msub><mo>±</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub><mtext> </mtext><mfrac><mrow><mi>S</mi><mi>E</mi></mrow><mrow><mn>1</mn><mo>−</mo><msubsup><mi>τ</mi><mi>b</mi><mn>2</mn></msubsup></mrow></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo></mrow><annotation encoding="application/x-tex">\tanh\Bigl(\mathrm{artanh}\,\tau_b \pm t_{n-2}\,\frac{SE}{1 - \tau_b^2}\Bigr)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi></mrow><annotation encoding="application/x-tex">SE</annotation></semantics></math></span> is estimated from the data themselves: how differently individual points agree with the rest [proposed: Daniels &amp; Kendall 1947].</p>
+    <h3>Theil–Sen line</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>b</mi><mo>^</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi></mrow><mtext> </mtext><mfrac><mrow><msub><mi>y</mi><mi>j</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>a</mi><mo>^</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi></mrow><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>b</mi><mo>^</mo></mover><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat b = \mathrm{med}\,\frac{y_j - y_i}{x_j - x_i},\qquad \hat a = \mathrm{med}\,(y_i - \hat b\,x_i)</annotation></semantics></math></span></div>
+    <p>The CI of the slope inverts the same test: it contains the slopes that the test does not reject [proposed: Sen 1968].</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat training data (simulated): the day an apple tree starts to bloom over 30 years. Concordant pairs 112, discordant 302, τ = −0.45 (95% CI −0.65…−0.18), P &lt; 0.001: bloom is moving earlier. The Theil–Sen slope is −0.32 days per year (95% CI −0.44…−0.14). Because of one cold spring the ordinary line gives −0.20 days per year and P 0.067: the trend would have been missed.</p>
+    <p class="src">[proposed: Kendall 1938; Mann 1945; Daniels &amp; Kendall 1947; Theil 1950; Sen 1968]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Robust to distant points:</b> both P and the slope depend on the majority of pairs [proposed: Sen 1968].</li>
+      <li><b>Exact in small samples and with ties:</b> for example when X is a few doses [BioStat].</li>
+      <li><b>Easy to read:</b> τ says directly how much more often the larger X goes with the larger Y [proposed: Kendall 1938].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>Sees only a monotonic association:</b> a rise followed by a fall gives τ near zero [BioStat].</li>
+      <li><b>Smaller in absolute value than ρ and r</b> on the same data: τ must not be compared with them [BioStat].</li>
+      <li><b>Does not tolerate autocorrelation:</b> if neighboring years are alike, P is too small [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Kendall 1938; Sen 1968]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The points are independent</td><td>The value of one year does not pull the next one along.</td><td>For time the map checks this: with alike neighboring residuals it leads to regression with autocorrelation.</td></tr>
+<tr><td>The association is monotonic</td><td>Y only rises or only falls with X.</td><td>Not checked: look at the chart.</td></tr>
+<tr><td>One slope for the whole series</td><td>Needed only for the Theil–Sen line, not for τ.</td><td>Not checked: the points on the chart should not bend around the line.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Mann 1945; Sen 1968]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Analyze a response</span>›<span>Continuous</span>›<span>Relationship of quantitative variables</span>›<span class="here">Few points, ties or a trend over years → Kendall τ</span></div>
+    <p>On the map the method stands next to the Pearson and Spearman correlations, in the branch “Relationship of quantitative variables”.</p>
+    <p>Signal A0.2 suggests it when X is time and there is one value at each time point. If neighboring residuals are alike there is no hint: DIAG.2 fires instead.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/spearman_correlation/" title="Open the method description">Spearman correlation (rank)</a></td><td>you need the rank coefficient that readers of papers are used to</td><td>Closer in size to the ordinary r</td><td>Exact P only up to 9 pairs, no slope</td></tr>
+<tr><td><a class="mlink" href="/methods/pearson_correlation/" title="Open the method description">Pearson correlation</a></td><td>the association is linear and there are no distant points</td><td>More powerful, and r² shows the share of common variation</td><td>One distant point can hide or create a trend</td></tr>
+<tr><td><a class="mlink" href="/methods/serial_regression/" title="Open the method description">Regression with AR(1) autocorrelation</a></td><td><span class="sig">DIAG.2</span> (hint) values next to each other in time are alike</td><td>Accounts for autocorrelation, P is honest</td><td>Needs at least a dozen or two points and a model</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">A0.2</span> (hint) On these data the map sees the year and one bloom day per year and suggests the Mann–Kendall trend.</li>
+      <li> Compare the two lines on the chart. If they diverge, find the point that pulls least squares.</li>
+      <li> Give the slope in units: days per year, not only τ.</li>
+      <li> With many points even a weak trend is significant. Look at the size of the slope and its CI.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>In a report give τ-b with its CI, P and the fact that it is exact, and the Theil–Sen slope with its CI and units. If neighboring years are alike, open <b><a class="mlink" href="/methods/serial_regression/" title="Open the method description">regression with autocorrelation</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Kendall 1938; Mann 1945; Theil 1950; Sen 1968</li>
+      <li>Tests that call the method: 9</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R (stats), 2026-12-22): τ-b — cor(method = &quot;kendall&quot;); P — cor.test, with ties — convolution of dwilcox or enumeration of permutations; CI of τ, Theil–Sen slope and its CI — by the formulas in base R</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=kendall_correlation&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/spearman_correlation/"><small>← Previous</small>Spearman correlation (rank)</a><a class="next" href="/methods/pearson_correlation/"><small>Next →</small>Pearson correlation</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=kendall_correlation&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#kendall_correlation">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#kendall_correlation" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>

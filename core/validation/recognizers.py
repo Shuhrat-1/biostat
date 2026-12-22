@@ -1342,6 +1342,28 @@ def common_cause(ctx: Context) -> Signal | None:
                   {"x": x, "y": y, "z": name, "r": f"{r:.2f}", "p": f"{p:.2f}"})
 
 
+@rule("A0.2", "A0", "kendall_correlation", HINT, "предл.: Mann 1945; Sen 1968; порог BioStat")
+def trend_in_time(ctx: Context) -> Signal | None:
+    """x — время, по одному значению y на срок, не меньше 8 сроков [BioStat]: Манн–Кендалл и Тейл–Сен.
+
+    Похожие соседние ошибки (Дарбин–Уотсон < 1) — не сюда: P был бы занижен, это правило DIAG.2.
+    """
+    x, y = ctx.role("x"), ctx.role("y")
+    numeric = ctx.columns_of("numeric")
+    if x == y or x not in numeric or y not in numeric or not names.is_time(x):
+        return None
+    xy = np.column_stack([ctx.numbers(x), ctx.numbers(y)])
+    xy = xy[np.isfinite(xy).all(axis=1)]
+    if len(xy) < 8 or len(np.unique(xy[:, 0])) < len(xy) or np.ptp(xy[:, 1]) == 0:
+        return None
+    t, v = xy[np.argsort(xy[:, 0])].T
+    e = v - np.polyval(np.polyfit(t - t.mean(), v, 1), t - t.mean())
+    if np.sum(np.diff(e) ** 2) < e @ e:
+        return None
+    return Signal("«{x}» — время, на каждый срок одно значение «{y}»: есть ли тренд, проверяет тест Манна–Кендалла (τ), а его скорость даёт наклон Тейла–Сена.",
+                  {"x": x, "y": y})
+
+
 def _controls_guess(ctx: Context, n: int) -> list[str]:
     """Колонки, которые могли бы создать связь x и y: числовые и группы, в среднем не меньше трёх строк на уровень."""
     taken = {ctx.role("x"), ctx.role("y")}

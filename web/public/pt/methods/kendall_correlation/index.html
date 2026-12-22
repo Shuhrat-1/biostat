@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Correlação de Kendall e declive de Theil–Sen — BioStat</title>
+    <meta name="description" content="Correlação de Kendall τ e reta de Theil–Sen: associação monótona sobre pares de pontos, P exato mesmo com empates, tendência de Mann–Kendall e o seu declive com IC; o lugar no mapa do BioStat." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/pt/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/kendall_correlation/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/kendall_correlation/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Voltar ao BioStat</a><span><a href="/methods/kendall_correlation/" hreflang="en" lang="en">English</a> · <a href="/ru/methods/kendall_correlation/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/kendall_correlation/" hreflang="pt" lang="pt" aria-current="page">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Navegação"><a href="/">BioStat</a> › <a href="/pt/methods/">Métodos e verificação</a> › <a href="/pt/methods/#group-relationships">Relação entre variáveis</a> › Correlação de Kendall e declive de Theil–Sen</nav>
+  <h1>Correlação de Kendall e declive de Theil–Sen</h1>
+  <p class="lead">A macieira passou a florir mais cedo ao longo de trinta anos? Tomemos dois anos quaisquer e vejamos em qual deles floriu mais cedo: no mais recente ou no mais antigo. O τ de Kendall conta isto em todos os pares de anos. Uma primavera invulgarmente fria estraga só os seus pares e não a reta inteira.</p>
+  <section id="idea">
+    <h2>Ideia</h2>
+    <p>Um par de pontos é concordante se ao maior X corresponde o maior Y, e discordante no caso contrário. τ é o excesso de pares concordantes: 1 significa todos concordantes, −1 nenhum, 0 em números iguais [proposta: Kendall 1938].</p>
+    <p>Se X é tempo, este é o teste de Mann–Kendall para uma tendência [proposta: Mann 1945].</p>
+    <p>A velocidade é dada pelo declive de Theil–Sen: traça-se uma reta por cada par de pontos e toma-se a mediana dos declives. Um ponto distante desloca muito pouco esta mediana [proposta: Theil 1950; Sen 1968].</p>
+  </section>
+  <section id="model">
+    <h2>Modelo e fórmulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>Todos os símbolos desta página</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo separator="true">,</mo><mtext> </mtext><mi>D</mi></mrow><annotation encoding="application/x-tex">C,\ D</annotation></semantics></math></span></td><td>número de pares de pontos concordantes e discordantes</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>x</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>N</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">N_x,\ N_y</annotation></semantics></math></span></td><td>número de pares em que diferem os valores de X e os de Y</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo separator="true">,</mo><mtext> </mtext><msup><mi>S</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">S,\ S^{*}</annotation></semantics></math></span></td><td>excesso de pares concordantes nos dados e com Y junto a X ao acaso</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi><mo separator="true">,</mo><mtext> </mtext><msub><mi>t</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">SE,\ t_{n-2}</annotation></semantics></math></span></td><td>erro-padrão de <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>b</mi></msub></mrow><annotation encoding="application/x-tex">\tau_b</annotation></semantics></math></span> e o quantil da distribuição de Student</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>a</mi><mo>^</mo></mover><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>b</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\hat a,\ \hat b</annotation></semantics></math></span></td><td>ordenada na origem e declive da reta de Theil–Sen</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">A mesma notação em todas as páginas de métodos — <a href="/pt/methods/symbols/">glossário de símbolos</a>.</p>
+    </details>
+    <h3>Coeficiente</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>τ</mi><mi>b</mi></msub><mo>=</mo><mfrac><mrow><mi>C</mi><mo>−</mo><mi>D</mi></mrow><msqrt><mrow><msub><mi>N</mi><mi>x</mi></msub><mtext> </mtext><msub><mi>N</mi><mi>y</mi></msub></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">\tau_b = \frac{C - D}{\sqrt{N_x\,N_y}}</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span> são os pares concordantes e discordantes, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>x</mi></msub></mrow><annotation encoding="application/x-tex">N_x</annotation></semantics></math></span> e <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">N_y</annotation></semantics></math></span> os pares em que X e Y diferem. Sem empates é simplesmente o excesso como proporção de todos os pares.</p>
+    <h3>P exato</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>=</mo><mi>Pr</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi mathvariant="normal">∣</mi><msup><mi>S</mi><mo lspace="0em" rspace="0em">∗</mo></msup><mi mathvariant="normal">∣</mi><mo>≥</mo><mi mathvariant="normal">∣</mi><mi>S</mi><mi mathvariant="normal">∣</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>S</mi><mo>=</mo><mi>C</mi><mo>−</mo><mi>D</mi></mrow><annotation encoding="application/x-tex">P = \Pr\bigl(|S^{*}| \ge |S|\bigr),\qquad S = C - D</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>S</mi><mo lspace="0em" rspace="0em">∗</mo></msup></mrow><annotation encoding="application/x-tex">S^{*}</annotation></semantics></math></span> é o excesso quando Y se junta a X ao acaso. O P é exato até 100 pontos se só uma variável tem empates, e até 9 pontos se ambas têm; daí em diante usa-se a aproximação normal corrigida para empates [BioStat].</p>
+    <h3>IC para τ</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>tanh</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">h</mi></mrow><mtext> </mtext><msub><mi>τ</mi><mi>b</mi></msub><mo>±</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub><mtext> </mtext><mfrac><mrow><mi>S</mi><mi>E</mi></mrow><mrow><mn>1</mn><mo>−</mo><msubsup><mi>τ</mi><mi>b</mi><mn>2</mn></msubsup></mrow></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo></mrow><annotation encoding="application/x-tex">\tanh\Bigl(\mathrm{artanh}\,\tau_b \pm t_{n-2}\,\frac{SE}{1 - \tau_b^2}\Bigr)</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>E</mi></mrow><annotation encoding="application/x-tex">SE</annotation></semantics></math></span> estima-se a partir dos próprios dados: quão diferente é a concordância de cada ponto com os restantes [proposta: Daniels &amp; Kendall 1947].</p>
+    <h3>Reta de Theil–Sen</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>b</mi><mo>^</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi></mrow><mtext> </mtext><mfrac><mrow><msub><mi>y</mi><mi>j</mi></msub><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>a</mi><mo>^</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">d</mi></mrow><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover accent="true"><mi>b</mi><mo>^</mo></mover><mtext> </mtext><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat b = \mathrm{med}\,\frac{y_j - y_i}{x_j - x_i},\qquad \hat a = \mathrm{med}\,(y_i - \hat b\,x_i)</annotation></semantics></math></span></div>
+    <p>O IC do declive inverte o mesmo teste: contém os declives que o teste não rejeita [proposta: Sen 1968].</p>
+    <h3>No exemplo</h3>
+    <p class="note">Dados didáticos do BioStat (simulados): dia em que uma macieira começa a florir ao longo de 30 anos. Pares concordantes 112, discordantes 302, τ = −0.45 (IC 95% −0.65…−0.18), P &lt; 0.001: a floração está a antecipar-se. O declive de Theil–Sen é −0.32 dias por ano (IC 95% −0.44…−0.14). Por causa de uma primavera fria, a reta comum dá −0.20 dias por ano e P 0.067: a tendência teria passado despercebida.</p>
+    <p class="src">[proposta: Kendall 1938; Mann 1945; Daniels &amp; Kendall 1947; Theil 1950; Sen 1968]; [BioStat].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Pontos fortes e fracos</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Pontos fortes</h3>
+        <ul>
+      <li><b>Robusto a pontos distantes:</b> tanto o P como o declive dependem da maioria dos pares [proposta: Sen 1968].</li>
+      <li><b>Exato em amostras pequenas e com empates:</b> por exemplo quando X são algumas doses [BioStat].</li>
+      <li><b>Fácil de ler:</b> τ diz diretamente quantas mais vezes ao maior X corresponde o maior Y [proposta: Kendall 1938].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Pontos fracos</h3>
+        <ul>
+      <li><b>Só vê uma associação monótona:</b> uma subida seguida de descida dá τ perto de zero [BioStat].</li>
+      <li><b>Menor em valor absoluto do que ρ e r</b> nos mesmos dados: não se pode comparar τ com eles [BioStat].</li>
+      <li><b>Não tolera autocorrelação:</b> se os anos vizinhos são parecidos, o P sai demasiado pequeno [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposta: Kendall 1938; Sen 1968]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Pressupostos</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pressuposto</th><th>O que significa</th><th>Como o BioStat verifica</th></tr></thead>
+      <tbody>
+<tr><td>Os pontos são independentes</td><td>O valor de um ano não arrasta o seguinte.</td><td>Para o tempo é o mapa que verifica: com resíduos vizinhos parecidos leva à regressão com autocorrelação.</td></tr>
+<tr><td>A associação é monótona</td><td>Y só cresce ou só decresce com X.</td><td>Não é verificado: veja o gráfico.</td></tr>
+<tr><td>Um só declive para toda a série</td><td>É preciso só para a reta de Theil–Sen e não para τ.</td><td>Não é verificado: no gráfico os pontos não devem curvar em torno da reta.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposta: Mann 1945; Sen 1968]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>Como o mapa escolhe este método</h2>
+    <h3>Caminho até à folha</h3>
+    <div class="path" aria-label="Caminho no mapa"><span>Analisar a resposta</span>›<span>Contínua</span>›<span>Relação entre variáveis quantitativas</span>›<span class="here">Poucos pontos, empates ou tendência ao longo dos anos → τ de Kendall</span></div>
+    <p>No mapa o método está ao lado das correlações de Pearson e de Spearman, no ramo «Relação entre variáveis quantitativas».</p>
+    <p>O sinal A0.2 sugere-o quando X é tempo e há um valor em cada momento. Se os resíduos vizinhos são parecidos não há sugestão: dispara antes o DIAG.2.</p>
+    <h3>Vizinhos no mapa: quando são preferíveis</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vizinho</th><th>Quando o mapa leva lá</th><th>Em que o vizinho é melhor aqui</th><th>O que custa</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/pt/methods/spearman_correlation/" title="Abrir a descrição do método">Correlação de Spearman (postos)</a></td><td>precisa do coeficiente de postos a que os leitores de artigos estão habituados</td><td>Mais próximo em valor do r comum</td><td>P exato só até 9 pares, sem declive</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/pearson_correlation/" title="Abrir a descrição do método">Correlação de Pearson</a></td><td>a associação é linear e não há pontos distantes</td><td>Mais potente, e r² mostra a proporção de variação comum</td><td>Um ponto distante pode esconder ou criar uma tendência</td></tr>
+<tr><td><a class="mlink" href="/pt/methods/serial_regression/" title="Abrir a descrição do método">Regressão com autocorrelação AR(1)</a></td><td><span class="sig">DIAG.2</span> (sugestão) os valores vizinhos no tempo são parecidos</td><td>Tem em conta a autocorrelação, o P é honesto</td><td>Precisa de pelo menos uma ou duas dezenas de pontos e de um modelo</td></tr>
+</tbody>
+    </table></div>
+    <h3>O que o mapa verifica nesta folha</h3>
+    <ul>
+      <li><span class="sig">A0.2</span> (sugestão) Nestes dados o mapa vê o ano e um dia de floração por ano e sugere a tendência de Mann–Kendall.</li>
+      <li> Compare as duas retas no gráfico. Se divergirem, procure o ponto que puxa os mínimos quadrados.</li>
+      <li> Indique o declive em unidades: dias por ano, e não só τ.</li>
+      <li> Com muitos pontos até uma tendência fraca é significativa. Veja o tamanho do declive e o seu IC.</li>
+    </ul>
+    <h3>O que vem a seguir</h3>
+    <p>No relatório indique τ-b com IC, P e que é exato, e o declive de Theil–Sen com IC e unidades. Se os anos vizinhos forem parecidos, abra a <b><a class="mlink" href="/pt/methods/serial_regression/" title="Abrir a descrição do método">regressão com autocorrelação</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Fontes</summary>
+    <ul>
+      <li>Fonte: proposta: Kendall 1938; Mann 1945; Theil 1950; Sen 1968</li>
+      <li>Testes que chamam o método: 9</li>
+      <li>Sem referências aos livros nos testes</li>
+      <li>Verificação independente (R (stats), 22.12.2026): τ-b — cor(method = &quot;kendall&quot;); P — cor.test, com empates — convolução de dwilcox ou enumeração das permutações; IC de τ, declive de Theil–Sen e o seu IC — pelas fórmulas em R base</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=kendall_correlation&amp;lang=pt">Experimentar o método na calculadora →</a></p>
+  <div class="pager"><a href="/pt/methods/spearman_correlation/"><small>← Anterior</small>Correlação de Spearman (postos)</a><a class="next" href="/pt/methods/pearson_correlation/"><small>Seguinte →</small>Correlação de Pearson</a></div>
+</article>
+<aside class="toc" aria-label="Nesta página">
+  <b>Nesta página</b>
+  <a href="#idea">Ideia</a>
+  <a href="#model">Modelo e fórmulas</a>
+  <a href="#symbols">Notação</a>
+  <a href="#pros-cons">Pontos fortes e fracos</a>
+  <a href="#assumptions">Pressupostos</a>
+  <a href="#map">Como o mapa escolhe</a>
+  <a href="#sources">Fontes</a>
+  <a href="/?method=kendall_correlation&amp;lang=pt">Experimentar o método na calculadora →</a>
+  <a class="toc-back" href="/pt/methods/#kendall_correlation">↑ Voltar à lista de métodos</a>
+</aside>
+<a class="to-list" href="/pt/methods/#kendall_correlation" aria-label="Voltar à lista de métodos">↑</a>
+</div>
+      <footer><a href="/pt/privacy/">Privacidade</a> · <a href="/pt/terms/">Termos</a> · <a href="/pt/methods/">Métodos e verificação</a> · <a href="/LICENSE.txt">Licença Apache-2.0</a></footer>
+    </main>
+  </body>
+</html>

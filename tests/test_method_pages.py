@@ -740,6 +740,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_bloom", {c: ("tests.kendall_example", "bloom_columns") for c in ("год", "цветение")}),
     ("biostat_worms", {c: ("tests.partial_example", "worm_columns") for c in ("черви", "урожай", "органика")}),
     ("biostat_buy", {c: ("tests.cochran_example", "tasting_answers") for c in ("дегустатор", "сорт", "купил бы")}),
     ("biostat_moisture", {c: ("tests.bland_example", "moisture_columns") for c in ("прибор", "лаборатория")}),

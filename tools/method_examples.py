@@ -2098,6 +2098,21 @@ def _worms(cfg: dict) -> dict:
             "hi": part["ci_upper"], "rx": link["link_x"], "ry": link["link_y"]}
 
 
+
+def _bloom(cfg: dict) -> dict:
+    """kendall_correlation: c, d — пары, tau с lo и hi, b с blo и bhi — Тейл–Сен; ols, pols — обычная регрессия."""
+    from scipy import stats
+
+    from core.stats.kendall import kendall_correlation
+
+    example = load_example(cfg["data"])
+    x, y = (numbers(column(example, cfg[k])) for k in ("x", "y"))
+    res = kendall_correlation(x, y)
+    st, tau, line, ols = res.statistics, res.parameters["tau"], res.parameters["line"], stats.linregress(x, y)
+    return {"n": res.n, "c": st["n_concordant"], "d": st["n_discordant"], "tau": st["tau_b"], "lo": tau["ci_lower"], "hi": tau["ci_upper"],
+            "p": res.p_value, "b": line["slope"], "blo": line["ci_lower"], "bhi": line["ci_upper"], "ols": float(ols.slope), "pols": float(ols.pvalue)}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2132,7 +2147,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
            "censored_regression": _residues, "censored_km": _residues_km,
-           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture, "cochran_q": _buy, "partial_correlation": _worms}
+           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture, "cochran_q": _buy, "partial_correlation": _worms, "kendall_correlation": _bloom}
 
 
 def example_values(method: str, cfg: dict) -> dict:

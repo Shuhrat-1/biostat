@@ -197,6 +197,7 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "sampling_scheme_power": ("main", {}, {"components": "Блок=0.5; Делянка=2.0; Образец=1.0",
                                            "schemes": "4 3 2; 4 4 1", "delta": 2}),
     "spearman_correlation": ("main", XY, {}),
+    "kendall_correlation": ("main", XY, {}),
     "pearson_correlation": ("main", XY, {}),
 }
 

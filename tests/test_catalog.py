@@ -180,6 +180,7 @@ def test_catalog_params_match_function_signatures():
         "bland_altman": "core.stats.bland_altman",
         "cochran_q": "core.stats.cochran",
         "partial_correlation": "core.stats.partial",
+        "kendall_correlation": "core.stats.kendall",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

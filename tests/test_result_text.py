@@ -85,7 +85,7 @@ Promise.all([import({json.dumps((WEB / 'conclusion.ts').as_uri())}),
 def test_every_method_with_p_gets_a_conclusion() -> None:
     front = _front()
     with_p = {m for m, r in _results().items() if r["p_value"] is not None}
-    assert with_p == set(front["methods"]) and len(with_p) == 48
+    assert with_p == set(front["methods"]) and len(with_p) == 49
     for m in with_p:
         key = front["lines"][m].split(":")[0]
         assert re.fullmatch(r"conclusion\.[a-z_]+\.(yes|no)", key), m

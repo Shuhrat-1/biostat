@@ -8,7 +8,9 @@
 * знаково-ранговый тест — все 2ⁿ расстановок знаков равновероятны;
 * Манн–Уитни — все C(N, n₁) разбиений на группы равновероятны;
 * Спирмен — все n! сопоставлений рангов y рангам x равновероятны (перебор,
-  только при n ≤ MAX_SPEARMAN_N: ниже t-приближение грубое).
+  только при n ≤ MAX_SPEARMAN_N: ниже t-приближение грубое);
+* τ Кендалла — число несогласованных пар; если совпадения есть только в одной переменной,
+  это сумма независимых статистик Манна–Уитни (Джонкир), иначе — перебор n! сопоставлений.
 
 Распределение суммы рангов строится свёрткой (динамическое программирование),
 а не перебором: результат тот же, время — миллисекунды. Удвоенные средние
@@ -147,4 +149,45 @@ def spearman_p(x: np.ndarray, y: np.ndarray, alternative: str = "two-sided") -> 
         keep = stat <= observed
     else:
         keep = np.abs(stat) >= abs(observed)
+    return float(keep.mean())
+
+
+def discordant_distribution(sizes: list[int]) -> np.ndarray:
+    """P(D = d) при H0: D — несогласованные пары, sizes — размеры групп совпадений одной переменной.
+
+    У второй переменной совпадений нет. Группы добавляются по одной: каждая даёт независимую статистику
+    Манна–Уитни против всех прежних. Складываются только положительные числа — малые хвосты точны.
+    """
+    dist, before = np.ones(1), 0
+    for size in sizes:
+        if before:
+            small = min(before, size)
+            u = np.full(before + 1, 1 / (before + 1)) if size == 1 else _rank_sum_distribution(
+                np.arange(1, before + size + 1), small)[small * (small + 1) // 2:]
+            dist = np.convolve(dist, u[:before * size + 1])
+        before += size
+    return dist
+
+
+def _tie_sizes(values: np.ndarray) -> list[int]:
+    return np.unique(values, return_counts=True)[1].tolist()
+
+
+def kendall_p(x: np.ndarray, y: np.ndarray, alternative: str = "two-sided") -> float | None:
+    """Точное P τ Кендалла. None — нужно нормальное приближение (n > 100 или совпадения в обеих и n > 9)."""
+    x, y, n = np.asarray(x, float), np.asarray(y, float), len(x)
+    tx, ty = _tie_sizes(x), _tie_sizes(y)
+    s = int(np.sum(np.triu(np.sign(x[:, None] - x) * np.sign(y[:, None] - y), 1)))
+    if n in (len(tx), len(ty)) and n <= MAX_RANK_SUM_N:  # хотя бы одна переменная без совпадений
+        dist = discordant_distribution(tx if len(ty) == n else ty)
+        return _tail(dist, (dist.size - 1 - s) // 2, (dist.size - 1) / 2, {"greater": "less", "less": "greater"}.get(alternative, alternative))
+    if not 3 <= n <= MAX_SPEARMAN_N:
+        return None
+    order = np.rint(stats.rankdata(y, "dense")).astype(np.int8)[_permutations(n)]
+    stat = np.zeros(len(order), dtype=np.int32)
+    for i in range(n):
+        for j in range(i):
+            if x[i] != x[j]:
+                stat += np.sign(x[i] - x[j]).astype(np.int8) * np.sign(order[:, i] - order[:, j])
+    keep = stat >= s if alternative == "greater" else stat <= s if alternative == "less" else np.abs(stat) >= abs(s)
     return float(keep.mean())

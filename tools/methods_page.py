@@ -381,6 +381,19 @@ BIOSTAT_RULES = [
           "(mid-ranks for ties); from 10 pairs — the t approximation.",
           "Correlação de Spearman com 9 ou menos pares: P exato sobre todas as n! permutações dos postos "
           "(postos médios nos empates); a partir de 10 pares — a aproximação t."),
+    _rule(["формула Филлера при совпадениях — 87–90% [BioStat]", "слишком много для памяти браузера [BioStat]",
+           "не меньше 8 сроков [BioStat]", '@rule("A0.2"'],
+          "Корреляция Кендалла: ДИ τ считается по согласию каждой точки с остальными и квантилю t — выбор сделан "
+          "симуляцией накрытия; прямая Тейла–Сена строится до 2000 точек. Карта подсказывает метод для тренда (A0.2), "
+          "если x — время, сроков не меньше 8, на каждый одно значение и соседние остатки не похожи (Дарбин–Уотсон ≥ 1).",
+          "Kendall correlation: the CI of τ uses the concordance of each point with the others and a t quantile, a choice "
+          "made by simulating coverage; the Theil–Sen line is drawn for up to 2,000 points. The map suggests the method "
+          "for a trend (A0.2) if x is time, there are at least 8 time points with one value each, and neighboring residuals "
+          "are not alike (Durbin–Watson ≥ 1).",
+          "Correlação de Kendall: o IC de τ usa a concordância de cada ponto com os restantes e um quantil t, escolha feita "
+          "por simulação da cobertura; a reta de Theil–Sen é traçada até 2000 pontos. O mapa sugere o método para uma "
+          "tendência (A0.2) se x é tempo, há pelo menos 8 momentos com um valor cada e os resíduos vizinhos não são "
+          "parecidos (Durbin–Watson ≥ 1)."),
     _rule(["связь держалась на учтённом [BioStat]", "вдвое слабее и P ≥ 0.05 [BioStat]", '@rule("A0.1"'],
           "Частная корреляция: метод сообщает, что связь держалась на учтённом, если простая r значима, а частная "
           "нет и по модулю меньше её половины. Карта подсказывает метод (A0.1), если это видно хотя бы у одной "

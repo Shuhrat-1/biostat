@@ -1,0 +1,381 @@
+{
+ "id": "kendall_correlation",
+ "leaf": "A0.kendall",
+ "example": {
+  "data": "biostat_bloom",
+  "x": "год",
+  "y": "цветение"
+ },
+ "ru": {
+  "description": "Корреляция Кендалла τ и прямая Тейла–Сена: монотонная связь по парам точек, точный P и при совпадениях, тренд Манна–Кендалла и его наклон с ДИ; место на карте BioStat.",
+  "summary": "проверяет по парам точек, растёт ли Y вместе с X, и даёт устойчивый наклон",
+  "lead": "Стала ли яблоня за тридцать лет цвести раньше? Возьмём любые два года и посмотрим, в каком из них она зацвела раньше: в позднем или в раннем. τ Кендалла считает это по всем парам лет. Одна необычно холодная весна портит только свои пары, а не всю прямую.",
+  "idea": [
+   "Пара точек согласована, если большему X соответствует больший Y, и не согласована, если наоборот. τ — перевес согласованных пар: 1 — все согласованы, −1 — ни одной, 0 — поровну [предл.: Kendall 1938].",
+   "Если X — время, это тест Манна–Кендалла на тренд [предл.: Mann 1945].",
+   "Скорость даёт наклон Тейла–Сена: через каждую пару точек проводят прямую и берут медиану наклонов. Далёкая точка сдвигает такую медиану совсем немного [предл.: Theil 1950; Sen 1968]."
+  ],
+  "formulas": [
+   {
+    "title": "Коэффициент",
+    "tex": "\\tau_b = \\frac{C - D}{\\sqrt{N_x\\,N_y}}",
+    "text_after": "$C$ и $D$ — согласованные и несогласованные пары, $N_x$ и $N_y$ — пары, в которых различаются X и Y. Без совпадений это просто доля перевеса среди всех пар."
+   },
+   {
+    "title": "Точный P",
+    "tex": "P = \\Pr\\bigl(|S^{*}| \\ge |S|\\bigr),\\qquad S = C - D",
+    "text_after": "$S^{*}$ — перевес при случайном сопоставлении Y и X. P точный до 100 точек, если совпадения есть только в одной переменной, и до 9 точек, если в обеих; дальше — нормальное приближение с поправкой на совпадения [BioStat]."
+   },
+   {
+    "title": "ДИ для τ",
+    "tex": "\\tanh\\Bigl(\\mathrm{artanh}\\,\\tau_b \\pm t_{n-2}\\,\\frac{SE}{1 - \\tau_b^2}\\Bigr)",
+    "text_after": "$SE$ оценивается по самим данным: насколько по-разному отдельные точки согласованы с остальными [предл.: Daniels & Kendall 1947]."
+   },
+   {
+    "title": "Прямая Тейла–Сена",
+    "tex": "\\hat b = \\mathrm{med}\\,\\frac{y_j - y_i}{x_j - x_i},\\qquad \\hat a = \\mathrm{med}\\,(y_i - \\hat b\\,x_i)",
+    "text_after": "ДИ наклона — обращение того же теста: в него входят наклоны, которые тест не отвергает [предл.: Sen 1968]."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat (имитация): день начала цветения яблони за ⟦n⟧ лет. Согласованных пар ⟦c⟧, несогласованных ⟦d⟧, τ = ⟦tau:.2f⟧ (95% ДИ ⟦lo:.2f⟧…⟦hi:.2f⟧), P ⟦p:p⟧: цветение сдвигается раньше. Наклон Тейла–Сена ⟦b:.2f⟧ дня в год (95% ДИ ⟦blo:.2f⟧…⟦bhi:.2f⟧). Обычная прямая из-за одной холодной весны даёт ⟦ols:.2f⟧ дня в год и P ⟦pols:p⟧: тренд был бы упущен."
+  },
+  "pros": [
+   "**Устойчив к далёким точкам:** и P, и наклон зависят от большинства пар [предл.: Sen 1968].",
+   "**Точен на малых выборках и при совпадениях:** например, когда X — несколько доз [BioStat].",
+   "**Понятен:** τ прямо говорит, насколько чаще большему X соответствует больший Y [предл.: Kendall 1938]."
+  ],
+  "cons": [
+   "**Видит только монотонную связь:** подъём, а затем спад даст τ около нуля [BioStat].",
+   "**По модулю меньше ρ и r** на тех же данных: сравнивать τ с ними нельзя [BioStat].",
+   "**Не терпит автокорреляции:** если соседние годы похожи, P занижен [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Точки независимы",
+    "meaning": "Значение одного года не тянет за собой следующее.",
+    "biostat": "Для времени проверяет карта: при похожих соседних остатках она ведёт к регрессии с автокорреляцией."
+   },
+   {
+    "name": "Связь монотонна",
+    "meaning": "Y только растёт или только падает с X.",
+    "biostat": "Не проверяется: посмотрите на график."
+   },
+   {
+    "name": "Наклон один для всего ряда",
+    "meaning": "Нужно только для прямой Тейла–Сена, не для τ.",
+    "biostat": "Не проверяется: на графике точки не должны изгибаться вокруг прямой."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит рядом с корреляциями Пирсона и Спирмена, в ветви «Связь количественных переменных».",
+   "Сигнал A0.2 подсказывает его, когда X — время и на каждый срок приходится одно значение. Если соседние остатки похожи, подсказки нет: вместо неё сработает DIAG.2."
+  ],
+  "neighbours": [
+   {
+    "method": "spearman_correlation",
+    "signals": [],
+    "when": "нужен коэффициент по рангам, который привыкли видеть в статьях",
+    "advantage": "Ближе по величине к обычной r",
+    "cost": "Точный P только до 9 пар, наклона нет"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "связь прямая и далёких точек нет",
+    "advantage": "Мощнее, а r² показывает долю общего разброса",
+    "cost": "Одна далёкая точка может спрятать или создать тренд"
+   },
+   {
+    "method": "serial_regression",
+    "signals": [
+     "DIAG.2"
+    ],
+    "when": "соседние по времени значения похожи",
+    "advantage": "Учитывает автокорреляцию, P честный",
+    "cost": "Нужно хотя бы десяток-другой точек и модель"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A0.2"
+    ],
+    "text": "На этих данных карта видит год и по одному дню цветения на год и подсказывает тренд Манна–Кендалла."
+   },
+   {
+    "signals": [],
+    "text": "Сравните две прямые на графике. Если они расходятся, найдите точку, которая тянет наименьшие квадраты."
+   },
+   {
+    "signals": [],
+    "text": "Называйте наклон в единицах: дней в год, а не только τ."
+   },
+   {
+    "signals": [],
+    "text": "Если точек много, даже слабый тренд значим. Смотрите на величину наклона и его ДИ."
+   }
+  ],
+  "next": "В отчёте назовите τ-b с ДИ, P и то, что он точный, наклон Тейла–Сена с ДИ и единицами. Если соседние годы похожи, откройте **[регрессию с автокорреляцией](method:serial_regression)**.",
+  "sources": {
+   "model": "[предл.: Kendall 1938; Mann 1945; Daniels & Kendall 1947; Theil 1950; Sen 1968]; [BioStat].",
+   "pros_cons": "[предл.: Kendall 1938; Sen 1968]; [BioStat].",
+   "assumptions": "[предл.: Mann 1945; Sen 1968]; [BioStat]."
+  },
+  "symbols": [
+   "cd_kt",
+   "nxy_kt",
+   "s_kt",
+   "se_kt",
+   "ab_kt"
+  ]
+ },
+ "en": {
+  "description": "Kendall correlation τ and the Theil–Sen line: monotonic association over pairs of points, exact P even with ties, the Mann–Kendall trend and its slope with a CI; the place on the BioStat map.",
+  "summary": "checks over pairs of points whether Y rises with X and gives a robust slope",
+  "lead": "Has the apple tree come to bloom earlier over thirty years? Take any two years and see in which of them it bloomed earlier: the later or the earlier one. Kendall τ counts this over all pairs of years. One unusually cold spring spoils only its own pairs, not the whole line.",
+  "idea": [
+   "A pair of points is concordant if the larger X goes with the larger Y, and discordant if it is the other way round. τ is the surplus of concordant pairs: 1 means all are concordant, −1 none, 0 equal numbers [proposed: Kendall 1938].",
+   "If X is time, this is the Mann–Kendall test for a trend [proposed: Mann 1945].",
+   "The rate is given by the Theil–Sen slope: a line is drawn through every pair of points and the median of the slopes is taken. A distant point moves this median only slightly [proposed: Theil 1950; Sen 1968]."
+  ],
+  "formulas": [
+   {
+    "title": "Coefficient",
+    "tex": "\\tau_b = \\frac{C - D}{\\sqrt{N_x\\,N_y}}",
+    "text_after": "$C$ and $D$ are the concordant and discordant pairs, $N_x$ and $N_y$ the pairs in which X and Y differ. Without ties this is simply the surplus as a share of all pairs."
+   },
+   {
+    "title": "Exact P",
+    "tex": "P = \\Pr\\bigl(|S^{*}| \\ge |S|\\bigr),\\qquad S = C - D",
+    "text_after": "$S^{*}$ is the surplus when Y is matched with X at random. P is exact up to 100 points if only one variable has ties, and up to 9 points if both do; beyond that the normal approximation corrected for ties is used [BioStat]."
+   },
+   {
+    "title": "CI for τ",
+    "tex": "\\tanh\\Bigl(\\mathrm{artanh}\\,\\tau_b \\pm t_{n-2}\\,\\frac{SE}{1 - \\tau_b^2}\\Bigr)",
+    "text_after": "$SE$ is estimated from the data themselves: how differently individual points agree with the rest [proposed: Daniels & Kendall 1947]."
+   },
+   {
+    "title": "Theil–Sen line",
+    "tex": "\\hat b = \\mathrm{med}\\,\\frac{y_j - y_i}{x_j - x_i},\\qquad \\hat a = \\mathrm{med}\\,(y_i - \\hat b\\,x_i)",
+    "text_after": "The CI of the slope inverts the same test: it contains the slopes that the test does not reject [proposed: Sen 1968]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data (simulated): the day an apple tree starts to bloom over ⟦n⟧ years. Concordant pairs ⟦c⟧, discordant ⟦d⟧, τ = ⟦tau:.2f⟧ (95% CI ⟦lo:.2f⟧…⟦hi:.2f⟧), P ⟦p:p⟧: bloom is moving earlier. The Theil–Sen slope is ⟦b:.2f⟧ days per year (95% CI ⟦blo:.2f⟧…⟦bhi:.2f⟧). Because of one cold spring the ordinary line gives ⟦ols:.2f⟧ days per year and P ⟦pols:p⟧: the trend would have been missed."
+  },
+  "pros": [
+   "**Robust to distant points:** both P and the slope depend on the majority of pairs [proposed: Sen 1968].",
+   "**Exact in small samples and with ties:** for example when X is a few doses [BioStat].",
+   "**Easy to read:** τ says directly how much more often the larger X goes with the larger Y [proposed: Kendall 1938]."
+  ],
+  "cons": [
+   "**Sees only a monotonic association:** a rise followed by a fall gives τ near zero [BioStat].",
+   "**Smaller in absolute value than ρ and r** on the same data: τ must not be compared with them [BioStat].",
+   "**Does not tolerate autocorrelation:** if neighboring years are alike, P is too small [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The points are independent",
+    "meaning": "The value of one year does not pull the next one along.",
+    "biostat": "For time the map checks this: with alike neighboring residuals it leads to regression with autocorrelation."
+   },
+   {
+    "name": "The association is monotonic",
+    "meaning": "Y only rises or only falls with X.",
+    "biostat": "Not checked: look at the chart."
+   },
+   {
+    "name": "One slope for the whole series",
+    "meaning": "Needed only for the Theil–Sen line, not for τ.",
+    "biostat": "Not checked: the points on the chart should not bend around the line."
+   }
+  ],
+  "map_intro": [
+   "On the map the method stands next to the Pearson and Spearman correlations, in the branch “Relationship of quantitative variables”.",
+   "Signal A0.2 suggests it when X is time and there is one value at each time point. If neighboring residuals are alike there is no hint: DIAG.2 fires instead."
+  ],
+  "neighbours": [
+   {
+    "method": "spearman_correlation",
+    "signals": [],
+    "when": "you need the rank coefficient that readers of papers are used to",
+    "advantage": "Closer in size to the ordinary r",
+    "cost": "Exact P only up to 9 pairs, no slope"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "the association is linear and there are no distant points",
+    "advantage": "More powerful, and r² shows the share of common variation",
+    "cost": "One distant point can hide or create a trend"
+   },
+   {
+    "method": "serial_regression",
+    "signals": [
+     "DIAG.2"
+    ],
+    "when": "values next to each other in time are alike",
+    "advantage": "Accounts for autocorrelation, P is honest",
+    "cost": "Needs at least a dozen or two points and a model"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A0.2"
+    ],
+    "text": "On these data the map sees the year and one bloom day per year and suggests the Mann–Kendall trend."
+   },
+   {
+    "signals": [],
+    "text": "Compare the two lines on the chart. If they diverge, find the point that pulls least squares."
+   },
+   {
+    "signals": [],
+    "text": "Give the slope in units: days per year, not only τ."
+   },
+   {
+    "signals": [],
+    "text": "With many points even a weak trend is significant. Look at the size of the slope and its CI."
+   }
+  ],
+  "next": "In a report give τ-b with its CI, P and the fact that it is exact, and the Theil–Sen slope with its CI and units. If neighboring years are alike, open **[regression with autocorrelation](method:serial_regression)**.",
+  "sources": {
+   "model": "[proposed: Kendall 1938; Mann 1945; Daniels & Kendall 1947; Theil 1950; Sen 1968]; [BioStat].",
+   "pros_cons": "[proposed: Kendall 1938; Sen 1968]; [BioStat].",
+   "assumptions": "[proposed: Mann 1945; Sen 1968]; [BioStat]."
+  },
+  "symbols": [
+   "cd_kt",
+   "nxy_kt",
+   "s_kt",
+   "se_kt",
+   "ab_kt"
+  ]
+ },
+ "pt": {
+  "description": "Correlação de Kendall τ e reta de Theil–Sen: associação monótona sobre pares de pontos, P exato mesmo com empates, tendência de Mann–Kendall e o seu declive com IC; o lugar no mapa do BioStat.",
+  "summary": "verifica sobre pares de pontos se Y cresce com X e dá um declive robusto",
+  "lead": "A macieira passou a florir mais cedo ao longo de trinta anos? Tomemos dois anos quaisquer e vejamos em qual deles floriu mais cedo: no mais recente ou no mais antigo. O τ de Kendall conta isto em todos os pares de anos. Uma primavera invulgarmente fria estraga só os seus pares e não a reta inteira.",
+  "idea": [
+   "Um par de pontos é concordante se ao maior X corresponde o maior Y, e discordante no caso contrário. τ é o excesso de pares concordantes: 1 significa todos concordantes, −1 nenhum, 0 em números iguais [proposta: Kendall 1938].",
+   "Se X é tempo, este é o teste de Mann–Kendall para uma tendência [proposta: Mann 1945].",
+   "A velocidade é dada pelo declive de Theil–Sen: traça-se uma reta por cada par de pontos e toma-se a mediana dos declives. Um ponto distante desloca muito pouco esta mediana [proposta: Theil 1950; Sen 1968]."
+  ],
+  "formulas": [
+   {
+    "title": "Coeficiente",
+    "tex": "\\tau_b = \\frac{C - D}{\\sqrt{N_x\\,N_y}}",
+    "text_after": "$C$ e $D$ são os pares concordantes e discordantes, $N_x$ e $N_y$ os pares em que X e Y diferem. Sem empates é simplesmente o excesso como proporção de todos os pares."
+   },
+   {
+    "title": "P exato",
+    "tex": "P = \\Pr\\bigl(|S^{*}| \\ge |S|\\bigr),\\qquad S = C - D",
+    "text_after": "$S^{*}$ é o excesso quando Y se junta a X ao acaso. O P é exato até 100 pontos se só uma variável tem empates, e até 9 pontos se ambas têm; daí em diante usa-se a aproximação normal corrigida para empates [BioStat]."
+   },
+   {
+    "title": "IC para τ",
+    "tex": "\\tanh\\Bigl(\\mathrm{artanh}\\,\\tau_b \\pm t_{n-2}\\,\\frac{SE}{1 - \\tau_b^2}\\Bigr)",
+    "text_after": "$SE$ estima-se a partir dos próprios dados: quão diferente é a concordância de cada ponto com os restantes [proposta: Daniels & Kendall 1947]."
+   },
+   {
+    "title": "Reta de Theil–Sen",
+    "tex": "\\hat b = \\mathrm{med}\\,\\frac{y_j - y_i}{x_j - x_i},\\qquad \\hat a = \\mathrm{med}\\,(y_i - \\hat b\\,x_i)",
+    "text_after": "O IC do declive inverte o mesmo teste: contém os declives que o teste não rejeita [proposta: Sen 1968]."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat (simulados): dia em que uma macieira começa a florir ao longo de ⟦n⟧ anos. Pares concordantes ⟦c⟧, discordantes ⟦d⟧, τ = ⟦tau:.2f⟧ (IC 95% ⟦lo:.2f⟧…⟦hi:.2f⟧), P ⟦p:p⟧: a floração está a antecipar-se. O declive de Theil–Sen é ⟦b:.2f⟧ dias por ano (IC 95% ⟦blo:.2f⟧…⟦bhi:.2f⟧). Por causa de uma primavera fria, a reta comum dá ⟦ols:.2f⟧ dias por ano e P ⟦pols:p⟧: a tendência teria passado despercebida."
+  },
+  "pros": [
+   "**Robusto a pontos distantes:** tanto o P como o declive dependem da maioria dos pares [proposta: Sen 1968].",
+   "**Exato em amostras pequenas e com empates:** por exemplo quando X são algumas doses [BioStat].",
+   "**Fácil de ler:** τ diz diretamente quantas mais vezes ao maior X corresponde o maior Y [proposta: Kendall 1938]."
+  ],
+  "cons": [
+   "**Só vê uma associação monótona:** uma subida seguida de descida dá τ perto de zero [BioStat].",
+   "**Menor em valor absoluto do que ρ e r** nos mesmos dados: não se pode comparar τ com eles [BioStat].",
+   "**Não tolera autocorrelação:** se os anos vizinhos são parecidos, o P sai demasiado pequeno [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Os pontos são independentes",
+    "meaning": "O valor de um ano não arrasta o seguinte.",
+    "biostat": "Para o tempo é o mapa que verifica: com resíduos vizinhos parecidos leva à regressão com autocorrelação."
+   },
+   {
+    "name": "A associação é monótona",
+    "meaning": "Y só cresce ou só decresce com X.",
+    "biostat": "Não é verificado: veja o gráfico."
+   },
+   {
+    "name": "Um só declive para toda a série",
+    "meaning": "É preciso só para a reta de Theil–Sen e não para τ.",
+    "biostat": "Não é verificado: no gráfico os pontos não devem curvar em torno da reta."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está ao lado das correlações de Pearson e de Spearman, no ramo «Relação entre variáveis quantitativas».",
+   "O sinal A0.2 sugere-o quando X é tempo e há um valor em cada momento. Se os resíduos vizinhos são parecidos não há sugestão: dispara antes o DIAG.2."
+  ],
+  "neighbours": [
+   {
+    "method": "spearman_correlation",
+    "signals": [],
+    "when": "precisa do coeficiente de postos a que os leitores de artigos estão habituados",
+    "advantage": "Mais próximo em valor do r comum",
+    "cost": "P exato só até 9 pares, sem declive"
+   },
+   {
+    "method": "pearson_correlation",
+    "signals": [],
+    "when": "a associação é linear e não há pontos distantes",
+    "advantage": "Mais potente, e r² mostra a proporção de variação comum",
+    "cost": "Um ponto distante pode esconder ou criar uma tendência"
+   },
+   {
+    "method": "serial_regression",
+    "signals": [
+     "DIAG.2"
+    ],
+    "when": "os valores vizinhos no tempo são parecidos",
+    "advantage": "Tem em conta a autocorrelação, o P é honesto",
+    "cost": "Precisa de pelo menos uma ou duas dezenas de pontos e de um modelo"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "A0.2"
+    ],
+    "text": "Nestes dados o mapa vê o ano e um dia de floração por ano e sugere a tendência de Mann–Kendall."
+   },
+   {
+    "signals": [],
+    "text": "Compare as duas retas no gráfico. Se divergirem, procure o ponto que puxa os mínimos quadrados."
+   },
+   {
+    "signals": [],
+    "text": "Indique o declive em unidades: dias por ano, e não só τ."
+   },
+   {
+    "signals": [],
+    "text": "Com muitos pontos até uma tendência fraca é significativa. Veja o tamanho do declive e o seu IC."
+   }
+  ],
+  "next": "No relatório indique τ-b com IC, P e que é exato, e o declive de Theil–Sen com IC e unidades. Se os anos vizinhos forem parecidos, abra a **[regressão com autocorrelação](method:serial_regression)**.",
+  "sources": {
+   "model": "[proposta: Kendall 1938; Mann 1945; Daniels & Kendall 1947; Theil 1950; Sen 1968]; [BioStat].",
+   "pros_cons": "[proposta: Kendall 1938; Sen 1968]; [BioStat].",
+   "assumptions": "[proposta: Mann 1945; Sen 1968]; [BioStat]."
+  },
+  "symbols": [
+   "cd_kt",
+   "nxy_kt",
+   "s_kt",
+   "se_kt",
+   "ab_kt"
+  ]
+ }
+}

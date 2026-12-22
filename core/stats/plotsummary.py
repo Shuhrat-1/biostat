@@ -741,6 +741,9 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "kendall_correlation" and params.get("tau"):
+        line = params.get("line") or {}
+        out["kendall"] = {"x": params["x"], "y": params["y"], "slope": line.get("slope"), "intercept": line.get("intercept")}
     if method == "partial_correlation" and params.get("points"):
         rows = params["comparison"]
         out["partial"] = {**params["points"], "x_name": params["x_name"], "y_name": params["y_name"], "ranks": params["coefficient"] == "spearman",

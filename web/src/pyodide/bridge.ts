@@ -199,6 +199,7 @@ const METHOD_MODULES: Record<string, string> = {
   bland_altman: "core.stats.bland_altman",
   cochran_q: "core.stats.cochran",
   partial_correlation: "core.stats.partial",
+  kendall_correlation: "core.stats.kendall",
   mean_ci: "core.stats.descriptive",
   one_sample_t: "core.stats.hypothesis",
   two_sample_t: "core.stats.hypothesis",
@@ -320,6 +321,7 @@ const XY_METHODS = new Set([
   "simple_linear_regression",
   "pearson_correlation",
   "spearman_correlation",
+  "kendall_correlation",
   "regression_details",
   "inverse_prediction",
   "regression_diagnostics",
@@ -722,7 +724,7 @@ export const R_METHODS = new Set([
   "cluster_analysis", "strip_plot_anova", "stability_regression",
   "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
   "cox_regression", "censored_regression", "censored_km",
-  "serial_regression", "cohen_kappa", "icc", "bland_altman", "cochran_q", "partial_correlation",
+  "serial_regression", "cohen_kappa", "icc", "bland_altman", "cochran_q", "partial_correlation", "kendall_correlation",
 ]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */
@@ -1016,6 +1018,8 @@ export interface PlotBundle {
   /** Предел обнаружения: seen — обнаруженные значения, limits — пределы вместо ненайденных, mean — среднее с ДИ. */
   censored?: { value_name: string; log: boolean;
     groups: { name: string; seen: number[]; limits: number[]; mean: number | null; lower: number | null; upper: number | null }[] };
+  /** τ Кендалла: точки и прямая Тейла–Сена (null — точек слишком много). */
+  kendall?: { x: number[]; y: number[]; slope: number | null; intercept: number | null };
   /** Частная корреляция: точки как есть и остатки после учёта; группы или первая числовая переменная — для цвета. */
   partial?: { x: number[]; y: number[]; ex: number[]; ey: number[]; groups?: string[]; z?: number[]; x_name: string; y_name: string;
     ranks: boolean; controls: string[]; r: number[]; p: Array<number | null> };
