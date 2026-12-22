@@ -109,7 +109,7 @@ def _cells(raw: bytes | None, runs: list[dict], meta: dict, lang: str, kernel: _
     data = file_text(raw, encoding) if raw is not None else None
     cells = [_md(_title(raw, runs, meta, t)),
              code(SETUP.format(here="Path.cwd()", core=CORE_NAME, core_comment=t["core_comment"],
-                               pyarrow_comment=t["pyarrow_comment"]))]
+                               pyarrow_comment=t["pyarrow_comment"], stdout_comment=t["stdout_comment"]))]
     if data is not None:
         cells += [_md(f"## {t['nb_data']}\n{t['j_data_note']}"),
                   code(f"# {t['data_comment']} (SHA-256 {sha256(raw)[:16]}…)\nDATA = {text_literal(data)}\n\n"

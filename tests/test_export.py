@@ -140,6 +140,23 @@ def test_texts_have_the_same_keys_and_english_has_no_cyrillic() -> None:
     assert not any("а" <= ch <= "я" or "А" <= ch <= "Я" for ch in script)
 
 
+WINDOWS_PIPE = ("import runpy, sys; sys.stdout.reconfigure(encoding='cp1252', errors='strict'); "
+                "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
+
+
+@pytest.mark.parametrize("lang", ["ru", "en", "pt"])
+def test_script_prints_to_a_windows_pipe(lang: str, tmp_path: Path) -> None:
+    """Windows: вывод в файл или другую программу идёт в cp1252, и кириллица обрывала скрипт
+    (18 падений у владельца 22.12.2026). Скрипт сам переводит вывод в UTF-8; здесь cp1252 изображён."""
+    _, files = _export("rcbd_anova", lang=lang)
+    for name, data in files.items():
+        (tmp_path / name).write_bytes(data)
+    done = subprocess.run([sys.executable, "-I", "-W", "ignore", "-c", WINDOWS_PIPE, "analysis.py"], cwd=tmp_path,
+                          capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert TEXTS[lang]["ok"] in done.stdout
+
+
 def test_no_pyarrow_deprecation_noise(tmp_path: Path) -> None:
     """Без -W ignore: в stderr нет предупреждения pandas 2.2 о pyarrow (видел владелец на Windows)."""
     _, files = _export("one_way_anova")

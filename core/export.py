@@ -176,6 +176,10 @@ from pathlib import Path
 HERE = {here}
 sys.path.insert(0, str(HERE / "{core}"))  # {core_comment}
 
+# {stdout_comment}
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 # {pyarrow_comment}
 warnings.filterwarnings("ignore", message=r"(?s).*Pyarrow will become a required dependency",
                         category=DeprecationWarning)
@@ -227,7 +231,7 @@ def script(spec: ExportSpec) -> str:
     """Текст analysis.py."""
     t, b = TEXTS[spec.lang], _blocks(spec)
     setup = SETUP.format(here="Path(__file__).resolve().parent", core=CORE_NAME, core_comment=t["core_comment"],
-                         pyarrow_comment=t["pyarrow_comment"])
+                         pyarrow_comment=t["pyarrow_comment"], stdout_comment=t["stdout_comment"])
     doc = f'r"""{_header(spec)}\n\n{t["run_help"]}\n"""'
     parts = [doc, setup, b["data"], b["call"], b["expected"], b["labels"], "\n" + b["funcs"],
              "\n" + MAIN.format(load=b["load"])]
@@ -239,7 +243,7 @@ def notebook(spec: ExportSpec) -> str:
     t, b = TEXTS[spec.lang], _blocks(spec)
     head = _header(spec).splitlines()
     setup = SETUP.format(here="Path.cwd()", core=CORE_NAME, core_comment=t["core_comment"],
-                         pyarrow_comment=t["pyarrow_comment"])
+                         pyarrow_comment=t["pyarrow_comment"], stdout_comment=t["stdout_comment"])
     cells = [_md(f"# {head[0]}\n\n```\n" + "\n".join(head[1:]) + f"\n```\n\n{t['nb_setup']}"),
              _code(setup), _md(f"## {t['nb_data']}"), _code(b["data"] + "\n\n" + b["load"]),
              _md(f"## {t['nb_run']}"),

@@ -12,6 +12,7 @@ TEXTS: dict[str, dict[str, str]] = {
                      "    pip install -r requirements.txt\n"
                      "    python analysis.py\n"
                      "macOS и Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
+        "stdout_comment": "Windows пишет вывод в файл или другую программу в cp1252 — кириллица обрывала бы скрипт.",
         "pyarrow_comment": "pandas 2.2 предупреждает о будущей зависимости pyarrow — на расчёт это не влияет.",
         "labels_comment": "Подписи как на сайте: ключ ядра → название (таблицы, колонки, члены модели, статистики).",
         "label_doc": "Название по ключу ядра; без подписи — сам ключ.",
@@ -48,6 +49,7 @@ TEXTS: dict[str, dict[str, str]] = {
                      "    pip install -r requirements.txt\n"
                      "    python analysis.py\n"
                      "macOS and Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
+        "stdout_comment": "Windows writes output to a file or another program in cp1252 — Greek and Cyrillic would stop the script.",
         "pyarrow_comment": "pandas 2.2 warns about the future pyarrow dependency — it does not affect the computation.",
         "labels_comment": "Labels as on the site: core key → name (tables, columns, model terms, statistics).",
         "label_doc": "Name for a core key; the key itself when there is no label.",
@@ -84,6 +86,7 @@ TEXTS: dict[str, dict[str, str]] = {
                      "    pip install -r requirements.txt\n"
                      "    python analysis.py\n"
                      "macOS e Linux: python3.12 -m venv .venv && source .venv/bin/activate"),
+        "stdout_comment": "o Windows escreve a saída para um ficheiro ou outro programa em cp1252 — letras gregas e cirílicas parariam o script.",
         "pyarrow_comment": "o pandas 2.2 avisa sobre a futura dependência do pyarrow — não afeta o cálculo.",
         "labels_comment": "Rótulos como no site: chave do núcleo → nome (tabelas, colunas, termos do modelo, estatísticas).",
         "label_doc": "Nome para a chave do núcleo; sem rótulo — a própria chave.",

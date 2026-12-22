@@ -67,6 +67,16 @@ def test_script_repeats_every_run_and_matches(journal) -> None:
     assert "Pyarrow" not in done.stderr
 
 
+def test_journal_script_prints_to_a_windows_pipe(journal) -> None:
+    from tests.test_export import WINDOWS_PIPE
+
+    folder, runs = journal
+    done = subprocess.run([sys.executable, "-I", "-W", "ignore", "-c", WINDOWS_PIPE, "journal.py"], cwd=folder,
+                          capture_output=True, text=True, encoding="utf-8", timeout=180)
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert done.stdout.count(TEXTS["ru"]["ok"]) == len(runs)
+
+
 def test_notebook_has_site_output_and_reruns_to_the_same_output(journal) -> None:
     """Вывод в ячейках получен тем же кодом: «Run All» даёт тот же текст."""
     folder, runs = journal
