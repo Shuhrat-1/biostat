@@ -70,9 +70,12 @@ WORDS: dict[str, dict[str, tuple[str, ...]]] = {
         "ru": ("цензура", "цензурировано", "цензурирование", "ценз"),
     },
     "rater": {  # кто оценивал: эксперты, наблюдатели, приборы
-        "en": ("rater", "observer", "expert", "judge", "assessor", "evaluator", "scorer", "examiner"),
-        "pt": ("avaliador", "observador", "perito", "juiz", "examinador"),
-        "ru": ("эксперт", "наблюдатель", "оценщик", "судья", "учетчик", "учётчик"),
+        "en": ("rater", "observer", "expert", "judge", "assessor", "evaluator", "scorer", "examiner",
+               "instrument", "device", "lab", "laboratory", "analyst", "operator", "technician"),
+        "pt": ("avaliador", "observador", "perito", "juiz", "examinador", "aparelho", "instrumento", "laboratorio", "analista",
+               "operador", "tecnico"),
+        "ru": ("эксперт", "наблюдатель", "оценщик", "судья", "учетчик", "учётчик", "прибор", "лаборатория", "аналитик", "оператор",
+               "лаборант"),
     },
     "control": {
         "en": ("control", "ctrl", "ck", "check", "untreated", "standard"),

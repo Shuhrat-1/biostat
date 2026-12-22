@@ -1640,6 +1640,24 @@ CATALOG: list[MethodSpec] = [
         description="Два эксперта, прибора или метода раскладывают одни объекты по категориям: согласие сверх случайного.",
     ),
     MethodSpec(
+        method="icc",
+        label="ICC: согласие числовых измерений",
+        group="Согласие измерений",
+        slots={"value": _NUM, "subject": _FACTOR, "rater": _FACTOR},
+        slot_labels={
+            "value": "Длинная таблица: колонка измерений",
+            "subject": "Длинная таблица: объект (растение, проба)",
+            "rater": "Длинная таблица: кто или чем измерял",
+        },
+        optional_slots=("value", "subject", "rater"),
+        params=[
+            Param("measures", "Колонки измерений, по одной на прибор или наблюдателя", "text", ""),
+            Param("kind", "Что считать согласием", "select", "agreement", options=["agreement", "consistency", "oneway"]),
+            Param("alpha", "Уровень значимости α", "float", 0.05, min=0.001, max=0.2),
+        ],
+        description="Два и больше прибора, лаборатории или человека измерили одни объекты: доля разброса от самих объектов.",
+    ),
+    MethodSpec(
         method="contingency_test",
         label="Таблица сопряжённости: χ² и точный тест Фишера",
         group="Связь переменных",

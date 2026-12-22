@@ -471,6 +471,12 @@ BIOSTAT_RULES = [
           "Kappa de Cohen: o IC constrói-se na escala arctanh κ; há um aviso com menos de 30 unidades ou menos de 10 fora da "
           "categoria mais frequente, e quando pelo menos 80% das classificações coincidem mas o kappa fica abaixo de 0.6. "
           "Mais de 20 categorias são recusadas: são medições."),
+    _rule(["_FEW_RATERS = 5"],
+          "ICC: если наблюдателей меньше пяти и их средние заметно различаются, есть предупреждение, что ДИ для ICC(A) "
+          "слишком узкий.",
+          "ICC: with fewer than five raters whose means clearly differ, a warning says that the CI for ICC(A) is too narrow.",
+          "ICC: com menos de cinco avaliadores cujas médias diferem claramente, um aviso diz que o IC do ICC(A) é estreito "
+          "demais."),
 ]
 
 

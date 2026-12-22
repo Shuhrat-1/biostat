@@ -2041,6 +2041,22 @@ def _raters(cfg: dict) -> dict:
     return out
 
 
+
+def _firmness(cfg: dict) -> dict:
+    """icc: a, alo, ahi — ICC(A); c, clo, chi — ICC(C); am — ICC(A) среднего; sem, d; n90, c90 — измерений до 0.9; shift, vs, vr, ve."""
+    from core.stats.icc import icc, needed
+
+    res = icc(_example_table(cfg), measures=cfg["measures"])
+    par, st = res.parameters, res.statistics
+    a, c = par["types"]
+    means = [r["mean"] for r in par["rater_means"]]
+    parts = {p["source"]: 100 * p["share"] for p in par["components"]}
+    return {"n": res.n, "k": par["k"], "a": a["icc"], "alo": a["ci_lower"], "ahi": a["ci_upper"], "c": c["icc"], "clo": c["ci_lower"],
+            "chi": c["ci_upper"], "am": a["icc_mean"], "sem": st["measurement_error"], "d": st["smallest_change"],
+            "n90": needed(a["icc"], 0.9), "c90": needed(c["icc"], 0.9), "shift": max(means) - min(means),
+            "vs": parts["object"], "vr": parts["rater"], "ve": parts["error"]}
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2075,7 +2091,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
            "censored_regression": _residues, "censored_km": _residues_km,
-           "serial_regression": _yearly, "cohen_kappa": _raters}
+           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness}
 
 
 def example_values(method: str, cfg: dict) -> dict:

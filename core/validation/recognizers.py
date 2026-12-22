@@ -137,14 +137,26 @@ def _same_scale(ctx: Context, a: str, b: str) -> bool:
     return len(common) >= 2 and len(both) <= 10 and len(both - common) <= len(both) / 3
 
 
-@rule("M.1", "M", "M.kappa", STRONG, "предл.: Cohen 1960; порог BioStat")
-def two_raters(ctx: Context) -> Signal | None:
-    """Два наблюдателя оценили одни объекты по одной шкале категорий."""
+def _measure_columns(ctx: Context) -> list[str]:
+    """Числовые колонки с именами наблюдателей или приборов («прибор 1», «lab A»): измерения одних объектов."""
+    numeric = set(ctx.columns_of("numeric"))
+    found = [c for c in ctx.table.header if c in numeric and names.is_rater(c)]
+    return found if len(found) >= 2 else []
+
+
+@rule("M.1", "M", "agreement", STRONG, "предл.: Cohen 1960; Shrout & Fleiss 1979; порог BioStat")
+def raters(ctx: Context) -> Signal | None:
+    """Наблюдатели или приборы оценили одни объекты: категории по одной шкале или числа."""
     found = _rater_columns(ctx)
     if not found:
-        return None
+        measures = _measure_columns(ctx)
+        if not measures:
+            return None
+        return Signal("Колонок с измерениями разных наблюдателей или приборов: {n} («{a}», «{b}»…):"
+                      " согласие чисел измеряет ICC.",
+                      {"n": len(measures), "a": measures[0], "b": measures[1], "variant": "numbers"})
     return Signal("Колонки «{a}» и «{b}» — два наблюдателя с одной шкалой: согласие измеряет каппа"
-                  " Коэна.", {"a": found[0], "b": found[1]})
+                  " Коэна.", {"a": found[0], "b": found[1], "variant": "categories"})
 
 
 @rule("R2.1", "R2", "G1", STRONG, "кн. стр. 501")
@@ -584,7 +596,7 @@ def _named_label_pair(ctx: Context) -> tuple[str, str] | None:
 @rule("B0.2", "B0", "paired", HINT, "предл.; порог BioStat")
 def correlated_twins(ctx: Context) -> Signal | None:
     nums = ctx.columns_of("numeric")
-    if len(nums) < 2 or len(nums) > 12:
+    if len(nums) < 2 or len(nums) > 12 or _measure_columns(ctx):  # приборы и наблюдатели: решает M.1
         return None
     for a, b in combinations(nums, 2):
         x, y = ctx.numbers(a), ctx.numbers(b)

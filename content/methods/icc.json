@@ -1,0 +1,392 @@
+{
+ "id": "icc",
+ "leaf": "M.icc",
+ "example": {
+  "data": "biostat_firmness",
+  "measures": "прибор 1, прибор 2, прибор 3"
+ },
+ "ru": {
+  "description": "ICC (внутриклассовая корреляция): согласие двух и больше приборов, лабораторий или людей в числовых измерениях, с ДИ, ошибкой измерения, проверкой сдвига и нужным числом повторов; место на карте BioStat.",
+  "summary": "показывает, какую долю разброса измерений дают сами объекты, а какую приборы и ошибка",
+  "lead": "Три прибора измерили твёрдость одних и тех же яблок. Можно ли заменить один другим? Корреляция тут не поможет: прибор, который всегда завышает на единицу, коррелирует с эталоном идеально. ICC замечает и сдвиг, и случайную ошибку.",
+  "idea": [
+   "Измерения различаются по трём причинам: разные объекты, разные приборы, случайная ошибка. ICC — доля первой причины. 1 — вся разница от объектов, 0 — от прибора и ошибки [предл.: Shrout & Fleiss 1979].",
+   "Согласие бывает двух видов. ICC(A) требует одинаковых значений, поэтому сдвиг прибора считается ошибкой. ICC(C) требует только одинакового порядка и постоянный сдвиг прощает [предл.: McGraw & Wong 1996].",
+   "Если ICC(C) заметно выше, чем ICC(A), приборы хорошие, но не откалиброваны."
+  ],
+  "formulas": [
+   {
+    "title": "Модель",
+    "tex": "y_{ij} = \\mu + s_i + r_j + e_{ij},\\qquad s_i \\sim N(0,\\sigma_s^2),\\quad r_j \\sim N(0,\\sigma_r^2),\\quad e_{ij} \\sim N(0,\\sigma_e^2)",
+    "text_after": "Дисперсии считаются по средним квадратам двухфакторной ANOVA. Если неизвестно, кто измерял, $r_j$ входит в ошибку; это ICC(1)."
+   },
+   {
+    "title": "Два вида согласия",
+    "tex": "\\mathrm{ICC}(A) = \\frac{\\sigma_s^2}{\\sigma_s^2 + \\sigma_r^2 + \\sigma_e^2},\\qquad \\mathrm{ICC}(C) = \\frac{\\sigma_s^2}{\\sigma_s^2 + \\sigma_e^2}",
+    "text_after": "ДИ строятся по F-распределению, у ICC(A) — с приближёнными степенями свободы [предл.: McGraw & Wong 1996]."
+   },
+   {
+    "title": "Среднее нескольких измерений",
+    "tex": "\\mathrm{ICC}_k = \\frac{k\\,\\mathrm{ICC}}{1 + (k - 1)\\,\\mathrm{ICC}}",
+    "text_after": "Среднее из $k$ измерений надёжнее одного. Отсюда же BioStat считает, сколько повторов нужно."
+   },
+   {
+    "title": "Ошибка в единицах измерения",
+    "tex": "\\mathrm{SEM} = \\sqrt{\\sigma_r^2 + \\sigma_e^2},\\qquad d = 1.96\\,\\sqrt{2}\\;\\mathrm{SEM}",
+    "text_after": "$d$ — наименьшее заметное изменение: в 95% случаев два измерения одного объекта различаются меньше [предл.: Weir 2005]. Для ICC(C) $\\sigma_r^2$ в SEM не входит."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat (имитация): твёрдость ⟦n⟧ яблок, кг/см², три прибора; третий завышает. ICC(A) = ⟦a:.2f⟧ (95% ДИ ⟦alo:.2f⟧–⟦ahi:.2f⟧), ICC(C) = ⟦c:.2f⟧ (⟦clo:.2f⟧–⟦chi:.2f⟧): порядок яблок приборы видят почти одинаково, а значения расходятся. Разброс делится так: яблоки ⟦vs:.0f⟧%, сдвиг приборов ⟦vr:.0f⟧%, ошибка ⟦ve:.0f⟧%. Чтобы ICC среднего достиг 0.9, нужно измерений: ⟦n90⟧, а после калибровки ⟦c90⟧. Ошибка одного измерения ⟦sem:.2f⟧ кг/см²."
+  },
+  "pros": [
+   "**Видит сдвиг прибора:** корреляция его не замечает [BioStat].",
+   "**Годится для любого числа приборов или людей:** не только для пары [предл.: Shrout & Fleiss 1979].",
+   "**Подсказывает, что делать:** калибровать прибор или усреднять повторы, и сколько их нужно [BioStat]."
+  ],
+  "cons": [
+   "**Зависит от объектов:** на похожих яблоках ICC упадёт, хотя прибор тот же. Поэтому приводите и SEM [предл.: Weir 2005].",
+   "**ДИ для ICC(A) при двух-четырёх приборах слишком узкий, если приборы сдвинуты:** в имитации он накрывал истину в 72–88% случаев вместо 95%. При этом будет пометка [BioStat].",
+   "**Одно число не говорит, где прибор ошибается:** на больших значениях или на малых [предл.: Koo & Li 2016]."
+  ],
+  "assumptions": [
+   {
+    "name": "Каждый объект измерен всеми",
+    "meaning": "Полная таблица: объекты на приборы.",
+    "biostat": "Проверяется: объекты с пропусками исключаются, и об этом будет сообщение."
+   },
+   {
+    "name": "Ошибка одинакова у больших и малых значений",
+    "meaning": "Прибор не ошибается сильнее на твёрдых яблоках.",
+    "biostat": "Смотрите график по объектам: справа точки не должны расходиться сильнее, чем слева. Если расходятся, возьмите логарифм."
+   },
+   {
+    "name": "Объекты — случайная выборка",
+    "meaning": "Они такие же, как те, что вы будете измерять потом.",
+    "biostat": "Не проверяется: это вопрос к тому, как отбирали объекты."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит в разделе «Проверить измерения», рядом с каппой Коэна: каппа для категорий, ICC для чисел. Сигнал M.1 ведёт сюда, когда две и больше числовых колонки названы как приборы или наблюдатели («прибор 1», «lab A»).",
+   "Для длинной таблицы, где строка — одно измерение, назначьте колонки измерения, объекта и прибора."
+  ],
+  "neighbours": [
+   {
+    "method": "cohen_kappa",
+    "signals": [
+     "M.1#categories"
+    ],
+    "when": "наблюдатели ставят категории, а не числа",
+    "advantage": "Вычитает случайные совпадения",
+    "cost": "Для чисел не годится: точных совпадений почти не будет"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "два измерения до и после, нужно узнать, изменилось ли среднее",
+    "advantage": "Сразу даёт размер сдвига с ДИ",
+    "cost": "Не замечает разброса: средние равны, а отдельные объекты расходятся"
+   },
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "условия — разные обработки, а не приборы",
+    "advantage": "Сравнивает средние условий с поправкой на сферичность",
+    "cost": "Не говорит, насколько надёжно одно измерение"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1#numbers"
+    ],
+    "text": "На этих данных карта узнаёт приборы по именам колонок."
+   },
+   {
+    "signals": [],
+    "text": "Сравните ICC(A) и ICC(C). Большая разница значит сдвиг, и его можно убрать калибровкой."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите на график сдвига: чёрточка прибора далеко от нуля — он завышает или занижает."
+   },
+   {
+    "signals": [],
+    "text": "Отберите объекты пошире. Если все яблоки одной партии, ICC будет низким и у хорошего прибора."
+   }
+  ],
+  "next": "В отчёте назовите вид ICC, его ДИ, число объектов и приборов, а рядом SEM в единицах измерения. Если оценки — категории, откройте **[каппу Коэна](method:cohen_kappa)**.",
+  "sources": {
+   "model": "[предл.: Shrout & Fleiss 1979; McGraw & Wong 1996; Weir 2005].",
+   "pros_cons": "[предл.: Weir 2005; Koo & Li 2016]; [BioStat].",
+   "assumptions": "[предл.: McGraw & Wong 1996]; [BioStat]."
+  },
+  "symbols": [
+   "y_icc",
+   "srs_icc",
+   "sig_icc",
+   "k_icc",
+   "sem_icc"
+  ]
+ },
+ "en": {
+  "description": "ICC (intraclass correlation): agreement of two or more instruments, laboratories or people in numeric measurements, with a CI, measurement error, a check for shift and the number of replicates needed; the place on the BioStat map.",
+  "summary": "shows what share of the variation in measurements comes from the units and what from instruments and error",
+  "lead": "Three instruments measured the firmness of the same apples. Can one replace another? Correlation does not help here: an instrument that always reads one unit too high correlates with the reference perfectly. ICC notices both the shift and the random error.",
+  "idea": [
+   "Measurements differ for three reasons: different units, different instruments, random error. ICC is the share of the first reason. 1 means all differences come from the units, 0 from the instrument and error [proposed: Shrout & Fleiss 1979].",
+   "There are two kinds of agreement. ICC(A) asks for equal values, so a shift of an instrument counts as error. ICC(C) asks only for the same order and forgives a constant shift [proposed: McGraw & Wong 1996].",
+   "If ICC(C) is clearly higher than ICC(A), the instruments are good but not calibrated."
+  ],
+  "formulas": [
+   {
+    "title": "Model",
+    "tex": "y_{ij} = \\mu + s_i + r_j + e_{ij},\\qquad s_i \\sim N(0,\\sigma_s^2),\\quad r_j \\sim N(0,\\sigma_r^2),\\quad e_{ij} \\sim N(0,\\sigma_e^2)",
+    "text_after": "The variances come from the mean squares of a two-way ANOVA. If it is unknown who measured, $r_j$ goes into the error; this is ICC(1)."
+   },
+   {
+    "title": "Two kinds of agreement",
+    "tex": "\\mathrm{ICC}(A) = \\frac{\\sigma_s^2}{\\sigma_s^2 + \\sigma_r^2 + \\sigma_e^2},\\qquad \\mathrm{ICC}(C) = \\frac{\\sigma_s^2}{\\sigma_s^2 + \\sigma_e^2}",
+    "text_after": "The CIs use the F distribution, for ICC(A) with approximate degrees of freedom [proposed: McGraw & Wong 1996]."
+   },
+   {
+    "title": "Mean of several measurements",
+    "tex": "\\mathrm{ICC}_k = \\frac{k\\,\\mathrm{ICC}}{1 + (k - 1)\\,\\mathrm{ICC}}",
+    "text_after": "A mean of $k$ measurements is more reliable than one. BioStat uses the same formula to say how many replicates are needed."
+   },
+   {
+    "title": "Error in units of measurement",
+    "tex": "\\mathrm{SEM} = \\sqrt{\\sigma_r^2 + \\sigma_e^2},\\qquad d = 1.96\\,\\sqrt{2}\\;\\mathrm{SEM}",
+    "text_after": "$d$ is the smallest detectable change: two measurements of one unit differ by less in 95% of cases [proposed: Weir 2005]. For ICC(C) $\\sigma_r^2$ is not part of SEM."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data (simulated): firmness of ⟦n⟧ apples, kg/cm², three instruments; the third reads high. ICC(A) = ⟦a:.2f⟧ (95% CI ⟦alo:.2f⟧–⟦ahi:.2f⟧), ICC(C) = ⟦c:.2f⟧ (⟦clo:.2f⟧–⟦chi:.2f⟧): the instruments see almost the same order of apples, but the values differ. The variation splits as follows: apples ⟦vs:.0f⟧%, shift of the instruments ⟦vr:.0f⟧%, error ⟦ve:.0f⟧%. For the ICC of the mean to reach 0.9, the measurements needed are ⟦n90⟧, and after calibration ⟦c90⟧. The error of one measurement is ⟦sem:.2f⟧ kg/cm²."
+  },
+  "pros": [
+   "**Sees the shift of an instrument:** correlation does not notice it [BioStat].",
+   "**Works for any number of instruments or people:** not only for a pair [proposed: Shrout & Fleiss 1979].",
+   "**Suggests what to do:** calibrate the instrument or average replicates, and how many [BioStat]."
+  ],
+  "cons": [
+   "**Depends on the units:** with similar apples ICC drops, although the instrument is the same. So give SEM too [proposed: Weir 2005].",
+   "**The CI for ICC(A) with two to four instruments is too narrow if they are shifted:** in a simulation it covered the truth in 72–88% of cases instead of 95%. A note appears then [BioStat].",
+   "**One number does not say where the instrument errs:** at large values or at small ones [proposed: Koo & Li 2016]."
+  ],
+  "assumptions": [
+   {
+    "name": "Every unit was measured by all",
+    "meaning": "A complete table: units by instruments.",
+    "biostat": "Checked: units with gaps are excluded, and a message says so."
+   },
+   {
+    "name": "The error is the same at large and small values",
+    "meaning": "The instrument does not err more on firm apples.",
+    "biostat": "Look at the plot by unit: the points on the right should not spread more than on the left. If they do, take the logarithm."
+   },
+   {
+    "name": "The units are a random sample",
+    "meaning": "They are like the ones you are going to measure later.",
+    "biostat": "Not checked: this is about how the units were selected."
+   }
+  ],
+  "map_intro": [
+   "On the map the method is in the “Check the measurements” section, next to Cohen’s kappa: kappa for categories, ICC for numbers. Signal M.1 leads here when two or more numeric columns are named like instruments or raters (“instrument 1”, “lab A”).",
+   "For a long table, where a row is one measurement, assign the columns of the measurement, the unit and the instrument."
+  ],
+  "neighbours": [
+   {
+    "method": "cohen_kappa",
+    "signals": [
+     "M.1#categories"
+    ],
+    "when": "raters give categories, not numbers",
+    "advantage": "Subtracts chance matches",
+    "cost": "Not suitable for numbers: there will be almost no exact matches"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "two measurements, before and after, and you want to know whether the mean changed",
+    "advantage": "Gives the size of the shift with a CI at once",
+    "cost": "Does not notice scatter: the means are equal while single units differ"
+   },
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "the conditions are treatments, not instruments",
+    "advantage": "Compares the means of conditions with a sphericity correction",
+    "cost": "Does not say how reliable one measurement is"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1#numbers"
+    ],
+    "text": "On these data the map recognizes the instruments by the names of the columns."
+   },
+   {
+    "signals": [],
+    "text": "Compare ICC(A) and ICC(C). A large difference means a shift, and calibration can remove it."
+   },
+   {
+    "signals": [],
+    "text": "Look at the plot of the shift: if the dash of an instrument is far from zero, it reads high or low."
+   },
+   {
+    "signals": [],
+    "text": "Choose more varied units. If all apples are from one batch, ICC will be low even for a good instrument."
+   }
+  ],
+  "next": "In a report give the kind of ICC, its CI, the number of units and instruments, and SEM in units of measurement next to it. If the ratings are categories, open **[Cohen’s kappa](method:cohen_kappa)**.",
+  "sources": {
+   "model": "[proposed: Shrout & Fleiss 1979; McGraw & Wong 1996; Weir 2005].",
+   "pros_cons": "[proposed: Weir 2005; Koo & Li 2016]; [BioStat].",
+   "assumptions": "[proposed: McGraw & Wong 1996]; [BioStat]."
+  },
+  "symbols": [
+   "y_icc",
+   "srs_icc",
+   "sig_icc",
+   "k_icc",
+   "sem_icc"
+  ]
+ },
+ "pt": {
+  "description": "ICC (correlação intraclasse): concordância de dois ou mais aparelhos, laboratórios ou pessoas em medições numéricas, com IC, erro de medição, verificação do desvio e número de repetições necessário; o lugar no mapa do BioStat.",
+  "summary": "mostra que parte da variação das medições vem das unidades e que parte vem dos aparelhos e do erro",
+  "lead": "Três aparelhos mediram a firmeza das mesmas maçãs. Pode um substituir outro? A correlação aqui não ajuda: um aparelho que mede sempre uma unidade a mais tem correlação perfeita com a referência. O ICC nota tanto o desvio como o erro aleatório.",
+  "idea": [
+   "As medições diferem por três razões: unidades diferentes, aparelhos diferentes, erro aleatório. O ICC é a parte da primeira. 1 significa que toda a diferença vem das unidades, 0 que vem do aparelho e do erro [proposta: Shrout & Fleiss 1979].",
+   "Há dois tipos de concordância. O ICC(A) exige valores iguais, por isso o desvio de um aparelho conta como erro. O ICC(C) exige só a mesma ordem e perdoa um desvio constante [proposta: McGraw & Wong 1996].",
+   "Se o ICC(C) for claramente maior do que o ICC(A), os aparelhos são bons mas não estão calibrados."
+  ],
+  "formulas": [
+   {
+    "title": "Modelo",
+    "tex": "y_{ij} = \\mu + s_i + r_j + e_{ij},\\qquad s_i \\sim N(0,\\sigma_s^2),\\quad r_j \\sim N(0,\\sigma_r^2),\\quad e_{ij} \\sim N(0,\\sigma_e^2)",
+    "text_after": "As variâncias vêm dos quadrados médios de uma ANOVA de dois fatores. Se não se souber quem mediu, $r_j$ entra no erro; é o ICC(1)."
+   },
+   {
+    "title": "Dois tipos de concordância",
+    "tex": "\\mathrm{ICC}(A) = \\frac{\\sigma_s^2}{\\sigma_s^2 + \\sigma_r^2 + \\sigma_e^2},\\qquad \\mathrm{ICC}(C) = \\frac{\\sigma_s^2}{\\sigma_s^2 + \\sigma_e^2}",
+    "text_after": "Os IC usam a distribuição F, no ICC(A) com graus de liberdade aproximados [proposta: McGraw & Wong 1996]."
+   },
+   {
+    "title": "Média de várias medições",
+    "tex": "\\mathrm{ICC}_k = \\frac{k\\,\\mathrm{ICC}}{1 + (k - 1)\\,\\mathrm{ICC}}",
+    "text_after": "A média de $k$ medições é mais fiável do que uma só. Com a mesma fórmula o BioStat calcula quantas repetições são precisas."
+   },
+   {
+    "title": "Erro em unidades de medida",
+    "tex": "\\mathrm{SEM} = \\sqrt{\\sigma_r^2 + \\sigma_e^2},\\qquad d = 1.96\\,\\sqrt{2}\\;\\mathrm{SEM}",
+    "text_after": "$d$ é a menor variação detetável: duas medições da mesma unidade diferem menos do que isso em 95% dos casos [proposta: Weir 2005]. No ICC(C) $\\sigma_r^2$ não entra no SEM."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat (simulados): firmeza de ⟦n⟧ maçãs, kg/cm², três aparelhos; o terceiro mede a mais. ICC(A) = ⟦a:.2f⟧ (IC 95% ⟦alo:.2f⟧–⟦ahi:.2f⟧), ICC(C) = ⟦c:.2f⟧ (⟦clo:.2f⟧–⟦chi:.2f⟧): os aparelhos veem quase a mesma ordem das maçãs, mas os valores diferem. A variação divide-se assim: maçãs ⟦vs:.0f⟧%, desvio dos aparelhos ⟦vr:.0f⟧%, erro ⟦ve:.0f⟧%. Para o ICC da média chegar a 0.9, as medições necessárias são ⟦n90⟧, e depois da calibração ⟦c90⟧. O erro de uma medição é ⟦sem:.2f⟧ kg/cm²."
+  },
+  "pros": [
+   "**Vê o desvio de um aparelho:** a correlação não o nota [BioStat].",
+   "**Serve para qualquer número de aparelhos ou pessoas:** não só para um par [proposta: Shrout & Fleiss 1979].",
+   "**Sugere o que fazer:** calibrar o aparelho ou calcular a média de repetições, e quantas [BioStat]."
+  ],
+  "cons": [
+   "**Depende das unidades:** com maçãs parecidas o ICC baixa, embora o aparelho seja o mesmo. Por isso indique também o SEM [proposta: Weir 2005].",
+   "**O IC do ICC(A) com dois a quatro aparelhos é estreito demais se houver desvio entre eles:** numa simulação cobriu o valor verdadeiro em 72–88% dos casos em vez de 95%. Aparece então uma nota [BioStat].",
+   "**Um só número não diz onde o aparelho erra:** nos valores grandes ou nos pequenos [proposta: Koo & Li 2016]."
+  ],
+  "assumptions": [
+   {
+    "name": "Cada unidade foi medida por todos",
+    "meaning": "Uma tabela completa: unidades por aparelhos.",
+    "biostat": "Verificado: as unidades com falhas são excluídas, e uma mensagem di-lo."
+   },
+   {
+    "name": "O erro é igual nos valores grandes e pequenos",
+    "meaning": "O aparelho não erra mais nas maçãs firmes.",
+    "biostat": "Veja o gráfico por unidade: à direita os pontos não devem afastar-se mais do que à esquerda. Se se afastarem, use o logaritmo."
+   },
+   {
+    "name": "As unidades são uma amostra aleatória",
+    "meaning": "São como as que vai medir depois.",
+    "biostat": "Não é verificado: depende de como se escolheram as unidades."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está na secção «Verificar as medições», ao lado do kappa de Cohen: o kappa para categorias, o ICC para números. O sinal M.1 conduz aqui quando duas ou mais colunas numéricas têm nomes de aparelhos ou avaliadores («aparelho 1», «lab A»).",
+   "Numa tabela longa, em que cada linha é uma medição, atribua as colunas da medição, da unidade e do aparelho."
+  ],
+  "neighbours": [
+   {
+    "method": "cohen_kappa",
+    "signals": [
+     "M.1#categories"
+    ],
+    "when": "os avaliadores dão categorias e não números",
+    "advantage": "Subtrai as coincidências por acaso",
+    "cost": "Não serve para números: quase não haverá coincidências exatas"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "duas medições, antes e depois, e quer saber se a média mudou",
+    "advantage": "Dá logo o tamanho do desvio com IC",
+    "cost": "Não nota a dispersão: as médias são iguais e as unidades divergem"
+   },
+   {
+    "method": "rm_anova",
+    "signals": [
+     "B0.5"
+    ],
+    "when": "as condições são tratamentos e não aparelhos",
+    "advantage": "Compara as médias das condições com correção de esfericidade",
+    "cost": "Não diz até que ponto uma medição é fiável"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1#numbers"
+    ],
+    "text": "Nestes dados o mapa reconhece os aparelhos pelos nomes das colunas."
+   },
+   {
+    "signals": [],
+    "text": "Compare o ICC(A) com o ICC(C). Uma diferença grande significa um desvio, que a calibração pode retirar."
+   },
+   {
+    "signals": [],
+    "text": "Veja o gráfico do desvio: se o traço de um aparelho estiver longe de zero, ele mede a mais ou a menos."
+   },
+   {
+    "signals": [],
+    "text": "Escolha unidades mais variadas. Se todas as maçãs forem do mesmo lote, o ICC será baixo mesmo com um bom aparelho."
+   }
+  ],
+  "next": "No relatório indique o tipo de ICC, o seu IC, o número de unidades e de aparelhos, e ao lado o SEM em unidades de medida. Se as classificações forem categorias, abra o **[kappa de Cohen](method:cohen_kappa)**.",
+  "sources": {
+   "model": "[proposta: Shrout & Fleiss 1979; McGraw & Wong 1996; Weir 2005].",
+   "pros_cons": "[proposta: Weir 2005; Koo & Li 2016]; [BioStat].",
+   "assumptions": "[proposta: McGraw & Wong 1996]; [BioStat]."
+  },
+  "symbols": [
+   "y_icc",
+   "srs_icc",
+   "sig_icc",
+   "k_icc",
+   "sem_icc"
+  ]
+ }
+}

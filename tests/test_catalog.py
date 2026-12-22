@@ -176,6 +176,7 @@ def test_catalog_params_match_function_signatures():
         "censored_km": "core.stats.censored_km",
         "serial_regression": "core.stats.serial",
         "cohen_kappa": "core.stats.kappa",
+        "icc": "core.stats.icc",
         "bibd_anova": "core.stats.designs",
         "replication_power": "core.stats.power",
         "equivalence_test": "core.stats.power",

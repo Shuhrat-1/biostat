@@ -138,7 +138,7 @@ def test_missing_ratings_drop_the_pair() -> None:
 def test_map_recognizes_two_raters(names: tuple[str, str]) -> None:
     fired = {f["id"]: f for f in recognize(_table(dict(zip(names, rater_columns().values()))), {})["fired"]}
     assert fired["M.1"]["strength"] == "strong" and "R2.5" not in fired
-    assert fired["M.1"]["message"]["params"] == {"a": names[0], "b": names[1]}
+    assert fired["M.1"]["message"]["params"] == {"a": names[0], "b": names[1], "variant": "categories"}
 
 
 def test_map_hints_when_names_say_nothing_and_is_silent_on_other_scales() -> None:

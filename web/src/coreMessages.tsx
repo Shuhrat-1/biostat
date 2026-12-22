@@ -656,6 +656,66 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The raters use the categories with different frequency (Stuart–Maxwell test, P = {p}): one of them is stricter. Agree on the definitions of the categories.`,
     pt: `Os avaliadores usam as categorias com frequência diferente (teste de Stuart–Maxwell, P = {p}): um deles é mais severo. Combinem as definições das categorias.`,
   },
+  icc_choose: {
+    ru: `Выберите хотя бы две колонки измерений: по одной на прибор или наблюдателя. Если таблица длинная, назначьте колонки измерений, объекта и наблюдателя.`,
+    en: `Choose at least two columns of measurements, one per instrument or rater. If the table is long, assign the columns of measurements, units and raters.`,
+    pt: `Escolha pelo menos duas colunas de medições, uma por aparelho ou avaliador. Se a tabela for longa, atribua as colunas das medições, das unidades e dos avaliadores.`,
+  },
+  icc_need_subject: {
+    ru: `Назначьте колонку объекта: по ней видно, какие измерения относятся к одному растению или пробе.`,
+    en: `Assign the column of units: it shows which measurements belong to one plant or sample.`,
+    pt: `Atribua a coluna das unidades: mostra que medições pertencem à mesma planta ou amostra.`,
+  },
+  icc_need_rater: {
+    ru: `Назначьте колонку наблюдателя или прибора. Если неизвестно, кто измерял, выберите это в поле «Что считать согласием».`,
+    en: `Assign the column of raters or instruments. If it is unknown who measured, choose that in the field “What counts as agreement”.`,
+    pt: `Atribua a coluna dos avaliadores ou aparelhos. Se não se souber quem mediu, escolha isso no campo «O que conta como concordância».`,
+  },
+  icc_replicates: {
+    ru: `Объект «{s}» измерен наблюдателем «{r}» несколько раз. Усредните повторы. Или, чтобы оценить сами повторы, уберите колонку наблюдателя и выберите «кто измерял, неизвестно».`,
+    en: `Unit “{s}” was measured by rater “{r}” several times. Average the replicates. Or, to assess the replicates themselves, remove the column of raters and choose “who measured is unknown”.`,
+    pt: `A unidade «{s}» foi medida pelo avaliador «{r}» várias vezes. Calcule a média das repetições. Ou, para avaliar as próprias repetições, retire a coluna dos avaliadores e escolha «não se sabe quem mediu».`,
+  },
+  icc_one_rater: {
+    ru: `На каждый объект приходится одно измерение: согласие не с чем сравнить.`,
+    en: `There is one measurement per unit: there is nothing to compare for agreement.`,
+    pt: `Há uma só medição por unidade: não há com que comparar a concordância.`,
+  },
+  icc_incomplete: {
+    ru: `Объектов с неполным набором измерений: {n}. Они исключены: для ICC каждый объект должен быть измерен всеми.`,
+    en: `Units with an incomplete set of measurements: {n}. They are excluded: for ICC every unit must be measured by all.`,
+    pt: `Unidades com um conjunto incompleto de medições: {n}. Foram excluídas: para o ICC cada unidade tem de ser medida por todos.`,
+  },
+  icc_few_objects: {
+    ru: `Объектов с полным набором измерений {n}. Нужно хотя бы 3, а лучше 30.`,
+    en: `Units with a complete set of measurements: {n}. At least 3 are needed, preferably 30.`,
+    pt: `Unidades com um conjunto completo de medições: {n}. São precisas pelo menos 3, de preferência 30.`,
+  },
+  icc_no_spread: {
+    ru: `Средние всех объектов одинаковы: ICC нечего делить.`,
+    en: `The means of all units are the same: there is nothing for ICC to divide.`,
+    pt: `As médias de todas as unidades são iguais: o ICC não tem o que dividir.`,
+  },
+  icc_no_error: {
+    ru: `Измерения различаются разве что постоянным сдвигом: ошибки нет, ДИ не построить. Проверьте, не скопирована ли колонка.`,
+    en: `The measurements differ by a constant shift at most: there is no error and no CI can be built. Check whether a column was copied.`,
+    pt: `As medições diferem quando muito por um desvio constante: não há erro e não se pode construir o IC. Verifique se uma coluna foi copiada.`,
+  },
+  icc_negative: {
+    ru: `ICC не больше нуля: объекты различаются не сильнее, чем повторные измерения одного объекта. Либо объекты слишком похожи, либо измерение слишком грубое.`,
+    en: `ICC is not above zero: the units differ no more than repeated measurements of one unit. Either the units are too similar or the measurement is too rough.`,
+    pt: `O ICC não passa de zero: as unidades não diferem mais do que medições repetidas da mesma unidade. Ou as unidades são demasiado parecidas, ou a medição é demasiado grosseira.`,
+  },
+  icc_shift: {
+    ru: `Есть систематический сдвиг: «{high}» в среднем даёт на {d} больше, чем «{low}». Его можно убрать калибровкой, а случайную ошибку нельзя.`,
+    en: `There is a systematic shift: “{high}” reads {d} higher on average than “{low}”. Calibration can remove it; it cannot remove random error.`,
+    pt: `Há um desvio sistemático: «{high}» dá em média mais {d} do que «{low}». Uma calibração pode retirá-lo; o erro aleatório não.`,
+  },
+  icc_few_raters: {
+    ru: `Наблюдателей {k}: по ним трудно судить, насколько вообще различаются наблюдатели или приборы. Настоящий ДИ для ICC(A) шире показанного.`,
+    en: `{k} raters: it is hard to judge from them how much raters or instruments differ in general. The true CI for ICC(A) is wider than shown.`,
+    pt: `{k} avaliadores: é difícil julgar por eles quanto diferem em geral os avaliadores ou aparelhos. O verdadeiro IC do ICC(A) é mais largo do que o mostrado.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

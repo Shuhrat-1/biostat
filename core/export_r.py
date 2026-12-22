@@ -1299,6 +1299,49 @@ def _kappa(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _icc(run: dict, ctx: Ctx) -> list[str] | None:
+    """ICC и ДИ одного измерения — irr::icc; среднее k — Спирмен–Браун; F, SEM и сдвиг — anova(lm)."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("types"):
+        return None
+    ctx.packages.add("irr")
+    lines = [*_icc_matrix(par, c), "y <- y[complete.cases(y), ]; n <- nrow(y); k <- ncol(y); print(head(y))",
+             "long <- data.frame(y = as.vector(y), s = factor(rep(1:n, k)), r = factor(rep(1:k, each = n)))",
+             ctx.check("n", res["n"], "n"), ctx.check("k", par["k"], "k")]
+    if par["kind"] == "oneway":
+        lines += ["av <- anova(lm(y ~ s, long)); mse <- av[2, 3]; sem <- sqrt(mse)"]
+    else:
+        noise = "sqrt(mse + max(0, (av[2, 3] - mse) / n))" if par["kind"] == "agreement" else "sqrt(mse)"
+        test = par["rater_test"]
+        lines += [f"av <- anova(lm(y ~ s + r, long)); mse <- av[3, 3]; sem <- {noise}",
+                  ctx.check(f"F {ctx.t['rater']}", test["f"], "av[2, 4]"), ctx.check_p(f"P {ctx.t['rater']}", test["p"], "av[2, 5]")]
+    lines += [ctx.check("F", st["F"], "av[1, 4]"), ctx.check_p("P", res["p_value"], "av[1, 5]"), ctx.check("SEM", st["measurement_error"], "sem"),
+              ctx.check(ctx.t["change"], st["smallest_change"], f"qnorm({1 - par['alpha'] / 2!r}) * sqrt(2) * sem"),
+              "of_mean <- function(v) k * v / (1 + (k - 1) * v)  # Spearman–Brown"]
+    names = {"agreement": ("ICC(A)", '"twoway", type = "agreement"'), "consistency": ("ICC(C)", '"twoway", type = "consistency"'),
+             "oneway": ("ICC(1)", '"oneway"')}
+    for row in par["types"]:
+        name, how = names[row["type"]]
+        lines.append(f"q <- irr::icc(y, model = {how}, unit = \"single\", conf.level = {1 - par['alpha']!r}); print(q)")
+        for key, mean, code, what in (("icc", "icc_mean", "q$value", ""), ("ci_lower", "mean_lower", "q$lbound", f": {ctx.t['ci_lower']}"),
+                                      ("ci_upper", "mean_upper", "q$ubound", f": {ctx.t['ci_upper']}")):
+            lines.append(ctx.check(f"{name}{what}", row[key], code))
+            if row[mean] is not None:
+                lines.append(ctx.check(f"{name}, k = {par['k']}{what}", row[mean], f"of_mean({code})"))
+    return lines
+
+
+def _icc_matrix(par: dict, c: dict) -> list[str]:
+    """Таблица объект × наблюдатель из широкой или длинной таблицы."""
+    if not c.get("value"):
+        return [f"y <- as.matrix(d[, c({', '.join(_str(v) for v in par['columns'])})])"]
+    y, s = (f"d[[{_str(c[slot])}]]" for slot in ("value", "subject"))
+    keep = f"ok <- !is.na({y}) & !is.na({s})" + (f" & !is.na(d[[{_str(c['rater'])}]])" if c.get("rater") else "")
+    who = f"d[[{_str(c['rater'])}]][ok]" if c.get("rater") else f"ave(seq_len(sum(ok)), {s}[ok], FUN = seq_along)"
+    return [keep, f"y <- tapply({y}[ok], list({s}[ok], {who}), mean)"]
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1309,7 +1352,7 @@ TEMPLATES: dict[str, Template] = {
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
-    "serial_regression": _serial, "cohen_kappa": _kappa,
+    "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc,
 }
 
 

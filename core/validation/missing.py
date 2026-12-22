@@ -17,7 +17,8 @@ from core.validation.types import ColumnType, is_missing, parse_number
 
 # Метод уже объяснил потерю данных точнее (отказ по неполным блокам / субъектам).
 # «<0.05» в числовой колонке — не пропуск: методы для цензуры считают строки сами.
-_OWN_REPORT = {"rcbd_incomplete", "rm_incomplete_subjects", "censored_counts", "censored_none", "censored_none_detected"}
+_OWN_REPORT = {"rcbd_incomplete", "rm_incomplete_subjects", "censored_counts", "censored_none", "censored_none_detected",
+               "icc_incomplete"}
 _CODE = "missing_dropped"
 
 

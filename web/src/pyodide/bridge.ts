@@ -170,6 +170,8 @@ export interface ColumnSelection {
   event?: string;
   /** Каппа Коэна: оценки двух наблюдателей. */
   rater_a?: string;
+  /** ICC, длинная таблица: кто или чем измерял. */
+  rater?: string;
   rater_b?: string;
   /** Регрессия с автокорреляцией: порядок во времени (число или дата). */
   time?: string;
@@ -190,6 +192,7 @@ const METHOD_MODULES: Record<string, string> = {
   censored_km: "core.stats.censored_km",
   serial_regression: "core.stats.serial",
   cohen_kappa: "core.stats.kappa",
+  icc: "core.stats.icc",
   mean_ci: "core.stats.descriptive",
   one_sample_t: "core.stats.hypothesis",
   two_sample_t: "core.stats.hypothesis",
@@ -393,7 +396,7 @@ const CLUSTER_METHODS = new Set(["cluster_analysis"]);
 /** Отклик и признаки-причины; сорт — по желанию (расчёт по средним). */
 const PATH_METHODS = new Set(["path_analysis"]);
 /** Слоты уходят именами колонок вместе с таблицей. */
-const TABLE_METHODS = new Set(["cox_regression", "censored_regression", "censored_km", "serial_regression", "cohen_kappa"]);
+const TABLE_METHODS = new Set(["cox_regression", "censored_regression", "censored_km", "serial_regression", "cohen_kappa", "icc"]);
 
 /** Парные методы: две числовые колонки как связанные измерения (до/после). */
 const PAIRED_METHODS = new Set(["paired_t", "wilcoxon"]);
@@ -713,7 +716,7 @@ export const R_METHODS = new Set([
   "cluster_analysis", "strip_plot_anova", "stability_regression",
   "heritability", "alpha_lattice_anova", "augmented_rcbd", "path_analysis", "kaplan_meier",
   "cox_regression", "censored_regression", "censored_km",
-  "serial_regression", "cohen_kappa",
+  "serial_regression", "cohen_kappa", "icc",
 ]);
 
 /** Текст .R: журнал прогонов средствами R со сверкой чисел BioStat (core/export_r.py). */
@@ -920,6 +923,7 @@ export function requiredColumns(method: string): Array<keyof ColumnSelection> {
   if (method === "glmm_analysis") return ["value", "stratum_1"];
   if (method === "kaplan_meier" || method === "cox_regression") return ["value", "event"];
   if (method === "cohen_kappa") return ["rater_a", "rater_b"];
+  if (method === "icc") return []; // колонки измерений — параметр measures или слоты длинной таблицы
   if (method === "serial_regression") return ["value"];
   if (method === "censored_regression" || method === "censored_km") return ["value"];
   if (method === "contingency_test") return ["factor_a", "factor_b"];
@@ -1004,6 +1008,8 @@ export interface PlotBundle {
   /** Предел обнаружения: seen — обнаруженные значения, limits — пределы вместо ненайденных, mean — среднее с ДИ. */
   censored?: { value_name: string; log: boolean;
     groups: { name: string; seen: number[]; limits: number[]; mean: number | null; lower: number | null; upper: number | null }[] };
+  /** ICC: измерения, строка — объект, столбец — наблюдатель; known — известно, кто измерял. */
+  icc?: { known: boolean; raters: string[]; objects: string[]; values: number[][] };
   /** Каппа Коэна: таблица оценок, строки — первый наблюдатель. */
   raters?: { first: string; second: string; levels: string[]; counts: number[][] };
   /** AR(1): ряды — [время, наблюдение, модель]; acf — автокорреляция остатков до и после учёта ρ, limit — ±граница. */

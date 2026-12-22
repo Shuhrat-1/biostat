@@ -15,6 +15,7 @@ import { AugmentedTables } from "./AugmentedTables";
 import { LinkToPath, PATH_METHOD, PathTables } from "./PathTables";
 import { CENSORED_KM_METHOD, CENSORED_METHOD, CensoredKmTables, CensoredTables, LinkCensored } from "./CensoredTables";
 import { COX_METHOD, CoxTables, LinkToCox } from "./CoxTables";
+import { ICC_METHOD, IccTables } from "./IccTables";
 import { KAPPA_METHOD, KappaTables } from "./KappaTables";
 import { SERIAL_METHOD, SerialTables } from "./SerialTables";
 import { SURVIVAL_METHOD, SurvivalTables } from "./SurvivalTables";
@@ -1260,10 +1261,10 @@ function ParamField({
   // Источник подстановки: "" = ручной ввод, иначе имя колонки.
   const [source, setSource] = useState<string>("");
 
-  if (param.name === "covariates") {
+  if (param.name === "covariates" || param.name === "measures") {
     const numeric = Object.keys(summaryValues).filter((col) => !taken.includes(col));
     return numeric.length ? <ResponsesField numeric={numeric} value={String(value ?? "")} onChange={onChange}
-      label="param.covariates" optional /> : null;
+      label={`param.${param.name}`} optional /> : null;
   }
 
   if (param.name === "responses" || param.name === "variables") {
@@ -2252,6 +2253,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
         : result.method === SURVIVAL_METHOD ? <SurvivalTables result={result} />
         : result.method === COX_METHOD ? <CoxTables result={result} />
         : result.method === CENSORED_METHOD ? <CensoredTables result={result} />
+        : result.method === ICC_METHOD ? <IccTables result={result} />
         : result.method === KAPPA_METHOD ? <KappaTables result={result} />
         : result.method === SERIAL_METHOD ? <SerialTables result={result} />
         : result.method === CENSORED_KM_METHOD ? <CensoredKmTables result={result} />

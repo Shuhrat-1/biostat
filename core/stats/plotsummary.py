@@ -741,6 +741,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "icc" and params.get("measurements"):
+        out["icc"] = {"known": params["kind"] != "oneway", "raters": params["raters"], **params["measurements"]}
     if method == "cohen_kappa" and params.get("agreement"):
         out["raters"] = {"first": params["first"], "second": params["second"], "levels": params["levels"],
                          "counts": params["table"]["counts"]}
