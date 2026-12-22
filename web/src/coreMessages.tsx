@@ -716,6 +716,46 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `{k} raters: it is hard to judge from them how much raters or instruments differ in general. The true CI for ICC(A) is wider than shown.`,
     pt: `{k} avaliadores: é difícil julgar por eles quanto diferem em geral os avaliadores ou aparelhos. O verdadeiro IC do ICC(A) é mais largo do que o mostrado.`,
   },
+  ba_few: {
+    ru: `Объектов с двумя измерениями {n}, нужно хотя бы {min}. Для узких пределов согласия берут около 100.`,
+    en: `Units with two measurements: {n}, at least {min} are needed. For narrow limits of agreement about 100 are used.`,
+    pt: `Unidades com duas medições: {n}, são precisas pelo menos {min}. Para limites de concordância estreitos usam-se cerca de 100.`,
+  },
+  ba_not_positive: {
+    ru: `Измерений, равных нулю или меньше: {n}. Отношение для них не посчитать: выберите разность.`,
+    en: `Measurements equal to zero or below: {n}. A ratio cannot be computed for them: choose the difference.`,
+    pt: `Medições iguais a zero ou inferiores: {n}. Para elas não se pode calcular a razão: escolha a diferença.`,
+  },
+  ba_no_spread: {
+    ru: `Разность у всех объектов одна и та же: проверьте, не получена ли одна колонка из другой.`,
+    en: `The difference is the same for all units: check whether one column was made from the other.`,
+    pt: `A diferença é a mesma em todas as unidades: verifique se uma coluna foi obtida da outra.`,
+  },
+  ba_spread_ratio: {
+    ru: `Разброс разностей растёт с величиной (P = {p}): на малых объектах пределы слишком широкие, на больших слишком узкие. Выберите «отношение».`,
+    en: `The spread of the differences grows with size (P = {p}): the limits are too wide on small units and too narrow on large ones. Choose “ratio”.`,
+    pt: `A dispersão das diferenças cresce com a grandeza (P = {p}): os limites são largos demais nas unidades pequenas e estreitos demais nas grandes. Escolha «razão».`,
+  },
+  ba_spread: {
+    ru: `Разброс меняется с величиной (P = {p}): одни пределы на весь диапазон неточны. Сравните приборы отдельно на малых и больших объектах.`,
+    en: `The spread changes with size (P = {p}): one pair of limits for the whole range is inaccurate. Compare the instruments separately on small and large units.`,
+    pt: `A dispersão muda com a grandeza (P = {p}): um só par de limites para toda a gama é impreciso. Compare os aparelhos separadamente nas unidades pequenas e grandes.`,
+  },
+  ba_trend: {
+    ru: `Сдвиг меняется с величиной (P = {p}): среднее по всем объектам описывает его плохо. Смотрите наклон на графике.`,
+    en: `The bias changes with size (P = {p}): the mean over all units describes it poorly. Look at the slope on the plot.`,
+    pt: `O desvio muda com a grandeza (P = {p}): a média de todas as unidades descreve-o mal. Veja o declive no gráfico.`,
+  },
+  ba_not_normal: {
+    ru: `Разности не похожи на нормальные (Шапиро–Уилк, P = {p}). Внутри пределов {k} из {n}: сравните с ожидаемыми 95% и поищите выбросы.`,
+    en: `The differences do not look normal (Shapiro–Wilk, P = {p}). {k} of {n} are inside the limits: compare with the expected 95% and look for outliers.`,
+    pt: `As diferenças não parecem normais (Shapiro–Wilk, P = {p}). Dentro dos limites estão {k} de {n}: compare com os 95% esperados e procure valores atípicos.`,
+  },
+  ba_no_limit: {
+    ru: `Впишите допустимую разницу, и BioStat скажет, можно ли заменить один прибор другим. Её задаёт ваша задача, а не статистика.`,
+    en: `Enter the allowed difference and BioStat will say whether one instrument can replace the other. It is set by your task, not by statistics.`,
+    pt: `Indique a diferença admissível e o BioStat dirá se um aparelho pode substituir o outro. É a sua tarefa que a define, não a estatística.`,
+  },
   alpha_too_small: {
     ru: `Нужно не меньше трёх вариантов и двух блоков.`,
     en: `At least three treatments and two blocks are needed.`,

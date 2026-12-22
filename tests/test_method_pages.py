@@ -733,6 +733,7 @@ def test_count_tables_are_copies_of_their_sources(name: str, attr: str, rows) ->
                          for c in ("ряд", "пол", "жертва", "съедено", "предложено")}),
     ("biostat_fertilizer", {c: ("tests.test_curve_designs", "fertilizer_columns") for c in ("блок", "азот", "урожай")}),
     ("biostat_strip", {c: ("tests.test_strip_plot", "strip_columns") for c in ("блок", "азот", "сорт", "урожай")}),
+    ("biostat_moisture", {c: ("tests.bland_example", "moisture_columns") for c in ("прибор", "лаборатория")}),
     ("biostat_firmness", {c: ("tests.icc_example", "firmness_columns") for c in ("прибор 1", "прибор 2", "прибор 3")}),
     ("biostat_raters", {c: ("tests.kappa_example", "rater_columns") for c in ("эксперт А", "эксперт Б")}),
     ("biostat_yearly", {c: ("tests.serial_example", "yearly_columns") for c in ("год", "урожай")}),

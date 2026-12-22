@@ -138,13 +138,16 @@ def _same_scale(ctx: Context, a: str, b: str) -> bool:
 
 
 def _measure_columns(ctx: Context) -> list[str]:
-    """Числовые колонки с именами наблюдателей или приборов («прибор 1», «lab A»): измерения одних объектов."""
+    """Числовые колонки с именами наблюдателей или приборов («прибор 1», «lab A») либо две назначенные в форме."""
     numeric = set(ctx.columns_of("numeric"))
+    assigned = [c for c in (ctx.role("rater_a"), ctx.role("rater_b")) if c in numeric]
+    if len(assigned) == 2:
+        return assigned
     found = [c for c in ctx.table.header if c in numeric and names.is_rater(c)]
     return found if len(found) >= 2 else []
 
 
-@rule("M.1", "M", "agreement", STRONG, "предл.: Cohen 1960; Shrout & Fleiss 1979; порог BioStat")
+@rule("M.1", "M", "agreement", STRONG, "предл.: Cohen 1960; Shrout & Fleiss 1979; Bland & Altman 1986; порог BioStat")
 def raters(ctx: Context) -> Signal | None:
     """Наблюдатели или приборы оценили одни объекты: категории по одной шкале или числа."""
     found = _rater_columns(ctx)
@@ -152,6 +155,10 @@ def raters(ctx: Context) -> Signal | None:
         measures = _measure_columns(ctx)
         if not measures:
             return None
+        if len(measures) == 2:
+            return Signal("«{a}» и «{b}» — два способа измерить одно и то же: пределы согласия"
+                          " Бланда–Альтмана; долю разброса от самих объектов даёт ICC.",
+                          {"a": measures[0], "b": measures[1], "variant": "pair"})
         return Signal("Колонок с измерениями разных наблюдателей или приборов: {n} («{a}», «{b}»…):"
                       " согласие чисел измеряет ICC.",
                       {"n": len(measures), "a": measures[0], "b": measures[1], "variant": "numbers"})

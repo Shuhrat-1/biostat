@@ -2057,6 +2057,19 @@ def _firmness(cfg: dict) -> dict:
             "vs": parts["object"], "vr": parts["rater"], "ve": parts["error"]}
 
 
+
+def _moisture(cfg: dict) -> dict:
+    """bland_altman: b, blo, bhi — сдвиг; l, llo, lhi и u, ulo, uhi — пределы; sd, r, k — внутри пределов; p; half — полуширина."""
+    from core.stats.bland_altman import bland_altman
+
+    res = bland_altman(_example_table(cfg), cfg["rater_a"], cfg["rater_b"], limit=cfg["limit"])
+    out = {"n": res.n, "sd": res.statistics["sd_difference"], "r": res.parameters["correlation"], "k": res.parameters["inside"],
+           "p": res.p_value, "limit": res.parameters["limit"], "half": 1.96 * res.statistics["sd_difference"]}
+    for key, row in zip("blu", res.parameters["limits"]):
+        out |= {key: row["estimate"], f"{key}lo": row["ci_lower"], f"{key}hi": row["ci_upper"]}
+    return out
+
+
 RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova": _welch,
            "anova_permutation_test": _permutation, "kruskal_wallis": _kruskal,
            "transformed_means": _transformed, "rcbd_anova": _rcbd, "treatment_means": _treatment_means,
@@ -2091,7 +2104,7 @@ RUNNERS = {"one_way_anova": _one_way, "two_sample_t": _two_sample, "welch_anova"
            "discriminant_analysis": _lda, "cluster_analysis": _cluster, "path_analysis": _path,
            "kaplan_meier": _survival, "cox_regression": _cox,
            "censored_regression": _residues, "censored_km": _residues_km,
-           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness}
+           "serial_regression": _yearly, "cohen_kappa": _raters, "icc": _firmness, "bland_altman": _moisture}
 
 
 def example_values(method: str, cfg: dict) -> dict:

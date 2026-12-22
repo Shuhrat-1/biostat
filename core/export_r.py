@@ -1342,6 +1342,51 @@ def _icc_matrix(par: dict, c: dict) -> list[str]:
     return [keep, f"y <- tapply({y}[ok], list({s}[ok], {who}), mean)"]
 
 
+def _bland(run: dict, ctx: Ctx) -> list[str] | None:
+    """Бланд–Альтман базовым R: t.test, qt с ncp (одна пара на объекте) или MOVER (повторы), наклоны — lm."""
+    res, c = run["result"], run["columns"]
+    par, st = res["parameters"], res["statistics"]
+    if not par.get("limits"):
+        return None
+    ratio, a2 = par["scale"] == "ratio", par["alpha"] / 2
+    unit = f"as.character(d[[{_str(c['unit'])}]])" if c.get("unit") else "seq_len(nrow(d))"
+    log, back = ("log", "exp") if ratio else ("", "")
+    lines = [f"k <- na.omit(data.frame(a = d[[{_str(c['rater_a'])}]], b = d[[{_str(c['rater_b'])}]], s = {unit}))",
+             f"k$d <- {log}(k$a) - {log}(k$b); k$m <- ({log}(k$a) + {log}(k$b)) / 2; z <- qnorm(0.975); al <- {par['alpha']!r}",
+             "o <- aggregate(cbind(d, m) ~ s, data = k, FUN = mean); n <- nrow(o)",
+             "tt <- t.test(o$d, conf.level = 1 - al)"]
+    if par.get("repeats"):
+        lines += ["mi <- as.vector(table(k$s)); N <- nrow(k); part <- 1 - mean(1 / mi)",
+                  "vb <- var(o$d); vw <- deviance(lm(d ~ factor(s), k)) / (N - n); v <- vb + part * vw; s <- sqrt(v)",
+                  "side <- function(p) sqrt((vb * (1 - (n - 1) / qchisq(p, n - 1)))^2 + (part * vw * (1 - (N - n) / qchisq(p, N - n)))^2)",
+                  "h <- diff(tt$conf.int) / 2; lo <- sqrt(max(0, v - side(1 - al / 2))); hi <- sqrt(v + side(al / 2))",
+                  "near <- z * s - sqrt(h^2 + z^2 * (s - lo)^2); far <- z * s + sqrt(h^2 + z^2 * (hi - s)^2)"]
+    else:
+        lines += ["s <- sd(o$d); near <- qt(al / 2, n - 1, ncp = z * sqrt(n)) * s / sqrt(n)",
+                  "far <- qt(1 - al / 2, n - 1, ncp = z * sqrt(n)) * s / sqrt(n)"]
+    lines += ["mb <- mean(o$d)", ctx.check("n", res["n"], "nrow(k)"), ctx.check(ctx.t["object"], par["objects"], "n"),
+              ctx.check("SD", st["sd_difference"], "s"), ctx.check("t", st["t"], "tt$statistic"), ctx.check_p("P", res["p_value"], "tt$p.value")]
+    codes = {"bias": ("mb", "tt$conf.int[1]", "tt$conf.int[2]"), "lower": ("mb - z * s", "mb - far", "mb - near"),
+             "upper": ("mb + z * s", "mb + near", "mb + far")}
+    for row in par["limits"]:
+        for key, code, what in zip(("estimate", "ci_lower", "ci_upper"), codes[row["line"]], ("", f": {ctx.t['ci_lower']}", f": {ctx.t['ci_upper']}")):
+            lines.append(ctx.check(f"{ctx.t['ba_' + row['line']]}{what}", row[key], f"{back}({code})", tol=1e-6 if key == "estimate" else 1e-5))
+    return lines + _bland_slopes(par, ctx)
+
+
+def _bland_slopes(par: dict, ctx: Ctx) -> list[str]:
+    """Наклоны разности и её разброса по среднему, Шапиро–Уилк — по средним объектов."""
+    lines = []
+    if t := par.get("trend"):
+        lines += ["f1 <- lm(d ~ m, o); q1 <- summary(f1)$coefficients; f2 <- lm(abs(residuals(f1)) ~ o$m); q2 <- summary(f2)$coefficients",
+                  ctx.check(ctx.t["ba_trend"], t["slope"], "q1[2, 1]"), ctx.check_p(f"{ctx.t['ba_trend']}: P", t["p"], "q1[2, 4]")]
+        if v := par.get("spread_trend"):
+            lines += [ctx.check(ctx.t["ba_spread"], v["slope"], "q2[2, 1]"), ctx.check_p(f"{ctx.t['ba_spread']}: P", v["p"], "q2[2, 4]")]
+    if par.get("normality_p") is not None:
+        lines.append(ctx.check_p("Shapiro–Wilk: P", par["normality_p"], "shapiro.test(o$d)$p.value", tol=1e-3))
+    return lines
+
+
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
     "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
@@ -1352,7 +1397,7 @@ TEMPLATES: dict[str, Template] = {
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
     "censored_regression": _tobit, "censored_km": _censored_km,
-    "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc,
+    "serial_regression": _serial, "cohen_kappa": _kappa, "icc": _icc, "bland_altman": _bland,
 }
 
 

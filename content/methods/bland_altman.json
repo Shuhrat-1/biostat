@@ -1,0 +1,391 @@
+{
+ "id": "bland_altman",
+ "leaf": "M.bland",
+ "example": {
+  "data": "biostat_moisture",
+  "rater_a": "прибор",
+  "rater_b": "лаборатория",
+  "limit": "1"
+ },
+ "ru": {
+  "description": "Метод Бланда–Альтмана: можно ли заменить один прибор другим — сдвиг, пределы согласия с точными ДИ, допустимая разница, повторы на объекте, ошибка, которая растёт с величиной; место на карте BioStat.",
+  "summary": "показывает, насколько одно измерение может разойтись с другим, и решает, можно ли заменить прибор",
+  "lead": "Полевой прибор меряет влажность зерна за минуту, сушка в лаборатории занимает сутки. Можно ли обойтись прибором? Высокая корреляция этого не доказывает. Нужно знать, на сколько прибор ошибётся на одной пробе и устроит ли вас такая ошибка.",
+  "idea": [
+   "Для каждого объекта берут разность двух измерений. Среднее разностей — сдвиг, а сдвиг плюс-минус 1.96 их SD — пределы согласия: между ними лежат 95% разностей [предл.: Bland & Altman 1986].",
+   "Дальше решает не статистика, а ваша задача. Если вам годится ошибка до 1%, а пределы шире, заменить прибор нельзя, какой бы маленькой ни была P.",
+   "Часто крупные объекты меряют с большей ошибкой. Тогда вместо разности берут отношение: «прибор ошибается на 10%», а не «на 1 единицу» [предл.: Bland & Altman 1999]."
+  ],
+  "formulas": [
+   {
+    "title": "Сдвиг и пределы согласия",
+    "tex": "d_i = a_i - b_i,\\qquad \\bar d \\pm 1.96\\,s_d",
+    "text_after": "$\\bar d$ — среднее, $s_d$ — SD разностей [предл.: Bland & Altman 1986]. P относится только к сдвигу, это парный t-тест."
+   },
+   {
+    "title": "ДИ предела",
+    "tex": "\\bar d + t'_{q}\\,\\frac{s_d}{\\sqrt n},\\qquad q = 0.025,\\ 0.975",
+    "text_after": "Это ДИ верхнего предела, нижний ему симметричен. $t'_q$ — квантиль нецентрального t-распределения с $n - 1$ df и параметром $1.96\\sqrt n$; такой ДИ точен и на малых выборках [предл.: Carkeet 2015]."
+   },
+   {
+    "title": "Несколько пар на объекте",
+    "tex": "s_d^2 = s_{\\bar d}^2 + \\Bigl(1 - \\frac{1}{m_h}\\Bigr)\\,s_w^2",
+    "text_after": "$s_{\\bar d}$ — SD средних по объектам, $s_w$ — SD внутри объекта, $m_h$ — среднее гармоническое числа пар [предл.: Zou 2013]."
+   },
+   {
+    "title": "Отношение",
+    "tex": "\\ln a_i - \\ln b_i = \\ln\\frac{a_i}{b_i}",
+    "text_after": "Всё считается в логарифмах и переводится обратно. Предел 1.10 значит «на 10% больше» [предл.: Bland & Altman 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Учебные данные BioStat (имитация): влажность ⟦n⟧ проб зерна, %, полевой прибор и лаборатория. Корреляция ⟦r:.3f⟧, почти идеальная. Но прибор завышает на ⟦b:.2f⟧ (95% ДИ ⟦blo:.2f⟧–⟦bhi:.2f⟧), а пределы согласия от ⟦l:.2f⟧ до ⟦u:.2f⟧. При допуске ±⟦limit:.0f⟧ заменить лабораторию нельзя. Калибровка уберёт сдвиг, но останется разброс ±⟦half:.2f⟧, и это тоже больше допуска."
+  },
+  "pros": [
+   "**Отвечает в единицах измерения:** «расходятся не больше чем на 1.8%» понятнее любого коэффициента [предл.: Bland & Altman 1986].",
+   "**Не зависит от того, насколько разные объекты:** этим отличается от корреляции и ICC [BioStat].",
+   "**Показывает, где прибор ошибается:** на графике видно, растёт ли ошибка с величиной [BioStat]."
+  ],
+  "cons": [
+   "**Допуск нужно назвать самому:** без него метод даёт пределы, но не ответ [BioStat].",
+   "**Нужно много объектов:** при 40 ДИ каждого предела ещё широкий, обычно берут около 100 [предл.: Bland & Altman 1999].",
+   "**Повторы нельзя считать отдельными объектами:** в имитации ДИ тогда накрывали истину в 69–91% случаев вместо 95%. Назначьте колонку объекта [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "Разности нормальны",
+    "meaning": "Иначе между пределами лежит не 95% разностей.",
+    "biostat": "Проверяется тестом Шапиро–Уилка; рядом стоит, сколько пар попало внутрь."
+   },
+   {
+    "name": "Сдвиг и разброс не зависят от величины",
+    "meaning": "Одни пределы годятся и для сухих, и для влажных проб.",
+    "biostat": "Проверяется двумя наклонами. Если растёт разброс, будет совет взять отношение."
+   },
+   {
+    "name": "Объекты похожи на будущие",
+    "meaning": "Пробы охватывают тот диапазон, в котором прибор будут использовать.",
+    "biostat": "Не проверяется: посмотрите на ось среднего на графике."
+   }
+  ],
+  "map_intro": [
+   "На карте метод стоит в разделе «Проверить измерения». Сигнал M.1 ведёт сюда, когда две числовых колонки названы как приборы или лаборатории.",
+   "Если приборов три и больше, карта предложит ICC: он считает их все сразу."
+  ],
+  "neighbours": [
+   {
+    "method": "icc",
+    "signals": [
+     "M.1#pair"
+    ],
+    "when": "приборов больше двух или нужна одна цифра надёжности",
+    "advantage": "Сразу для любого числа приборов, подсказывает число повторов",
+    "cost": "Зависит от того, насколько разные объекты"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "нужно узнать только, есть ли средний сдвиг",
+    "advantage": "Проще: одна разность и её ДИ",
+    "cost": "Сдвига может не быть, а отдельные измерения расходятся сильно"
+   },
+   {
+    "method": "cohen_kappa",
+    "signals": [
+     "M.1#categories"
+    ],
+    "when": "наблюдатели ставят категории",
+    "advantage": "Вычитает случайные совпадения",
+    "cost": "Для чисел не годится"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1#pair"
+    ],
+    "text": "На этих данных карта узнаёт прибор и лабораторию по именам колонок."
+   },
+   {
+    "signals": [],
+    "text": "Назовите допуск до расчёта: сколько процентов ошибки вам не помешает."
+   },
+   {
+    "signals": [],
+    "text": "Посмотрите, не расширяется ли облако точек вправо. Если да, выберите «отношение»."
+   },
+   {
+    "signals": [],
+    "text": "Проверьте, что ДИ пределов тоже укладываются в допуск, а не только сами пределы."
+   }
+  ],
+  "next": "В отчёте назовите сдвиг и пределы согласия с ДИ, число объектов и допуск, заданный заранее. Корреляцию приводить не обязательно. Чтобы узнать, сколько повторов нужно усреднить, откройте **[ICC](method:icc)**.",
+  "sources": {
+   "model": "[предл.: Bland & Altman 1986; Bland & Altman 1999; Carkeet 2015; Zou 2013].",
+   "pros_cons": "[предл.: Bland & Altman 1986; Bland & Altman 1999]; [BioStat].",
+   "assumptions": "[предл.: Bland & Altman 1999]; [BioStat]."
+  },
+  "symbols": [
+   "ab_ba",
+   "d_ba",
+   "tq_ba",
+   "rep_ba"
+  ]
+ },
+ "en": {
+  "description": "The Bland–Altman method: can one instrument replace another — bias, limits of agreement with exact CIs, the allowed difference, replicates per unit, an error that grows with size; the place on the BioStat map.",
+  "summary": "shows how far one measurement may be from the other and tells whether an instrument can be replaced",
+  "lead": "A field meter measures grain moisture in a minute, oven drying in the laboratory takes a day. Is the meter enough? A high correlation does not prove it. You need to know how far the meter can be off on one sample and whether you can live with that error.",
+  "idea": [
+   "For each unit take the difference of the two measurements. The mean of the differences is the bias, and the bias plus or minus 1.96 of their SD gives the limits of agreement: 95% of the differences lie between them [proposed: Bland & Altman 1986].",
+   "What follows is decided by your task, not by statistics. If you can accept an error of up to 1% and the limits are wider, the instrument cannot be replaced, however small P is.",
+   "Large units are often measured with a larger error. Then a ratio is used instead of a difference: “the instrument is off by 10%”, not “by 1 unit” [proposed: Bland & Altman 1999]."
+  ],
+  "formulas": [
+   {
+    "title": "Bias and limits of agreement",
+    "tex": "d_i = a_i - b_i,\\qquad \\bar d \\pm 1.96\\,s_d",
+    "text_after": "$\\bar d$ is the mean, $s_d$ the SD of the differences [proposed: Bland & Altman 1986]. P concerns the bias only, it is a paired t-test."
+   },
+   {
+    "title": "CI of a limit",
+    "tex": "\\bar d + t'_{q}\\,\\frac{s_d}{\\sqrt n},\\qquad q = 0.025,\\ 0.975",
+    "text_after": "This is the CI of the upper limit, the lower one is symmetric to it. $t'_q$ is a quantile of the noncentral t distribution with $n - 1$ df and parameter $1.96\\sqrt n$; such a CI is exact in small samples too [proposed: Carkeet 2015]."
+   },
+   {
+    "title": "Several pairs per unit",
+    "tex": "s_d^2 = s_{\\bar d}^2 + \\Bigl(1 - \\frac{1}{m_h}\\Bigr)\\,s_w^2",
+    "text_after": "$s_{\\bar d}$ is the SD of the unit means, $s_w$ the SD within a unit, $m_h$ the harmonic mean of the number of pairs [proposed: Zou 2013]."
+   },
+   {
+    "title": "Ratio",
+    "tex": "\\ln a_i - \\ln b_i = \\ln\\frac{a_i}{b_i}",
+    "text_after": "Everything is computed in logarithms and converted back. A limit of 1.10 means “10% more” [proposed: Bland & Altman 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "BioStat training data (simulated): moisture of ⟦n⟧ grain samples, %, a field meter and the laboratory. The correlation is ⟦r:.3f⟧, almost perfect. Yet the meter reads ⟦b:.2f⟧ too high (95% CI ⟦blo:.2f⟧–⟦bhi:.2f⟧), and the limits of agreement run from ⟦l:.2f⟧ to ⟦u:.2f⟧. With an allowed difference of ±⟦limit:.0f⟧ the laboratory cannot be replaced. Calibration will remove the bias, but a spread of ±⟦half:.2f⟧ will remain, and that is also more than allowed."
+  },
+  "pros": [
+   "**Answers in units of measurement:** “they differ by no more than 1.8%” is clearer than any coefficient [proposed: Bland & Altman 1986].",
+   "**Does not depend on how different the units are:** this sets it apart from correlation and ICC [BioStat].",
+   "**Shows where the instrument errs:** the plot tells whether the error grows with size [BioStat]."
+  ],
+  "cons": [
+   "**You have to name the allowed difference yourself:** without it the method gives limits but no answer [BioStat].",
+   "**Many units are needed:** with 40 the CI of each limit is still wide, about 100 are usually taken [proposed: Bland & Altman 1999].",
+   "**Replicates must not be counted as separate units:** in a simulation the CIs then covered the truth in 69–91% of cases instead of 95%. Assign the column of units [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "The differences are normal",
+    "meaning": "Otherwise the share of differences between the limits is not 95%.",
+    "biostat": "Checked by the Shapiro–Wilk test; the number of pairs inside the limits stands alongside."
+   },
+   {
+    "name": "Bias and spread do not depend on size",
+    "meaning": "The same limits suit both dry and moist samples.",
+    "biostat": "Checked by two slopes. If the spread grows, there is advice to use the ratio."
+   },
+   {
+    "name": "The units are like the future ones",
+    "meaning": "The samples cover the range in which the instrument will be used.",
+    "biostat": "Not checked: look at the axis of the mean on the plot."
+   }
+  ],
+  "map_intro": [
+   "On the map the method is in the “Check the measurements” section. Signal M.1 leads here when two numeric columns are named like instruments or laboratories.",
+   "If there are three or more instruments, the map offers ICC: it takes all of them at once."
+  ],
+  "neighbours": [
+   {
+    "method": "icc",
+    "signals": [
+     "M.1#pair"
+    ],
+    "when": "there are more than two instruments or one number for reliability is needed",
+    "advantage": "Works at once for any number of instruments, suggests the number of replicates",
+    "cost": "Depends on how different the units are"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "you only want to know whether there is a mean bias",
+    "advantage": "Simpler: one difference and its CI",
+    "cost": "There may be no bias while single measurements differ a lot"
+   },
+   {
+    "method": "cohen_kappa",
+    "signals": [
+     "M.1#categories"
+    ],
+    "when": "raters give categories",
+    "advantage": "Subtracts chance matches",
+    "cost": "Not suitable for numbers"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1#pair"
+    ],
+    "text": "On these data the map recognizes the instrument and the laboratory by the names of the columns."
+   },
+   {
+    "signals": [],
+    "text": "Name the allowed difference before the calculation: how large an error does no harm to you."
+   },
+   {
+    "signals": [],
+    "text": "See whether the cloud of points widens to the right. If so, choose “ratio”."
+   },
+   {
+    "signals": [],
+    "text": "Check that the CIs of the limits fit into the allowed range too, not only the limits themselves."
+   }
+  ],
+  "next": "In a report give the bias and the limits of agreement with CIs, the number of units and the allowed difference set in advance. The correlation is not needed. To learn how many replicates to average, open **[ICC](method:icc)**.",
+  "sources": {
+   "model": "[proposed: Bland & Altman 1986; Bland & Altman 1999; Carkeet 2015; Zou 2013].",
+   "pros_cons": "[proposed: Bland & Altman 1986; Bland & Altman 1999]; [BioStat].",
+   "assumptions": "[proposed: Bland & Altman 1999]; [BioStat]."
+  },
+  "symbols": [
+   "ab_ba",
+   "d_ba",
+   "tq_ba",
+   "rep_ba"
+  ]
+ },
+ "pt": {
+  "description": "Método de Bland–Altman: pode um aparelho substituir outro — desvio, limites de concordância com IC exatos, diferença admissível, repetições por unidade, erro que cresce com a grandeza; o lugar no mapa do BioStat.",
+  "summary": "mostra quanto uma medição se pode afastar da outra e diz se um aparelho pode ser substituído",
+  "lead": "Um aparelho de campo mede a humidade do grão num minuto, a secagem no laboratório leva um dia. Chega o aparelho? Uma correlação alta não o prova. É preciso saber quanto o aparelho pode errar numa amostra e se esse erro lhe serve.",
+  "idea": [
+   "Para cada unidade toma-se a diferença das duas medições. A média das diferenças é o desvio, e o desvio mais ou menos 1.96 do seu DP dá os limites de concordância: entre eles estão 95% das diferenças [proposta: Bland & Altman 1986].",
+   "O resto decide-o a sua tarefa e não a estatística. Se aceita um erro até 1% e os limites são mais largos, o aparelho não pode ser substituído, por mais pequeno que seja o P.",
+   "As unidades grandes medem-se muitas vezes com mais erro. Então, em vez da diferença, usa-se a razão: «o aparelho erra 10%» e não «1 unidade» [proposta: Bland & Altman 1999]."
+  ],
+  "formulas": [
+   {
+    "title": "Desvio e limites de concordância",
+    "tex": "d_i = a_i - b_i,\\qquad \\bar d \\pm 1.96\\,s_d",
+    "text_after": "$\\bar d$ é a média, $s_d$ o DP das diferenças [proposta: Bland & Altman 1986]. O P diz respeito só ao desvio, é um teste t emparelhado."
+   },
+   {
+    "title": "IC de um limite",
+    "tex": "\\bar d + t'_{q}\\,\\frac{s_d}{\\sqrt n},\\qquad q = 0.025,\\ 0.975",
+    "text_after": "Este é o IC do limite superior, o inferior é simétrico. $t'_q$ é um quantil da distribuição t não central com $n - 1$ gl e parâmetro $1.96\\sqrt n$; este IC é exato também em amostras pequenas [proposta: Carkeet 2015]."
+   },
+   {
+    "title": "Vários pares por unidade",
+    "tex": "s_d^2 = s_{\\bar d}^2 + \\Bigl(1 - \\frac{1}{m_h}\\Bigr)\\,s_w^2",
+    "text_after": "$s_{\\bar d}$ é o DP das médias das unidades, $s_w$ o DP dentro da unidade, $m_h$ a média harmónica do número de pares [proposta: Zou 2013]."
+   },
+   {
+    "title": "Razão",
+    "tex": "\\ln a_i - \\ln b_i = \\ln\\frac{a_i}{b_i}",
+    "text_after": "Tudo se calcula em logaritmos e se converte de volta. Um limite de 1.10 significa «mais 10%» [proposta: Bland & Altman 1999]."
+   }
+  ],
+  "example_table": {
+   "note": "Dados didáticos do BioStat (simulados): humidade de ⟦n⟧ amostras de grão, %, aparelho de campo e laboratório. A correlação é ⟦r:.3f⟧, quase perfeita. Mas o aparelho mede ⟦b:.2f⟧ a mais (IC 95% ⟦blo:.2f⟧–⟦bhi:.2f⟧) e os limites de concordância vão de ⟦l:.2f⟧ a ⟦u:.2f⟧. Com uma diferença admissível de ±⟦limit:.0f⟧ o laboratório não pode ser substituído. A calibração retira o desvio, mas fica uma dispersão de ±⟦half:.2f⟧, também maior do que o admissível."
+  },
+  "pros": [
+   "**Responde em unidades de medida:** «diferem no máximo 1.8%» é mais claro do que qualquer coeficiente [proposta: Bland & Altman 1986].",
+   "**Não depende de quão diferentes são as unidades:** é o que o distingue da correlação e do ICC [BioStat].",
+   "**Mostra onde o aparelho erra:** no gráfico vê-se se o erro cresce com a grandeza [BioStat]."
+  ],
+  "cons": [
+   "**A diferença admissível tem de a dizer você:** sem ela o método dá limites, mas não uma resposta [BioStat].",
+   "**São precisas muitas unidades:** com 40 o IC de cada limite ainda é largo, costumam usar-se cerca de 100 [proposta: Bland & Altman 1999].",
+   "**As repetições não podem contar como unidades separadas:** numa simulação os IC cobriam então o valor verdadeiro em 69–91% dos casos em vez de 95%. Atribua a coluna da unidade [BioStat]."
+  ],
+  "assumptions": [
+   {
+    "name": "As diferenças são normais",
+    "meaning": "Senão, entre os limites não estão 95% das diferenças.",
+    "biostat": "Verificado pelo teste de Shapiro–Wilk; ao lado está quantos pares ficaram dentro."
+   },
+   {
+    "name": "Desvio e dispersão não dependem da grandeza",
+    "meaning": "Os mesmos limites servem para amostras secas e húmidas.",
+    "biostat": "Verificado por dois declives. Se a dispersão crescer, aparece o conselho de usar a razão."
+   },
+   {
+    "name": "As unidades são como as futuras",
+    "meaning": "As amostras cobrem a gama em que o aparelho vai ser usado.",
+    "biostat": "Não é verificado: veja o eixo da média no gráfico."
+   }
+  ],
+  "map_intro": [
+   "No mapa o método está na secção «Verificar as medições». O sinal M.1 conduz aqui quando duas colunas numéricas têm nomes de aparelhos ou laboratórios.",
+   "Se houver três ou mais aparelhos, o mapa propõe o ICC: calcula-os todos de uma vez."
+  ],
+  "neighbours": [
+   {
+    "method": "icc",
+    "signals": [
+     "M.1#pair"
+    ],
+    "when": "há mais de dois aparelhos ou quer um só número de fiabilidade",
+    "advantage": "Serve logo para qualquer número de aparelhos, sugere o número de repetições",
+    "cost": "Depende de quão diferentes são as unidades"
+   },
+   {
+    "method": "paired_t",
+    "signals": [
+     "B0.1"
+    ],
+    "when": "quer saber só se há um desvio médio",
+    "advantage": "Mais simples: uma diferença e o seu IC",
+    "cost": "Pode não haver desvio e as medições individuais divergirem muito"
+   },
+   {
+    "method": "cohen_kappa",
+    "signals": [
+     "M.1#categories"
+    ],
+    "when": "os avaliadores dão categorias",
+    "advantage": "Subtrai as coincidências por acaso",
+    "cost": "Não serve para números"
+   }
+  ],
+  "checks": [
+   {
+    "signals": [
+     "M.1#pair"
+    ],
+    "text": "Nestes dados o mapa reconhece o aparelho e o laboratório pelos nomes das colunas."
+   },
+   {
+    "signals": [],
+    "text": "Diga a diferença admissível antes do cálculo: que erro não lhe faz mal."
+   },
+   {
+    "signals": [],
+    "text": "Veja se a nuvem de pontos se alarga para a direita. Se sim, escolha «razão»."
+   },
+   {
+    "signals": [],
+    "text": "Verifique se também os IC dos limites cabem no intervalo admissível, e não só os limites."
+   }
+  ],
+  "next": "No relatório indique o desvio e os limites de concordância com IC, o número de unidades e a diferença admissível fixada antes. A correlação não é precisa. Para saber de quantas repetições calcular a média, abra o **[ICC](method:icc)**.",
+  "sources": {
+   "model": "[proposta: Bland & Altman 1986; Bland & Altman 1999; Carkeet 2015; Zou 2013].",
+   "pros_cons": "[proposta: Bland & Altman 1986; Bland & Altman 1999]; [BioStat].",
+   "assumptions": "[proposta: Bland & Altman 1999]; [BioStat]."
+  },
+  "symbols": [
+   "ab_ba",
+   "d_ba",
+   "tq_ba",
+   "rep_ba"
+  ]
+ }
+}

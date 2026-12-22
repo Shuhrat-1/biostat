@@ -741,6 +741,8 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         out["lda"] = _lda(params)
     if method == "cluster_analysis" and params.get("dendrogram"):
         out["cluster"] = _cluster(params)
+    if method == "bland_altman" and params.get("points"):
+        out["bland"] = _bland(params)
     if method == "icc" and params.get("measurements"):
         out["icc"] = {"known": params["kind"] != "oneway", "raters": params["raters"], **params["measurements"]}
     if method == "cohen_kappa" and params.get("agreement"):
@@ -819,6 +821,16 @@ def _cluster(params: dict) -> dict:
     return {"icoord": dn["icoord"] if draw else [], "dcoord": dn["dcoord"] if draw else [],
             "leaves": dn["leaves"] if draw else [], "cut": (h[-k] + h[-k + 1]) / 2 if k >= 2 else None,
             "silhouette": [[s["k"], s["width"]] for s in params["silhouette"]], "k": k}
+
+
+def _bland(params: dict) -> dict:
+    """Бланд–Альтман: точки, сдвиг и пределы с ДИ, допуск; наклон [a, b] — только значимый (для отношения — в логарифмах)."""
+    lines = {r["line"]: [r["estimate"], r["ci_lower"], r["ci_upper"]] for r in params["limits"]}
+    p, verdict, trend = params["points"], params.get("verdict"), params.get("trend")
+    return {"ratio": params["scale"] == "ratio", "first": params["first"], "second": params["second"], "mean": p["mean"],
+            "difference": p["difference"], "a": p["first"], "b": p["second"], "units": p["unit"], **lines,
+            "allowed": [verdict["allowed_lower"], verdict["allowed_upper"]] if verdict else None,
+            "trend": [trend["intercept"], trend["slope"]] if trend and trend["p"] < params["alpha"] else None}
 
 
 def _moment(time: float | str) -> float:

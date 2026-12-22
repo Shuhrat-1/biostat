@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bland–Altman: can one instrument replace another — BioStat</title>
+    <meta name="description" content="The Bland–Altman method: can one instrument replace another — bias, limits of agreement with exact CIs, the allowed difference, replicates per unit, an error that grows with size; the place on the BioStat map." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://biostat.app/methods/bland_altman/" />
+    <link rel="alternate" hreflang="en" href="https://biostat.app/methods/bland_altman/" />
+    <link rel="alternate" hreflang="ru" href="https://biostat.app/ru/methods/bland_altman/" />
+    <link rel="alternate" hreflang="pt" href="https://biostat.app/pt/methods/bland_altman/" />
+    <link rel="alternate" hreflang="x-default" href="https://biostat.app/methods/bland_altman/" />
+    <style>body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#18181b;background:#fafafa;line-height:1.6}main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 2rem}h1{font-size:1.6rem;margin:0.6rem 0 0.2rem}h2{font-size:1.1rem;margin:1.6rem 0 0.4rem}p{margin:0.4rem 0}a{color:#0f766e}.muted{color:#63636b;font-size:0.9rem}nav{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;justify-content:space-between;align-items:center}footer{border-top:1px solid #e4e4e7;margin-top:2rem;padding-top:0.8rem;font-size:0.9rem}code{overflow-wrap:anywhere}h3{font-size:1rem;margin:1.4rem 0 0}h2[id],h3[id],li[id]{scroll-margin-top:1rem}.mlist li{margin:0.5rem 0;line-height:1.5}ul{margin:0.3rem 0;padding-left:1.2rem}li{margin:0.15rem 0;overflow-wrap:anywhere}.tag{font-size:0.75rem;font-weight:400;color:#92400e;border:1px solid #f59e0b;border-radius:4px;padding:0 0.3rem;margin-left:0.4rem;white-space:nowrap}</style>
+    <link rel="stylesheet" href="/methods/assets/method.css" />
+    <script src="/back.js" defer></script>
+  </head>
+  <body>
+    <main class="mp">
+      <nav><a href="/" data-back>← Back to BioStat</a><span><a href="/methods/bland_altman/" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/ru/methods/bland_altman/" hreflang="ru" lang="ru">Русский</a> · <a href="/pt/methods/bland_altman/" hreflang="pt" lang="pt">Português</a></span></nav>
+<div class="wrap">
+<article>
+  <nav class="crumbs" aria-label="Breadcrumbs"><a href="/">BioStat</a> › <a href="/methods/">Methods and validation</a> › <a href="/methods/#group-agreement">Agreement of measurements</a> › Bland–Altman: can one instrument replace another</nav>
+  <h1>Bland–Altman: can one instrument replace another</h1>
+  <p class="lead">A field meter measures grain moisture in a minute, oven drying in the laboratory takes a day. Is the meter enough? A high correlation does not prove it. You need to know how far the meter can be off on one sample and whether you can live with that error.</p>
+  <section id="idea">
+    <h2>Idea</h2>
+    <p>For each unit take the difference of the two measurements. The mean of the differences is the bias, and the bias plus or minus 1.96 of their SD gives the limits of agreement: 95% of the differences lie between them [proposed: Bland &amp; Altman 1986].</p>
+    <p>What follows is decided by your task, not by statistics. If you can accept an error of up to 1% and the limits are wider, the instrument cannot be replaced, however small P is.</p>
+    <p>Large units are often measured with a larger error. Then a ratio is used instead of a difference: “the instrument is off by 10%”, not “by 1 unit” [proposed: Bland &amp; Altman 1999].</p>
+  </section>
+  <section id="model">
+    <h2>Model and formulas</h2>
+    <details class="glossary" id="symbols">
+      <summary>All symbols on this page</summary>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
+      <tbody>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">a_i,\ b_i</annotation></semantics></math></span></td><td>measurements of unit <i>i</i> by the first and the second instrument</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext> </mtext><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover><mo separator="true">,</mo><mtext> </mtext><msub><mi>s</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">d_i,\ \bar d,\ s_d</annotation></semantics></math></span></td><td>difference, mean bias and SD of the differences</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>t</mi><mi>q</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo separator="true">,</mo><mtext> </mtext><mi>n</mi></mrow><annotation encoding="application/x-tex">t&#x27;_q,\ n</annotation></semantics></math></span></td><td>quantile of the noncentral t distribution and number of units</td></tr>
+<tr><td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>s</mi><mi>w</mi></msub><mo separator="true">,</mo><mtext> </mtext><msub><mi>m</mi><mi>h</mi></msub></mrow><annotation encoding="application/x-tex">s_{\bar d},\ s_w,\ m_h</annotation></semantics></math></span></td><td>SD of the unit means, SD within a unit and harmonic mean of the number of pairs</td></tr>
+</tbody>
+    </table></div>
+      <p class="note">The same notation is used on every method page — <a href="/methods/symbols/">symbol glossary</a>.</p>
+    </details>
+    <h3>Bias and limits of agreement</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub><mo>=</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><msub><mi>b</mi><mi>i</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover><mo>±</mo><mn>1.96</mn><mtext> </mtext><msub><mi>s</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">d_i = a_i - b_i,\qquad \bar d \pm 1.96\,s_d</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover></mrow><annotation encoding="application/x-tex">\bar d</annotation></semantics></math></span> is the mean, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">s_d</annotation></semantics></math></span> the SD of the differences [proposed: Bland &amp; Altman 1986]. P concerns the bias only, it is a paired t-test.</p>
+    <h3>CI of a limit</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover><mo>+</mo><msubsup><mi>t</mi><mi>q</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mtext> </mtext><mfrac><msub><mi>s</mi><mi>d</mi></msub><msqrt><mi>n</mi></msqrt></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi>q</mi><mo>=</mo><mn>0.025</mn><mo separator="true">,</mo><mtext> </mtext><mn>0.975</mn></mrow><annotation encoding="application/x-tex">\bar d + t&#x27;_{q}\,\frac{s_d}{\sqrt n},\qquad q = 0.025,\ 0.975</annotation></semantics></math></span></div>
+    <p>This is the CI of the upper limit, the lower one is symmetric to it. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>t</mi><mi>q</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup></mrow><annotation encoding="application/x-tex">t&#x27;_q</annotation></semantics></math></span> is a quantile of the noncentral t distribution with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n - 1</annotation></semantics></math></span> df and parameter <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.96</mn><msqrt><mi>n</mi></msqrt></mrow><annotation encoding="application/x-tex">1.96\sqrt n</annotation></semantics></math></span>; such a CI is exact in small samples too [proposed: Carkeet 2015].</p>
+    <h3>Several pairs per unit</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msubsup><mi>s</mi><mi>d</mi><mn>2</mn></msubsup><mo>=</mo><msubsup><mi>s</mi><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover><mn>2</mn></msubsup><mo>+</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>1</mn><mo>−</mo><mfrac><mn>1</mn><msub><mi>m</mi><mi>h</mi></msub></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mtext> </mtext><msubsup><mi>s</mi><mi>w</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">s_d^2 = s_{\bar d}^2 + \Bigl(1 - \frac{1}{m_h}\Bigr)\,s_w^2</annotation></semantics></math></span></div>
+    <p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mover accent="true"><mi>d</mi><mo>ˉ</mo></mover></msub></mrow><annotation encoding="application/x-tex">s_{\bar d}</annotation></semantics></math></span> is the SD of the unit means, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>w</mi></msub></mrow><annotation encoding="application/x-tex">s_w</annotation></semantics></math></span> the SD within a unit, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>h</mi></msub></mrow><annotation encoding="application/x-tex">m_h</annotation></semantics></math></span> the harmonic mean of the number of pairs [proposed: Zou 2013].</p>
+    <h3>Ratio</h3>
+    <div class="math block"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>ln</mi><mo>⁡</mo><msub><mi>a</mi><mi>i</mi></msub><mo>−</mo><mi>ln</mi><mo>⁡</mo><msub><mi>b</mi><mi>i</mi></msub><mo>=</mo><mi>ln</mi><mo>⁡</mo><mfrac><msub><mi>a</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">\ln a_i - \ln b_i = \ln\frac{a_i}{b_i}</annotation></semantics></math></span></div>
+    <p>Everything is computed in logarithms and converted back. A limit of 1.10 means “10% more” [proposed: Bland &amp; Altman 1999].</p>
+    <h3>On the example</h3>
+    <p class="note">BioStat training data (simulated): moisture of 40 grain samples, %, a field meter and the laboratory. The correlation is 0.992, almost perfect. Yet the meter reads 0.60 too high (95% CI 0.40–0.80), and the limits of agreement run from −0.63 to 1.83. With an allowed difference of ±1 the laboratory cannot be replaced. Calibration will remove the bias, but a spread of ±1.23 will remain, and that is also more than allowed.</p>
+    <p class="src">[proposed: Bland &amp; Altman 1986; Bland &amp; Altman 1999; Carkeet 2015; Zou 2013].</p>
+  </section>
+  <section id="pros-cons">
+    <h2>Strengths and weaknesses</h2>
+    <div class="cols">
+      <div class="plus">
+        <h3>Strengths</h3>
+        <ul>
+      <li><b>Answers in units of measurement:</b> “they differ by no more than 1.8%” is clearer than any coefficient [proposed: Bland &amp; Altman 1986].</li>
+      <li><b>Does not depend on how different the units are:</b> this sets it apart from correlation and ICC [BioStat].</li>
+      <li><b>Shows where the instrument errs:</b> the plot tells whether the error grows with size [BioStat].</li>
+    </ul>
+      </div>
+      <div class="minus">
+        <h3>Weaknesses</h3>
+        <ul>
+      <li><b>You have to name the allowed difference yourself:</b> without it the method gives limits but no answer [BioStat].</li>
+      <li><b>Many units are needed:</b> with 40 the CI of each limit is still wide, about 100 are usually taken [proposed: Bland &amp; Altman 1999].</li>
+      <li><b>Replicates must not be counted as separate units:</b> in a simulation the CIs then covered the truth in 69–91% of cases instead of 95%. Assign the column of units [BioStat].</li>
+    </ul>
+      </div>
+    </div>
+    <p class="src">[proposed: Bland &amp; Altman 1986; Bland &amp; Altman 1999]; [BioStat].</p>
+  </section>
+  <section id="assumptions">
+    <h2>Assumptions</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Assumption</th><th>What it means</th><th>How BioStat checks it</th></tr></thead>
+      <tbody>
+<tr><td>The differences are normal</td><td>Otherwise the share of differences between the limits is not 95%.</td><td>Checked by the Shapiro–Wilk test; the number of pairs inside the limits stands alongside.</td></tr>
+<tr><td>Bias and spread do not depend on size</td><td>The same limits suit both dry and moist samples.</td><td>Checked by two slopes. If the spread grows, there is advice to use the ratio.</td></tr>
+<tr><td>The units are like the future ones</td><td>The samples cover the range in which the instrument will be used.</td><td>Not checked: look at the axis of the mean on the plot.</td></tr>
+</tbody>
+    </table></div>
+    <p class="src">[proposed: Bland &amp; Altman 1999]; [BioStat].</p>
+  </section>
+  <section id="map">
+    <h2>How the map chooses this method</h2>
+    <h3>Path to the leaf</h3>
+    <div class="path" aria-label="Path on the map"><span>Check the measurements</span>›<span class="here">Two instruments, can one replace the other</span></div>
+    <p>On the map the method is in the “Check the measurements” section. Signal M.1 leads here when two numeric columns are named like instruments or laboratories.</p>
+    <p>If there are three or more instruments, the map offers ICC: it takes all of them at once.</p>
+    <h3>Neighbors on the map: when they win</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Neighbor</th><th>When the map leads there</th><th>Why the neighbor is better here</th><th>What it costs</th></tr></thead>
+      <tbody>
+<tr><td><a class="mlink" href="/methods/icc/" title="Open the method description">ICC: agreement of numeric measurements</a></td><td><span class="sig">M.1</span> there are more than two instruments or one number for reliability is needed</td><td>Works at once for any number of instruments, suggests the number of replicates</td><td>Depends on how different the units are</td></tr>
+<tr><td><a class="mlink" href="/methods/paired_t/" title="Open the method description">Paired t-test</a></td><td><span class="sig">B0.1</span> (hint) you only want to know whether there is a mean bias</td><td>Simpler: one difference and its CI</td><td>There may be no bias while single measurements differ a lot</td></tr>
+<tr><td><a class="mlink" href="/methods/cohen_kappa/" title="Open the method description">Cohen’s kappa: agreement of two raters</a></td><td><span class="sig">M.1</span> raters give categories</td><td>Subtracts chance matches</td><td>Not suitable for numbers</td></tr>
+</tbody>
+    </table></div>
+    <h3>What the map checks at this leaf</h3>
+    <ul>
+      <li><span class="sig">M.1</span> On these data the map recognizes the instrument and the laboratory by the names of the columns.</li>
+      <li> Name the allowed difference before the calculation: how large an error does no harm to you.</li>
+      <li> See whether the cloud of points widens to the right. If so, choose “ratio”.</li>
+      <li> Check that the CIs of the limits fit into the allowed range too, not only the limits themselves.</li>
+    </ul>
+    <h3>What next</h3>
+    <p>In a report give the bias and the limits of agreement with CIs, the number of units and the allowed difference set in advance. The correlation is not needed. To learn how many replicates to average, open <b><a class="mlink" href="/methods/icc/" title="Open the method description">ICC</a></b>.</p>
+  </section>
+  <details class="check" id="sources">
+    <summary>Sources</summary>
+    <ul>
+      <li>Source: proposed: Bland &amp; Altman 1986, 1999; Carkeet 2015</li>
+      <li>Tests that call the method: 10</li>
+      <li>No book references in the tests</li>
+      <li>Independent cross-check (R (stats), 2026-12-22): bias, t and P — t.test; limits of agreement and their exact CIs — qt with ncp; replicates per unit — MOVER by the formulas of Zou (2013); slopes — lm; normality — shapiro.test</li>
+    </ul>
+  </details>
+  <p><a class="cta" href="/?method=bland_altman&amp;lang=en">Try the method in the calculator →</a></p>
+  <div class="pager"><a href="/methods/icc/"><small>← Previous</small>ICC: agreement of numeric measurements</a></div>
+</article>
+<aside class="toc" aria-label="On this page">
+  <b>On this page</b>
+  <a href="#idea">Idea</a>
+  <a href="#model">Model and formulas</a>
+  <a href="#symbols">Notation</a>
+  <a href="#pros-cons">Strengths and weaknesses</a>
+  <a href="#assumptions">Assumptions</a>
+  <a href="#map">How the map chooses</a>
+  <a href="#sources">Sources</a>
+  <a href="/?method=bland_altman&amp;lang=en">Try the method in the calculator →</a>
+  <a class="toc-back" href="/methods/#bland_altman">↑ Back to the method list</a>
+</aside>
+<a class="to-list" href="/methods/#bland_altman" aria-label="Back to the method list">↑</a>
+</div>
+      <footer><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/methods/">Methods and validation</a> · <a href="/LICENSE.txt">Apache-2.0 License</a></footer>
+    </main>
+  </body>
+</html>
