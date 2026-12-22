@@ -374,3 +374,12 @@ def test_factor_lines_follow_the_file_columns() -> None:
     text = r_script(table, None, [run], {}, "en")
     lines = re.findall(r'^d\[\["(\w+)"\]\] <- factor', text, flags=re.M)
     assert len(lines) >= 3 and lines == [n for n in table.header if n in lines]
+
+
+@pytest.mark.parametrize("method", sorted(KINDS))
+def test_no_assignment_inside_call_arguments(method: str) -> None:
+    """R вычисляет аргументы лениво: f(o <- lm(…), g(o)) может обратиться к o раньше присваивания."""
+    params = {**EXTRA.get(method, {}), **({"scheme": "loo"} if method == "regression_cross_validation" else {})}
+    table, run = _basic_run(method, params)
+    code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', r_script(table, None, [run], {}, "en").split("CHECKS <- list()")[1])
+    assert not re.findall(r"[\w.]+\(\w+ <- ", code)

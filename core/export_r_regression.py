@@ -205,7 +205,7 @@ def _line_cv(run: dict, ctx: Ctx) -> Lines:
              "y <- k$y[match(row, k$row)]; p <- p[as.character(row)]", ERRORS_R, _vector(ctx, "", {label: st.get(key) for key, label in _ERRORS.items()}, "errors(y, p)"),
              ctx.check(ctx.t["full_s2"], st["ms_resid_full"], f"sigma(lm({_line_model(par)}, data = k))^2")]
     if "press" in st:
-        lines.append(ctx.check("PRESS", st["press"], f"sum((resid(o <- lm({_line_model(par)}, data = k)) / (1 - hatvalues(o)))^2)"))
+        lines += [f"o <- lm({_line_model(par)}, data = k)", ctx.check("PRESS", st["press"], "sum((resid(o) / (1 - hatvalues(o)))^2)")]
     if training := par.get("training"):
         lines += [f"fit <- lm({_line_model(par)}, data = k[!(k$row %in% row), ])", *_coefs(ctx, training["parameters"], 0.05, "parameter"), ctx.check("s", training["s"], "sigma(fit)")]
     return lines
@@ -285,7 +285,7 @@ def _free_period(par: dict, free: dict, st: dict, ctx: Ctx) -> list[str]:
     names = ["b0", *[f"{f}{h}" for h in range(1, harmonics + 1) for f in ("s", "c")]]
     body = " + ".join(f"s{h} * sin(2 * pi * {h} * x / w) + c{h} * cos(2 * pi * {h} * x / w)" for h in range(1, harmonics + 1))
     start = ", ".join(f"{n} = {_rough(r['estimate'])}" for n, r in zip(names, rows)) + f", w = {_rough(free['estimate'])}"
-    return [f"nl <- nls(y ~ b0 + {body}, data = k, start = list({start}), control = nls.control(maxiter = 200, tol = 1e-8, warnOnly = TRUE)); print(summary(nl))",
+    return [f"nl <- nls(y ~ b0 + {body}, data = k, start = list({start}), control = nls.control(maxiter = 200, tol = 1e-6, warnOnly = TRUE)); print(summary(nl))",
             f"b <- unname(coef(nl)); V <- unname(vcov(nl)); w <- b[{len(names) + 1}]; z <- summary(nl)$coefficients; nm <- {_vec([r['term'] for r in rows])}",
             ctx.check(ctx.t["period"], free["estimate"], "w", 1e-6), ctx.check(f"{ctx.t['period']}, SE", free["se"], f"z[{len(names) + 1}, 2]", 1e-4),
             _vector(ctx, "", _key(rows, "estimate"), f"setNames(b[1:{len(names)}], nm)", 1e-4), _vector(ctx, "SE", _key(rows, "se"), f"setNames(unname(z[1:{len(names)}, 2]), nm)", 1e-4),
@@ -305,7 +305,7 @@ def _nonlinear(run: dict, ctx: Ctx) -> Lines:
     body, names = CURVES_R[par["model"]]
     rows, alpha = par["parameter_tests"], par["alpha"]
     start = ", ".join(f"{n} = {_rough(r['estimate'])}" for n, r in zip(names, rows))
-    lines = [_xy(run), QUALITY_R, f"fit <- nls(y ~ {body}, data = k, start = list({start}), control = nls.control(maxiter = 500, tol = 1e-8, warnOnly = TRUE)); print(summary(fit))",
+    lines = [_xy(run), QUALITY_R, f"fit <- nls(y ~ {body}, data = k, start = list({start}), control = nls.control(maxiter = 500, tol = 1e-6, warnOnly = TRUE)); print(summary(fit))",
              *_coefs(ctx, rows, alpha, tol=1e-4), _quality(ctx, st, tol=1e-6), ctx.check("s²", st["ms_resid"], "sigma(fit)^2"),
              "t <- sum((k$y - mean(k$y))^2); g <- length(coef(fit)) - 1; f <- (t - deviance(fit)) / g / sigma(fit)^2", ctx.check("F", st["F_model"], "f"),
              ctx.check_p("P", res["p_value"], "pf(f, g, df.residual(fit), lower.tail = FALSE)", 1e-5), "V <- vcov(fit); b <- coef(fit)"]
@@ -629,7 +629,7 @@ def _adjusted(par: dict, st: dict, factors: dict[str, str], used: list[str], ctx
                 _vector(ctx, ctx.t["adj_mean"], _key(means, "mean", "group"), "e[, 1]"), _vector(ctx, f"{ctx.t['adj_mean']}, SE", _key(means, "se", "group"), "e[, 2]"),
                 ctx.check("SED min", st["sed_min"], "min(sed)"), ctx.check("SED max", st["sed_max"], "max(sed)")]
         plain, block = par["unadjusted_means"], "blk + " if "blk" in factors else ""
-        return out + [f"e <- est(o <- lm(y ~ {block}{' * '.join(used)}, data = k), at(o, 0))", _vector(ctx, ctx.t["unadj_mean"], _key(plain, "mean", "group"), "e[, 1]"), _vector(ctx, f"{ctx.t['unadj_mean']}, SE", _key(plain, "se", "group"), "e[, 2]")]
+        return out + [f"o <- lm(y ~ {block}{' * '.join(used)}, data = k); e <- est(o, at(o, 0))", _vector(ctx, ctx.t["unadj_mean"], _key(plain, "mean", "group"), "e[, 1]"), _vector(ctx, f"{ctx.t['unadj_mean']}, SE", _key(plain, "se", "group"), "e[, 2]")]
     return out + ["e <- est(fit, at(fit, 0)); s <- est(fit, at(fit, 1) - at(fit, 0))", *[_vector(ctx, f"{ctx.t[w]}{x}", _key(lines_by, w + f, "group"), f"{v}[, {i}]")
                                                                                 for w, v in (("intercept", "e"), ("slope", "s")) for i, f, x in ((1, "", ""), (2, "_se", ", SE"))]]
 
