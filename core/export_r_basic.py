@@ -14,7 +14,7 @@ Lines = list[str] | None
 
 # Распределение суммы рангов со знаком и суммы рангов группы: ранги удвоены — целые при совпадениях.
 SIGNED_R = """signed_p <- function(x, side = "two.sided") {
-  x <- x[x != 0]; if (!length(x)) return(1)
+  x <- signif(x[x != 0], 10); if (!length(x)) return(1)
   r <- round(2 * rank(abs(x))); p <- 1
   for (k in r) p <- 0.5 * (c(p, numeric(k)) + c(numeric(k), p))
   s <- seq_along(p) - 1; o <- sum(r[x > 0]); m <- sum(r) / 2
@@ -142,7 +142,7 @@ def _signed_rank(run: dict, ctx: Ctx, data: str) -> Lines:
     if "W" not in st:
         return None
     side = _side(par)
-    lines = [data, "z <- x[x != 0]; r <- rank(abs(z))", ctx.check("R+", st["r_plus"], "sum(r[z > 0])"),
+    lines = [data, "z <- signif(x[x != 0], 10); r <- rank(abs(z))", ctx.check("R+", st["r_plus"], "sum(r[z > 0])"),
              ctx.check("R−", st["r_minus"], "sum(r[z < 0])")]
     if par["p_method"] == "exact":
         lines += [f"# {ctx.t['rank_exact']}", SIGNED_R, ctx.check_p("P", res["p_value"], f"signed_p(x, \"{side}\")"),
@@ -435,7 +435,7 @@ def _friedman(run: dict, ctx: Ctx) -> Lines:
         lines += ["f <- (n - 1) * fr$statistic / (n * (k - 1) - fr$statistic)", ctx.check("F (Iman–Davenport)", st["F_iman_davenport"], "f"),
                   ctx.check_p("F: P", st["p_iman_davenport"], "pf(f, k - 1, (k - 1) * (n - 1), lower.tail = FALSE)")]
     lines += [f"# {ctx.t['rank_exact']}", SIGNED_R, WALSH_R, f"x <- list({', '.join(_pair_index(row) for row in rows)})",
-              "p <- sapply(x, signed_p)" if st["n_subjects"] <= 200 else "p <- sapply(x, function(z) wilcox.test(z[z != 0], exact = FALSE, correct = FALSE)$p.value)",
+              "p <- sapply(x, signed_p)" if st["n_subjects"] <= 200 else "p <- sapply(x, function(z) wilcox.test(signif(z[z != 0], 10), exact = FALSE, correct = FALSE)$p.value)",
               "ph <- p.adjust(p, \"holm\")"]
     for i, row in enumerate(rows, start=1):
         pair, exact = f"{row['group1']}–{row['group2']}", "TRUE" if row["ci_method"] == "exact" else "FALSE"

@@ -14,7 +14,7 @@ import pytest
 from scipy import stats
 
 from core.stats.friedman import friedman, friedman_statistic
-from core.stats.rank_exact import signed_rank_p
+from core.stats.rank_exact import rounded, signed_rank_p
 from tests import witte_data as W
 
 ROUNDING = np.array([
@@ -76,13 +76,14 @@ def test_agrees_with_scipy_and_iman_davenport_formula():
 
 def test_pairs_are_wilcoxon_with_holm():
     """Пары: точный знаково-ранговый P по разностям (rank_exact, сверен с перебором в аудите 02-02),
-    Холм; сдвиг ХЛ рядом с медианой разностей."""
+    Холм; сдвиг ХЛ рядом с медианой разностей. Секунды записаны с шагом 0.05: равные разности
+    получают один ранг (без округления P первой пары был 0.367 вместо 0.449)."""
     res = friedman(*_long(ROUNDING, METHODS))
     rows = res.parameters["comparisons"]
     assert [(r["group1"], r["group2"]) for r in rows] == [
         ("round_out", "narrow_angle"), ("round_out", "wide_angle"),
         ("narrow_angle", "wide_angle")]
-    raw = [signed_rank_p(ROUNDING[:, j] - ROUNDING[:, i]) for i, j in ((0, 1), (0, 2), (1, 2))]
+    raw = [signed_rank_p(rounded(ROUNDING[:, j] - ROUNDING[:, i])) for i, j in ((0, 1), (0, 2), (1, 2))]
     assert [r["p"] for r in rows] == pytest.approx(raw)
     assert all(r["p_adj"] >= r["p"] for r in rows)
     assert rows[1]["hl_shift"] < 0 and rows[1]["reject"]

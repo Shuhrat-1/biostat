@@ -15,6 +15,7 @@ import pytest
 
 from core.runner import run_method
 from core.stats.frequency import frequency_table
+from core.stats.hypothesis import wilcoxon
 from core.stats.nonlinear import nonlinear_regression
 from core.stats.reml import reml_fit
 from core.stats.scott_knott import scott_knott
@@ -58,7 +59,7 @@ def test_units_of_x_do_not_matter(method: str, factor: float) -> None:
 
 @pytest.mark.parametrize("factor", [1e9, 1e-9])
 @pytest.mark.parametrize("method", [m for m in _BY_X if _Y & set(CASES[m][1].values()) and m not in (
-    "censored_regression", "partial_correlation")] + ["mixed_model", "mean_comparisons", "gge_biplot"])
+    "censored_regression", "partial_correlation")] + ["mixed_model", "mean_comparisons", "wilcoxon", "gge_biplot"])
 def test_units_of_the_response_do_not_matter(method: str, factor: float) -> None:
     cols = table(method)
     _same(run(method, cols), run(method, {k: [x * factor for x in v] if k in _Y | {"pre", "post"} else v for k, v in cols.items()}))
@@ -103,6 +104,14 @@ def test_a_curve_far_from_zero_gets_advice() -> None:
     codes = {w.code for w in nonlinear_regression(x.tolist(), y.tolist(), model="exponential").warnings}
     near = {w.code for w in nonlinear_regression((x - 2001).tolist(), y.tolist(), model="exponential").warnings}
     assert "nonlinear_far_origin" in codes and "nonlinear_far_origin" not in near
+
+
+def test_equal_differences_share_a_rank() -> None:
+    """20.3 − 19.1 и 5.7 − 4.5 — одинаковые 1.2, хотя в двоичных числах отличаются последним знаком."""
+    after, before = [20.3, 5.7, 3.0, 8.1], [19.1, 4.5, 5.5, 8.0]
+    assert 20.3 - 19.1 != 5.7 - 4.5
+    res = wilcoxon(after, before)
+    assert (res.statistics["r_plus"], res.statistics["r_minus"]) == (1 + 2.5 + 2.5, 4.0)
 
 
 def test_small_responses_do_not_stop_reml_at_the_start() -> None:

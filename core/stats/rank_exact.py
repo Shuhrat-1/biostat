@@ -39,6 +39,14 @@ MAX_SPEARMAN_N = 9
 _TOLERANCE = 1e-9
 
 
+def rounded(diff: np.ndarray) -> np.ndarray:
+    """Разности до 10 значащих цифр: 20.3 − 19.1 и 5.7 − 4.5 — одно и то же 1.2, а в двоичных числах нет.
+
+    Без этого совпадающие разности получали разные ранги, и R⁺ зависел от единиц измерения.
+    """
+    return np.array([float(f"{v:.10g}") for v in np.asarray(diff, dtype=float)])
+
+
 def _doubled_ranks(values: np.ndarray) -> np.ndarray:
     """Удвоенные средние ранги — целые числа (ранг 2.5 → 5)."""
     return np.rint(2 * stats.rankdata(values)).astype(np.int64)

@@ -25,7 +25,7 @@ from statsmodels.stats.multitest import multipletests
 
 from core.report.schema import Severity, StatResult
 from core.stats.hodges_lehmann import hl_one_sample
-from core.stats.rank_exact import signed_rank_p
+from core.stats.rank_exact import rounded, signed_rank_p
 from core.stats.repeated import _matrix
 
 _SMALL_N = 10  # ниже — χ²-приближение грубое, смотреть F Имана–Давенпорта
@@ -72,7 +72,7 @@ def _pair_rows(y: np.ndarray, levels: list[str], alpha: float) -> list[dict]:
     pairs = [(i, j) for i in range(k) for j in range(i + 1, k)]
     rows = []
     for i, j in pairs:
-        d = y[:, j] - y[:, i]
+        d = rounded(y[:, j] - y[:, i])
         hl = hl_one_sample(d, alpha / len(pairs))
         rows.append({"group1": levels[i], "group2": levels[j], "p": _signed_rank_p(d),
                      "median_diff": float(np.median(d)), "hl_shift": hl["hl_shift"],

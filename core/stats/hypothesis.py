@@ -14,7 +14,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.guards import refuse_constant, refuse_no_residual
 from core.stats.normality_rule import check_normality
 from core.stats.hodges_lehmann import hl_one_sample, hl_two_sample
-from core.stats.rank_exact import rank_sum_p, signed_rank_p
+from core.stats.rank_exact import rank_sum_p, rounded, signed_rank_p
 from core.stats.welch_rule import welch_advice
 
 # Порог p для тестов на нарушение допущений (нормальность, равенство дисперсий).
@@ -516,17 +516,18 @@ def wilcoxon(
     if arr_a.size < 1:
         result.add_warning("empty", "Нет данных после очистки", Severity.ERROR)
         return result
-    if not np.any(arr_a - arr_b):  # scipy здесь бросает исключение на английском
-        refuse_constant(result, arr_a - arr_b)
+    diff = rounded(arr_a - arr_b)
+    if not np.any(diff):  # scipy здесь бросает исключение на английском
+        refuse_constant(result, diff)
         return result
 
-    res = stats.wilcoxon(arr_a, arr_b, alternative=alternative)
-    _set_rank_p(result, signed_rank_p(arr_a - arr_b, alternative), res.pvalue)
+    res = stats.wilcoxon(diff, alternative=alternative)
+    _set_rank_p(result, signed_rank_p(diff, alternative), res.pvalue)
     result.statistics = {
         "W": float(res.statistic),
-        "median_diff": float(np.median(arr_a - arr_b)),
+        "median_diff": float(np.median(diff)),
     }
-    _add_wilcoxon_extras(result, arr_a - arr_b, confidence)
+    _add_wilcoxon_extras(result, diff, confidence)
     return result
 
 
@@ -568,7 +569,7 @@ def one_sample_wilcoxon(
     if arr.size < 1:
         result.add_warning("empty", "Нет данных после очистки", Severity.ERROR)
         return result
-    diff = arr - popmean
+    diff = rounded(arr - popmean)
     if np.all(diff == 0):
         result.add_warning("wilcoxon_all_zero",
                            "Все значения равны μ₀: ненулевых разностей нет, тест не определён.",
