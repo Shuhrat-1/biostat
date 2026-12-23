@@ -22,7 +22,8 @@ import { IccTables } from "./IccTables";
 import { KappaTables } from "./KappaTables";
 import { agreementProblem, LimitField, pickable, SurvivalOptions } from "./AutopilotExtras";
 import { pText } from "./conclusion";
-import { useT } from "./i18n";
+import { errorText } from "./errorText";
+import { useLang, useT } from "./i18n";
 import { c, s } from "./styles";
 
 export const AUTOPILOT_GOALS: Goal[] = ["compare", "relate", "mcompare", "structure", "survival", "agreement"];
@@ -86,6 +87,8 @@ export function AutopilotPanel(props: AutopilotProps) {
 
 /** Строка «найдено картой» и кнопка запуска: роли проверяются до расчёта. */
 function RunBox(props: AutopilotProps & { goal: Goal }) {
+  const t = useT();
+  const lang = useLang();
   const tf = useTf();
   const [prep, setPrep] = useState<AutopilotPrep | null>(null);
   const [useBlock, setUseBlock] = useState(true);
@@ -129,7 +132,7 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
       }));
       setState({ busy: false, error: null });
     } catch (e) {
-      setState({ busy: false, error: e instanceof Error ? e.message : String(e) });
+      setState({ busy: false, error: errorText(e, t, lang) });
     }
   };
   return (

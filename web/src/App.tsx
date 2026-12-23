@@ -61,7 +61,7 @@ import { deviations, type Plan } from "./plan";
 import { PlanPanel } from "./PlanPanel";
 import { statText } from "./conclusion";
 import { launchParams, LinkedMethodNote, useLinkedMethod } from "./linkedMethod";
-import { explainError } from "./userErrors";
+import { errorText } from "./errorText";
 import { MAX_FILE_BYTES, megabytes } from "./limits";
 
 // ECharts тяжёлый — грузим отдельным чанком при первом показе графиков.
@@ -218,7 +218,7 @@ function AppInner({
       if (p.stage === "ready") setBooted(true);
     }).catch((e) => {
       if (!cancelled) {
-        setError(explainError(e, t));
+        setError(errorText(e, t, lang));
         setProgress({ stage: "error", message: "" });
       }
     });
@@ -236,7 +236,7 @@ function AppInner({
     try {
       setTable(await parseFile(bytes, { type_overrides: overrides, lang }));
     } catch (e) {
-      setError(explainError(e, t));
+      setError(errorText(e, t, lang));
       setTable(null);
     } finally {
       setBusy(false);
@@ -266,7 +266,7 @@ function AppInner({
       const suggestions = await tableSuggestions(lang);
       setTable((cur) => (cur ? { ...cur, suggestions } : cur));
     } catch (e) {
-      setError(explainError(e, t));
+      setError(errorText(e, t, lang));
     }
   };
 
@@ -394,7 +394,7 @@ function AppInner({
         setPlots(null);
       }
     } catch (e) {
-      if (!isCancel(e)) setError(e instanceof Error ? e.message : String(e));
+      if (!isCancel(e)) setError(errorText(e, t, lang));
       setResult(null);
     } finally {
       setBusy(false);
@@ -408,7 +408,7 @@ function AppInner({
     try {
       await cancelRun();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e, t, lang));
     } finally {
       setRestarting(false);
     }
@@ -452,7 +452,7 @@ function AppInner({
     try {
       setPlanning(await planningSuggestions(lang));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e, t, lang));
     } finally {
       setBusy(false);
     }
