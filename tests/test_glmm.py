@@ -24,6 +24,7 @@ import statsmodels.api as sm
 from scipy import optimize, stats
 
 from core.report.schema import Severity
+from core.runner import run_method
 from core.stats.glm import glm_analysis
 from core.stats.glmm import EXPERIMENTAL, boundary_p, glmm_analysis
 from core.stats.glmm_engine import GLMMData, agq, laplace
@@ -344,3 +345,41 @@ def cbpp_columns() -> dict[str, list]:
     c = pd.read_csv(DATA / "lme4_cbpp.csv")
     return {"стадо": [f"H{h}" for h in c.herd], "период": [f"P{p}" for p in c.period],
             "случаи": c.incidence.tolist(), "голов": c["size"].tolist()}
+
+
+def _farm_model(link: str) -> dict:
+    """Модель набора f_glmm: болен ~ температура + вариант + (1 | ферма)."""
+    from tools import r_check
+
+    case = r_check.load("f_glmm")
+    run = next(r for r in case["runs"] if r["params"].get("success") and "covariate" in r["columns"])
+    return run_method(r_check._table(case["columns"]), "glmm_analysis", run["columns"], {**run["params"], "interactions": "no", "link": link},
+                      module="core.stats.glmm", kind=run["kind"]).to_dict()
+
+
+@pytest.mark.parametrize(("link", "m2ll", "variance", "slope", "se"), [
+    ("probit", 112.52912114, 0.418837, (0.0205276, 0.4139561), (0.00917384, 0.29807557)),
+    ("cloglog", 113.00646751, 0.455500, (0.0202684, 0.3876230), (0.00967323, 0.30788041)),
+])
+def test_noncanonical_links_match_direct_maximisation(link: str, m2ll: float, variance: float, slope: tuple, se: tuple) -> None:
+    """Эталон — отдельный расчёт: мода каждой группы через brentq, максимум −2ℓ Нелдером–Мидом, SE — гессиан.
+
+    Раньше мода искалась по изменению правдоподобия и останавливалась рано: SE пропадали без сообщения,
+    а χ² Вальда выдавал P = 1.
+    """
+    result = _farm_model(link)
+    rows = result["parameters"]["parameter_tests"][1:]
+    assert result["statistics"]["m2ll"] == pytest.approx(m2ll, abs=1e-5)
+    assert result["statistics"]["variance_1"] == pytest.approx(variance, rel=1e-3)
+    assert [r["estimate"] for r in rows] == pytest.approx(slope, rel=1e-3)
+    assert [r["se"] for r in rows] == pytest.approx(se, rel=1e-3)
+    assert all(t["p"] < 0.99 for t in result["parameters"]["wald_terms"])
+
+
+def test_a_bad_hessian_falls_back_to_fixed_variances(monkeypatch: pytest.MonkeyPatch) -> None:
+    from core.stats import glmm_engine
+
+    monkeypatch.setattr(glmm_engine, "hessian_covariance", lambda d, fit: -np.eye(len(fit["theta"]) + len(fit["beta"])))
+    result = _farm_model("logit")
+    assert "glmm_hessian" in {w["code"] for w in result["warnings"]}
+    assert all(r["se"] > 0 for r in result["parameters"]["parameter_tests"])

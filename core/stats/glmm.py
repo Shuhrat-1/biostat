@@ -352,6 +352,9 @@ def _analyse(frame: pd.DataFrame, spec: dict, names: dict[str, str], result: Sta
     if not fit["converged"]:
         result.add_warning("glmm_not_converged", "Оптимизация не сошлась: оценки ненадёжны.",
                            Severity.WARNING)
+    if not fit["hessian_ok"]:
+        result.add_warning("glmm_hessian", "Численный гессиан не положительно определён: SE и P взяты при "
+                           "фиксированных дисперсиях случайных членов и могут быть занижены.", Severity.WARNING)
     reduced = variance_tests(d, fit, glm_fit["beta"], spec["n_agq"])
     p.update({"terms": [_label(t, names) for t in terms], "random_terms": labels,
               "variance_components": variance_rows(fit, blocks, reduced, labels),

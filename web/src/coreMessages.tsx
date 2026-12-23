@@ -1486,6 +1486,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `A random factor has fewer than {k} levels: its variance is poorly estimated; a fixed factor may be better.`,
     pt: `Um fator aleatório tem menos de {k} níveis: a sua variância é mal estimada; talvez seja melhor um fator fixo.`,
   },
+  glmm_hessian: {
+    ru: `Численный гессиан не положительно определён: SE и P взяты при фиксированных дисперсиях случайных членов и могут быть занижены.`,
+    en: `The numerical Hessian is not positive definite: SE and P are taken with the random-term variances held fixed and may be too small.`,
+    pt: `O hessiano numérico não é definido positivo: os EP e P são calculados com as variâncias dos termos aleatórios fixas e podem estar subestimados.`,
+  },
   glmm_predictions_b0: {
     ru: `Предсказания и сравнения — для «типичной» группы (b = 0), а не средние по популяции групп.`,
     en: `Predictions and comparisons refer to a "typical" group (b = 0), not to population-averaged means.`,

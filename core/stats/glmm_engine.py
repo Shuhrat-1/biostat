@@ -144,8 +144,8 @@ def conditional_mode(d: GLMMData, theta: np.ndarray, beta: np.ndarray,
             if trial >= current - 1e-12:
                 break
             step /= 2
-        u, previous, current = u + step, current, trial
-        if abs(current - previous) < _PIRLS_TOL * (1 + abs(current)):
+        u, current = u + step, trial
+        if np.max(np.abs(step)) < _PIRLS_TOL * (1 + np.max(np.abs(u))):  # по шагу: log det зависит от u линейно
             break
     eta = fixed + zl @ u
     _, w = _score_weight(d, eta)
@@ -283,8 +283,12 @@ def fit_scaled(d: GLMMData, beta0: np.ndarray, n_agq: int = 1) -> dict:
     ds = GLMMData(d.y, d.m, xs, d.z, d.groups, d.family, d.link, d.offset)
     fit = fit_glmm(ds, np.linalg.solve(m, beta0), n_agq)
     k = len(d.groups)
-    cov = hessian_covariance(ds, fit)
+    cov, conditional = hessian_covariance(ds, fit), conditional_covariance(ds, fit)
+    hessian_ok = bool(np.all(np.isfinite(cov)) and np.linalg.eigvalsh(cov[k:, k:])[0] > 0)
+    if not hessian_ok:  # как lme4: вместо негодного численного гессиана — ковариация при фиксированных θ
+        cov = np.zeros_like(cov)
+        cov[k:, k:] = conditional
     t = np.zeros((k + m.shape[0],) * 2)
     t[:k, :k], t[k:, k:] = np.eye(k), m
     return {**fit, "beta": m @ fit["beta"], "cov": t @ cov @ t.T,
-            "cov_conditional": m @ conditional_covariance(ds, fit) @ m.T, "data": ds}
+            "cov_conditional": m @ conditional @ m.T, "hessian_ok": hessian_ok, "data": ds}
