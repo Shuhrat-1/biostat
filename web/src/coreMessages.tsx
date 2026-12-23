@@ -76,6 +76,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The numeric column has {n_bad} non-numeric values (row: value — {cells})`,
     pt: `A coluna numérica tem {n_bad} valores não numéricos (linha: valor — {cells})`,
   },
+  leverage_one: {
+    ru: `Наблюдений, через которые модель проходит точно: {n} (одно в группе или единственное с таким x). Их остаток всегда 0, выброс по нему не виден.`,
+    en: `Observations the model passes through exactly: {n} (the only one in its group or at that x). Their residual is always 0, so an outlier there cannot be seen.`,
+    pt: `Observações pelas quais o modelo passa exatamente: {n} (única no grupo ou com esse x). O resíduo é sempre 0, pelo que um valor atípico aí não se vê.`,
+  },
   other_decimal_mark: {
     ru: `Ячеек с другим десятичным знаком: {n} ({example}), а в файле знак «{decimal}». Как числа они не прочитаны: исправь их в файле.`,
     en: `Cells with another decimal mark: {n} ({example}), while the file uses “{decimal}”. They were not read as numbers: fix them in the file.`,

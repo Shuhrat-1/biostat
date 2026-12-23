@@ -35,6 +35,7 @@ from core.stats.regression_checks import (
     influence_measures,
     prediction_summary,
 )
+from core.stats.residuals import note_leverage_one, residual_plots
 
 _STRATEGIES = ("forward", "backward", "forward_stepwise", "backward_stepwise")
 _CRITERIA = ("F", "AIC")
@@ -318,12 +319,9 @@ def _mlr_diagnostics(frame: pd.DataFrame, fit: dict, result: StatResult) -> None
     m = influence_measures(fit["design"], frame[Y].to_numpy(float))
     n, p = fit["design"].shape
     flags, limits = _flags(m, n, p)
-    r = m["std_residual"]
-    blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
+    note_leverage_one(result, m["leverage"])
     result.parameters["plots"] = {
-        "residual_vs_fitted": {"fitted": m["fitted"].tolist(), "residuals": r.tolist()},
-        "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
-        "std_residuals": r.tolist(), "partial_residuals": _partial_residuals(frame, fit),
+        **residual_plots(m["fitted"], m["std_residual"]), "partial_residuals": _partial_residuals(frame, fit),
         "observed_vs_fitted": {"fitted": m["fitted"].tolist(), "observed": frame[Y].tolist()}}
     result.parameters["thresholds"] = limits
     result.statistics.update({f"n_{k}": int(v.sum()) for k, v in flags.items()})

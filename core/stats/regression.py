@@ -13,6 +13,7 @@ import statsmodels.api as sm
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.guards import refuse_degenerate_line
+from core.stats.residuals import standardized
 
 _MIN_N = 3  # нужно > 2 точек, иначе регрессия вырождена
 
@@ -103,7 +104,8 @@ def simple_linear_regression(
     result.parameters["residuals"] = model.resid.tolist()
     result.parameters["fitted"] = model.fittedvalues.tolist()
     result.parameters["x"] = cx.tolist()
-    result.parameters["std_residuals"] = influence.resid_studentized_internal.tolist()
+    result.parameters["std_residuals"] = standardized(
+        model.resid, influence.hat_matrix_diag, model.mse_resid).tolist()
     return result
 
 

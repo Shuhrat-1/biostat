@@ -20,6 +20,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _NONE, _new_result, _settings
 from core.stats.guards import refuse_degenerate_line
+from core.stats.residuals import LEVERAGE_ONE, note_leverage_one, residual_plots, standardized
 from core.stats.transforms import TRANSFORMS, transform
 
 _YES_NO = ("no", "yes")
@@ -45,13 +46,14 @@ def influence_measures(design: np.ndarray, y: np.ndarray) -> dict[str, np.ndarra
     h = np.einsum("ij,jk,ik->i", design, xtx_inv, design)
     fitted = design @ beta
     e = y - fitted
-    r = e / np.sqrt(s2 * (1 - h))
+    r = standardized(e, h, s2)
+    free = np.where(h > LEVERAGE_ONE, np.nan, 1 - h)  # h = 1: без этой точки модель не оценить, меры не определены
     s2_del = s2 * (n - p - r ** 2) / (n - p - 1)
-    r_del = r * np.sqrt((n - p - 1) / (n - p - r ** 2))
+    r_del = r * np.sqrt((n - p - 1) / (n - p - r ** 2)) * (free / free)
     return {"beta": beta, "s2": s2, "fitted": fitted, "residual": e, "leverage": h,
-            "std_residual": r, "prediction_residual": e / (1 - h), "s2_deleted": s2_del,
-            "deletion_residual": r_del, "cook_d": r ** 2 / p * h / (1 - h),
-            "modified_cook": np.sqrt((n - p) * r_del ** 2 / p * h / (1 - h))}
+            "std_residual": r, "prediction_residual": e / free, "s2_deleted": s2_del,
+            "deletion_residual": r_del, "cook_d": r ** 2 / p * h / free,
+            "modified_cook": np.sqrt((n - p) * r_del ** 2 / p * h / free)}
 
 
 def half_normal_quantiles(n: int) -> np.ndarray:
@@ -177,16 +179,15 @@ def _refit_without(frame: pd.DataFrame, keep: np.ndarray, origin: bool, beta: np
 def _diagnostic_plots(frame: pd.DataFrame, m: dict) -> dict:
     """Ряды для графиков: удалённые остатки, рычаги от x, C от подгонки и полунормальный."""
     r_del = m["deletion_residual"]
-    n = r_del.size
-    blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
+    known = np.sort(m["modified_cook"][np.isfinite(m["modified_cook"])])
+    plots = residual_plots(m["fitted"], r_del)
     return {
-        "residual_vs_fitted": {"fitted": m["fitted"].tolist(), "residuals": r_del.tolist()},
-        "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r_del).tolist()},
-        "deletion_residuals": r_del.tolist(),
+        "residual_vs_fitted": plots["residual_vs_fitted"], "qq": plots["qq"],
+        "deletion_residuals": plots["std_residuals"],
         "leverage_vs_x": {"x": frame["x"].tolist(), "leverage": m["leverage"].tolist()},
         "cook_vs_fitted": {"fitted": m["fitted"].tolist(), "cook": m["modified_cook"].tolist()},
-        "cook_half_normal": {"theoretical_quantiles": half_normal_quantiles(n).tolist(),
-                             "sample_quantiles": np.sort(m["modified_cook"]).tolist()},
+        "cook_half_normal": {"theoretical_quantiles": half_normal_quantiles(known.size).tolist(),
+                             "sample_quantiles": known.tolist()},
     }
 
 
@@ -234,9 +235,10 @@ def regression_diagnostics(
         "line": {"intercept": 0.0 if origin else float(m["beta"][0]),
                  "slope": float(m["beta"][-1])}})
     result.statistics.update({f"n_{k}": int(v.sum()) for k, v in flags.items()})
+    note_leverage_one(result, m["leverage"])
     result.statistics.update({"max_leverage": float(m["leverage"].max()),
-                              "max_modified_cook": float(m["modified_cook"].max()),
-                              "max_abs_deletion_residual": float(np.abs(m["deletion_residual"]).max()),
+                              "max_modified_cook": float(np.nanmax(m["modified_cook"])),
+                              "max_abs_deletion_residual": float(np.nanmax(np.abs(m["deletion_residual"]))),
                               "ms_resid": m["s2"], "df_resid": n - p})
     _diagnostic_warnings(flags, frame, result)
     return result

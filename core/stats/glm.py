@@ -35,6 +35,7 @@ from statsmodels.tools.sm_exceptions import DomainWarning
 
 from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats import residuals
 from core.stats.ancova import Terms, _frame, _label
 from core.stats.factorial import _new_result
 from core.stats.glm_continuous import CONTINUOUS, tweedie_family, tweedie_profile
@@ -391,12 +392,8 @@ def residual_plots(fit: dict, disp: dict, observed: bool = True) -> dict:
     """
     res = fit["res"]
     h = np.asarray(res.get_influence(observed=observed).hat_matrix_diag)
-    r = np.asarray(res.resid_deviance) / np.sqrt(disp["phi"] * np.clip(1 - h, 1e-12, None))
-    n = r.size
-    blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
-    return {"residual_vs_fitted": {"fitted": fit["mu"].tolist(), "residuals": r.tolist()},
-            "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
-            "std_residuals": r.tolist(), "pearson_residuals": np.asarray(res.resid_pearson).tolist(),
+    return {**residuals.residual_plots(fit["mu"], residuals.standardized(res.resid_deviance, h, disp["phi"])),
+            "pearson_residuals": np.asarray(res.resid_pearson).tolist(),
             "leverage": h.tolist()}
 
 

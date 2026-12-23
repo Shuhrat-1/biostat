@@ -988,7 +988,8 @@ export interface Overview {
 
 export interface PlotBundle {
   /** Колонки x и отклика, выбранные в форме, — подписи осей. */
-  axis_names?: { x?: string | null; y?: string | null };
+  /** y_model, x_model — подписи на шкале анализа («ln(урожай)»), если данные преобразованы. */
+  axis_names?: { x?: string | null; y?: string | null; x_model?: string | null; y_model?: string | null };
   histogram?: {
     bin_edges: number[];
     bin_centers: number[];
@@ -1112,6 +1113,8 @@ export interface PlotBundle {
   quantile_qq?: { theoretical_quantiles: number[]; sample_quantiles: number[];
     line?: { intercept: number; slope: number }; band?: { lower: number[]; upper: number[] } };
   /** Карта остатков на поле: cells — [колонка, ряд, остаток, вариант, строка Excel]. */
+  /** Почему карты поля нет: две делянки в клетке, нет координат, больше 60 рядов. */
+  field_note?: { reason: "clash" | "missing" | "large"; cell?: [string, string]; lines: number[] };
   field_map?: { rows: string[]; cols: string[]; row_name: string; col_name: string;
     cells: [number, number, number, string, number][] };
   residual_vs_fitted?: { fitted: number[]; residuals: number[]; outlier?: number;
@@ -1133,6 +1136,8 @@ export interface PlotBundle {
     letters_adjusted?: boolean;
     /** «scott_knott» — буквы — непересекающиеся группы Скотта–Нотта, а не CLD пар. */
     letters_kind?: "scott_knott";
+    /** Шкала анализа, если средние на ней: «ln(урожай)». */
+    scale?: string;
     /** «predictions» — предсказания GLM на натуральной шкале. */
     title?: "predictions";
   };
@@ -1208,6 +1213,8 @@ export interface PlotBundle {
     /** Заголовок не «разности пар»: одна разность двух групп или контрасты. */
     title?: "two" | "contrasts" | "hazard";
     margin?: number;
+    /** Шкала анализа разностей: «ln(урожай)». */
+    scale?: string;
     /** Подпись оси x (ключ i18n), если не «Разность»/«Отношение». */
     axis?: string;
     /** Две группы: от чего отсчитана разность — средних (t) или медиан (сдвиг Ходжеса–Лемана). */
@@ -1432,6 +1439,14 @@ except Exception:
 # Имена колонок для подписей осей: «X» и «Y» ничего не говорили (аудит 04-07).
 _bundle["axis_names"] = {"x": _cols.get("x") or _cols.get("covariate"),
                          "y": _cols.get("y") or _cols.get("value")}
+# Точки, линии, средние и разности на шкале анализа подписаны ею: «ln(урожай)», а не «урожай».
+from core.stats.plotsummary import scale_name as _scale_name
+_ym = _scale_name(_res.parameters, _bundle["axis_names"]["y"] or "y")
+_xm = _scale_name(_res.parameters, _bundle["axis_names"]["x"] or "x", "x_transform", "x_offset")
+_bundle["axis_names"].update({"y_model": _ym, "x_model": _xm if "line" in _res.parameters else None})
+for _k in ("means_ci", "differences"):
+    if _ym and (_bundle.get(_k) or {}).get("analysis_scale"):
+        _bundle[_k] = {**_bundle[_k], "scale": _ym}
 _bundle = {k: v for k, v in _bundle.items() if v is not None}
 
 # Буквы к средним ± SE (Тьюки, Шеффе, Уэлч, treatment_means): те же метки.
@@ -1498,7 +1513,7 @@ if _t is not None and _frow and _fcol and _rvf and _cell_rows \
     _lab = [_cols[k] for k in ("group", "factor_a", "factor_b", "factor_c") if _cols.get(k)]
     _fm = plotdata.field_map(_t, _frow, _fcol, _cell_rows, _rvf["residuals"], _lab)
     if _fm:
-        _bundle["field_map"] = _fm
+        _bundle["field_note" if "reason" in _fm else "field_map"] = _fm
 
 # Проверка модели симуляцией: отклик по строкам остатков против откликов из
 # модели (только нормальные линейные модели на исходной шкале).
@@ -1534,7 +1549,8 @@ try:
 except Exception:
     pass
 
-json.dumps(_bundle, ensure_ascii=False, allow_nan=False)
+from core.report.schema import finite_json as _finite
+json.dumps(_finite(_bundle), ensure_ascii=False, allow_nan=False)
 `;
   return runJson<PlotBundle>(code, {
     __columns_json: JSON.stringify(columns),

@@ -72,7 +72,18 @@ def test_no_map_without_columns_or_with_clashes() -> None:
     assert "field_map" not in br.plots("rcbd_anova", roles=roles)
     clash = {**cols, "col": [1] * 24}  # все делянки в одной колонке — неоднозначно
     br.run("rcbd_anova", clash, roles=ROLES)
-    assert "field_map" not in br.plots("rcbd_anova", roles=ROLES)
+    plots = br.plots("rcbd_anova", roles=ROLES)
+    assert "field_map" not in plots
+    note = plots["field_note"]
+    assert note["reason"] == "clash" and note["cell"][1] == "1"
+    assert len({str(clash["row"][line - 2]) for line in note["lines"]}) == 1  # обе строки — одна клетка
+
+
+def test_missing_coordinates_are_named() -> None:
+    cols = _field()
+    cols["row"][5] = None
+    br.run("rcbd_anova", cols, roles=ROLES)
+    assert br.plots("rcbd_anova", roles=ROLES)["field_note"] == {"reason": "missing", "lines": [7]}
 
 
 def test_latin_square_uses_its_rows_and_columns() -> None:

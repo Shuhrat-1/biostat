@@ -29,6 +29,7 @@ from statsmodels.stats.anova import anova_lm
 from core.report.schema import Severity, StatResult
 from core.stats.anova import _add_mean_estimates, _lsd_comparisons
 from core.stats.levels import natural_key
+from core.stats.residuals import note_leverage_one, residual_plots, standardized
 from core.stats.transforms import (
     _LOG_BASE, TRANSFORMS, _add_back_estimates, _add_ratios, _check_back_range,
     _transformed_summary, back_transform, transform,
@@ -287,16 +288,11 @@ def _fill_residuals(
     fit: RegressionResultsWrapper, plots: pd.DataFrame, result: StatResult
 ) -> None:
     """Стандартизованные остатки модели делянок и ряды для графиков (гл. 5)."""
-    std = np.asarray(fit.get_influence().resid_studentized_internal, dtype=float)
-    fitted = np.asarray(fit.fittedvalues, dtype=float)
+    leverage = fit.get_influence().hat_matrix_diag
+    std = standardized(fit.resid, leverage, fit.mse_resid)
     n = std.size
-    blom = (np.arange(1, n + 1) - 0.375) / (n + 0.25)
-    result.parameters["plots"] = {
-        "residual_vs_fitted": {"fitted": fitted.tolist(), "residuals": std.tolist()},
-        "qq": {"theoretical_quantiles": stats.norm.ppf(blom).tolist(),
-               "sample_quantiles": np.sort(std).tolist()},
-        "std_residuals": std.tolist(),
-    }
+    result.parameters["plots"] = residual_plots(fit.fittedvalues, std)
+    note_leverage_one(result, leverage)
     flagged = int((np.abs(std) > _OUTLIER_CUTOFF).sum())
     result.statistics["n_abs_std_residual_gt_2"] = flagged
     if flagged:

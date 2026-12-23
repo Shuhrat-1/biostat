@@ -28,6 +28,7 @@ from core.stats.factorial import _new_result, _settings
 from core.stats.guards import no_residual, refuse_degenerate_line
 from core.stats.multiple_regression import goodness
 from core.stats.regression_checks import _indexed_frame, _transform_column
+from core.stats.residuals import note_leverage_one, residual_plots, standardized
 
 X_TRANSFORMS = ("log10", "ln", "sqrt", "square", "exp", "reciprocal")
 POLY_BASES = ("raw", "centred", "orthogonal")
@@ -176,13 +177,10 @@ def _finish_plots(frame: pd.DataFrame, fit: dict, result: StatResult) -> None:
     """Стандартизованные остатки r = e/√(s²(1 − h)), h — рычаги плана (или якобиана)."""
     d = fit["design"]
     h = np.einsum("ij,jk,ik->i", d, gram_inverse(d), d)
-    r = fit["resid"] / np.sqrt(fit["s2"] * np.clip(1 - h, 1e-12, None))
-    n = r.size
-    blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
+    r = standardized(fit["resid"], h, fit["s2"])
+    note_leverage_one(result, h)
     result.parameters["plots"] = {
-        "residual_vs_fitted": {"fitted": fit["fitted"].tolist(), "residuals": r.tolist()},
-        "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
-        "std_residuals": r.tolist(),
+        **residual_plots(fit["fitted"], r),
         "residual_vs_x": {"x": frame["x"].tolist(), "residuals": r.tolist()}}
 
 

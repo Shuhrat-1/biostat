@@ -35,6 +35,29 @@ def _transformed(params: dict[str, Any]) -> bool:
     return params.get("transform") not in (None, "", "none")
 
 
+_SCALES = {"log10": "log₁₀({})", "ln": "ln({})", "sqrt": "√({})", "logit": "logit({})", "logit_pct": "logit({} %)"}
+# Методы, чьи средние остаются на шкале анализа: обратно их переводят только таблицы моделей.
+_ANALYSIS_MEANS = {"mean_comparisons", "polynomial_contrasts", "bibd_anova", "ancova", "mixed_model"}
+
+
+def scale_name(params: dict[str, Any], name: str, key: str = "transform", offset: str = "offset") -> str | None:
+    """Подпись оси на шкале анализа: «ln(урожай + 1)»; None — отклик не преобразован."""
+    if params.get(key) not in _SCALES:
+        return None
+    c = params.get(offset)
+    return _SCALES[params[key]].format(f"{name} + {c:g}" if _ok(c) and c else name)
+
+
+def _mark_scale(method: str, params: dict, out: dict[str, Any]) -> None:
+    """Отметить графики на шкале анализа: без этого log10 отклика подписан как сам отклик."""
+    if not _transformed(params):
+        return
+    if method in _ANALYSIS_MEANS and out.get("means_ci"):
+        out["means_ci"] = {**out["means_ci"], "analysis_scale": True}
+    if (out.get("differences") or {}).get("kind") == "diff":
+        out["differences"] = {**out["differences"], "analysis_scale": True}
+
+
 def _mean_item(row: dict, label: str, back: bool) -> dict | None:
     """Строка таблицы средних → точка с ДИ (исходная шкала, если есть)."""
     if row.get("estimable") is False:
@@ -259,8 +282,8 @@ def _block_curves(params: dict) -> dict | None:
 
 
 def _group_lines(params: dict) -> dict | None:
-    """Данные и линии итоговой модели регрессии с группами (гл. 15)."""
-    gl = params.get("group_lines")
+    """Данные и линии итоговой модели: регрессия с группами и ANCOVA (гл. 15)."""
+    gl = (params.get("plots") or {}).get("covariate_lines") or params.get("group_lines")
     if not gl or len(gl["lines"]) > MAX_LINES:
         return None
     points = [[x, y, g] for x, y, g in zip(gl["x"], gl["y"], gl["group"]) if _ok(x, y)]
@@ -791,6 +814,7 @@ def summary_plots(method: str, result: dict) -> dict[str, Any]:
         kind = result.get("parameters", {}).get("letters_kind")
         out["means_ci"] = {**out["means_ci"], "letters": cld["letters"],
                            "letters_adjusted": cld["adjusted"], **({"letters_kind": kind} if kind else {})}
+    _mark_scale(method, params, out)
     return out
 
 

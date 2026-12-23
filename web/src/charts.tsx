@@ -503,9 +503,9 @@ function scatterOption(sc: NonNullable<PlotBundle["scatter"]>, names: AxisNames 
   return {
     grid: BASE_GRID,
     tooltip: { trigger: "item" },
-    xAxis: { type: "value", scale: true, name: names.x ?? "x", nameLocation: "middle", nameGap: 26,
+    xAxis: { type: "value", scale: true, name: names.x_model ?? names.x ?? "x", nameLocation: "middle", nameGap: 26,
       ...AXIS_STYLE },
-    yAxis: { type: "value", scale: true, name: names.y ?? "y", ...AXIS_STYLE },
+    yAxis: { type: "value", scale: true, name: names.y_model ?? names.y ?? "y", ...AXIS_STYLE },
     series: [
       { type: "scatter", data: sc.points, symbolSize: 7, itemStyle: { color: c.accent, opacity: 0.6 } },
       // Линия подгонки нейтральная: красный на графиках значит только «выброс».
@@ -956,6 +956,9 @@ function ribbonSeries(xs: number[], lower: number[], upper: number[], xAxisIndex
   };
 }
 
+/** «Среднее, ln(урожай)» — если числа на шкале анализа. */
+const withScale = (name: string, scale?: string) => (scale ? `${name}, ${scale}` : name);
+
 function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: ColorOf): Option {
   const pos = (i: number) => (m.numeric ? m.items[i].x! : i);
   const tip = (i: number) => {
@@ -977,7 +980,7 @@ function meansCiOption(m: NonNullable<PlotBundle["means_ci"]>, t: T, colorOf: Co
       ? { type: "value", scale: true, ...AXIS_STYLE }
       : { type: "category", data: lsd ? [...labels, lsdLabel(lsd, t)] : labels, ...AXIS_STYLE,
           axisLabel: { color: chart.axis, interval: 0, rotate: m.items.length > 6 ? 35 : 0 } },
-    yAxis: { type: "value", name: t("axis.mean"), ...AXIS_STYLE,
+    yAxis: { type: "value", name: withScale(t("axis.mean"), m.scale), ...AXIS_STYLE,
       ...bounds([...m.items.flatMap((it) => [it.lower, it.upper]),
         ...(lsd ? [mid - lsd.value / 2, mid + lsd.value / 2] : []), ...headroom]) },
     series: m.numeric ? numericMeanSeries(m) : [
@@ -1063,7 +1066,7 @@ function differencesOption(d: NonNullable<PlotBundle["differences"]>, t: T): Opt
       ? { type: "log", name: t(d.axis ?? "axis.ratio"), nameLocation: "middle", nameGap: 24, ...AXIS_STYLE,
           min: lo / 1.15, max: hi * 1.15, logBase: base,
           axisLabel: { color: chart.axis, showMinLabel: !wide, showMaxLabel: !wide, hideOverlap: true, formatter: (v: number) => String(Number(v.toPrecision(3))) } }
-      : { type: "value", name: t(d.axis ?? "axis.difference"), nameLocation: "middle", nameGap: 24,
+      : { type: "value", name: withScale(t(d.axis ?? "axis.difference"), d.scale), nameLocation: "middle", nameGap: 24,
           ...AXIS_STYLE, ...bounds(edges) },
     yAxis: [
       { type: "category", data: labels, inverse: true, ...AXIS_STYLE },
@@ -1127,7 +1130,7 @@ function groupCurvesOption(g: NonNullable<PlotBundle["group_curves"]>, t: T, ord
     legend: { top: 8, textStyle: { color: c.muted }, data: [...new Set([...names, ...points.map((p) => p.name)])] },
     xAxis: { type: "value", scale: true, name: axes.x ?? "x", nameLocation: "middle", nameGap: 26,
       ...AXIS_STYLE },
-    yAxis: { type: "value", scale: true, name: axes.y ?? "y", ...AXIS_STYLE },
+    yAxis: { type: "value", scale: true, name: axes.y_model ?? axes.y ?? "y", ...AXIS_STYLE },
     series: [...points, ...curves],
   };
 }
@@ -1691,6 +1694,11 @@ function noteOf(key: string, bundle: PlotBundle, t: T, letters = true): string |
   if (key.startsWith("bar_means") && bundle.bar_means?.points) notes.push(t("plots.note.meanPoints"));
   if (key === "qq" && bundle.qq?.band) notes.push(t("plots.note.qqBand"));
   if (key === "residual_vs_fitted" && bundle.residual_vs_fitted?.smooth) notes.push(t("plots.note.loess"));
+  if (key === "residual_vs_fitted" && bundle.field_note) {
+    const f = bundle.field_note;
+    notes.push(t(`plots.note.field_${f.reason}`).replace("{row}", f.cell?.[0] ?? "").replace("{col}", f.cell?.[1] ?? "")
+      .replace("{lines}", f.lines.join(", ")));
+  }
   if (key === "residual_vs_order") notes.push(t("plots.note.order"));
   if (key === "field_map") notes.push(t("plots.note.field"));
   if (key === "quantile_qq") notes.push(t("plots.note.quantile"));

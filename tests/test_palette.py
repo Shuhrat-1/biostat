@@ -126,6 +126,6 @@ def test_04_07_bridge_sends_axis_names_for_a_regression() -> None:
     run("simple_linear_regression", table("simple_linear_regression"))
     roles = CASES["simple_linear_regression"][1]
     bundle = plots("simple_linear_regression")
-    assert bundle["axis_names"] == {"x": roles["x"], "y": roles["y"]}
+    assert bundle["axis_names"] == {"x": roles["x"], "y": roles["y"], "x_model": None, "y_model": None}
     run("one_way_anova", table("one_way_anova"))
     assert plots("one_way_anova")["axis_names"]["y"] == CASES["one_way_anova"][1]["value"]

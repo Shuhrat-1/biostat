@@ -25,6 +25,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares, matrix_rank
 from core.stats.factorial import _natural_order, _new_result, _settings
 from core.stats.regression_checks import _transform_column, influence_measures
+from core.stats.residuals import note_leverage_one, residual_plots
 
 _COVARIATE = "cov"
 _FEW_PER_GROUP = 5  # ≤ 5 наблюдений на группу: отдельные линии ненадёжны (стр. 410)
@@ -195,6 +196,27 @@ def group_lines(model: Terms, terms: list[tuple[str, ...]], fit: dict, treatment
     return rows
 
 
+def covariate_lines(model: Terms, terms: list[tuple[str, ...]], fit: dict, average_over: list[str]) -> dict:
+    """Наблюдения и линии итоговой модели по группам — главный график ANCOVA (Fig. 15.6).
+
+    Линия — в пределах ковариаты своей группы, усреднённая по блокам; если группы в модель не вошли,
+    линии совпадают.
+    """
+    factors = [f for f in ("A", "B") if f in model.frame]
+    label = model.frame[factors[0]].astype(str)
+    for f in factors[1:]:
+        label = label + " × " + model.frame[f].astype(str)
+    x = model.frame[_COVARIATE].to_numpy(float)
+    centre = float(x.mean())
+    at = [{r["group"]: r["mean"] for r in adjusted_means(model, terms, fit, factors, {_COVARIATE: v}, average_over)}
+          for v in (centre, centre + 1)]
+    lines = []
+    for g in (g for g in at[0] if (label == g).any()):
+        ends = [float(x[label == g].min()), float(x[label == g].max())]
+        lines.append({"group": g, "x": ends, "fitted": [at[0][g] + (at[1][g] - at[0][g]) * (v - centre) for v in ends]})
+    return {"x": x.tolist(), "y": model.frame["y"].astype(float).tolist(), "group": label.tolist(), "lines": lines}
+
+
 # --- Подготовка данных ----------------------------------------------------------
 
 
@@ -228,15 +250,12 @@ def _start(method: str, frame: pd.DataFrame, dropped: int, settings: dict,
     return result
 
 
-def _residual_plots(fit: dict, frame: pd.DataFrame) -> dict:
+def _residual_plots(fit: dict, frame: pd.DataFrame, result: StatResult) -> dict:
     """Стандартизованные остатки итоговой модели."""
     m = influence_measures(fit["design"][:, _independent(fit["design"])],
                            frame["y"].to_numpy(float))
-    r = m["std_residual"]
-    blom = stats.norm.ppf((np.arange(1, r.size + 1) - 0.375) / (r.size + 0.25))
-    return {"residual_vs_fitted": {"fitted": m["fitted"].tolist(), "residuals": r.tolist()},
-            "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
-            "std_residuals": r.tolist()}
+    note_leverage_one(result, m["leverage"])
+    return residual_plots(m["fitted"], m["std_residual"])
 
 
 def _independent(design: np.ndarray) -> list[int]:
@@ -342,7 +361,7 @@ def _blocked_fit(model: Terms, names: dict[str, str], seq: list[dict], result: S
                          Estimate("slope", slope["estimate"], slope["ci_lower"],
                                   slope["ci_upper"], 1 - alpha, slope["se"])]
     result.p_value = seq[1]["p"]
-    result.parameters["plots"] = _residual_plots(fit, model.frame)
+    result.parameters["plots"] = _residual_plots(fit, model.frame, result)
     if lof.get("p", 1.0) < alpha:
         result.add_warning("lack_of_fit", "Отклонения средних по уровням x от прямой "
                            "значимы: прямая не описывает зависимость (гл. 12.8).")
@@ -452,7 +471,8 @@ def _ancova_final(model: Terms, final: list[tuple[str, ...]], has_b: bool, has_b
         result.parameters["group_lines"] = group_lines(model, final, fit, treatments, avg)
     result.statistics.update({"covariate_mean": mean_x, "ms_resid": fit["s2"],
                               "df_resid": fit["df"]})
-    result.parameters["plots"] = _residual_plots(fit, model.frame)
+    result.parameters["plots"] = {**_residual_plots(fit, model.frame, result),
+                                  "covariate_lines": covariate_lines(model, final, fit, avg)}
     for r in rows:
         result.estimates.append(Estimate(r["term"], r["estimate"], r["ci_lower"], r["ci_upper"],
                                          1 - alpha, r["se"]))

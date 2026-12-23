@@ -96,6 +96,11 @@ class StatResult:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=indent)
 
 
+def finite_json(obj: Any) -> Any:
+    """Данные графиков без NaN и бесконечностей: одно такое число не должно убирать со страницы все графики."""
+    return _enum_safe(obj)
+
+
 def _enum_safe(obj: Any) -> Any:
     """Рекурсивно подготовить к JSON: Enum → значение, NaN/±inf → None.
 
@@ -106,7 +111,7 @@ def _enum_safe(obj: Any) -> Any:
         return None
     if isinstance(obj, dict):
         return {k: _enum_safe(v) for k, v in obj.items()}
-    if isinstance(obj, list):
+    if isinstance(obj, (list, tuple)):
         return [_enum_safe(v) for v in obj]
     if isinstance(obj, Enum):
         return obj.value

@@ -23,6 +23,7 @@ from core.stats.factorial import _NONE, _natural_order, _new_result, _settings
 from core.stats.guards import refuse_constant
 from core.stats.multiple_regression import Y, _select
 from core.stats.regression_checks import _transform_column, influence_measures
+from core.stats.residuals import residual_plots
 
 _REFIT_DF = 10  # ResDF ≤ 10: F-тесты по пересчитанной модели (стр. 396)
 _MIN_PER_GROUP = 3
@@ -357,12 +358,7 @@ def _final_model(frame: pd.DataFrame, final: list[tuple[str, ...]], levels: list
 def _residual_plots(design: np.ndarray, frame: pd.DataFrame) -> dict:
     """Стандартизованные остатки итоговой модели с метками групп (Fig. 15.4)."""
     m = influence_measures(design, frame[Y].to_numpy(float))
-    r = m["std_residual"]
-    n = r.size
-    blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
-    return {"residual_vs_fitted": {"fitted": m["fitted"].tolist(), "residuals": r.tolist()},
-            "qq": {"theoretical_quantiles": blom.tolist(), "sample_quantiles": np.sort(r).tolist()},
-            "std_residuals": r.tolist(), "groups": frame[_GRP].tolist()}
+    return {**residual_plots(m["fitted"], m["std_residual"]), "groups": frame[_GRP].tolist()}
 
 
 def _group_lines(design: np.ndarray, frame: pd.DataFrame, x: str) -> dict:

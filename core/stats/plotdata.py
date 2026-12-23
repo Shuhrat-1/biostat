@@ -360,7 +360,7 @@ def field_map(table: Any, row_col: str, col_col: str, rows: list[int],
               residuals: list[float], label_cols: list[str]) -> dict[str, Any] | None:
     """Карта остатков на поле: клетка — делянка (ряд × колонка), цвет —
     остаток, подпись — вариант. Два остатка в одной клетке или нет координат —
-    карты нет (расположение задано неоднозначно)."""
+    карты нет: вместо неё причина (reason) и строки файла (lines), где это видно."""
     from core.stats.levels import natural_key
     from core.validation.types import is_missing
 
@@ -368,20 +368,24 @@ def field_map(table: Any, row_col: str, col_col: str, rows: list[int],
     pos = {n: i for i, n in enumerate(numbers)}
     fr, fc = table.column_values(row_col), table.column_values(col_col)
     labels = [table.column_values(c) for c in label_cols]
-    cells, seen = [], set()
+    cells, seen = [], {}
     for row, r in zip(rows, residuals):
         i = pos.get(row)
-        if i is None or is_missing(fr[i]) or is_missing(fc[i]) or not np.isfinite(r):
+        if i is None or not np.isfinite(r):
             return None
+        if is_missing(fr[i]) or is_missing(fc[i]):
+            return {"reason": "missing", "lines": [row]}
         where = (fr[i].strip(), fc[i].strip())
         if where in seen:
-            return None
-        seen.add(where)
+            return {"reason": "clash", "cell": list(where), "lines": [seen[where], row]}
+        seen[where] = row
         cells.append([*where, float(r), " · ".join(v[i].strip() for v in labels), row])
     row_levels = sorted({c[0] for c in cells}, key=natural_key)
     col_levels = sorted({c[1] for c in cells}, key=natural_key)
-    if not cells or len(row_levels) > MAX_FIELD or len(col_levels) > MAX_FIELD:
+    if not cells:
         return None
+    if len(row_levels) > MAX_FIELD or len(col_levels) > MAX_FIELD:
+        return {"reason": "large", "lines": []}
     ri, ci = {v: k for k, v in enumerate(row_levels)}, {v: k for k, v in enumerate(col_levels)}
     return {"rows": row_levels, "cols": col_levels, "row_name": row_col, "col_name": col_col,
             "cells": [[ci[c[1]], ri[c[0]], round(c[2], 4), c[3], c[4]] for c in cells]}
