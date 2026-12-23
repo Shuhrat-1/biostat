@@ -5,6 +5,7 @@
  */
 import type { StatResult } from "./pyodide/bridge";
 import { useT } from "./i18n";
+import { fixedOrSmall } from "./numberText";
 import { c, s } from "./styles";
 
 export const PCA_METHOD = "principal_components";
@@ -60,7 +61,7 @@ export function PcaTables({ result }: { result: StatResult }) {
           <tbody>{eigen.map((e) => (
             <tr key={e.component}>
               <th scope="row" style={{ ...s.td, textAlign: "left", fontWeight: 600 }}>{e.component}</th>
-              <td style={num}>{f3(e.eigenvalue)}</td><td style={num}>{f2(e.percent)}</td>
+              <td style={num}>{fixedOrSmall(e.eigenvalue, 3)}</td><td style={num}>{f2(e.percent)}</td>
               <td style={num}>{f2(e.cumulative)}</td><td style={num}>{f2(e.broken_stick)}</td>
               <td style={{ ...s.td, fontSize: "0.82rem" }}>
                 {[e.kaiser && t("pca.kaiserMark"), e.stick && t("pca.stickMark")].filter(Boolean).join(" · ")}
@@ -96,8 +97,8 @@ export function PcaTables({ result }: { result: StatResult }) {
             <tbody>{groups.map((g) => (
               <tr key={String(g.group)}>
                 <th scope="row" style={{ ...s.td, textAlign: "left", fontWeight: 500 }}>{String(g.group)}</th>
-                <td style={num}>{String(g.n)}</td><td style={num}>{f2(Number(g.PC1))}</td>
-                <td style={num}>{f2(Number(g.PC2))}</td>
+                <td style={num}>{String(g.n)}</td><td style={num}>{fixedOrSmall(Number(g.PC1), 2)}</td>
+                <td style={num}>{fixedOrSmall(Number(g.PC2), 2)}</td>
               </tr>
             ))}</tbody>
           </table>

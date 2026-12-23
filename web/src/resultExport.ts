@@ -4,13 +4,13 @@
  * Один набор на результат: раздел «Итог» (метод, n, P, вывод, статистики с
  * подписями) и по разделу на каждую таблицу — оценки, ANOVA, дополнительные.
  * Excel — лист на раздел; CSV — разделы подряд, между ними пустая строка.
- * Ячейки CSV проходят csvCell (защита от формул, аудит 03-04).
+ * CSV собирает csvFile: знаки Excel того же языка и защита от формул (аудит 03-04).
  */
 
 import { batchExportRows } from "./BatchTable";
 import { alphaOf, conclusionLine } from "./conclusion";
 import { messageTemplate } from "./coreMessages";
-import { csvCell } from "./escape";
+import { csvFile } from "./escape";
 import { columnLabel, estimateLabel, extraTitle, statLabel, termLabel } from "./extraLabels";
 import type { Lang } from "./i18n";
 import type { StatResult } from "./pyodide/bridge";
@@ -25,7 +25,8 @@ type Raw = Record<string, unknown>;
 type T = (key: string) => string;
 
 /** Данные графиков и служебные ключи: в таблицы не выгружаются. */
-const NOT_TABLES = new Set(["plots", "curve", "curves", "points", "line", "column_names", "anova_table"]);
+const NOT_TABLES = new Set(["plots", "curve", "curves", "points", "line", "column_names", "anova_table",
+  "dendrogram", "surface", "profiles", "measurements"]);
 
 const isObject = (v: unknown): v is Raw => !!v && typeof v === "object" && !Array.isArray(v);
 const isScalar = (v: unknown) => v == null || ["number", "string", "boolean"].includes(typeof v);
@@ -66,16 +67,42 @@ function estimatesSection(result: StatResult, t: T, lang: Lang): Section | null 
   };
 }
 
+/** Служебные ключи строк: для графиков и связи таблиц между собой. */
+const SERVICE_KEYS = new Set(["key", "blk"]);
+
 /** Строки однотипных объектов → таблица; колонки — объединение ключей по порядку. */
 function rowsTable(rows: Raw[], lang: Lang): Cell[][] {
   const keys: string[] = [];
-  rows.forEach((r) => Object.keys(r).forEach((k) => keys.includes(k) || keys.push(k)));
+  rows.forEach((r) => Object.keys(r).forEach((k) => keys.includes(k) || SERVICE_KEYS.has(k) || keys.push(k)));
   return [keys.map((k) => columnLabel(k, lang)), ...rows.map((r) => keys.map((k) => cell(r[k])))];
+}
+
+/**
+ * Таблица, в строках которой лежат свои таблицы: у члена модели — средние (rows) и пары (comparisons),
+ * у шага отбора — тесты. Раньше на их месте стояло «[6]», и средние двухфакторного ANOVA в файл не попадали.
+ */
+function nestedSections(rows: Raw[], title: string, lang: Lang): Section[] {
+  const inner = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => isRows(r[k]))))];
+  if (!inner.length) return [{ title, rows: rowsTable(rows, lang) }];
+  const flat = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !inner.includes(k))));
+  const name = (r: Raw, i: number) => String(["term", "factor", "scheme"].map((k) => r[k]).find((v) => typeof v === "string") ?? i + 1);
+  return [
+    ...(flat.some((r) => Object.keys(r).length > 1) ? [{ title, rows: rowsTable(flat, lang) }] : []),
+    ...rows.flatMap((r, i) => inner.flatMap((k) => (isRows(r[k])
+      ? [{ title: `${name(r, i)} · ${columnLabel(k, lang)}`, rows: rowsTable(r[k] as Raw[], lang) }] : []))),
+  ];
+}
+
+/** Словари с одними и теми же числовыми ключами (сводка по колонкам): одна таблица, а не лист на каждую. */
+function sameRecords(values: unknown[]): boolean {
+  if (!values.every((v) => isObject(v) && Object.values(v).every(isScalar))) return false;
+  const keys = (v: unknown) => Object.keys(v as Raw).join("\n");
+  return keys(values[0]) !== "" && values.every((v) => keys(v) === keys(values[0]));
 }
 
 /** Значение параметра → разделы (вложенные словари — до двух уровней). */
 function sectionsOf(value: unknown, title: string, lang: Lang, depth = 0): Section[] {
-  if (isRows(value)) return [{ title, rows: rowsTable(value, lang) }];
+  if (isRows(value)) return nestedSections(value, title, lang);
   if (isObject(value) && Array.isArray(value.rows) && Array.isArray(value.columns)
       && Array.isArray(value.counts)) {
     const counts = value.counts as unknown[][];
@@ -86,6 +113,11 @@ function sectionsOf(value: unknown, title: string, lang: Lang, depth = 0): Secti
   const entries = Object.entries(value);
   if (entries.length && entries.every(([, v]) => isScalar(v))) {
     return [{ title, rows: entries.map(([k, v]) => [columnLabel(k, lang), cell(v)]) }];
+  }
+  if (entries.length > 1 && sameRecords(entries.map(([, v]) => v))) {
+    const keys = Object.keys(entries[0][1] as Raw);
+    return [{ title, rows: [["", ...keys.map((k) => columnLabel(k, lang))],
+      ...entries.map(([name, v]) => [name, ...keys.map((k) => cell((v as Raw)[k]))])] }];
   }
   if (depth >= 2) return [];
   return entries.flatMap(([k, v]) => sectionsOf(v, `${title} · ${columnLabel(k, lang)}`, lang, depth + 1));
@@ -116,12 +148,9 @@ function tableTitle(key: string, method: string, t: T, lang: Lang): string {
   return key === "comparisons" ? t("cmp.title") : extraTitle(key, lang, method);
 }
 
-/** CSV: разделы подряд, заголовок раздела строкой, пустая строка между; «;» и BOM для Excel. */
-export function sectionsToCsv(sections: Section[]): string {
-  const lines = sections.flatMap((sec, i) => [
-    ...(i > 0 ? [""] : []), csvCell(sec.title), ...sec.rows.map((r) => r.map((x) => csvCell(x)).join(";")),
-  ]);
-  return "﻿" + lines.join("\n") + "\n";
+/** CSV: разделы подряд, заголовок раздела строкой, пустая строка между. */
+export function sectionsToCsv(sections: Section[], lang: Lang): string {
+  return csvFile(sections.flatMap((sec, i) => [...(i > 0 ? [[]] : []), [sec.title], ...sec.rows]), lang);
 }
 
 /** Имена листов Excel: без []:*?/\, не длиннее 31 знака, без повторов. */

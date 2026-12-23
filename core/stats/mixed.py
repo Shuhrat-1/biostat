@@ -126,7 +126,7 @@ def covariance_structure(fit: dict, labels: list[str]) -> list[dict]:
     return rows
 
 
-def stratum_variances(frame: pd.DataFrame, strata: list[str], fit: dict) -> list[dict] | None:
+def stratum_variances(frame: pd.DataFrame, strata: list[str], fit: dict, labels: list[str]) -> list[dict] | None:
     """ξ = σ² + Σ n_k σ²_k для сбалансированной вложенной структуры (стр. 435)."""
     sizes = []
     key = pd.Series([""] * len(frame), index=frame.index)
@@ -140,7 +140,7 @@ def stratum_variances(frame: pd.DataFrame, strata: list[str], fit: dict) -> list
     rows = []
     for k in range(len(strata) + 1):
         xi = theta[-1] + sum(sizes[j] * theta[j] for j in range(k, len(strata)))
-        rows.append({"stratum": ".".join(strata[:k + 1]) if k < len(strata) else "residual",
+        rows.append({"stratum": labels[k],
                      "variance": float(xi)})
     return rows
 
@@ -336,7 +336,7 @@ def _fill_random(frame: pd.DataFrame, strata: list[str], fit: dict, labels: list
     table = variance_table(fit, labels)
     result.parameters.update({"variance_components": table,
                               "covariance_structure": covariance_structure(fit, labels),
-                              "stratum_variances": stratum_variances(frame, strata, fit)})
+                              "stratum_variances": stratum_variances(frame, strata, fit, labels)})
     result.statistics.update({f"sigma2_{r['term']}": r["estimate"] for r in table})
     result.statistics["total_variance"] = float(fit["theta"].sum())
     negative = [r["term"] for r in table[:-1] if r["estimate"] < 0]

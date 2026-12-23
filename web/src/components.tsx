@@ -34,10 +34,11 @@ import type {
 } from "./pyodide/bridge";
 import { exportScript, R_METHODS } from "./pyodide/bridge";
 import { useLang, useT } from "./i18n";
+import { fixedOrSmall } from "./numberText";
 import { fillBlock, fillColumns } from "./columnFill";
 import { alphaOf, conclusionLine, pText } from "./conclusion";
 import { effectRows } from "./effectSize";
-import { csvCell } from "./escape";
+import { csvFile } from "./escape";
 import { downloadBlob } from "./download";
 import { provenanceLine, provenanceRows, type Provenance } from "./provenance";
 import { resultSections, scriptLabels, sectionsToCsv, sheetNames } from "./resultExport";
@@ -1362,7 +1363,7 @@ function ParamField({
           {sources.map((col) => (
             <option key={col} value={col}>
               {t(`m.${metric}`)} · {col} ={" "}
-              {summaryValues[col][metric].toFixed(3)}
+              {fixedOrSmall(summaryValues[col][metric], 3)}
             </option>
           ))}
         </select>
@@ -2586,7 +2587,7 @@ function stickyCol(colors: typeof c): React.CSSProperties {
 function fmtSummary(v: number | undefined): string {
   if (v === undefined || !Number.isFinite(v)) return "—";
   if (Number.isInteger(v)) return v.toString();
-  return v.toFixed(3);
+  return fixedOrSmall(v, 3);
 }
 
 /** Экспорт сводной таблицы: CSV, Excel, PNG. */
@@ -2601,6 +2602,7 @@ function SummaryExport({
   metrics: string[];
   metricLabel: (m: string) => string;
 }) {
+  const lang = useLang();
   // Матрица для экспорта: первая колонка — метрики, дальше — колонки данных.
   const buildMatrix = (): (string | number)[][] => {
     const header = ["", ...columns];
@@ -2608,11 +2610,8 @@ function SummaryExport({
       metricLabel(m),
       ...columns.map((col) => {
         const v = summary[col]?.[m];
-        return v === undefined || !Number.isFinite(v)
-          ? ""
-          : Number.isInteger(v)
-            ? v
-            : Number(v.toFixed(3));
+        // Полная точность: при трёх знаках после запятой 0.0004 моль/л уходило в файл нулём.
+        return v === undefined || !Number.isFinite(v) ? "" : Number(v.toPrecision(12));
       }),
     ]);
     return [header, ...body];
@@ -2628,16 +2627,7 @@ function SummaryExport({
   };
 
   const exportCsv = () => {
-    const csv = buildMatrix()
-      .map((row) =>
-        row.map((cell) => csvCell(cell)).join(";"),
-      )
-      .join("\n");
-    // BOM для корректной кириллицы в Excel.
-    downloadBlob(
-      new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }),
-      "biostat_summary.csv",
-    );
+    downloadBlob(new Blob([csvFile(buildMatrix(), lang)], { type: "text/csv;charset=utf-8" }), "biostat_summary.csv");
   };
 
   const exportExcel = async () => {
@@ -2783,7 +2773,7 @@ function ExportButtons({
     ...(plan ? [{ title: t("plan.title"), rows: planRows(plan, t) }] : []),
     ...(journal.length ? [{ title: t("journal.title"), rows: journalRows(journal, t) }] : [])];
   const exportCsv = () =>
-    downloadBlob(new Blob([sectionsToCsv(sections())], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
+    downloadBlob(new Blob([sectionsToCsv(sections(), lang)], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
   const exportExcel = async () => {
     const XLSX = await import("xlsx");
     const all = sections();

@@ -95,5 +95,11 @@ def test_03_04_numbers_and_ordinary_text_are_untouched() -> None:
 
 def test_03_04_summary_export_uses_csv_cell() -> None:
     text = (WEB / "components.tsx").read_text(encoding="utf-8")
-    assert "row.map((cell) => csvCell(cell)).join" in text
-    assert 'import { csvCell } from "./escape";' in text
+    assert "csvFile(buildMatrix(), lang)" in text and 'import { csvFile } from "./escape";' in text
+
+
+@pytest.mark.parametrize(("lang", "text"), [("ru", "\ufeffа;4,5\n'=1+1;-0,25\n"), ("pt", "\ufeffа;4,5\n'=1+1;-0,25\n"),
+                                            ("en", "\ufeffа,4.5\n'=1+1,-0.25\n")])
+def test_csv_uses_the_marks_of_excel_in_that_language(lang: str, text: str) -> None:
+    """Русский Excel открывал «4.5» как 4 мая, португальский «1.234» — как 1234, английский — всё в одном столбце."""
+    assert _call("csvFile", [["а", 4.5], ["=1+1", -0.25]], lang) == text

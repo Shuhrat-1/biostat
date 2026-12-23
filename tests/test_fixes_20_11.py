@@ -92,7 +92,7 @@ def test_3_welch_keeps_the_group_se() -> None:
 
 def test_3_estimate_names_read_as_group_and_kind() -> None:
     assert "estimateLabel(e.name, result.parameters?.labels, lang)" in COMPONENTS
-    assert "if (!m || !Array.isArray(groups) || !groups.includes(m[2])) return name;" in LABELS
+    assert "if (!m || !Array.isArray(groups) || !groups.includes(m[2])) return ESTIMATE_WORDS[lang][name] ?? name;" in LABELS
     assert 'ru: { mean: "среднее", median: "медиана" }' in LABELS
 
 

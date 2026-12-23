@@ -6,7 +6,7 @@
 import { useState, type CSSProperties } from "react";
 import { pText } from "./conclusion";
 import { downloadBlob } from "./download";
-import { csvCell } from "./escape";
+import { csvFile } from "./escape";
 import { useLang, useT } from "./i18n";
 import type { Plan } from "./plan";
 import { APP_VERSION } from "./provenance";
@@ -25,6 +25,7 @@ export function JournalPanel({ entries, onReason, plan = null, context = "", lab
   labels?: Record<string, MethodLabels>;
 }) {
   const t = useT();
+  const lang = useLang();
   if (!entries.length) return null;
   const latest = entries[entries.length - 1];
   const group = sameQuestion(entries, latest);
@@ -34,7 +35,7 @@ export function JournalPanel({ entries, onReason, plan = null, context = "", lab
         <h2 id="journal-title" style={{ ...s.h2, margin: 0, flex: "1 1 auto" }}>
           {t("journal.title")} <span style={{ color: c.muted, fontWeight: 400 }}>({entries.length})</span>
         </h2>
-        <button type="button" onClick={() => exportCsv(entries, t)} style={LINK}>
+        <button type="button" onClick={() => exportCsv(entries, t, lang)} style={LINK}>
           {t("journal.export")}
         </button>
         {onNotebook && <NotebookButton onNotebook={onNotebook} />}
@@ -174,9 +175,9 @@ const LINK: CSSProperties = {
   fontSize: "0.85rem", cursor: "pointer",
 };
 
-/** CSV журнала: «;», BOM для Excel, ячейки через csvCell (защита от формул, аудит 03-04). */
-function exportCsv(entries: JournalEntry[], t: (key: string) => string): void {
-  const text = "\ufeff" + journalRows(entries, t).map((r) => r.map((x) => csvCell(x)).join(";")).join("\n") + "\n";
+/** CSV журнала: знаки Excel того же языка, защита от формул (escape.ts, аудит 03-04). */
+function exportCsv(entries: JournalEntry[], t: (key: string) => string, lang: string): void {
+  const text = csvFile(journalRows(entries, t), lang);
   downloadBlob(new Blob([text], { type: "text/csv;charset=utf-8" }), "biostat_journal.csv");
 }
 

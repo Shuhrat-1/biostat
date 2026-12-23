@@ -4,6 +4,7 @@
  */
 import { pText } from "./conclusion";
 import { useT } from "./i18n";
+import { fixedOrSmall } from "./numberText";
 import type { ColumnSelection, StatResult } from "./pyodide/bridge";
 import { c } from "./styles";
 import { SURVIVAL_METHOD, Table } from "./SurvivalTables";
@@ -13,6 +14,7 @@ export const COX_METHOD = "cox_regression";
 
 const known = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const f3 = (v: unknown) => (known(v) ? v.toFixed(3).replace("-", "−") : "—");
+const coef = (v: unknown) => (known(v) ? fixedOrSmall(v, 3).replace("-", "−") : "—"); // зависит от единиц переменной
 /** HR: у маленьких шагов (доза в мг) важны четыре значащие цифры, а не знаки после точки. */
 const hr = (v: unknown) => (known(v) ? (v >= 1000 || v < 0.001 ? v.toExponential(2) : String(Number(v.toPrecision(4)))) : "—");
 const p = (v: unknown) => (known(v) ? pText(v).replace(/^= /, "") : "—");
@@ -34,7 +36,7 @@ export function CoxTables({ result }: { result: StatResult }) {
     <div style={{ margin: "0.4rem 0 0.9rem" }}>
       <Table title={t("cox.ratios")} note={note} head={[t("cox.term"), t("cox.hr"), ci, "P", "β", "SE"]}
         rows={par.hazard_ratios.map((r: Raw) => [r.term, r.direction ? t(`cox.${r.direction}`) : hr(r.hr), range(r), p(r.p),
-          f3(r.coef), f3(r.se)])} />
+          coef(r.coef), coef(r.se)])} />
       {(terms.length > 1 || terms.some((r) => r.df > 1)) && (
         <Table title={t("cox.terms")} note={t(robust ? "cox.termsNoteWald" : "cox.termsNoteLr")}
           head={[t("cox.term"), "χ²", "df", "P"]} rows={tests(terms)} />

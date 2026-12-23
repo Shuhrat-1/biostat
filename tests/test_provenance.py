@@ -88,7 +88,7 @@ def test_line_under_the_result() -> None:
 def test_wiring_json_excel_and_unchanged_csv() -> None:
     assert "...(provenance ? { provenance } : {})" in COMPONENTS
     assert 'all.push({ title: t("provenance.sheet"), rows: provenanceRows(provenance, t) })' in COMPONENTS
-    assert "sectionsToCsv(sections())" in COMPONENTS  # CSV без служебных строк
+    assert "sectionsToCsv(sections(), lang)" in COMPONENTS  # CSV без служебных строк
     assert "sha256: await sha256Hex(bytes)" in APP and APP.count("await sha256Hex(bytes)") == 2
     assert "parameters: effectiveParams(method, kwargs)," in APP  # и значения по умолчанию
     assert "runtime: await runtimeVersions()" in APP and "{provenanceLine(provenance, t)}" in COMPONENTS

@@ -45,6 +45,17 @@ def _node(script: str) -> object:
     return json.loads(out.stdout)
 
 
+def _bundled(name: str) -> str:
+    """Модуль, который импортирует соседей без расширения: node их не найдёт, собираем esbuild'ом."""
+    esbuild = ROOT / "web" / "node_modules" / "esbuild"
+    if not esbuild.exists():
+        pytest.skip("нет web/node_modules (npm install)")
+    out = Path(tempfile.gettempdir()) / f"biostat_{Path(name).stem}.mjs"
+    subprocess.run([shutil.which("node"), "-e", f"require({json.dumps(str(esbuild))}).buildSync({{ entryPoints: [{json.dumps(str(WEB / name))}],"
+                    f" bundle: true, format: 'esm', platform: 'node', outfile: {json.dumps(str(out))}, logLevel: 'error' }})"], check=True)
+    return out.as_uri()
+
+
 def _clean(value: object) -> object:
     """JSON без NaN: node не читает NaN."""
     if isinstance(value, float) and not math.isfinite(value):
@@ -64,7 +75,7 @@ def _front() -> dict:
     script = f"""
 const fs = require("fs");
 Promise.all([import({json.dumps((WEB / 'conclusion.ts').as_uri())}),
-             import({json.dumps((WEB / 'extraLabels.ts').as_uri())})]).then(([c, l]) => {{
+             import({json.dumps(_bundled('extraLabels.ts'))})]).then(([c, l]) => {{
   const res = JSON.parse(fs.readFileSync({json.dumps(str(data))}, "utf8"));
   const out = {{ lines: {{}}, labels: {{}}, methods: c.CONCLUSION_METHODS }};
   for (const [m, r] of Object.entries(res)) {{

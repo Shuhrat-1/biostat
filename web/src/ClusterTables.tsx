@@ -5,6 +5,7 @@
  */
 import type { StatResult } from "./pyodide/bridge";
 import { useT } from "./i18n";
+import { fixedOrSmall } from "./numberText";
 import { c, s } from "./styles";
 
 export const CLUSTER_METHOD = "cluster_analysis";
@@ -12,7 +13,6 @@ export const CLUSTER_METHOD = "cluster_analysis";
 type Row = Record<string, number | string>;
 const STRONG = 0.5;
 const SHOW_NAMES = 25;
-const f2 = (v: number) => v.toFixed(2);
 const f3 = (v: number) => v.toFixed(3);
 
 export function clusterConclusion(result: StatResult, t: (k: string) => string): string {
@@ -67,7 +67,7 @@ export function ClusterTables({ result }: { result: StatResult }) {
               {means.map((m) => {
                 const v = Number(m[nm]);
                 const strong = par.scale === "correlation" && Math.abs(v) >= STRONG;
-                return <td key={String(m.cluster)} style={{ ...num, fontWeight: strong ? 700 : 400 }}>{f2(v)}</td>;
+                return <td key={String(m.cluster)} style={{ ...num, fontWeight: strong ? 700 : 400 }}>{fixedOrSmall(v, 2)}</td>;
               })}
             </tr>
           ))}</tbody>

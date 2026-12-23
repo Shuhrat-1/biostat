@@ -12,6 +12,11 @@ export function parseNumberText(text: string): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
+/** Число в единицах данных: digits знаков после точки, но малое (0.0004 моль/л) не превращается в ноль. */
+export function fixedOrSmall(v: number, digits: number): string {
+  return v !== 0 && Math.abs(v) < 10 ** (1 - digits) ? String(Number(v.toPrecision(3))) : v.toFixed(digits);
+}
+
 /** Нужно ли перезаписать текст поля новым внешним значением (не при наборе того же числа). */
 export function needsSync(text: string, value: number | null | undefined): boolean {
   if (value === null || value === undefined) return text.trim() !== "" && parseNumberText(text) !== null;

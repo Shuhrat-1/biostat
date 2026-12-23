@@ -7,6 +7,7 @@
  */
 
 import type { Lang } from "./i18n";
+import { COLUMN_WORDS, ESTIMATE_WORDS, STATISTIC_WORDS, TITLE_WORDS } from "./labelWords";
 
 type Dict = Record<string, string>;
 
@@ -894,14 +895,15 @@ const ESTIMATE_KIND: Record<Lang, Dict> = {
  */
 export function estimateLabel(name: string, groups: unknown, lang: Lang): string {
   const m = /^(mean|median)_(.+)$/.exec(name);
-  if (!m || !Array.isArray(groups) || !groups.includes(m[2])) return name;
+  if (!m || !Array.isArray(groups) || !groups.includes(m[2])) return ESTIMATE_WORDS[lang][name] ?? name;
   return `${m[2]} — ${ESTIMATE_KIND[lang][m[1]]}`;
 }
 
 /** Подпись статистики: ключ ядра не меняется, на экране — название (аудит 04-02). */
 export function statLabel(key: string, lang: Lang): string {
   const d = STATS[lang];
-  if (d.exact[key]) return d.exact[key];
+  const exact = d.exact[key] ?? STATISTIC_WORDS[lang][key];
+  if (exact) return exact;
   const part = (x: string) => d.part[x] ?? x;
   const shapiro = /^shapiro_p_(.+)$/.exec(key);
   if (shapiro) return d.tpl.shapiro.replace("{x}", part(shapiro[1]));
@@ -920,12 +922,10 @@ export function statLabel(key: string, lang: Lang): string {
 /** Заголовок блока по ключу ядра (с учётом метода, если задан). */
 export function extraTitle(key: string, lang: Lang, method?: string): string {
   const specific = method ? METHOD_TITLES[lang][`${method}.${key}`] : undefined;
-  return specific ?? TITLES[lang][key] ?? TITLES.ru[key] ?? humanize(key);
+  return specific ?? TITLES[lang][key] ?? TITLE_WORDS[lang][key] ?? TITLES.ru[key] ?? humanize(key);
 }
 
-/** Подпись колонки: перевод частых; короткие сокращения (df, F, sd) как есть. */
+/** Подпись колонки: слово из словаря; остальное (df, F, уровни и колонки пользователя) — как есть. */
 export function columnLabel(key: string, lang: Lang): string {
-  const known = COLUMNS[lang][key] ?? COLUMNS.ru[key];
-  if (known) return known;
-  return key.length <= 3 ? key : humanize(key);
+  return COLUMNS[lang][key] ?? COLUMN_WORDS[lang][key] ?? COLUMNS.ru[key] ?? key;
 }
