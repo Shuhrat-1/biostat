@@ -82,11 +82,11 @@ def _dummies(labels: np.ndarray) -> np.ndarray:
     return np.column_stack([labels == lv for lv in levels[1:]]).astype(float)
 
 
-def _projection(x: np.ndarray) -> np.ndarray:
+def _basis(x: np.ndarray) -> np.ndarray:
+    """Ортонормированный базис столбцов плана: проекция — Q(Qᵀy), без матрицы n × n."""
     q, r = np.linalg.qr(x)
     keep = np.abs(np.diag(r)) > 1e-10 * max(1.0, np.abs(np.diag(r)).max())
-    q = q[:, keep]
-    return q @ q.T
+    return q[:, keep]
 
 
 def _sscp(y: np.ndarray, g: np.ndarray, b: np.ndarray | None) -> tuple[np.ndarray, np.ndarray, int, int]:
@@ -94,10 +94,10 @@ def _sscp(y: np.ndarray, g: np.ndarray, b: np.ndarray | None) -> tuple[np.ndarra
     n, y = len(y), y - y.mean(axis=0)  # отклик вроде 1000000.5 терял знаки в произведениях
     reduced = np.ones((n, 1)) if b is None else np.column_stack([np.ones(n), _dummies(b)])
     full = np.column_stack([reduced, _dummies(g)])
-    p_red, p_full = _projection(reduced), _projection(full)
-    rank_red, rank_full = round(np.trace(p_red)), round(np.trace(p_full))
-    resid = y - p_full @ y
-    return y.T @ (p_full - p_red) @ y, resid.T @ resid, rank_full - rank_red, n - rank_full
+    q_red, q_full = _basis(reduced), _basis(full)
+    by_red, by_full = q_red.T @ y, q_full.T @ y
+    resid = y - q_full @ by_full
+    return by_full.T @ by_full - by_red.T @ by_red, resid.T @ resid, q_full.shape[1] - q_red.shape[1], n - q_full.shape[1]
 
 
 def _test(name: str, eig: np.ndarray, p: int, q: int, df_res: int) -> dict:

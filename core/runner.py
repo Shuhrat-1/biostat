@@ -10,11 +10,13 @@ from __future__ import annotations
 import importlib
 from typing import Any, Callable
 
+from core.level_limits import refuse_many_levels
 from core.report.schema import StatResult
 
 FIELD_SLOTS = ("field_row", "field_col")  # только для карты остатков, в расчёт не идут
 NUMBER_SLOTS = ("value", "count", "covariate", "trials", "exposure")  # числа, которые идут в метод по строкам
 NO_TABLE_KINDS = ("summary", "planning")
+_LONG_MESSAGE = 300
 
 
 def _numbers_as_text(table: Any, slots: list[str], columns: list[list[str]]) -> list[list[str]]:
@@ -153,12 +155,16 @@ def run_method(table: Any, method: str, columns: dict[str, str], params: dict[st
         raise ValueError(f"Неизвестный вид вызова: {kind}")
     fn = getattr(importlib.import_module(module), method)
     cols = {k: v for k, v in columns.items() if k not in FIELD_SLOTS}
+    if (refused := refuse_many_levels(table, method, cols)) is not None:
+        return refused
     try:
         result = CALLS[kind](fn, table, cols, dict(params), method)
     except (ArithmeticError, LookupError, TypeError, ValueError) as error:  # LinAlgError — ValueError
         from core.refusals import refusal, told_to_user
 
         if told_to_user(error):
+            if len(str(error)) > _LONG_MESSAGE:  # «найдено 2502: h0, h1, …» — список на всю страницу
+                error.args = (str(error)[:_LONG_MESSAGE] + "…",)
             raise
         return refusal(error, method, table, cols, params)
     if kind not in NO_TABLE_KINDS:

@@ -114,8 +114,8 @@ def _pair_fits(x_all: np.ndarray, y_all: np.ndarray, x: np.ndarray, y: np.ndarra
         slope, intercept = np.polyfit(x_all, y_all, 1)
         out["line"] = [float(intercept), float(slope)]
     if x.size >= SMOOTH_MIN and np.ptp(x) > 0:
-        from statsmodels.nonparametric.smoothers_lowess import lowess
-        curve = lowess(y, x, frac=2 / 3, it=1)
+        from core.stats.lowess import smooth
+        curve = smooth(x, y, 2 / 3, 1)
         step = max(1, len(curve) // 40)  # 40 точек кривой хватает
         out["smooth"] = [[float(a), float(b)] for a, b in curve[::step]]
     return out

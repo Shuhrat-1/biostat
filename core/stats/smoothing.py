@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 from scipy.interpolate import BSpline
-from statsmodels.nonparametric.smoothers_lowess import lowess
+from core.stats.lowess import dense_step, smooth
 
 from core.numtext import parse_numbers
 from core.report.schema import Severity, StatResult
@@ -186,7 +186,7 @@ def _loess(frame: pd.DataFrame, frac: float, iterations: int, x_predict: str,
            result: StatResult) -> None:
     """Локальная линейная регрессия с робастными весами (статистика — описательная)."""
     x, y = frame["x"].to_numpy(float), frame["y"].to_numpy(float)
-    fitted = lowess(y, x, frac=frac, it=int(iterations), return_sorted=False)
+    fitted = smooth(x, y, frac, int(iterations))[np.argsort(np.argsort(x, kind="stable"), kind="stable"), 1]
     order = np.argsort(x)
 
     def band(grid: np.ndarray) -> dict:
@@ -196,6 +196,7 @@ def _loess(frame: pd.DataFrame, frac: float, iterations: int, x_predict: str,
     tot = float(((y - y.mean()) ** 2).sum())
     result.statistics.update({"frac": frac, "iterations": int(iterations),
                               "r_squared": 1 - rss / tot, "rmse": float(np.sqrt(rss / y.size))})
+    result.parameters["loess_step"] = dense_step(x)
     _residuals(frame, fitted, result)
     _curve_output(frame, band, x_predict, result)
     result.add_warning("loess_descriptive", "Loess — описательная кривая: SE и тесты не "

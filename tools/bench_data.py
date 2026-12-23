@@ -85,6 +85,17 @@ def bibd_table(n: int, seed: int = 3) -> dict[str, list]:
     return {"y": y.round(3), "trt": list(trt), "blk": list(blk)}
 
 
+def augmented_table(n: int, seed: int = 4) -> dict[str, list]:
+    """Новые сорта без повторностей: в каждом блоке 4 стандарта и 8 новых, все новые разные."""
+    blocks = max(3, round(n / 12))
+    rng = np.random.default_rng(seed)
+    trt = [name for b in range(blocks)
+           for name in [f"st{v}" for v in range(4)] + [f"new{b * 8 + v}" for v in range(8)]]
+    blk = np.repeat(np.arange(blocks), 12)
+    y = 40 + rng.normal(0, 1, blocks)[blk] + rng.normal(0, 2, blk.size)
+    return {"y": y.round(3), "trt": trt, "blk": [f"b{v}" for v in blk]}
+
+
 def to_csv(cols: dict[str, list]) -> bytes:
     names = list(cols)
     rows = zip(*(np.broadcast_to(np.asarray(cols[k], dtype=object), (len(cols["y"]),))
@@ -102,6 +113,8 @@ RCBD = {"value": "y", "group": "trt", "block": "blk"}
 FAC = {"value": "y", "factor_a": "A", "factor_b": "B"}
 RM = {"value": "y", "condition": "cond", "subject": "subj"}
 MULTI = {"variables": "x, x2, x3"}
+MANY_Y = {"responses": "y, ylin, x, x2"}
+TRIAL = {"value": "y", "factor_a": "trt", "factor_b": "farm"}
 
 CASES: dict[str, tuple[str, dict, dict]] = {
     "describe_all": ("main", {}, {}),
@@ -199,6 +212,17 @@ CASES: dict[str, tuple[str, dict, dict]] = {
     "spearman_correlation": ("main", XY, {}),
     "kendall_correlation": ("main", XY, {}),
     "pearson_correlation": ("main", XY, {}),
+    "batch_group_comparison": ("main", {"group": "trt"}, MANY_Y),
+    "manova": ("main", {"group": "trt"}, MANY_Y),
+    "discriminant_analysis": ("main", {"group": "trt"}, MANY_Y),
+    "principal_components": ("main", {"group": "trt"}, {"variables": "y, ylin, x, x2"}),
+    "cluster_analysis": ("main", {}, {"variables": "y, ylin, x, x2"}),
+    "strip_plot_anova": ("main", {"value": "y", "factor_a": "sA", "factor_b": "sB", "block": "sblk"}, {}),
+    "alpha_lattice_anova": ("bibd", {"value": "y", "group": "trt", "block": "blk"}, {}),
+    "augmented_rcbd": ("augmented", {"value": "y", "group": "trt", "block": "blk"}, {}),
+    "stability_regression": ("main", TRIAL, {}),
+    "heritability": ("main", TRIAL, {}),
+    "split_plot_plan": ("main", {}, {"variation": 4.0, "sigma2_w": 1.0, "delta": 3.0}),
 }
 
 
@@ -211,7 +235,7 @@ def table_bytes(name: str, n: int) -> bytes:
     """CSV таблицы ``name`` на ~n строк (кэш в процессе)."""
     if (name, n) not in _TABLES:
         cols = {"main": lambda: main_table(-(-n // 12) * 12), "latin": latin_table,
-                "bibd": lambda: bibd_table(n)}[name]()
+                "bibd": lambda: bibd_table(n), "augmented": lambda: augmented_table(n)}[name]()
         _TABLES[(name, n)] = to_csv(cols)
     return _TABLES[(name, n)]
 

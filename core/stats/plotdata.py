@@ -321,15 +321,14 @@ def qq_standard_normal(sample: list[float]) -> dict[str, Any] | None:
 def residual_smooth(fitted: list[float], residuals: list[float]) -> list[list[float]] | None:
     """Loess остатков по предсказанным (f = 2/3, 3 робастные итерации, как
     plot.lm): кривизна — пропущенный член модели, а не случайность."""
-    from statsmodels.nonparametric.smoothers_lowess import lowess
+    from core.stats.lowess import smooth
 
     x, y = np.asarray(fitted, dtype=float), np.asarray(residuals, dtype=float)
     keep = np.isfinite(x) & np.isfinite(y)
     x, y = x[keep], y[keep]
     if x.size < SMOOTH_MIN_N or np.ptp(x) == 0:
         return None
-    curve = lowess(y, x, frac=2 / 3, it=3)
-    return [[float(a), float(b)] for a, b in curve]
+    return smooth(x, y, 2 / 3, 3).tolist()
 
 
 # Методы, у которых порядок остатков не совпадает с порядком строк файла

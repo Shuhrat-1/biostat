@@ -105,18 +105,21 @@ def _functions(ell: np.ndarray, n: int, p: int, t: int) -> list[dict]:
 
 def _loo(y: np.ndarray, g: np.ndarray, levels: list[str]) -> dict:
     """Классификация по скользящему исключению: линейное правило с общей ковариацией без строки i."""
-    n, t = len(y), len(levels)
-    prior = np.array([np.mean(g == lv) for lv in levels])
+    n, t, own = len(y), len(levels), np.array([levels.index(x) for x in g])
+    sizes = np.bincount(own, minlength=t)
+    means = np.array([y[own == k].mean(axis=0) for k in range(t)])
+    dev = y - means[own]
+    inv = np.linalg.inv(dev.T @ dev)
+    # Без строки i: среднее её группы сдвигается, а W теряет c·e·eᵀ, c = n_g/(n_g − 1) — формула Шермана–Моррисона.
+    c = sizes[own] / (sizes[own] - 1)
+    gaps = means[None, :, :] - y[:, None, :]
+    gaps[np.arange(n), own] = -c[:, None] * dev
+    turned = dev @ inv
+    shrink = c / (1 - c * np.einsum("ij,ij->i", turned, dev))
+    distance = np.einsum("ikj,jl,ikl->ik", gaps, inv, gaps, optimize=True) + shrink[:, None] * np.einsum("ikj,ij->ik", gaps, turned) ** 2
+    score = -0.5 * (n - 1 - t) * distance + np.log(sizes / n)
     table = np.zeros((t, t), dtype=int)
-    for i in range(n):
-        keep = np.arange(n) != i
-        yi, gi = y[keep], g[keep]
-        means = np.array([yi[gi == lv].mean(axis=0) for lv in levels])
-        resid = yi - means[[levels.index(x) for x in gi]]
-        inv = np.linalg.inv(resid.T @ resid / (n - 1 - t))
-        d = means - y[i]
-        score = -0.5 * np.einsum("kj,jl,kl->k", d, inv, d) + np.log(prior)
-        table[levels.index(g[i]), int(np.argmax(score))] += 1
+    np.add.at(table, (own, np.argmax(score, axis=1)), 1)
     correct = int(np.trace(table))
     return {"confusion": {"levels": levels, "counts": table.tolist()}, "loo_correct": correct,
             "loo_accuracy": correct / n}

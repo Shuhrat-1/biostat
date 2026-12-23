@@ -101,7 +101,7 @@ import({json.dumps(bundle.as_uri())}).then((m) => {{
 
 def test_every_result_exports_a_summary_and_its_tables() -> None:
     ex = _exports()
-    assert len(ex) == 88
+    assert len(ex) == 99
     for method, e in ex.items():
         titles = [s["title"] for s in e["sections"]]
         assert titles[0] == "export.summary", method

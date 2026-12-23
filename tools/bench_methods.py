@@ -56,11 +56,12 @@ def kind_of(method: str) -> str:
     """Тот же `kind`, что вычисляет мост по множествам *_METHODS."""
     if method == "describe_all":
         return "summary"
-    if method in ("sampling_scheme_power", "replication_plan"):
+    if method in SETS["NO_DATA_METHODS"]:
         return "planning"
     for name, kind in (("BLOCKED_METHODS", "blocked"), ("STRUCTURED_METHODS", "structured"),
                        ("CATEGORICAL_METHODS", "categorical"), ("MULTI_METHODS", "multi"),
-                       ("MULTI_GROUP_METHODS", "multi_group"), ("PATH_METHODS", "path"), ("TABLE_METHODS", "by_table")):
+                       ("MULTI_GROUP_METHODS", "multi_group"), ("BATCH_METHODS", "batch"), ("MULTIVARIATE_METHODS", "multivariate"),
+                       ("CLUSTER_METHODS", "clusters"), ("PATH_METHODS", "path"), ("TABLE_METHODS", "by_table")):
         if method in SETS.get(name, ()):
             return kind
     if method in SETS.get("GROUPED_METHODS", ()):

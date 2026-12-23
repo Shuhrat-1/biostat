@@ -274,21 +274,34 @@ def durbin_watson(d: Series) -> dict:
     e = d.y - q @ (q.T @ d.y)
     pairs = np.flatnonzero(np.isfinite(d.gap))
     dw = float(np.sum((e[pairs] - e[pairs - 1]) ** 2) / (e @ e))
-    a = np.zeros((n, n))
-    np.add.at(a, (pairs, pairs), 1.0)
-    np.add.at(a, (pairs - 1, pairs - 1), 1.0)
-    a[pairs, pairs - 1] = a[pairs - 1, pairs] = -1.0
-    m = a - q @ (q.T @ a)
-    m = m - (m @ q) @ q.T  # M A M: M — проектор на остатки
     if n > _MAX_EXACT:
-        mean = np.trace(m) / (n - p)
-        var = 2 * (np.sum(m * m) - np.trace(m) ** 2 / (n - p)) / ((n - p) * (n - p + 2))
-        below = float(stats.norm.cdf((dw - mean) / np.sqrt(var)))
+        below = _dw_normal(dw, q, pairs)
     else:
+        a = np.zeros((n, n))
+        np.add.at(a, (pairs, pairs), 1.0)
+        np.add.at(a, (pairs - 1, pairs - 1), 1.0)
+        a[pairs, pairs - 1] = a[pairs - 1, pairs] = -1.0
+        m = a - q @ (q.T @ a)
+        m = m - (m @ q) @ q.T  # M A M: M — проектор на остатки
         values = np.linalg.eigvalsh((m + m.T) / 2)
         drop = np.argsort(np.abs(values))[:p]  # p нулей — направления X
         below = _imhof(np.delete(values, drop) - dw)
     return {"dw": dw, "p": float(min(1.0, 2 * min(below, 1 - below))), "exact": n <= _MAX_EXACT}
+
+
+def _dw_normal(dw: float, q: np.ndarray, pairs: np.ndarray) -> float:
+    """P(d < dw) по нормальному приближению: tr(MAM) и tr((MAM)²), A = DᵀD — без матрицы n × n."""
+    n, p = q.shape
+    steps = q[pairs] - q[pairs - 1]  # D·Q
+    aq = np.zeros_like(q)
+    np.add.at(aq, pairs, steps)
+    np.add.at(aq, pairs - 1, -steps)
+    diagonal = np.bincount(pairs, minlength=n) + np.bincount(pairs - 1, minlength=n)
+    inside = q.T @ aq
+    trace = diagonal.sum() - np.trace(inside)
+    square = np.sum(diagonal ** 2) + 2 * pairs.size - 2 * np.sum(aq * aq) + np.sum(inside * inside)
+    var = 2 * (square - trace ** 2 / (n - p)) / ((n - p) * (n - p + 2))
+    return float(stats.norm.cdf((dw - trace / (n - p)) / np.sqrt(var)))
 
 
 def _imhof(weights: np.ndarray) -> float:

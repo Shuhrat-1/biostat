@@ -51,8 +51,10 @@ def test_nested_factors_are_named() -> None:
 
 @pytest.mark.parametrize("method", ["glm_analysis", "count_regression", "beta_regression", "glmm_analysis", "ordinal_regression"])
 def test_row_numbers_as_a_factor_are_refused_before_the_fit(method: str) -> None:
-    res = run(method, _changed(method, A=lambda i: f"L{i}"))
+    res = run(method, {k: v[:36] for k, v in _changed(method, A=lambda i: f"L{i}").items()})
     assert errors(res) == ["model_saturated"]
+    many = errors(run(method, _changed(method, A=lambda i: f"L{i}")))
+    assert many == ["model_saturated" if method == "count_regression" else "too_many_levels"]
 
 
 @pytest.mark.parametrize(("method", "column", "value"), [

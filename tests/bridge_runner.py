@@ -16,12 +16,13 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 import bench_methods  # noqa: E402
-from bench_data import CASES, bibd_table, latin_table, main_table  # noqa: E402
+from bench_data import CASES, augmented_table, bibd_table, latin_table, main_table  # noqa: E402
 
 from core.validation.parser import parse_file  # noqa: E402
 
 RESPONSES = ("y", "ylin", "ycurve", "ytrig", "pre", "post")
-_TABLES = {"main": main_table, "latin": lambda n: latin_table(), "bibd": bibd_table}
+_TABLES = {"main": main_table, "latin": lambda n: latin_table(), "bibd": bibd_table,
+           "augmented": augmented_table}
 
 
 def table(method: str, n: int = 120) -> dict[str, list]:

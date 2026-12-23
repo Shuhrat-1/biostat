@@ -216,6 +216,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Every row has its own value in column “{column}”: these are numbers or measurements, not groups.`,
     pt: `Na coluna «{column}» cada linha tem um valor próprio: são números ou medições, não grupos.`,
   },
+  too_many_levels: {
+    ru: `В колонке «{column}» {levels} разных значений, метод рассчитан не больше чем на {max}. Проверьте, что выбраны группы, а не номера или измерения.`,
+    en: `Column “{column}” has {levels} different values, and this method handles at most {max}. Check that you chose groups, not numbers or measurements.`,
+    pt: `A coluna «{column}» tem {levels} valores diferentes e este método aceita no máximo {max}. Verifique se escolheu grupos, e não números ou medições.`,
+  },
   columns_nested: {
     ru: `Значение в колонке «{inner}» полностью определяется колонкой «{outer}»: их влияние не разделить. Оставьте одну из них.`,
     en: `The value in column “{inner}” is fully determined by column “{outer}”: their effects cannot be separated. Keep only one of them.`,

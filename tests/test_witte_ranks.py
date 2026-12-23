@@ -11,7 +11,6 @@ import numpy as np
 import pytest
 
 from core.stats.anova import kruskal_wallis
-from core.stats.hodges_lehmann import walsh_averages
 from core.stats.hypothesis import mann_whitney, wilcoxon
 
 TV_FAVORABLE = [4, 5, 5, 5, 10, 12, 20, 49]  # Table 20.2 (стр. 389), группа 1
@@ -92,7 +91,7 @@ def test_tv_wilcoxon_hodges_lehmann():
     разностью); совпадения |D| → нормальное приближение ДИ."""
     d = np.array(SIB_FAVORABLE) - np.array(SIB_UNFAVORABLE)
     res = wilcoxon(SIB_FAVORABLE, SIB_UNFAVORABLE)
-    assert res.statistics["hl_shift"] == pytest.approx(np.median(walsh_averages(d)))
+    assert res.statistics["hl_shift"] == pytest.approx(np.median([(a + b) / 2 for i, a in enumerate(d) for b in d[i:]]))
     assert res.parameters["hl_ci_method"] == "normal"
     assert res.statistics["hl_ci_lower"] <= res.statistics["hl_shift"] <= res.statistics["hl_ci_upper"]
 

@@ -34,6 +34,7 @@ from core.validation.recognizers import (
 _ALPHA = 0.05
 _CURVE_GAIN = 0.05  # прибавка adj R² от кривой; меньше — кривизна мала [кн. стр. 326; порог BioStat]
 _RCBD_LEAF = "B4b.rcbd"  # лист ANOVA с блоками: советы B4 при полном RCBD [кн. стр. 58]
+_MAX_FIT_WORK = 2e8  # n·p² подгонки: около 0.1 с в CPython, полсекунды в браузере
 _SHAPIRO_MAX = 5000  # предел scipy.stats.shapiro
 
 
@@ -71,6 +72,13 @@ def _ols(y: np.ndarray, X: np.ndarray, rows: np.ndarray) -> Fit | None:
     return Fit(y, X, y - fitted, fitted, np.sum(q * q, axis=1), rows, df)
 
 
+def _affordable(n: int, factors: list[list[str]]) -> bool:
+    """Подгонка быстрая: карта вызывает её сама, при каждом выборе колонок. Тысячи уровней — обычно
+    колонка номеров, и советов по такой модели не нужно."""
+    width = sum(len(set(labels)) for labels in factors)
+    return n * width ** 2 <= _MAX_FIT_WORK
+
+
 def _dummies(labels: list[str]) -> np.ndarray:
     """Кодирование уровней «treatment»: первый уровень — базовый."""
     levels = sorted(set(labels))
@@ -106,9 +114,11 @@ def _factor_fit(ctx: Context) -> Fit | None:
     if ok.sum() < 4:
         return None
     cols = [[v for v, k in zip(col, ok) if k] for col in labels]
+    pairs = [[f"{a}\x1f{b}" for a, b in zip(cols[0], cols[1])]] if ctx.role("factor_b") and len(terms) >= 2 else []
+    if not _affordable(int(ok.sum()), cols + pairs):
+        return None
     parts = [np.ones((int(ok.sum()), 1))] + [_dummies(c) for c in cols]
-    if ctx.role("factor_b") and len(terms) >= 2:
-        parts.append(_dummies([f"{a}\x1f{b}" for a, b in zip(cols[0], cols[1])]))
+    parts += [_dummies(cells) for cells in pairs]
     if z is not None:
         parts.append(z[ok].reshape(-1, 1))
     return _ols(y[ok], np.hstack(parts), np.flatnonzero(ok) + 1)
@@ -217,6 +227,8 @@ def _adjusted(ctx: Context, drop: int | None = None) -> list[Spread]:
     if ok.sum() < 4:
         return []
     y, cells = y[ok], cells[ok]
+    if not _affordable(y.size, [list(cells)] + ([list(blocks[ok])] if ctx.role("block") else [])):
+        return []
     X = np.hstack([np.ones((y.size, 1)), _dummies(list(cells))] + [make() for make in parts])
     fit = _ols(y, X, np.flatnonzero(ok) + 1)
     if fit is None:

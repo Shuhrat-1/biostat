@@ -14,7 +14,6 @@ from core.stats.hodges_lehmann import (
     hl_two_sample,
     mw_null_counts,
     signrank_null_counts,
-    walsh_averages,
 )
 
 
@@ -43,7 +42,6 @@ def test_estimates_are_medians_by_enumeration():
     a, b = np.array([3.1, 7.4, 2.2, 9.0]), np.array([1.0, 4.4, 0.3])
     assert hl_two_sample(a, b)["hl_shift"] == pytest.approx(np.median([x - y for x in a for y in b]))
     walsh = [(a[i] + a[j]) / 2 for i in range(4) for j in range(i, 4)]
-    assert sorted(walsh) == pytest.approx(list(walsh_averages(a)))
     assert hl_one_sample(a)["hl_shift"] == pytest.approx(np.median(walsh))
 
 

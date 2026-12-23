@@ -385,7 +385,7 @@ def _smooth(run: dict, ctx: Ctx) -> Lines:
     curve = [{"x": par["curve"]["x"][i], "fitted": par["curve"]["fitted"][i]} for i in (0, 25, 50, 75, 100)]
     nm = [f"x = {r['x']:.4g}" for r in curve]
     if par["smoother"] == "loess":
-        return [_xy(run), f"o <- lowess(k$x, k$y, f = {given.get('frac', 0.667)!r}, iter = {int(given.get('iterations', 3))}, delta = 0); e <- k$y[order(k$x)] - o$y",
+        return [_xy(run), f"o <- lowess(k$x, k$y, f = {given.get('frac', 0.667)!r}, iter = {int(given.get('iterations', 3))}, delta = {par.get('loess_step', 0.0)!r}); e <- k$y[order(k$x)] - o$y",
                 ctx.check("RMSE", st["rmse"], "sqrt(mean(e^2))", 1e-4), ctx.check("R²", st["r_squared"], "1 - sum(e^2) / sum((k$y - mean(k$y))^2)", 1e-4)]
     return [_xy(run), f"# {ctx.t['spline']}", f"o <- smooth.spline(k$x, k$y, lambda = {_num(st['lambda'])} / diff(range(k$x))^3, all.knots = TRUE, tol = 1e-9 * diff(range(k$x))); print(o)",
             "e <- k$y - predict(o, k$x)$y; n <- nrow(k)", ctx.check(ctx.t["edf"], st["edf"], "o$df", 1e-4), ctx.check("s²", st["ms_resid"], "sum(e^2) / (n - o$df)", 1e-4),

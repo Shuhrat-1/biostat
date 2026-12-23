@@ -184,9 +184,11 @@ def _tie_sizes(values: np.ndarray) -> list[int]:
 def kendall_p(x: np.ndarray, y: np.ndarray, alternative: str = "two-sided") -> float | None:
     """Точное P τ Кендалла. None — нужно нормальное приближение (n > 100 или совпадения в обеих и n > 9)."""
     x, y, n = np.asarray(x, float), np.asarray(y, float), len(x)
+    if n > MAX_RANK_SUM_N:  # матрица всех пар на 20 000 точек заняла бы 3 ГБ
+        return None
     tx, ty = _tie_sizes(x), _tie_sizes(y)
     s = int(np.sum(np.triu(np.sign(x[:, None] - x) * np.sign(y[:, None] - y), 1)))
-    if n in (len(tx), len(ty)) and n <= MAX_RANK_SUM_N:  # хотя бы одна переменная без совпадений
+    if n in (len(tx), len(ty)):  # хотя бы одна переменная без совпадений
         dist = discordant_distribution(tx if len(ty) == n else ty)
         return _tail(dist, (dist.size - 1 - s) // 2, (dist.size - 1) / 2, {"greater": "less", "less": "greater"}.get(alternative, alternative))
     if not 3 <= n <= MAX_SPEARMAN_N:

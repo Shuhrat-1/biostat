@@ -96,6 +96,8 @@ Promise.all([import({json.dumps((WEB / 'conclusion.ts').as_uri())}),
 def test_every_method_with_p_gets_a_conclusion() -> None:
     front = _front()
     with_p = {m for m, r in _results().items() if r["p_value"] is not None}
+    own = {"manova", "discriminant_analysis"}  # вывод словами — в своих таблицах (ManovaTables, LdaTables)
+    with_p -= own
     assert with_p == set(front["methods"]) and len(with_p) == 49
     for m in with_p:
         key = front["lines"][m].split(":")[0]
@@ -139,7 +141,7 @@ def test_result_panel_shows_conclusion_under_p() -> None:
 def test_no_core_key_leaks_into_plaques() -> None:
     labels = _front()["labels"]
     assert len(labels) > 900
-    leaked = sorted(k for k, v in labels.items() if "_" in v)
+    leaked = sorted(k for k, v in labels.items() if re.search("_[a-z0-9]", v))  # «t_B·σ²_W» — формула
     assert leaked == []
 
 
