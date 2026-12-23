@@ -157,3 +157,8 @@ def test_no_block_variance_stays_finite(data) -> None:
     assert "alpha_no_block_variance" in [w["code"] for w in res["warnings"]]
     par = res["parameters"]
     assert np.isfinite([par["reml"]["F"], par["reml"]["df2"], par["sed_mean"]]).all() and par["sed_min"] > 0
+    # как обещает предупреждение — анализ без блоков: до 23.12.2026 σ²блока < 0 завышала SED на 9–10 %
+    assert par["reml"]["sigma2_block"] == 0 and par["efficiency"]["vs_rcbd"] == pytest.approx(1)
+    assert par["sed_mean"] == pytest.approx(par["efficiency"]["sed_rcbd"])
+    n, reps, lines = len(data), data["повторность"].nunique(), data["сорт"].nunique()
+    assert par["reml"]["df2"] == pytest.approx(n - reps - lines + 1)

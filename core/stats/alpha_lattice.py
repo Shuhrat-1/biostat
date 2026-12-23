@@ -127,7 +127,9 @@ def _reml(frame: pd.DataFrame, has_rep: bool, result: StatResult):
     if not fit["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: оценки ненадёжны", Severity.WARNING)
     sb2, s2 = (float(v) for v in fit["theta"])
-    if sb2 <= 0:
+    if sb2 <= 0:  # граница: модель без блоков, как у lme4; с σ² блока < 0 SED выходил больше, чем без блоков
+        fit = reml_fit(y, x, [np.eye(len(y))])
+        sb2, s2 = 0.0, float(fit["theta"][0])
         result.add_warning("alpha_no_block_variance", "Дисперсия блоков не больше нуля: неполные блоки не "
                            "уменьшили ошибку, REML совпадает с анализом без блоков", Severity.INFO)
     q = len(levels) - 1

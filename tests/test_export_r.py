@@ -430,3 +430,13 @@ def test_every_method_of_the_site_has_an_r_template() -> None:
     from core.export_r import TEMPLATES
     methods = re.findall(r'^  (\w+): "core\.stats', BRIDGE, flags=re.M)
     assert len(TEMPLATES) == 98 and set(methods) - set(TEMPLATES) == {"diagnose"}  # диагностика — не метод анализа
+
+
+def _golden_script(name: str) -> str:
+    from tools import r_check
+    return r_check.script(name, r_check.load(name))
+
+
+def test_a_lattice_without_block_variance_is_checked_against_lm() -> None:
+    text = _golden_script("h_lattice_gaps")
+    assert "lme4::lmer" not in text and "σ² блока = 0" in text

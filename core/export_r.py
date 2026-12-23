@@ -282,6 +282,22 @@ def _heritability(run: dict, ctx: Ctx) -> list[str] | None:
     return lines
 
 
+def _pair_names(levels: str) -> str:
+    """Подписи пар emmeans заново: у числовых уровней он пишет «доза0 - доза40», а не «0 - 40»."""
+    return f"pr$contrast <- combn(as.character({levels}), 2, paste, collapse = \" - \")"
+
+
+def _alpha_model(st: dict, ctx: Ctx, y: str, fixed: str, blk: str) -> list[str]:
+    """REML с блоком случайным; если дисперсия блоков не больше нуля — модель без блоков, как на сайте."""
+    if st["sigma2_block"] <= 0:
+        return [f"# {ctx.t['alpha_no_blocks']}", f"m <- lm({y} ~ {fixed}, data = d)", "print(anova(m))",
+                ctx.check("σ²", st["sigma2"], "sigma(m)^2")]
+    return [f"m <- lme4::lmer({y} ~ {fixed} + (1 | {blk}), data = d, REML = TRUE)",
+            "print(summary(m))", "vc <- as.data.frame(lme4::VarCorr(m))",
+            ctx.check("σ²block", st["sigma2_block"], "vc$vcov[1]", tol=1e-4),
+            ctx.check("σ²", st["sigma2"], "vc$vcov[2]", tol=1e-4)]
+
+
 def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
     """Решётка / альфа-план: внутриблочный ANOVA — последовательные SS lm (повторность, блок в
     повторности, вариант, остаток); REML — lme4::lmer с блоком случайным: компоненты; средние и SED —
@@ -304,12 +320,11 @@ def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
     k = len(terms) - 1
     lines += [ctx.check("F", st["F_intra"], f"tab$`F value`[{k}]"),
               ctx.check_p("P", st["p_intra"], f"tab$`Pr(>F)`[{k}]"),
-              f"m <- lme4::lmer({y} ~ {rep + ' + ' if rep else ''}{g} + (1 | {blk}), data = d, REML = TRUE)",
-              "print(summary(m))", "vc <- as.data.frame(lme4::VarCorr(m))",
-              ctx.check("σ²block", st["sigma2_block"], "vc$vcov[1]", tol=1e-4),
-              ctx.check("σ²", st["sigma2"], "vc$vcov[2]", tol=1e-4)]
+              *_alpha_model(st, ctx, y, f"{rep + ' + ' if rep else ''}{g}", blk)]
+    mixed = st["sigma2_block"] > 0
     em = [f"  em <- as.data.frame(emmeans::emmeans(m, ~ {g}))",
-          f"  pr <- as.data.frame(pairs(emmeans::emmeans(m, ~ {g}), adjust = \"none\"))", "  print(em)"]
+          f"  pr <- as.data.frame(pairs(emmeans::emmeans(m, ~ {g}), adjust = \"none\"))",
+          "  " + _pair_names(f"em[[{_str(c['group'])}]]"), "  print(em)"]
     for r in par["means"][:4]:
         em.append("  " + ctx.check(f"{r['level']}: {ctx.t['alpha_mean']}", r["mean"],
                                    f"em$emmean[em[[{_str(c['group'])}]] == {_str(r['level'])}]", tol=1e-4))
@@ -320,12 +335,16 @@ def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
                             f"pr$SE[pr$contrast == {_str(first['group1'] + ' - ' + first['group2'])}]", tol=1e-4),
            "  " + ctx.check(ctx.t["alpha_sed"], st["sed_mean"], "sqrt(mean(pr$SE^2))", tol=1e-4)]
     lines += ['if (requireNamespace("emmeans", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) {', *em,
-              f"}} else cat({_str(ctx.t['alpha_no_emmeans'])}, \"\\n\")",
-              'if (requireNamespace("lmerTest", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) {',
+              f"}} else cat({_str(ctx.t['alpha_no_emmeans'])}, \"\\n\")"]
+    if mixed:
+        lines += ['if (requireNamespace("lmerTest", quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) {',
               "  kr <- anova(lmerTest::as_lmerModLmerTest(m), ddf = \"Kenward-Roger\")", "  print(kr)",
               "  " + ctx.check("df (Kenward–Roger)", st["df_reml"], f"kr[{_str(c['group'])}, \"DenDF\"]", tol=1e-4),
               "  " + ctx.check("F (Kenward–Roger)", st["F_reml"], f"kr[{_str(c['group'])}, \"F value\"]", tol=1e-4),
               "}"]
+    else:
+        lines += [ctx.check("df", st["df_reml"], "df.residual(m)"),
+                  ctx.check("F", st["F_reml"], "tail(na.omit(anova(m)$`F value`), 1)")]
     eff = par.get("efficiency")
     if eff and rep:
         lines += [f"rc <- lm({y} ~ {rep} + {g}, data = d)",
