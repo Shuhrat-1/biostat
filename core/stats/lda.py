@@ -43,7 +43,8 @@ def discriminant_analysis(table: Any, group: str, block: str | None = None, resp
         result.add_warning("lda_small_groups", "Нужно хотя бы 2 группы по 2 строки.", Severity.ERROR)
         return result
     h, e, _, df_e = _sscp(y, g, None)
-    if df_e < p or np.linalg.matrix_rank(e) < p:
+    size = np.sqrt(np.where(np.diag(e) > 0, np.diag(e), 1.0))  # единицы откликов не важны
+    if df_e < p or np.linalg.matrix_rank(e / np.outer(size, size)) < p:
         result.add_warning("lda_singular", f"Внутригрупповая матрица вырождена: строк {n}, откликов {p} "
                            "(или отклики линейно связаны).", Severity.ERROR, params={"n": n, "p": p})
         return result
@@ -55,10 +56,12 @@ def _fill(result: StatResult, y: np.ndarray, g: np.ndarray, levels: list[str], n
           h: np.ndarray, e: np.ndarray, alpha: float) -> None:
     n, p, t = len(y), len(names), len(levels)
     s = min(p, t - 1)
-    w, v = linalg.eigh(h, e / (n - t))
+    sd_w = np.sqrt(np.diag(e / (n - t)))
+    unit = np.outer(sd_w, sd_w)
+    w, v = linalg.eigh(h / unit, e / (n - t) / unit)
+    v = v / sd_w[:, None]
     order = np.argsort(w)[::-1][:s]
     ell, v = w[order] / (n - t), v[:, order]
-    sd_w = np.sqrt(np.diag(e / (n - t)))
     std = v * sd_w[:, None]
     flip = np.sign(std[np.argmax(np.abs(std), axis=0), np.arange(s)])
     v, std = v * flip, std * flip
@@ -76,7 +79,7 @@ def _fill(result: StatResult, y: np.ndarray, g: np.ndarray, levels: list[str], n
         "scores": [{"group": str(gi), **{c: float(scores[i, k]) for k, c in enumerate(lds[:MAX_SCORES])}}
                    for i, gi in enumerate(g)],
     })
-    result.parameters.update(_loo(y, g, levels))
+    result.parameters.update(_loo((y - y.mean(axis=0)) / sd_w, g, levels))
     fn = result.parameters["functions"]
     result.p_value = fn[0]["p"]
     result.statistics.update({"n_functions": s, "pct_ld1": fn[0]["percent"], "cancor_1": fn[0]["cancor"],

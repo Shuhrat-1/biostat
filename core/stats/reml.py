@@ -61,7 +61,7 @@ def reml_fit(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray]) -> dict:
         if new is None:
             break
         # Мерится полный шаг: урезанный у границы, где V вырождается, мал сам по себе, а максимума там нет.
-        if np.max(np.abs(step)) < _TOL * max(1.0, np.max(np.abs(theta))):
+        if np.max(np.abs(step)) < _TOL * max(float(np.var(y)), np.max(np.abs(theta))):  # не 1.0: y бывает в молях
             theta, converged = new, True
             break
         theta = new

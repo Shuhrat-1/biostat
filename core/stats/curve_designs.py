@@ -31,10 +31,11 @@ from core.stats.ancova import (
     sequential_rows,
     x_replicated,
 )
+from core.stats.basis import gram_inverse, least_squares
 from core.stats.curves import X_TRANSFORMS, x_transform
 from core.stats.factorial import _new_result, _settings
 from core.stats.linear_regression import parse_numbers
-from core.stats.nonlinear import CURVES, _start
+from core.stats.nonlinear import CURVES, _finite_covariance, _start, note_far_origin, theta_steps
 from core.stats.regression_checks import _transform_column
 
 _CURVE_KINDS = ("polynomial", "transform")
@@ -141,7 +142,7 @@ def _linear_predictions(model: Terms, terms: list[tuple[str, ...]], fit: dict, w
                         points: np.ndarray, group: str | None, alpha: float) -> list[dict]:
     """μ̂ для среднего блока с ДИ среднего и нового наблюдения."""
     rows = _average_rows(model, terms, w, group)
-    cov = fit["s2"] * np.linalg.pinv(fit["design"].T @ fit["design"])
+    cov = fit["s2"] * gram_inverse(fit["design"])
     mean = rows @ fit["beta"]
     se = np.sqrt(np.einsum("ij,jk,ik->i", rows, cov, rows))
     crit = float(stats.t.ppf(1 - alpha / 2, fit["df"]))
@@ -306,7 +307,7 @@ class NonlinearDesign:
         d = self.design(kind, theta)
         if not np.all(np.isfinite(d)):
             return np.full_like(self.y, 1e10)
-        return self.y - d @ np.linalg.lstsq(d, self.y, rcond=None)[0]
+        return self.y - d @ least_squares(d, self.y)[0]
 
 
 def _levels(frame: pd.DataFrame, col: str) -> list[str]:
@@ -318,26 +319,29 @@ def _levels(frame: pd.DataFrame, col: str) -> list[str]:
 def fit_kind(nd: NonlinearDesign, kind: str, start: np.ndarray) -> dict | None:
     """θ̂ по МНК остатков проекции, затем линейные параметры и ковариация по якобиану."""
     theta0 = np.tile(start, nd.n_theta(kind) // nd.m)
-    sol = optimize.least_squares(lambda th: nd.residuals(kind, th), theta0, method="lm",
+    sol = optimize.least_squares(lambda th: nd.residuals(kind, th), theta0, method="lm", x_scale="jac",
                                  xtol=1e-12, ftol=1e-12, gtol=1e-12, max_nfev=20000)
     if not sol.success:
         return None
     theta = sol.x
     d = nd.design(kind, theta)
-    lin = np.linalg.lstsq(d, nd.y, rcond=None)[0]
+    lin = least_squares(d, nd.y)[0]
     jac = _jacobian(nd, kind, theta, lin, d)
     rss = float(((nd.y - d @ lin) ** 2).sum())
     df = len(nd.y) - jac.shape[1]
+    cov = _finite_covariance(jac, rss / df)
+    if cov is None:
+        return None
     return {"kind": kind, "theta": theta, "lin": lin, "rss": rss, "df": df, "s2": rss / df,
-            "cov": rss / df * np.linalg.pinv(jac.T @ jac), "n_lin": d.shape[1]}
+            "cov": cov, "n_lin": d.shape[1]}
 
 
 def _jacobian(nd: NonlinearDesign, kind: str, theta: np.ndarray, lin: np.ndarray,
               d: np.ndarray) -> np.ndarray:
     """∂μ/∂(линейные, θ): линейная часть — сам план, θ — центральные разности."""
-    cols = [d]
+    cols, steps = [d], theta_steps(nd.curve, nd.x, theta)
     for j in range(theta.size):
-        h = 1e-6 * max(1.0, abs(theta[j]))
+        h = steps[j]
         up, down = theta.copy(), theta.copy()
         up[j] += h
         down[j] -= h
@@ -349,7 +353,7 @@ def _row_and_grad(nd: NonlinearDesign, fit: dict, x: np.ndarray, group: str | No
                   ) -> tuple[np.ndarray, np.ndarray]:
     """μ̄(x) по блокам и градиент по (линейные, θ) для дельта-метода."""
     kind, theta, lin = fit["kind"], fit["theta"], fit["lin"]
-    blocks = nd.blocks or [None]
+    blocks, steps = nd.blocks or [None], theta_steps(nd.curve, nd.x, theta)
     means, grads = [], []
     for b in blocks:
         kw = {"x": x, "block": [b] * x.size if b is not None else None,
@@ -357,7 +361,7 @@ def _row_and_grad(nd: NonlinearDesign, fit: dict, x: np.ndarray, group: str | No
         d = nd.design(kind, theta, **kw)
         cols = [d]
         for j in range(theta.size):
-            h = 1e-6 * max(1.0, abs(theta[j]))
+            h = steps[j]
             up, down = theta.copy(), theta.copy()
             up[j] += h
             down[j] -= h
@@ -482,6 +486,7 @@ def nonlinear_in_blocks(
     if model == "power" and (frame["x"] <= 0).any():
         result.add_warning("x_transform_domain", "Степенная кривая требует x > 0", Severity.ERROR)
         return result
+    note_far_origin(model, frame["x"].to_numpy(float), result)
     _fill_nonlinear(NonlinearDesign(frame, model), x_predict, names, result)
     return result
 

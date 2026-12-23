@@ -18,6 +18,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _NONE, _natural_order, _new_result, _settings
 from core.stats.guards import refuse_constant
 from core.stats.multiple_regression import Y, _select
@@ -57,9 +58,9 @@ def _fit(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: list[str]) -
     """RSS, ранг и df модели."""
     design = _design(frame, terms, levels)
     y = frame[Y].to_numpy(float)
-    beta, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
+    beta, rank = least_squares(design, y)
     rss = float(((y - design @ beta) ** 2).sum())
-    return {"rss": rss, "rank": int(rank), "df": len(y) - int(rank)}
+    return {"rss": rss, "rank": rank, "df": len(y) - rank}
 
 
 def _marginal_to(term: tuple[str, ...], terms: list[tuple[str, ...]]) -> bool:
@@ -167,9 +168,9 @@ def final_parameters(frame: pd.DataFrame, terms: list[tuple[str, ...]], levels: 
     """Оценки, SE, t, P и ДИ итоговой модели, ковариация и R²adj (Tables 15.2, 15.10)."""
     design, labels = _simple_design(frame, terms, levels, variables)
     y = frame[Y].to_numpy(float)
-    xtx_inv = np.linalg.pinv(design.T @ design)
-    beta = xtx_inv @ design.T @ y
-    df = len(y) - np.linalg.matrix_rank(design)
+    xtx_inv = gram_inverse(design)
+    beta, rank = least_squares(design, y)
+    df = len(y) - rank
     s2 = float(((y - design @ beta) ** 2).sum() / df)
     cov = s2 * xtx_inv
     se = np.sqrt(np.diag(cov))

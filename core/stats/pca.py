@@ -26,7 +26,7 @@ MAX_SCORES = 6  # счета наблюдений в результате (вы�
 
 def constant_columns(x: np.ndarray, sd: np.ndarray) -> np.ndarray:
     """Постоянные колонки с допуском на округление: среднее одинаковых чисел даёт SD ~1e-15, не 0."""
-    return sd <= 1e-12 * np.maximum(1.0, np.abs(x).max(axis=0))
+    return sd <= 1e-12 * np.abs(x).max(axis=0)
 
 def principal_components(table: Any, group: str | None = None, variables: str = "",
                          scale: str = "correlation") -> StatResult:

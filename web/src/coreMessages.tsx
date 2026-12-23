@@ -1021,6 +1021,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The sine and cosine terms are linearly dependent at these times: too few distinct phases for the requested number of harmonics.`,
     pt: `Os termos seno e cosseno são linearmente dependentes nestes tempos: poucas fases distintas para o número de harmónicos pedido.`,
   },
+  nonlinear_far_origin: {
+    ru: `x лежит далеко от нуля ({low}–{high}), а β этой кривой относится к x = 0: оценка выходит огромной, а подгонка может не сойтись. Отсчитывайте x от начала опыта — например, вместо x возьмите x − {low}.`,
+    en: `x lies far from zero ({low}–{high}), while β of this curve refers to x = 0: the estimate becomes huge and the fit may fail. Count x from the start of the experiment, for example use x − {low}.`,
+    pt: `x está longe de zero ({low}–{high}), mas o β desta curva refere-se a x = 0: a estimativa fica enorme e o ajuste pode falhar. Conte x desde o início do ensaio, por exemplo use x − {low}.`,
+  },
   nonlinear_not_converged: {
     ru: `Итерации нелинейной регрессии не сошлись: задай начальные значения параметров или выбери другую кривую.`,
     en: `The nonlinear regression iterations did not converge: give starting values for the parameters or choose another curve.`,

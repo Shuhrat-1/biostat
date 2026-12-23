@@ -19,7 +19,7 @@ from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label, _marginal
-from core.stats.basis import orthonormal
+from core.stats.basis import matrix_rank, orthonormal
 from core.stats.factorial import _new_result, _settings
 from core.stats.guards import refuse_constant
 from core.stats.regression_checks import _transform_column
@@ -44,7 +44,7 @@ def _independent(design: np.ndarray) -> list[int]:
     """Линейно независимые столбцы слева направо (пустые ячейки дают совпадения)."""
     keep: list[int] = []
     for j in range(design.shape[1]):
-        if np.linalg.matrix_rank(design[:, keep + [j]]) > len(keep):
+        if matrix_rank(design[:, keep + [j]]) > len(keep):
             keep.append(j)
     return keep
 

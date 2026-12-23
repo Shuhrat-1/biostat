@@ -61,12 +61,13 @@ def _split(idx: list[int], means: np.ndarray, s2y: float, df: float, alpha: floa
 
 def _best_cut(y: np.ndarray) -> tuple[float, int]:
     """Наибольшая межгрупповая SS среди разбиений на первые j и остальные k − j средних."""
+    y = y - y.mean()  # SS не зависит от начала отсчёта, а порог — от единиц измерения
     k, total = len(y), y.sum()
     best, cut = -1.0, 1
     for j in range(1, k):
         t1 = y[:j].sum()
         b0 = t1 ** 2 / j + (total - t1) ** 2 / (k - j) - total ** 2 / k
-        if b0 > best + 1e-12 * max(1.0, abs(best)):
+        if b0 > best * (1 + 1e-12):
             best, cut = float(b0), j
     return best, cut
 

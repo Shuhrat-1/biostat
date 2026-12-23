@@ -91,7 +91,7 @@ def _projection(x: np.ndarray) -> np.ndarray:
 
 def _sscp(y: np.ndarray, g: np.ndarray, b: np.ndarray | None) -> tuple[np.ndarray, np.ndarray, int, int]:
     """H (группы после блоков) и E (остаток полной модели) с их df."""
-    n = len(y)
+    n, y = len(y), y - y.mean(axis=0)  # отклик вроде 1000000.5 терял знаки в произведениях
     reduced = np.ones((n, 1)) if b is None else np.column_stack([np.ones(n), _dummies(b)])
     full = np.column_stack([reduced, _dummies(g)])
     p_red, p_full = _projection(reduced), _projection(full)

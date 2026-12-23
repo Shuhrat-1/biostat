@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, least_squares
 from core.stats.curves import (
     X_TRANSFORMS,
     _finish_plots,
@@ -65,6 +66,7 @@ def _power_shape(x: np.ndarray, t: np.ndarray) -> np.ndarray:
     return np.power(x, t[0])
 
 
+_FROM_ZERO = ("exponential", "inverse_linear", "power")
 CURVES: dict[str, Curve] = {
     "exponential": Curve(("alpha", "beta", "gamma"), _exp_shape, "α + β·exp(−γx)"),
     "inverse_linear": Curve(("alpha", "beta", "gamma"), _inv_shape, "α + β/(1 + γx)"),
@@ -92,7 +94,7 @@ def _profile(curve: Curve, x: np.ndarray, y: np.ndarray, theta: np.ndarray) -> t
     if not np.all(np.isfinite(g)) or np.ptp(g) < 1e-12 * max(1.0, np.abs(g).max()):
         return float("inf"), np.zeros(2)
     design = np.column_stack([np.ones_like(g), g])
-    ab = np.linalg.lstsq(design, y, rcond=None)[0]
+    ab = least_squares(design, y)[0]
     resid = y - design @ ab
     return float(resid @ resid), ab
 
@@ -119,11 +121,22 @@ def _start(curve: Curve, x: np.ndarray, y: np.ndarray) -> np.ndarray | None:
     return start
 
 
+def theta_steps(curve: Curve, x: np.ndarray, theta: np.ndarray) -> np.ndarray:
+    """Шаг центральной разности: 1e-6 от параметра или его естественной единицы.
+
+    γ — в 1/размах(x), δ — в размахах x, показатель степени — в единицах: иначе при x в КОЕ/мл
+    шаг 1e-6 был больше самой γ. θ — подряд для каждой группы (как в nonlinear_in_blocks).
+    """
+    span = float(np.ptp(x)) or 1.0
+    unit = np.array([{"gamma": 1 / span, "delta": span}.get(name, 1.0) for name in curve.names[2:]])
+    return 1e-6 * np.maximum(np.abs(theta), np.resize(unit, theta.size))
+
+
 def _jacobian(curve: Curve, x: np.ndarray, p: np.ndarray) -> np.ndarray:
     """∂f/∂параметры: аналитически для α, β, численно (центральные разности) для θ."""
-    cols = [np.ones_like(x), curve.shape(x, p[2:])]
+    cols, steps = [np.ones_like(x), curve.shape(x, p[2:])], theta_steps(curve, x, p[2:])
     for j in range(2, p.size):
-        h = 1e-6 * max(1.0, abs(p[j]))
+        h = steps[j - 2]
         up, down = p.copy(), p.copy()
         up[j] += h
         down[j] -= h
@@ -131,12 +144,30 @@ def _jacobian(curve: Curve, x: np.ndarray, p: np.ndarray) -> np.ndarray:
     return np.column_stack(cols)
 
 
+def _finite_covariance(jac: np.ndarray, s2: float) -> np.ndarray | None:
+    """s²(JᵀJ)⁻¹; None, если числа вышли за пределы двойной точности (β ~ 1e280 при x = 2010)."""
+    if not np.all(np.isfinite(jac)):
+        return None
+    with np.errstate(over="ignore", invalid="ignore"):
+        cov = s2 * gram_inverse(jac)
+    return cov if np.all(np.isfinite(cov)) else None
+
+
+def note_far_origin(model: str, x: np.ndarray, result: StatResult) -> None:
+    """x далеко от нуля у кривых, где β — значение при x = 0: оценка огромна или не сходится."""
+    low, high = float(np.min(x)), float(np.max(x))
+    if model in _FROM_ZERO and min(abs(low), abs(high)) > 10 * (high - low) and low * high > 0:
+        result.add_warning("nonlinear_far_origin", f"x лежит далеко от нуля ({low:g}–{high:g}), а β этой кривой "
+                           "относится к x = 0: отсчитывайте x от начала опыта.", Severity.WARNING,
+                           params={"low": f"{low:g}", "high": f"{high:g}"})
+
+
 def fit_curve(curve: Curve, x: np.ndarray, y: np.ndarray, start: np.ndarray | None = None) -> dict | None:
     """МНК-оценки, приближённая ковариация s²(JᵀJ)⁻¹, RSS; None — не сошлось."""
     p0 = _start(curve, x, y) if start is None else np.asarray(start, float)
     if p0 is None:
         return None
-    sol = optimize.least_squares(lambda p: curve_value(curve, x, p) - y, p0, method="lm",
+    sol = optimize.least_squares(lambda p: curve_value(curve, x, p) - y, p0, method="lm", x_scale="jac",
                                  xtol=1e-12, ftol=1e-12, gtol=1e-12, max_nfev=20000)
     resid = sol.fun
     if not sol.success or not np.all(np.isfinite(resid)):
@@ -145,7 +176,10 @@ def fit_curve(curve: Curve, x: np.ndarray, y: np.ndarray, start: np.ndarray | No
     df = len(y) - sol.x.size
     rss = float(resid @ resid)
     s2 = rss / df
-    return {"beta": sol.x, "cov": s2 * np.linalg.pinv(jac.T @ jac), "rss": rss, "df": df,
+    cov = _finite_covariance(jac, s2)
+    if cov is None:
+        return None
+    return {"beta": sol.x, "cov": cov, "rss": rss, "df": df,
             "s2": s2, "p": sol.x.size, "fitted": y + resid, "resid": -resid, "design": jac}
 
 
@@ -285,6 +319,7 @@ def nonlinear_regression(
     if model == "power" and np.any(x_arr <= 0):
         result.add_warning("x_transform_domain", "Степенная кривая требует x > 0", Severity.ERROR)
         return result
+    note_far_origin(model, x_arr, result)
     fit = fit_curve(curve, x_arr, y_arr, _parse_start(start, curve))
     if fit is not None and model == "logistic" and fit["beta"][2] < 0:
         # Та же кривая при (α + β, −β, −γ, δ): приводим к γ > 0, как в книге (стр. 474).

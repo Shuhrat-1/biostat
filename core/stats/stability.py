@@ -44,7 +44,7 @@ def stability_regression(values: list[float], factor_a: list[str], factor_b: lis
     error = _pooled_error(frame, block is not None, result)
     m = table.to_numpy(dtype=float)
     index = m.mean(axis=0) - m.mean()
-    if float(np.sum(index ** 2)) <= 1e-12 * max(1.0, float(np.abs(m).max())) ** 2:
+    if float(np.sum(index ** 2)) <= 1e-24 * float(np.abs(m).max()) ** 2:
         result.add_warning("stab_no_index", "Среды не различаются по среднему — индекса среды нет, "
                            "наклоны не определены", Severity.ERROR)
         return result

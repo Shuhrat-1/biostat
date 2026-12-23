@@ -234,7 +234,7 @@ def _estimable(used: pd.DataFrame, factors: list[str], xs: list[str], names: lis
     seen = used[~used["below"]]
     y, xd = seen["y"].to_numpy(float), x[~used["below"].to_numpy(bool)]
     rest = y - xd @ np.linalg.lstsq(xd, y, rcond=None)[0]
-    if len(seen) <= x.shape[1] or np.abs(rest).max() < 1e-10 * max(1.0, np.abs(y).max()):
+    if len(seen) <= x.shape[1] or np.abs(rest).max() < 1e-10 * np.abs(y).max():
         _refuse(result, "censored_too_many_terms", f"Обнаруженных значений {len(seen)}, коэффициентов {x.shape[1]}: модель "
                 "слишком большая для этих данных", seen=len(seen), p=x.shape[1])
         return False

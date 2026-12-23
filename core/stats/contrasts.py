@@ -27,6 +27,7 @@ from statsmodels.stats.anova import anova_lm
 from statsmodels.stats.multitest import multipletests
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import raw_powers
 from core.stats.blocking import _fill_residuals
 from core.stats.factorial import (
     _anova_rows,
@@ -344,9 +345,10 @@ def _numeric_levels(levels: list[str]) -> np.ndarray:
 
 def _trend_fits(x: np.ndarray, fit: dict, degree: int) -> list[dict]:
     """Полиномы порядка 1…degree по средним уровней (веса — повторность), стр. 195."""
-    fits = []
-    for q in range(1, degree + 1):
-        coefs = np.polynomial.polynomial.polyfit(x, fit["means"], q, w=np.sqrt(fit["n"]))
+    fits, centre, span = [], float(x.mean()), float(np.ptp(x))
+    for q in range(1, degree + 1):  # подгонка по ((x − x̄)/размах)^k: степени «года» почти коллинеарны
+        inner = np.polynomial.polynomial.polyfit((x - centre) / span, fit["means"], q, w=np.sqrt(fit["n"]))
+        coefs = raw_powers(q, centre, span) @ inner
         fits.append({"order": q, "coefficients": [float(c) for c in coefs]})
     return fits
 

@@ -22,8 +22,9 @@ import pandas as pd
 from scipy import optimize, stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, raw_powers
 from core.stats.factorial import _new_result, _settings
-from core.stats.guards import refuse_degenerate_line
+from core.stats.guards import no_residual, refuse_degenerate_line
 from core.stats.linear_regression import parse_numbers
 from core.stats.multiple_regression import goodness
 from core.stats.regression_checks import _indexed_frame, _transform_column
@@ -60,8 +61,11 @@ def _prepare(method: str, x: list[float], y: list[float], alpha: float, transfor
 
 
 def fit_basis(design: np.ndarray, y: np.ndarray) -> dict:
-    """МНК по SVD (устойчиво и для полиномов высокого порядка): β̂, cov, RSS, s²."""
-    u, sv, vt = np.linalg.svd(design, full_matrices=False)
+    """МНК по SVD на столбцах единичной длины (единицы x не важны): β̂, cov, RSS, s²."""
+    size = np.linalg.norm(design, axis=0)
+    size = np.where(size > 0, size, 1.0)
+    u, sv, vt = np.linalg.svd(design / size, full_matrices=False)
+    vt = vt / size
     rank = int((sv > sv[0] * 1e-12).sum())
     inv_s = np.where(np.arange(sv.size) < rank, 1 / sv, 0.0)
     beta = vt.T @ (inv_s * (u.T @ y))
@@ -139,6 +143,8 @@ def lack_of_fit(x: np.ndarray, y: np.ndarray, fit: dict) -> dict | None:
     if pe_df < 1 or lof_df < 1:
         return None
     pe_ss = float(((frame["y"] - groups.transform("mean")) ** 2).sum())
+    if no_residual(pe_ss, float(((frame["y"] - frame["y"].mean()) ** 2).sum())):
+        return None  # при каждом x одно и то же y: чистой ошибки нет
     lof_ss = fit["rss"] - pe_ss
     f = (lof_ss / lof_df) / (pe_ss / pe_df)
     return {"lack_of_fit_df": lof_df, "lack_of_fit_ss": lof_ss, "pure_error_df": pe_df,
@@ -169,7 +175,7 @@ def _finish(frame: pd.DataFrame, fit: dict, params: list[dict], result: StatResu
 def _finish_plots(frame: pd.DataFrame, fit: dict, result: StatResult) -> None:
     """Стандартизованные остатки r = e/√(s²(1 − h)), h — рычаги плана (или якобиана)."""
     d = fit["design"]
-    h = np.einsum("ij,jk,ik->i", d, np.linalg.pinv(d.T @ d), d)
+    h = np.einsum("ij,jk,ik->i", d, gram_inverse(d), d)
     r = fit["resid"] / np.sqrt(fit["s2"] * np.clip(1 - h, 1e-12, None))
     n = r.size
     blom = stats.norm.ppf((np.arange(1, n + 1) - 0.375) / (n + 0.25))
@@ -302,17 +308,37 @@ def x_transform_regression(
 
 def polynomial_basis(x: np.ndarray, degree: int, kind: str) -> Basis:
     """Базис [1, φ1(x) … φq(x)]: простые степени, центрированные или ортогональные (стр. 458)."""
+    if kind == "orthogonal":
+        return _orthogonal_powers(x, degree)[0]
     centre = float(np.mean(x)) if kind != "raw" else 0.0
+    return lambda v: np.vander(np.asarray(v, float) - centre, degree + 1, increasing=True)
+
+
+def _orthogonal_powers(x: np.ndarray, degree: int) -> tuple[Basis, np.ndarray]:
+    """Ортонормированный на данных базис степеней и R⁻¹: c = R⁻¹γ — коэффициенты при ((x − x̄)/размах)^k."""
+    centre, span = float(np.mean(x)), float(np.ptp(x)) or 1.0
 
     def powers(v: np.ndarray) -> np.ndarray:
-        return np.vander(np.asarray(v, float) - centre, degree + 1, increasing=True)
+        return np.vander((np.asarray(v, float) - centre) / span, degree + 1, increasing=True)
 
-    if kind != "orthogonal":
-        return powers
-    # Q = V R⁻¹ ортонормирован на данных; тот же R⁻¹ переводит новые точки.
     _, r = np.linalg.qr(powers(x))
     r_inv = np.linalg.inv(r)
-    return lambda v: powers(v) @ r_inv
+    return (lambda v: powers(v) @ r_inv), r_inv
+
+
+def _in_basis(x: np.ndarray, fit: dict, r_inv: np.ndarray, kind: str) -> dict:
+    """Подгонка на ортогональных полиномах, пересчитанная к степеням x или (x − x̄).
+
+    Степени «года» почти коллинеарны: МНК прямо по ним при x = 2000–2010 терял столбцы, и R² выходил
+    0.84 вместо 0.96. Пересчёт коэффициентов точный (бином Ньютона); VIF = SS столбца × [(XᵀX)⁻¹]_jj.
+    """
+    degree = fit["p"] - 1
+    centre, span = float(np.mean(x)), float(np.ptp(x)) or 1.0
+    back = np.eye(degree + 1) if kind == "orthogonal" else (
+        raw_powers(degree, centre if kind == "raw" else 0.0, span) @ r_inv)
+    powers = polynomial_basis(x, degree, kind)(x)
+    ss = ((powers - powers.mean(axis=0)) ** 2).sum(axis=0)
+    return {**fit, "beta": back @ fit["beta"], "cov": back @ fit["cov"] @ back.T, "vif": ss * (back ** 2).sum(axis=1)}
 
 
 def _power_names(degree: int, kind: str) -> list[str]:
@@ -321,15 +347,6 @@ def _power_names(degree: int, kind: str) -> list[str]:
         return ["[1]", *[f"P{k}" for k in range(1, degree + 1)]]
     base = "x" if kind == "raw" else "(x - mean)"
     return ["[1]", base, *[f"{base}^{k}" for k in range(2, degree + 1)]]
-
-
-def vif_from_design(design: np.ndarray, names: list[str]) -> list[dict]:
-    """VIF_j = j-й диагональный элемент обратной корреляционной матрицы (стр. 362)."""
-    if design.shape[1] < 3:
-        return []
-    corr = np.corrcoef(design[:, 1:], rowvar=False)
-    vif = np.diag(np.linalg.pinv(corr))
-    return [{"variable": n, "vif": float(v)} for n, v in zip(names[1:], vif)]
 
 
 def _check_degree(frame: pd.DataFrame, degree: int, result: StatResult) -> bool:
@@ -380,21 +397,21 @@ def polynomial_regression(
     if not ok or not _check_degree(frame, degree, result):
         return result
     x_arr, y_arr = frame["x"].to_numpy(float), frame["y"].to_numpy(float)
-    phi = polynomial_basis(x_arr, degree, basis)
+    phi, r_inv = _orthogonal_powers(x_arr, degree)
     design = phi(x_arr)
-    fit = fit_basis(design, y_arr)
+    ortho = fit_basis(design, y_arr)
+    fit, raw_fit = _in_basis(x_arr, ortho, r_inv, basis), _in_basis(x_arr, ortho, r_inv, "raw")
     names = _power_names(degree, basis)
     rows = sequential_table(design, y_arr, [(n, [k]) for k, n in enumerate(names[1:], 1)], fit)
-    raw_fit = fit_basis(polynomial_basis(x_arr, degree, "raw")(x_arr), y_arr)
     raw_params = parameter_table(raw_fit, _power_names(degree, "raw"), alpha)
-    vifs = vif_from_design(design, names)
+    vifs = [{"variable": n, "vif": float(v)} for n, v in zip(names[1:], fit["vif"][1:])] if degree > 1 else []
     result.parameters.update({
         "anova_table": rows, "parameter_tests": parameter_table(fit, names, alpha),
         "raw_parameters": raw_params, "vif": vifs, "x_mean": float(x_arr.mean())})
     _model_test(rows, degree, fit, result)
     _finish(frame, raw_fit, raw_params, result)
     _poly_warnings(rows, vifs, result)
-    _prediction_output(phi, fit, frame, x_predict, result)
+    _prediction_output(phi, ortho, frame, x_predict, result)
     return result
 
 
@@ -496,7 +513,7 @@ def _with_period_uncertainty(fit: dict, t: np.ndarray, y: np.ndarray, period: fl
     jac = np.column_stack([fit["design"], d_omega])
     df = len(y) - jac.shape[1]
     s2 = fit["rss"] / df
-    cov = s2 * np.linalg.pinv(jac.T @ jac)
+    cov = s2 * gram_inverse(jac)
     se = float(np.sqrt(cov[-1, -1]))
     crit = float(stats.t.ppf(1 - result.parameters["alpha"] / 2, df))
     f = (result.parameters.pop("period_fixed_rss") - fit["rss"]) / s2

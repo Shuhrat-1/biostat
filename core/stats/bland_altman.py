@@ -47,7 +47,7 @@ def bland_altman(table: Any, rater_a: str, rater_b: str, unit: str | None = None
         a, b = np.log(a), np.log(b)
     frame["d"], frame["m"] = a - b, (a + b) / 2
     spread = _repeated(frame, alpha) if frame["s"].duplicated().any() else _single(frame["d"].to_numpy(), alpha)
-    if spread["sd"] <= 1e-12 * max(1.0, float(np.abs(a).max())):
+    if spread["sd"] <= 1e-12 * float(np.abs(a).max()):
         result.add_warning("ba_no_spread", "Разность у всех объектов одна и та же", Severity.ERROR)
         return result
     _fill(result, frame, spread, alpha)
@@ -121,7 +121,7 @@ def _repeated(frame: pd.DataFrame, alpha: float) -> dict:
 def slope(x: np.ndarray, y: np.ndarray, alpha: float) -> dict | None:
     """Наклон y по x с ДИ и P; None — x не меняется."""
     n = len(x)
-    if np.ptp(x) <= 1e-12 * max(1.0, float(np.abs(x).max())):
+    if np.ptp(x) <= 1e-12 * float(np.abs(x).max()):
         return None
     fit = stats.linregress(x, y)
     half = float(stats.t.ppf(1 - alpha / 2, n - 2)) * fit.stderr

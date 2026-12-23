@@ -23,6 +23,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _new_result, _settings
 from core.stats.guards import refuse_constant
 from core.stats.regression_checks import (
@@ -98,15 +99,15 @@ def fit_ols(frame: pd.DataFrame, names: list[str]) -> dict:
     """МНК для [1] + names: параметры, ковариация, RSS, df, s²; rank — ранг плана."""
     design = np.column_stack([np.ones(len(frame))] + [frame[n].to_numpy(float) for n in names])
     y = frame[Y].to_numpy(float)
-    beta, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
+    beta, rank = least_squares(design, y)
     resid = y - design @ beta
     df = len(y) - design.shape[1]
     rss = float(resid @ resid)
-    out = {"design": design, "beta": beta, "rank": int(rank), "p": design.shape[1],
+    out = {"design": design, "beta": beta, "rank": rank, "p": design.shape[1],
            "rss": rss, "df": df, "fitted": design @ beta, "resid": resid, "names": names}
     out["s2"] = rss / df if df > 0 else float("nan")
     if rank == design.shape[1] and df > 0:
-        out["cov"] = out["s2"] * np.linalg.inv(design.T @ design)
+        out["cov"] = out["s2"] * gram_inverse(design)
     return out
 
 

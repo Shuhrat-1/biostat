@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import math
 import re
+from decimal import Decimal
 
 import numpy as np
 from statsmodels.stats.proportion import proportion_confint
@@ -57,18 +58,18 @@ def _numeric(values: list) -> np.ndarray | None:
 
 def _decimals(value: object) -> int:
     """Знаков после запятой в записи значения (для строк — как записано: 150.0 → 1)."""
-    if isinstance(value, str):
+    if isinstance(value, str) and "e" not in value.lower():
         match = re.search(r"[.,](\d+)$", value.strip())
-        return min(len(match.group(1)), _MAX_DECIMALS) if match else 0
-    for d in range(_MAX_DECIMALS + 1):
-        if abs(float(value) * 10 ** d - round(float(value) * 10 ** d)) < 1e-9:
-            return d
-    return _MAX_DECIMALS
+        return len(match.group(1)) if match else 0
+    exponent = Decimal(f"{float(str(value).replace(',', '.')):.10g}").normalize().as_tuple().exponent
+    return max(0, -int(exponent))
 
 
 def infer_unit(values: list) -> float:
     """Единица измерения — наименьшая разность, с которой записаны значения (стр. 24)."""
-    return 10.0 ** -max(_decimals(v) for v in values)
+    top = max((abs(v) for v in _to_float(values)), default=0.0)
+    extra = max(0, -math.floor(math.log10(top)) - 1) if 0 < top < math.inf else 0  # 1e-9 моль/л: шесть знаков после нулей
+    return 10.0 ** -min(max(_decimals(v) for v in values), _MAX_DECIMALS + extra)
 
 
 def convenient_width(raw: float) -> float:
@@ -92,7 +93,7 @@ def numeric_classes(x: np.ndarray, unit: float, width: float) -> list[dict]:
     digits = max(0, -round(math.log10(unit))) + 2
     lower = math.floor(round(x.min() / width, 9)) * width
     classes = []
-    while lower <= x.max() + 1e-9 * max(1.0, abs(lower)):
+    while lower <= x.max() + 1e-9 * width:
         upper = lower + width - unit
         label = _fmt(lower, unit) if width == unit else f"{_fmt(lower, unit)}–{_fmt(upper, unit)}"
         bounds = {"lower": lower, "upper": upper, "real_lower": lower - unit / 2,

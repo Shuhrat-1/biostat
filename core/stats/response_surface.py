@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _new_result, _settings
 from core.stats.multiple_regression import parse_names
 from core.stats.regression_checks import _transform_column
@@ -126,9 +127,10 @@ def _error_term(frame: pd.DataFrame, weights: np.ndarray, error_ms: float,
 def _rss(frame: pd.DataFrame, w: np.ndarray, terms: list[Term]) -> tuple[float, np.ndarray, np.ndarray]:
     """Взвешенный МНК: RSS, β̂ и (XᵀWX)⁻¹."""
     design = _design_u(_u(frame), terms)
-    xtwx = design.T @ (w[:, None] * design)
-    inv = np.linalg.pinv(xtwx)
-    beta = inv @ design.T @ (w * frame["y"].to_numpy(float))
+    root = np.sqrt(w)
+    weighted = root[:, None] * design
+    inv = gram_inverse(weighted)
+    beta = least_squares(weighted, root * frame["y"].to_numpy(float))[0]
     resid = frame["y"].to_numpy(float) - design @ beta
     return float((w * resid ** 2).sum()), beta, inv
 

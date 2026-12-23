@@ -17,6 +17,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _NONE, _new_result, _settings
 from core.stats.guards import refuse_degenerate_line
 from core.stats.transforms import TRANSFORMS, transform
@@ -31,8 +32,7 @@ _RESID_CUTOFF = 2.0
 
 def _ols(design: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, int]:
     """МНК: параметры, ковариация (без s²), s², ResDF."""
-    xtx_inv = np.linalg.inv(design.T @ design)
-    beta = xtx_inv @ design.T @ y
+    xtx_inv, beta = gram_inverse(design), least_squares(design, y)[0]
     df = design.shape[0] - design.shape[1]
     s2 = float(((y - design @ beta) ** 2).sum() / df)
     return beta, xtx_inv, s2, df

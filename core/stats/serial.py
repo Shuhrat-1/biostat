@@ -194,7 +194,7 @@ def _series(frame: pd.DataFrame, trend: str | None, group: str | None, levels: l
         return None
     y = frame["y"].to_numpy(float)
     rest = y - x @ np.linalg.lstsq(x, y, rcond=None)[0]
-    if np.abs(rest).max() < 1e-10 * max(1.0, np.abs(y).max()):
+    if np.abs(rest).max() < 1e-10 * np.abs(y).max():
         _refuse(result, "serial_no_error", "Модель проходит через все точки: ошибки нет, оценивать нечего")
         return None
     gap, regular = _gaps(frame)

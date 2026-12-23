@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
+from core.stats.basis import gram_inverse, least_squares, matrix_rank
 from core.stats.factorial import _natural_order, _new_result, _settings
 from core.stats.regression_checks import _transform_column, influence_measures
 
@@ -59,10 +60,10 @@ class Terms:
         """МНК: параметры, RSS, ранг, df, s²."""
         design = self.design(terms)
         y = self.frame["y"].to_numpy(float)
-        beta, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
+        beta, rank = least_squares(design, y)
         rss = float(((y - design @ beta) ** 2).sum())
-        df = len(y) - int(rank)
-        return {"design": design, "beta": beta, "rss": rss, "rank": int(rank), "df": df,
+        df = len(y) - rank
+        return {"design": design, "beta": beta, "rss": rss, "rank": rank, "df": df,
                 "s2": rss / df if df > 0 else float("nan")}
 
 
@@ -133,7 +134,7 @@ def parameter_rows(model: Terms, terms: list[tuple[str, ...]], names: dict[str, 
     labels = ["[1]"]
     for t in terms:
         labels += _column_labels(model, t, names)
-    cov = fit["s2"] * np.linalg.pinv(fit["design"].T @ fit["design"])
+    cov = fit["s2"] * gram_inverse(fit["design"])
     se = np.sqrt(np.diag(cov))
     t_crit = float(stats.t.ppf(1 - alpha / 2, fit["df"]))
     rows = [{"term": lab, "estimate": float(b), "se": float(s), "t": float(b / s),
@@ -247,7 +248,7 @@ def _independent(design: np.ndarray) -> list[int]:
     """Индексы линейно независимых столбцов (жадно слева направо)."""
     keep: list[int] = []
     for j in range(design.shape[1]):
-        if np.linalg.matrix_rank(design[:, keep + [j]]) > len(keep):
+        if matrix_rank(design[:, keep + [j]]) > len(keep):
             keep.append(j)
     return keep
 
