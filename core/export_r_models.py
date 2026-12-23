@@ -402,6 +402,9 @@ AGQ_R = """exact <- function(rhs, b, s) {  # −2 log L прямым интег�
 _GLMM_REL = 8e-3  # lme4 ищет условную моду с допуском tolPwrss: его −2 log L бывает выше минимума на ~0.001
 
 
+_LR_CLEAR = 0.05
+
+
 def _glmm(run: dict, ctx: Ctx) -> Lines:
     """lme4::glmer на стандартизованной ковариате; оценки пересчитаны в исходную шкалу x."""
     res, c = run["result"], run["columns"]
@@ -456,6 +459,9 @@ def _glmm_whole(run: dict, ctx: Ctx, rhs: str, groups: list[str]) -> list[str]:
     else:
         lines.append("d1 <- -2 * as.numeric(logLik(m))")
     lines += [ctx.check("−2 log L", st["m2ll"], "d1", 1e-5), ctx.check("AIC", st["aic"], f"d1 + 2 * (length(b) + {len(groups)})", 1e-5)]
+    if st["lr_random"] > _LR_CLEAR:  # у LR ≈ 0 шестой знак −2 log L меняет P от 0.5 до 1
+        k = len(groups)
+        lines.append(ctx.check_p("P (σ² = 0)", st["p_random"], f"sum(choose({k}, 1:{k}) / 2^{k} * pchisq(d0 - d1, 1:{k}, lower.tail = FALSE))", 1e-3))
     if len(groups) > 1:
         rows = [{"term": r["term"], "deviance": r["lr"]} for r in comps]
         lines += ["z <- sapply(seq_along(rand), function(i) -2 * as.numeric(logLik(fit(paste(rand[-i], collapse = \" + \")))) - d1)", _vector(ctx, "LR", {r["term"]: r["deviance"] for r in rows}, f"setNames(pmax(z, 0), {_vec([r['term'] for r in rows])})", {r["term"]: float(f"{min(1.0, max(1e-4, 2e-3 / max(r['deviance'], 1e-300))):.2g}") for r in rows})]

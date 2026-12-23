@@ -24,9 +24,9 @@ _MAX_LEVELS = {
                      "curve_in_blocks", "nonlinear_in_blocks", "count_regression", "censored_regression", "regression_with_groups",
                      "serial_regression", "rm_anova", "friedman", "cochran_q", "batch_group_comparison",
                      "manova", "discriminant_analysis"), 300),
-    **dict.fromkeys(("glm_analysis", "beta_regression", "mixed_model", "simple_effects",
+    **dict.fromkeys(("glm_analysis", "glmm_analysis", "beta_regression", "mixed_model", "simple_effects",
                      "unbalanced_anova", "kaplan_meier", "censored_km", "cox_regression"), 100),
-    **dict.fromkeys(("glmm_analysis", "ordinal_regression"), 40),
+    "ordinal_regression": 40,
 }
 
 

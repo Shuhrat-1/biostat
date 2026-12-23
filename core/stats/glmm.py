@@ -183,10 +183,7 @@ def wald_terms(model: Model, glm_fit: dict, cov: np.ndarray, beta: np.ndarray,
 
 def conditional_modes(fit: dict, blocks: list[tuple], labels: list[str]) -> list[dict]:
     """b_j = θ_k·u_j и условная SD θ_k·√[(I + ΛZᵀWZΛ)⁻¹]_jj по уровням."""
-    lu, q = fit["mode"]["lu"], fit["u"].size
-    diag = np.concatenate([np.diag(lu.solve(np.eye(q)[:, s:s + 200]), -s)[:min(200, q - s)]
-                           for s in range(0, q, 200)])
-    lam = fit["mode"]["lam"]
+    diag, lam = fit["mode"]["lu"].inverse_diagonal(), fit["mode"]["lam"]
     out, start = [], 0
     for label, (_, levels) in zip(labels, blocks):
         for j, lev in enumerate(levels, start):
