@@ -187,7 +187,7 @@ def _curve_blocks(run: dict, ctx: Ctx) -> Lines:
              _vector(ctx, "SS", {r["term"]: r["ss"] for r in kept}, "setNames(tab$`Sum Sq`, nm)"), _vector(ctx, "F", {r["term"]: r["F"] for r in tested}, "setNames(tab$`F value`, nm)"), _vector(ctx, "P", {r["term"]: r["p"] for r in tested}, "setNames(tab$`Pr(>F)`, nm)", p=True),
              f"rhs <- {model(final)}; fit <- lm(terms(y {model(final)}, keep.order = TRUE), data = k); print(summary(fit)); b <- coef(fit); V <- vcov(fit); q <- qt({1 - par['alpha'] / 2!r}, df.residual(fit))"]
     rows = par["parameter_tests"]
-    lines += [f"cf <- summary(fit)$coefficients; nm <- {_vec([r['term'] for r in rows])}", *[_vector(ctx, what, {r["term"]: r[key] for r in rows}, expr, p=what == "P") for what, key, expr in
+    lines += [f"cf <- summary(fit)$coefficients; nm <- {_vec([r['term'] for r in rows])}", *[_vector(ctx, what, {r["term"]: r[key] for r in rows}, expr, 1e-6 if key in ("se", "p") else near(rows, 1e-6, key), p=what == "P") for what, key, expr in
               (("", "estimate", "setNames(unname(cf[, 1]), nm)"), ("SE", "se", "setNames(unname(cf[, 2]), nm)"), ("P", "p", "setNames(unname(cf[, 4]), nm)"), (ctx.t["ci_lower"], "ci_lower", "setNames(unname(cf[, 1] - q * cf[, 2]), nm)"))]]
     return lines + _curve_points(ctx, par, has_block, any("g" in code[t].split(":") for t in final))
 

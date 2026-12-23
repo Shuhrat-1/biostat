@@ -72,7 +72,8 @@ class Plan:
                       _vector(ctx, ctx.t["ci_upper"], {r["term"]: r["ci_upper"] for r in rows}, f"est + {crit} * se", near(rows, 4 * rel, "ci_upper"))]
         if p:
             bound = _p_tol(rows, rel)
-            lines.append(_vector(ctx, "P", {r["term"]: r["p"] for r in rows if not rel or r["term"] in bound}, p, bound, p=True))
+            chosen = {r["term"]: r["p"] for r in rows if not rel or r["term"] in bound}
+            lines += [_vector(ctx, "P", chosen, p, bound, p=True)] if chosen else []
         return lines
 
     def grid(self, keys: list[str], x: str = "") -> str:
@@ -81,11 +82,12 @@ class Plan:
         return f"transform({cells}, x = {x})" if x else cells
 
 
-def near(rows: list[dict], rel: float, key: str = "estimate") -> float | dict[str, float]:
+def near(rows: list[dict], rel: float, key: str = "estimate", name: str = "term") -> float | dict[str, float]:
     """Относительный допуск каждой оценки: rel·SE/|оценка|, не уже 1e-6 — у оценки около нуля он шире."""
     if not rel:
         return 1e-6
-    return {str(r["term"]): float(f"{min(1.0, max(1e-6, rel * r['se'] / max(abs(r[key]), 1e-300))):.2g}") for r in rows}
+    bounds = {str(r[name]): float(f"{min(1.0, max(1e-6, rel * r['se'] / max(abs(r[key]), 1e-300))):.2g}") for r in rows}
+    return 1e-6 if all(v == 1e-6 for v in bounds.values()) else bounds
 
 
 def _p_tol(rows: list[dict], rel: float) -> float | dict[str, float]:

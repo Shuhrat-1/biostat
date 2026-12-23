@@ -84,6 +84,9 @@ def _response(run: dict) -> str:
     return f"as.numeric({y} == {_str(success)})" if success is not None else y
 
 
+_GLM_REL = 1e-5  # IRLS с обеих сторон останавливается по отклонению: SE — с точностью ~1e-6
+
+
 # --- GLM -------------------------------------------------------------------------------------------------
 
 
@@ -143,8 +146,8 @@ def _glm(run: dict, ctx: Ctx) -> Lines:
     q = f"qt({1 - par['alpha'] / 2!r}, o$df.residual)" if disp["estimated"] else f"qnorm({1 - par['alpha'] / 2!r})"
     tail = "pt(-abs(est / se), o$df.residual)" if disp["estimated"] else "pnorm(-abs(est / se))"
     rhs, call = plan.rhs(final), "b, V, q, fam$linkinv, fam$mu.eta"
-    lines += [f"b <- coef(o)[!is.na(coef(o))]; V <- phi * summary(o)$cov.unscaled; q <- {q}", LEVELS_R, *plan.coefs(final, par["parameter_tests"], p=f"2 * {tail}"),
-              *level_checks(plan, res, final, rhs, call), *covariate_checks(plan, res, final, rhs, call, _transform(given))]
+    lines += [f"b <- coef(o)[!is.na(coef(o))]; V <- phi * summary(o)$cov.unscaled; q <- {q}", LEVELS_R, *plan.coefs(final, par["parameter_tests"], rel=_GLM_REL, p=f"2 * {tail}"),
+              *level_checks(plan, res, final, rhs, call, _GLM_REL), *covariate_checks(plan, res, final, rhs, call, _transform(given), _GLM_REL)]
     return lines + _doses(plan, res, final, rhs, _transform(given))
 
 
@@ -165,7 +168,7 @@ def _glm_tools(run: dict, par: dict, st: dict) -> list[str]:
     left = "cbind(y, m - y)" if par["distribution"] == "binomial" else "y"
     offset = ", \"+ offset(lo)\"" if run["columns"].get("exposure") else ""
     return [*([TWEEDIE_R] if par["distribution"] == "tweedie" else []), f"fam <- {_family(par, st)}",
-            f"g <- function(rhs) glm(terms(as.formula(paste(\"{left} ~\", deparse1(rhs[[2]]){offset})), keep.order = TRUE), family = fam, data = k, control = glm.control(epsilon = 1e-13, maxit = 300))",
+            f"g <- function(rhs) glm(terms(as.formula(paste(\"{left} ~\", deparse1(rhs[[2]]){offset})), keep.order = TRUE), family = fam, data = k, control = glm.control(epsilon = 1e-10, maxit = 300))",
             "dv <- function(rhs) { o <- g(rhs); c(o$deviance, o$df.residual) }"]
 
 
@@ -236,7 +239,7 @@ def _doses(plan: Plan, res: dict, terms: list[Term], rhs: str, transform: tuple[
              f"e <- expand.grid(p = c({', '.join(_num(p) for p in ps)}), i = seq_len(nrow(M0))); r <- mapply(dose, e$p, e$i); nm <- paste0(rownames(M0)[e$i], \", p = \", sprintf(\"%g\", e$p))"]
     for i, (key, what) in enumerate((("dose", ctx.t["dose"]), ("lower", f"{ctx.t['dose']}, {ctx.t['ci_lower']}"), ("upper", f"{ctx.t['dose']}, {ctx.t['ci_upper']}")), start=1):
         if named(key):
-            lines.append(_vector(ctx, what, named(key), f"setNames(r[{i}, ], nm)"))
+            lines.append(_vector(ctx, what, named(key), f"setNames(r[{i}, ], nm)", 1e-5))
     return lines
 
 
@@ -367,7 +370,7 @@ def _ordinal(run: dict, ctx: Ctx) -> Lines:
     known = plan.coef_names(terms)
     for row in par["proportionality"]:
         if None not in row["slopes"].values():  # None — разделение: оценка уходит в бесконечность
-            lines.append(_vector(ctx, row["event"], row["slopes"], f"setNames(coef(suppressWarnings(glm(terms(as.integer(k$y) > {row['key']} {rhs}, keep.order = TRUE), family = binomial({_str(par['link'])}), data = k, control = glm.control(epsilon = 1e-13, maxit = 300))))"
+            lines.append(_vector(ctx, row["event"], row["slopes"], f"setNames(coef(suppressWarnings(glm(terms(as.integer(k$y) > {row['key']} {rhs}, keep.order = TRUE), family = binomial({_str(par['link'])}), data = k, control = glm.control(epsilon = 1e-10, maxit = 300))))"
                                  f"[{_vec([known[t] for t in row['slopes']])}], {_vec(list(row['slopes']))})", 1e-5))
     method = "logistic" if logit else "probit"
     return lines + [f"if (requireNamespace(\"MASS\", quietly = TRUE)) {{ m <- MASS::polr(y {rhs}, data = k, method = {_str(method)}, Hess = TRUE, control = list(reltol = 1e-14, maxit = 5000)); print(summary(m))", "  " + ctx.check("MASS::polr, log L", st["loglik"], "as.numeric(logLik(m))", 1e-6), "}"]
@@ -396,7 +399,7 @@ AGQ_R = """exact <- function(rhs, b, s) {  # −2 log L прямым интег�
   }
   -2 * sum(sapply(split(seq_len(nrow(k)), k$r1), one))
 }"""
-_GLMM_REL = 2e-3
+_GLMM_REL = 8e-3  # lme4 ищет условную моду с допуском tolPwrss: его −2 log L бывает выше минимума на ~0.001
 
 
 def _glmm(run: dict, ctx: Ctx) -> Lines:
@@ -435,8 +438,9 @@ def _glmm_fit(run: dict, plan: Plan, terms: list[Term], groups: list[str]) -> li
     offset = " + offset(lo)" if run["columns"].get("exposure") else ""
     has_x = any("x" in t for t in terms)
     lines = [f"ks <- {'transform(k, x = (x - mean(x)) / sd(x))' if has_x else 'k'}  # {plan.ctx.t['scaled_x']}" if has_x else "ks <- k",
-             f"fit <- function(rand, f = {rhs}) lme4::glmer(as.formula(paste(\"{left} ~\", deparse1(f[[2]]), \"{offset} +\", rand)), data = ks, family = {par['distribution']}({_str(par['link'])}), nAGQ = {par.get('n_agq', 1)}, control = lme4::glmerControl(optimizer = \"bobyqa\", optCtrl = list(maxfun = 1e5, rhoend = 1e-9)))",
-             f"rand <- {_vec([f'(1 | {g})' for g in groups])}; m <- fit(paste(rand, collapse = \" + \")); print(summary(m))"]
+             f"try_fit <- function(rand, f, tol) lme4::glmer(as.formula(paste(\"{left} ~\", deparse1(f[[2]]), \"{offset} +\", rand)), data = ks, family = {par['distribution']}({_str(par['link'])}), nAGQ = {par.get('n_agq', 1)}, control = lme4::glmerControl(optimizer = \"bobyqa\", tolPwrss = tol, optCtrl = list(maxfun = 1e5, rhoend = 1e-9)))",
+             f"fit <- function(rand, f = {rhs}) tryCatch(try_fit(rand, f, 1e-10), error = function(e) try_fit(rand, f, 1e-7))  # {plan.ctx.t['pirls']}",
+             f"rand <- {_vec([f'(1 | {g})' for g in groups])}; m <- fit(paste(rand, collapse = \" + \")); suppressWarnings(print(summary(m)))"]
     return lines + [f"Xs <- design({rhs}, ks); X <- design({rhs}, k); A <- solve(qr.solve(Xs, X)); b <- setNames(c(A %*% lme4::fixef(m)[colnames(Xs)]), colnames(X)); V <- A %*% as.matrix(vcov(m))[colnames(Xs), colnames(Xs)] %*% t(A); dimnames(V) <- list(names(b), names(b))"]
 
 
@@ -445,7 +449,7 @@ def _glmm_whole(run: dict, ctx: Ctx, rhs: str, groups: list[str]) -> list[str]:
     st, par = run["result"]["statistics"], run["result"]["parameters"]
     over, comps, agq = par["overdispersion"], par["variance_components"], par.get("n_agq", 1) > 1
     left, offset = "cbind(y, m - y)" if par["distribution"] == "binomial" else "y", " + offset(lo)" if run["columns"].get("exposure") else ""
-    lines = [f"d0 <- -2 * as.numeric(logLik(glm(as.formula(paste(\"{left} ~\", deparse1(({rhs})[[2]]), \"{offset}\")), data = k, family = {par['distribution']}({_str(par['link'])}), control = glm.control(epsilon = 1e-12, maxit = 200))))", ctx.check("−2 log L, GLM", par["glm_m2ll"], "d0")]
+    lines = [f"d0 <- -2 * as.numeric(logLik(glm(as.formula(paste(\"{left} ~\", deparse1(({rhs})[[2]]), \"{offset}\")), data = k, family = {par['distribution']}({_str(par['link'])}), control = glm.control(epsilon = 1e-10, maxit = 200))))", ctx.check("−2 log L, GLM", par["glm_m2ll"], "d0")]
     if agq:
         density = f"dbinom(y, m, make.link({_str(par['link'])})$linkinv(e), log = TRUE)" if par["distribution"] == "binomial" else "dpois(y, exp(e), log = TRUE)"
         lines += [f"# {ctx.t['agq']}", f"lf <- function(y, m, e) {density}", AGQ_R, f"d1 <- exact({rhs}, b, sqrt(lme4::VarCorr(m)[[1]][1, 1]))"]

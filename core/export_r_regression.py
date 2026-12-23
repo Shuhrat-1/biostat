@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from core.export_r_base import Ctx, _d, _named, _num, _rescaled, _str, _vec, _vector
+from core.export_r_design import near
 from core.stats.regression_checks import _folds
 from core.stats.response_surface import surface_terms, term_name
 
@@ -51,15 +52,20 @@ def _key(rows: list[dict], field: str, name: str = "term") -> dict:
     return {str(r[name]): r.get(field) for r in rows}
 
 
+def _bound(rows: list[dict], key: str, name: str, tol: float) -> float | dict[str, float]:
+    """Допуск: 1e-6 относительно или 1e-6 SE — у границы ДИ около нуля относительный слишком узок."""
+    return tol if tol != 1e-6 or not rows or not rows[0].get("se") else near(rows, 1e-6, key, name)
+
+
 def _coefs(ctx: Ctx, rows: list[dict], alpha: float, name: str = "term", tol: float = 1e-6, cf: str = "summary(fit)$coefficients") -> list[str]:
     """Оценки, SE, P и ДИ по порядку коэффициентов модели fit."""
     lines = [f"cf <- {cf}; q <- qt({1 - alpha / 2!r}, df.residual(fit)); nm <- {_vec([r[name] for r in rows])}",
-             _vector(ctx, "", _key(rows, "estimate", name), "setNames(unname(cf[, 1]), nm)", tol), _vector(ctx, "SE", _key(rows, "se", name), "setNames(unname(cf[, 2]), nm)", tol)]
+             _vector(ctx, "", _key(rows, "estimate", name), "setNames(unname(cf[, 1]), nm)", _bound(rows, "estimate", name, tol)), _vector(ctx, "SE", _key(rows, "se", name), "setNames(unname(cf[, 2]), nm)", tol)]
     if rows and rows[0].get("p") is not None:
         lines.append(_vector(ctx, "P", _key(rows, "p", name), "setNames(unname(cf[, 4]), nm)", 1e-6 if tol == 1e-6 else 1e-3, p=True))
     if rows and rows[0].get("ci_lower") is not None:
-        lines += [_vector(ctx, ctx.t["ci_lower"], _key(rows, "ci_lower", name), "setNames(unname(cf[, 1] - q * cf[, 2]), nm)", tol),
-                  _vector(ctx, ctx.t["ci_upper"], _key(rows, "ci_upper", name), "setNames(unname(cf[, 1] + q * cf[, 2]), nm)", tol)]
+        lines += [_vector(ctx, ctx.t["ci_lower"], _key(rows, "ci_lower", name), "setNames(unname(cf[, 1] - q * cf[, 2]), nm)", _bound(rows, "ci_lower", name, tol)),
+                  _vector(ctx, ctx.t["ci_upper"], _key(rows, "ci_upper", name), "setNames(unname(cf[, 1] + q * cf[, 2]), nm)", _bound(rows, "ci_upper", name, tol))]
     return lines
 
 

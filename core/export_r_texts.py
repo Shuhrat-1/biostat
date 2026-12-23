@@ -2,6 +2,7 @@
 
 RT: dict[str, dict] = {
     "ru": {
+        "pirls": "tolPwrss — точность поиска условной моды: с обычной 1e-7 lme4 останавливается чуть раньше максимума",
         "eta": "предиктор η",
         "response": "отклик",
         "mean_resp": "среднее на шкале отклика",
@@ -159,6 +160,7 @@ RT: dict[str, dict] = {
         "emm_sign": "emmeans: estimate = A − B; в BioStat разность B − A, поэтому знак минус",
     },
     "en": {
+        "pirls": "tolPwrss is the precision of the conditional mode: with the default 1e-7 lme4 stops slightly before the maximum",
         "eta": "predictor η",
         "response": "response",
         "mean_resp": "mean on the response scale",
@@ -316,6 +318,7 @@ RT: dict[str, dict] = {
         "emm_sign": "emmeans: estimate = A − B; BioStat reports B − A, hence the minus sign",
     },
     "pt": {
+        "pirls": "tolPwrss é a precisão da moda condicional: com o valor habitual 1e-7 o lme4 para um pouco antes do máximo",
         "eta": "preditor η",
         "response": "resposta",
         "mean_resp": "média na escala da resposta",
