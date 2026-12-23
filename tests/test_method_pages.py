@@ -22,15 +22,33 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 sys.path.insert(0, str(ROOT / "tools"))
 import method_pages as mp  # noqa: E402
+import method_widgets  # noqa: E402
 import methods_page  # noqa: E402
 import static_pages  # noqa: E402
 from core.validation.catalog import CATALOG  # noqa: E402
+from rounding import fixed  # noqa: E402
 from tests.book_ch14_data import EXAMINE_COLUMNS  # noqa: E402
 
 CONTENTS = mp.contents()
 WRITTEN = [(mid, lang) for mid, c in sorted(CONTENTS.items()) for lang in mp.LANGS if lang in c]
 TRANSLATED = [(mid, lang) for mid, lang in WRITTEN if lang != "ru"]
-PAGES = static_pages.pages()
+
+
+def _pages_and_numbers() -> tuple[dict, set[tuple[float, str]]]:
+    """Страницы и все числа, которые при их сборке округлялись."""
+    seen: set[tuple[float, str]] = set()
+
+    def spy(value: float, spec: str) -> str:
+        seen.add((float(value), spec))
+        return fixed(value, spec)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(mp, "fixed", spy)
+        patch.setattr(method_widgets, "fixed", spy)
+        return static_pages.pages(), seen
+
+
+PAGES, ROUNDED = _pages_and_numbers()
 METHOD_IDS = {m.method for m in CATALOG}
 WIDGET_JS = WEB / "public" / "methods" / "assets" / "groups-split.js"
 
@@ -62,6 +80,22 @@ def test_committed_page_matches_generator_and_has_no_inline_script(path: Path) -
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", page)  # только внешние скрипты
     assert not re.search(r"\son\w+=", page)
     assert set(re.findall(r'<script src="([^"]+)"', page)) <= {"/back.js", "/methods/assets/groups-split.js"}
+
+
+def test_numbers_on_the_pages_do_not_depend_on_the_computer() -> None:
+    """0.11425 на Windows печаталось как 0.1142, на Linux как 0.1143: разница в 16-й цифре."""
+    assert len(ROUNDED) > 1000
+    unstable = [(v, spec) for v, spec in ROUNDED
+                if {fixed(v * (1 + noise), spec) for noise in (-2e-14, 2e-14)} != {fixed(v, spec)}]
+    assert unstable == []
+
+
+@pytest.mark.parametrize(("value", "spec", "text"), [
+    (0.11424999999999996, "+.4f", "+0.1143"), (0.11425000000000007, "+.4f", "+0.1143"),
+    (62.5, ".0f", "63"), (-0.625, ".2f", "-0.63"), (0, ".2f", "0.00"), (17153136.4, ",.0f", "17,153,136"),
+    (0.00025, ".1e", "2.5e-04"), (float("nan"), ".2f", "nan"), (float("inf"), ".1f", "inf")])
+def test_half_of_the_last_digit_is_rounded_away_from_zero(value: float, spec: str, text: str) -> None:
+    assert fixed(value, spec) == text
 
 
 def test_every_tex_is_in_the_math_cache() -> None:

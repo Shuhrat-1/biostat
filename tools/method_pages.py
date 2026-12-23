@@ -29,6 +29,7 @@ for extra in (ROOT, ROOT / "tools"):
 import static_pages as sp  # noqa: E402
 from method_examples import example_values, load_example  # noqa: E402
 from method_widgets import groups_split, groups_welch  # noqa: E402
+from rounding import fixed  # noqa: E402
 import signal_variants  # noqa: E402
 
 WIDGETS = {"groups-split": groups_split, "groups-welch": groups_welch}
@@ -68,7 +69,7 @@ def available(lang: str) -> list[str]:
 
 def p_text(p: float) -> str:
     """P по правилу сайта (conclusion.ts, pText): «< 0.001» или три знака."""
-    return "< 0.001" if p < 0.001 else f"{p:.3f}"
+    return "< 0.001" if p < 0.001 else fixed(p, ".3f")
 
 
 def fmt_value(value: float, spec: str | None, tex: bool) -> str:
@@ -88,15 +89,15 @@ def _fmt_number(value: float, spec: str | None, tex: bool) -> str:
     if spec and spec.startswith("0="):
         return spec[2:] if value == 0 else str(int(value))
     if spec == "rel":
-        return "< 0.001" if value < 0.001 else f"= {value:.3f}"
+        return "< 0.001" if value < 0.001 else f"= {fixed(value, '.3f')}"
     if spec == "grp":
-        return format(int(value), ",d").replace(",", "\\," if tex else "\u202f")
+        return fixed(value, ",.0f").replace(",", "\\," if tex else "\u202f")
     if spec == "sci1":
-        mantissa, exp = f"{value:.1e}".split("e")
+        mantissa, exp = fixed(value, ".1e").split("e")
         power = int(exp)
         return f"{mantissa}\\cdot10^{{{power}}}" if tex else f"{mantissa}·10{str(power).translate(SUPERSCRIPT)}"
     if spec:
-        return format(value, spec)
+        return fixed(value, spec) if isinstance(value, numbers.Real) else format(value, spec)
     return str(value)
 
 
@@ -273,7 +274,7 @@ def example_table(spec: dict, ctx: Ctx, heading: bool = True) -> str:
     def num(v, key: str) -> str:
         if v is None:
             return ""
-        s = format(v, fmt[key]) if key in fmt else str(v)
+        s = fixed(v, fmt[key]) if key in fmt else str(v)
         return s.rstrip("0").rstrip(".") if "." in s else s
 
     table = ""

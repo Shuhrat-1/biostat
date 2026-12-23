@@ -12,6 +12,8 @@ import html
 import json
 import math
 
+from rounding import fixed
+
 GEOMETRY = {"W": 560, "H": 330, "L": 50, "R": 20, "T": 20, "B": 40}
 DOT_STEP, DOT_OFFSET, MEAN_HALF = 16, 40, 55
 COLORS = ("var(--g1)", "var(--g2)", "var(--g3)", "var(--g4)", "var(--g5)", "var(--g6)")
@@ -19,7 +21,7 @@ COLORS = ("var(--g1)", "var(--g2)", "var(--g3)", "var(--g4)", "var(--g5)", "var(
 
 def _r(v: float) -> str:
     """Координата SVG: 2 знака без хвостовых нулей."""
-    s = f"{v:.2f}".rstrip("0").rstrip(".")
+    s = fixed(v, ".2f").rstrip("0").rstrip(".")
     return s if s != "-0" else "0"
 
 
@@ -94,9 +96,9 @@ def _controls(t: dict, values: dict) -> str:
     esc = html.escape
     msb, msw = values["ms_between"], values["ms_within"]
     top = max(msb, msw, 1e-9)
-    p = "< 0.001" if values["p"] < 0.001 else f'{values["p"]:.3f}'
-    f_text = "> 999" if values["F"] > 999 else f'{values["F"]:.1f}'
-    rows = [(t["ss_between"], "gs-ssb", f'{values["ss_between"]:.2f}'), (t["ss_within"], "gs-ssw", f'{values["ss_within"]:.2f}'),
+    p = "< 0.001" if values["p"] < 0.001 else fixed(values["p"], ".3f")
+    f_text = "> 999" if values["F"] > 999 else fixed(values["F"], ".1f")
+    rows = [(t["ss_between"], "gs-ssb", fixed(values["ss_between"], ".2f")), (t["ss_within"], "gs-ssw", fixed(values["ss_within"], ".2f")),
             (f'F({values["df_between"]}, {values["df_within"]})', "gs-f", f_text), ("P", "gs-p", p)]
     readout = "".join(f'<div><span>{esc(a)}</span><b class="{c}">{v}</b></div>' for a, c, v in rows)
     return (
@@ -167,8 +169,8 @@ def _welch_marks(frame: Frame, groups: list[tuple[str, list[float]]]) -> tuple[s
 def _welch_controls(t: dict, values: dict, names: list[str], shares: list[float], focus_n: int) -> str:
     """Три ползунка (скрыты без JS), доли весов Уэлча и две строки итогов: обычный F и Уэлч."""
     esc = html.escape
-    p = lambda v: "< 0.001" if v < 0.001 else f"{v:.3f}"  # noqa: E731
-    f = lambda v: "> 999" if v > 999 else f"{v:.1f}"  # noqa: E731
+    p = lambda v: "< 0.001" if v < 0.001 else fixed(v, ".3f")  # noqa: E731
+    f = lambda v: "> 999" if v > 999 else fixed(v, ".1f")  # noqa: E731
     sliders = (
         f'<label for="gw-kb">{esc(t["kb"])}</label>'
         f'<input id="gw-kb" class="gw-kb" type="range" min="0" max="1" step="0.01" value="1">'
@@ -181,7 +183,7 @@ def _welch_controls(t: dict, values: dict, names: list[str], shares: list[float]
                    for i, (n, s) in enumerate(zip(names, shares)))
     rows = [(t["classic"], "c", f'{values["df_classic_between"]}; {values["df_classic_within"]}',
              f(values["F_classic"]), p(values["p_classic"])),
-            (t["welch"], "w", f'{values["df_between"]:.0f}; {values["df_within"]:.1f}', f(values["F"]), p(values["p"]))]
+            (t["welch"], "w", f'{fixed(values["df_between"], ".0f")}; {fixed(values["df_within"], ".1f")}', f(values["F"]), p(values["p"]))]
     table = "".join(f'<tr><th scope="row">{esc(name)}</th><td class="gw-{k}-df">{df}</td>'
                     f'<td class="gw-{k}-f">{fv}</td><td class="gw-{k}-p">{pv}</td></tr>' for name, k, df, fv, pv in rows)
     head = "".join(f"<th>{esc(h)}</th>" for h in ("", "df", "F", "P"))
