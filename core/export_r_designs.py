@@ -86,6 +86,23 @@ def _means(ctx: Ctx, rows: list[dict], name: str = "label") -> list[str]:
             _vector(ctx, ctx.t["ci_lower"], key("ci_lower"), "m - q * sqrt(s2 / n)"), _vector(ctx, ctx.t["ci_upper"], key("ci_upper"), "m + q * sqrt(s2 / n)")]
 
 
+def back_means(ctx: Ctx, res: dict, rows: list[dict], se: str = "sqrt(s2 / n)") -> list[str]:
+    """Средние и границы ДИ на исходной шкале отклика; нужны m, n, s2, q."""
+    key = lambda field: {r["label"]: r[field] for r in rows}  # noqa: E731
+    return [f"w <- q * {se}", _vector(ctx, ctx.t["mean"], key("mean"), _back(res, "m")), _vector(ctx, ctx.t["ci_lower"], key("ci_lower"), _back(res, "(m - w)")),
+            _vector(ctx, ctx.t["ci_upper"], key("ci_upper"), _back(res, "(m + w)"))] if rows else []
+
+
+def ratios(ctx: Ctx, res: dict, rows: list[dict] | None) -> list[str]:
+    """Отношения средних с ДИ после log-трансформации — сразу после _pairs (h, se, nm)."""
+    if not rows:
+        return []
+    base = {"log10": "10", "ln": "exp(1)"}[res["parameters"]["transform"]]
+    names = [f"{r['group1']}–{r['group2']}" for r in rows]
+    cases = ((ctx.t["ratio"], "ratio", "h"), (f"{ctx.t['ratio']}, {ctx.t['ci_lower']}", "ci_lower", "h - q * se"), (f"{ctx.t['ratio']}, {ctx.t['ci_upper']}", "ci_upper", "h + q * se"))
+    return [_vector(ctx, what, dict(zip(names, (r[field] for r in rows))), f"setNames({base}^({expr}), nm)") for what, field, expr in cases]
+
+
 def _by(key: str, y: str = "y") -> str:
     """Средние и повторности по метке; as.vector убирает размерность tapply."""
     return f"m <- tapply(k${y}, {key}, mean); n <- tapply(k${y}, {key}, length); m <- setNames(as.vector(m), names(m)); n <- setNames(as.vector(n), names(n))"
@@ -168,18 +185,10 @@ def _transformed(run: dict, ctx: Ctx) -> Lines:
     st, par = res["statistics"], res["parameters"]
     if "F" not in st:
         return None
-    key = lambda field: {r["label"]: r[field] for r in _estimates(res)}  # noqa: E731
     lines = [_frame(run, "group"), "fit <- lm(y ~ g, data = k); tab <- anova(fit); print(tab)", _error(par["alpha"]), _by("k$g"), ctx.check("F", st["F"], "tab$`F value`[1]"),
              ctx.check_p("P", res["p_value"], "tab$`Pr(>F)`[1]"), ctx.check("SS", st["ss_between"], "tab$`Sum Sq`[1]"), ctx.check("s²", st["ms_within"], "s2"), f"# {ctx.t['back']}",
-             "w <- q * sqrt(s2 / n)", _vector(ctx, ctx.t["mean"], key("mean"), _back(res, "m")),
-             _vector(ctx, ctx.t["ci_lower"], key("ci_lower"), _back(res, "(m - w)")), _vector(ctx, ctx.t["ci_upper"], key("ci_upper"), _back(res, "(m + w)"))]
-    lines += _pairs(ctx, par["transformed"]["comparisons"])
-    if par.get("ratios"):
-        base = {"log10": "10", "ln": "exp(1)"}[par["transform"]]
-        names = [f"{r['group1']}–{r['group2']}" for r in par["ratios"]]
-        for what, field, expr in ((ctx.t["ratio"], "ratio", "h"), (f"{ctx.t['ratio']}, {ctx.t['ci_lower']}", "ci_lower", "h - q * se"), (f"{ctx.t['ratio']}, {ctx.t['ci_upper']}", "ci_upper", "h + q * se")):
-            lines.append(_vector(ctx, what, dict(zip(names, (r[field] for r in par["ratios"]))), f"setNames({base}^({expr}), nm)"))
-    return lines
+             *back_means(ctx, res, _estimates(res))]
+    return lines + _pairs(ctx, par["transformed"]["comparisons"]) + ratios(ctx, res, par.get("ratios"))
 
 
 # --- Контрасты -------------------------------------------------------------------------------------------

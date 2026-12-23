@@ -17,7 +17,8 @@ from typing import Any
 from core.export import sha256
 from core.export_r_base import Ctx, _col, _num, _str, _vec
 from core.export_r_basic import BASIC
-from core.export_r_designs import DESIGNS
+from core.export_r_designs import DESIGNS, _by, _frame
+from core.export_r_factorial import FACTORIAL, comparisons_by_formula
 from core.export_r_mixed import MIXED
 from core.export_r_models import MODELS
 from core.export_r_regression import REGRESSION
@@ -31,7 +32,7 @@ FACTOR_SLOTS = ("group", "block", "factor_a", "factor_b", "stratum_1")
 LABEL_SLOTS = {"rm_anova": ("condition", "subject"), "friedman": ("condition", "subject"), "one_proportion": ("response",),
                "two_proportions": ("response",), "chi2_goodness_of_fit": ("response",), "mcnemar_test": ("first", "second"),
                "rcbd_subsampling_anova": ("unit",), "nested_anova": ("member",), "latin_square_anova": ("row", "column"), "split_plot_anova": ("whole_plot",),
-               "equivalence_test": ("factor_c",), "unbalanced_anova": ("factor_c", "extraneous"),
+               "equivalence_test": ("factor_c",), "factorial_anova": ("factor_c",), "unbalanced_anova": ("factor_c", "extraneous"),
                "ordinal_regression": ("response",), "glmm_analysis": ("stratum_2", "stratum_3"), "mixed_model": ("factor_c", "stratum_2", "stratum_3")}
 NUMBER_SLOTS = ("value", "before", "after", "x", "y", "count", "covariate", "trials", "exposure")
 Template = Callable[[dict, Ctx], list[str] | None]
@@ -120,79 +121,6 @@ def _aov_terms(run: dict, ctx: Ctx, formula: str, terms: dict[str, str]) -> list
                   ctx.check(f"{term}: df", row["df"], f"tab{pick}$Df"),
                   ctx.check_p(f"{term}: P", row["p"], f"tab{pick}$`Pr(>F)`")]
     return lines
-
-
-def _plain(run: dict) -> bool:
-    """Шаблоны повторяют расчёт без трансформации отклика и без заданных контрастов."""
-    p = run.get("params") or {}
-    return p.get("transform_kind", "none") == "none" and not p.get("contrasts")
-
-
-def _rcbd(run: dict, ctx: Ctx) -> list[str] | None:
-    c = run["columns"]
-    if not _plain(run):
-        return None
-    formula = f"{_col(c['value'])} ~ {_col(c['block'])} + {_col(c['group'])}"
-    return _aov_terms(run, ctx, formula, {"Treatment": c["group"], "Block": c["block"]})
-
-
-def _factorial(run: dict, ctx: Ctx) -> list[str] | None:
-    c = run["columns"]
-    if not _plain(run) or c.get("factor_c") or not run.get("balanced"):
-        return None
-    a, b = c["factor_a"], c["factor_b"]
-    block = f"{_col(c['block'])} + " if c.get("block") else ""
-    terms = {a: a, b: b, f"{a}.{b}": f"{a}:{b}"}
-    return _aov_terms(run, ctx, f"{_col(c['value'])} ~ {block}{_col(a)} * {_col(b)}", terms)
-
-
-def _strip(run: dict, ctx: Ctx) -> list[str] | None:
-    """Полосы: SS трёх страт по lm (члены упорядочены R: K, A, B, K:A, K:B, A:B, остаток),
-    F и P против своих ошибок; печать aov(… + Error(K/(A*B))); SED и df Саттертуэйта —
-    по lmerTest + emmeans (блок × A и блок × B случайные), если пакеты установлены."""
-    res, c = run["result"], run["columns"]
-    rows = {r["term"]: r for r in res["parameters"].get("anova_table") or []}
-    if not rows or not _plain(run):
-        return None
-    y, a, b, k = (_col(c[s]) for s in ("value", "factor_a", "factor_b", "block"))
-    an, bn = c["factor_a"], c["factor_b"]
-    lines = [f"print(summary(aov({y} ~ {a} * {b} + Error({k} / ({a} * {b})), data = d)))",
-             f"tab <- anova(lm({y} ~ {k} + {a} + {k}:{a} + {b} + {k}:{b} + {a}:{b}, data = d))", "print(tab)",
-             "ms <- tab$`Mean Sq`; dfs <- tab$Df"]
-    pos = {"Block": 1, an: 2, bn: 3, "StripA residual": 4, "StripB residual": 5, f"{an}.{bn}": 6, "Residual": 7}
-    for term, i in pos.items():
-        lines.append(ctx.check(f"{term}: SS", rows[term]["ss"], f"tab$`Sum Sq`[{i}]"))
-    for term, (i, e) in {an: (2, 4), bn: (3, 5), f"{an}.{bn}": (6, 7)}.items():
-        lines += [ctx.check(f"{term}: F", rows[term]["F"], f"ms[{i}] / ms[{e}]"),
-                  ctx.check_p(f"{term}: P", rows[term]["p"], f"pf(ms[{i}] / ms[{e}], dfs[{i}], dfs[{e}], lower.tail = FALSE)")]
-    return lines + _strip_sed(res, c, ctx)
-
-
-def _strip_sed(res: dict, c: dict, ctx: Ctx) -> list[str]:
-    """SED пар первых двух уровней A и B через emmeans: при одном A, при одном B, разные оба."""
-    sed = {s["comparison"]: s for s in res["parameters"].get("strip_sed") or []}
-    levels = {s: [] for s in ("factor_a", "factor_b")}
-    for row in next((t["rows"] for t in res["parameters"].get("tables") or [] if " × " in t["rows"][0]["label"]), []):
-        for part, slot in zip(row["label"].split(" × "), levels):
-            lv = part.split("=", 1)[1]
-            if lv not in levels[slot]:
-                levels[slot].append(lv)
-    if not sed or any(len(v) < 2 for v in levels.values()):
-        return []
-    (a1, a2), (b1, b2) = levels["factor_a"][:2], levels["factor_b"][:2]
-    pairs = {"b_same_a": f"{a1} {b1} - {a1} {b2}", "a_same_b": f"{a1} {b1} - {a2} {b1}",
-             "both": f"{a1} {b1} - {a2} {b2}"}
-    y, a, b, k = (_col(c[s]) for s in ("value", "factor_a", "factor_b", "block"))
-    out = ['if (requireNamespace("lmerTest", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {',
-           f"  m <- lmerTest::lmer({y} ~ {k} + {a} * {b} + (1 | {k}:{a}) + (1 | {k}:{b}), data = d)",
-           f"  pr <- as.data.frame(pairs(emmeans::emmeans(m, ~ {a} * {b}, lmer.df = \"satterthwaite\"), adjust = \"none\"))",
-           f"  gr <- as.data.frame(emmeans::emmeans(m, ~ {a} * {b}, lmer.df = \"satterthwaite\")); " + _pair_names("paste(gr[[1]], gr[[2]])"),
-           "  print(pr[1:6, ])"]
-    for kind, contrast in pairs.items():
-        row = f"pr$contrast == {_str(contrast)}"
-        out += [f"  {ctx.check(f'SED, {ctx.t[f'strip_{kind}']}', sed[kind]['sed'], f'pr$SE[{row}]')}",
-                f"  {ctx.check(f'df, {ctx.t[f'strip_{kind}']}', sed[kind]['df'], f'pr$df[{row}]', tol=1e-3)}"]
-    return out + [f"}} else cat({_str(ctx.t['strip_no_lmer'])}, \"\\n\")"]
 
 
 def _stability(run: dict, ctx: Ctx) -> list[str] | None:
@@ -306,7 +234,7 @@ def _alpha(run: dict, ctx: Ctx) -> list[str] | None:
     res, c = run["result"], run["columns"]
     par, st = res["parameters"], res["statistics"]
     rows = {r["term"]: r for r in par.get("anova_table") or []}
-    if not rows or not par.get("means") or not _plain(run):
+    if not rows or not par.get("means"):
         return None
     ctx.packages.update(("lme4", "emmeans", "lmerTest", "pbkrtest"))
     y, g, b = (_col(c[s]) for s in ("value", "group", "block"))
@@ -511,18 +439,15 @@ def _scott_knott(run: dict, ctx: Ctx) -> list[str] | None:
     """Скотт–Нотт по формулам статьи на s² модели; при наличии пакета — печать ScottKnott::SK."""
     res, c, p = run["result"], run["columns"], run.get("params") or {}
     par = res["parameters"]
-    if not par.get("sk_steps") or not _plain(run):
+    if not par.get("sk_steps"):
         return None
-    y, g = _col(c["value"]), _col(c["group"])
-    block = f"{_col(c['block'])} + " if c.get("block") else ""
     alpha = float(p.get("alpha", 0.05))
-    lines = [f"fit <- aov({y} ~ {block}{g}, data = d)", "s2 <- deviance(fit) / df.residual(fit)",
-             f"m <- tapply(d[[{_str(c['value'])}]], d[[{_str(c['group'])}]], mean)",
-             f"n <- tapply(d[[{_str(c['value'])}]], d[[{_str(c['group'])}]], length)",
+    lines = [_frame(run, "group", "block"), f"fit <- aov(y ~ {'blk + ' if c.get('block') else ''}g, data = k)",
+             "s2 <- deviance(fit) / df.residual(fit)", _by("k$g"),
              f"# {ctx.t['sk_how']}", SK_R,
              f"sk <- sk_groups(m, s2 / (length(n) / sum(1 / n)), df.residual(fit), {alpha:g})", "print(sk)",
              f'if (requireNamespace("ScottKnott", quietly = TRUE)) try(print(summary(ScottKnott::SK(fit, '
-             f"which = {_str(c['group'])}, sig.level = {alpha:g}))))",
+             f"which = \"g\", sig.level = {alpha:g}))))",
              ctx.check("s²", res["statistics"].get("ms_resid"), "s2")]
     for i, st in enumerate(par["sk_steps"], start=1):
         lines += [ctx.check(f"{ctx.t['sk_step']} {i}: λ", st["lambda"], f"sk$lambda[{i}]"),
@@ -538,8 +463,8 @@ def _comparisons(run: dict, ctx: Ctx) -> list[str] | None:
     if p.get("procedure") == "scott_knott":
         return _scott_knott(run, ctx)
     adjust = _ADJUST.get(p.get("procedure", "tukey"))
-    if adjust is None or p.get("alternative", "two-sided") != "two-sided" or not _plain(run):
-        return None
+    if adjust is None or p.get("control") or p.get("transform_kind", "none") != "none":
+        return comparisons_by_formula(run, ctx)  # emmeans здесь не повторил бы набор сравнений или шкалу
     ctx.packages.add("emmeans")
     block = f"{_col(c['block'])} + " if c.get("block") else ""
     lines = [f"fit <- aov({_col(c['value'])} ~ {block}{_col(c['group'])}, data = d)",
@@ -1559,10 +1484,10 @@ def _sen(par: dict, ctx: Ctx) -> list[str]:
 
 TEMPLATES: dict[str, Template] = {
     "one_way_anova": _one_way, "welch_anova": _welch, "two_sample_t": _t_test,
-    "rcbd_anova": _rcbd, "factorial_anova": _factorial, "simple_linear_regression": _regression,
+    "simple_linear_regression": _regression,
     "tukey_hsd": _tukey, "mean_comparisons": _comparisons, "batch_group_comparison": _batch,
     "kruskal_wallis": _kruskal, "principal_components": _pca, "manova": _manova,
-    "discriminant_analysis": _lda, "cluster_analysis": _cluster, "strip_plot_anova": _strip,
+    "discriminant_analysis": _lda, "cluster_analysis": _cluster,
     "stability_regression": _stability, "heritability": _heritability,
     "alpha_lattice_anova": _alpha, "augmented_rcbd": _augmented,
     "path_analysis": _path, "kaplan_meier": _survival, "cox_regression": _cox,
@@ -1571,6 +1496,7 @@ TEMPLATES: dict[str, Template] = {
     "cochran_q": _cochran, "partial_correlation": _partial, "kendall_correlation": _kendall,
     **BASIC,
     **DESIGNS,
+    **FACTORIAL,
     **REGRESSION,
     **MODELS,
     **MIXED,
@@ -1610,7 +1536,7 @@ def data_block(table: Any, runs: list[dict]) -> tuple[str, dict[str, str], dict[
     factors = set().union(*(_run_factors(run) for run in runs)) if runs else set()
     types = {p.name: p.detected_type.value for p in table.profiles}
     raw = {(r.get("columns") or {}).get("value") for r in runs if r.get("method") in LIMIT_METHODS}  # «<0.05» — текстом
-    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS, *REGRESSION, *MODELS, *MIXED)}
+    numbers = {v for r in runs for k, v in (r.get("columns") or {}).items() if k in NUMBER_SLOTS and r.get("method") in (*BASIC, *DESIGNS, *FACTORIAL, *REGRESSION, *MODELS, *MIXED)}
     numeric = {n: (types.get(n) == "numeric" or n in numbers) and n not in factors and n not in raw for n in table.header}
     columns = {n: table.column_values(n) for n in table.header}
     lines = ["\t".join(h.replace("\t", " ") for h in table.header)]
@@ -1632,19 +1558,6 @@ def _numbers_again(run: dict, table: Any, levels: dict[str, list[str]], t: dict)
             numbers = ", ".join("NA" if v is None else repr(float(v)) for v in values)
             lines.append(f"d[[{_str(name)}]] <- c({numbers})[d[[{_str(name)}]]]  # {t['number_again']}")
     return ["d_all <- d", *lines] if lines else []
-
-
-def _balanced(table: Any, columns: dict) -> bool:
-    """Равная повторность всех ячеек A × B (× блок): тогда последовательные SS aov совпадают."""
-    keys = [columns[k] for k in ("factor_a", "factor_b", "block") if columns.get(k)]
-    values = table.column_values(columns["value"])
-    cells: dict[tuple, int] = {}
-    for i, raw in enumerate(values):
-        labels = tuple(table.column_values(k)[i].strip() for k in keys)
-        if is_missing(raw) or any(is_missing(x) for x in labels):
-            return False
-        cells[labels] = cells.get(labels, 0) + 1
-    return len(set(cells.values())) == 1
 
 
 # --- Сборка скрипта --------------------------------------------------------------------------------
@@ -1708,7 +1621,7 @@ def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: 
     blocks, packages = [], set()
     text, classes, levels = data_block(table, runs)
     for k, run in enumerate(runs, start=1):
-        run = _prepared(run, table)
+        run = _prepared(run)
         ctx = Ctx(k, lang)
         ctx.levels = levels
         template = TEMPLATES.get(run["method"])
@@ -1727,11 +1640,8 @@ def r_script(table: Any, raw: bytes | None, runs: list[dict], meta: dict, lang: 
     return "\n".join(out) + "\n"
 
 
-def _prepared(run: dict, table: Any) -> dict:
-    """Прогон с удобными полями: коды предупреждений результата, сбалансированность ячеек."""
+def _prepared(run: dict) -> dict:
+    """Прогон с кодами предупреждений результата."""
     result = dict(run["result"])
     result["warnings_codes"] = {w.get("code") for w in result.get("warnings") or []}
-    out = dict(run, result=result)
-    if run["method"] == "factorial_anova":
-        out["balanced"] = _balanced(table, run["columns"])
-    return out
+    return dict(run, result=result)

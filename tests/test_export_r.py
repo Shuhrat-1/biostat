@@ -92,10 +92,10 @@ def test_t_test_uses_r_spelling_of_two_sided() -> None:
     assert text.count("tt$conf.int[1]") == 1  # односторонний ДИ не сверяется
 
 
-def test_unsupported_settings_and_methods_are_skipped_with_a_comment() -> None:
+def test_refused_runs_and_unknown_methods_are_skipped_with_a_comment() -> None:
     raw, table = _example("welham_beetles")
     runs = _runs(table, [("factorial_anova", {"value": "яйца", "factor_a": "вид", "factor_b": "скрещивание"},
-                          {"transform_kind": "log10"})])
+                          {"transform_kind": "logit"})])  # счёты вне (0, 1): метод отказывает
     runs.append({"method": "future_method", "columns": {}, "params": {}, "result": {"statistics": {}},
                  "label": "MW"})
     text = r_script(table, raw, runs, {}, "en")
@@ -440,7 +440,8 @@ def _golden_script(name: str) -> str:
 def test_pairs_are_found_whatever_r_calls_them() -> None:
     """Дозы 0, 40: emmeans пишет «доза0 - доза40»; N40 и N120: порядок уровней в TukeyHSD не тот, что на сайте."""
     names = 'pr$contrast <- combn(as.character(as.data.frame(em)[[1]]), 2, paste, collapse = " - ")'
-    assert names in _golden_script("h_rcbd") and "combn(as.character(paste(gr[[1]], gr[[2]]))" in _golden_script("h_strip")
+    assert names in _golden_script("h_rcbd")
+    assert "gr[[1]] == A2 & gr[[2]] == B1" in _golden_script("h_strip")
     tukey = _golden_script("h_groups")
     assert 'tk_of("N120", "N40", "diff")' in tukey and 'tk["' not in tukey
 
