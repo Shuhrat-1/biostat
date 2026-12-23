@@ -19,6 +19,7 @@ from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label, _marginal
+from core.stats.basis import orthonormal
 from core.stats.factorial import _new_result, _settings
 from core.stats.guards import refuse_constant
 from core.stats.regression_checks import _transform_column
@@ -76,9 +77,7 @@ def random_design(frame: pd.DataFrame, strata: list[str]) -> list[np.ndarray]:
 
 def _test_row(fit: dict, cols: list[int], term: str) -> dict:
     """Вальд, P(χ²), F = W/q, df Кенварда–Роджера и P(F)."""
-    q = len(cols)
-    contrast = np.zeros((fit["x"].shape[1], q))
-    contrast[cols, range(q)] = 1.0
+    q, contrast = len(cols), fit["back"][cols].T  # β[cols] = (T[cols])·γ
     w = wald(fit, contrast)
     ddf = kenward_roger_df(fit, contrast)
     f = w / q
@@ -94,7 +93,8 @@ def incremental_tests(model: Terms, terms: list[tuple[str, ...]], fit: dict, y: 
         x, info = fixed_design(model, terms[:k + 1])
         if not info["index"][term]:
             continue
-        sub = refit_fixed(fit, y, x)
+        z, back = orthonormal(x)
+        sub = {**refit_fixed(fit, y, z), "back": back}
         rows.append(_test_row(sub, info["index"][term], "+ " + _label(term, names)))
     return rows
 
@@ -281,7 +281,7 @@ def _fit_and_fill(frame: pd.DataFrame, variates: list[str], fixed: list[str],
     if result.parameters["selection"] == "backward":
         terms = _backward(model, terms, vs, y, names, result)
     x, info = fixed_design(model, terms)
-    fit = reml_fit(y, x, vs)
+    fit = _rotated_reml(y, x, vs)
     if not fit["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: проверь структуру "
                            "(тот же член в фиксированной и случайной модели, 0 df страты).",
@@ -289,10 +289,16 @@ def _fit_and_fill(frame: pd.DataFrame, variates: list[str], fixed: list[str],
         return
     labels = [".".join(names[s] for s in strata[:k + 1]) for k in range(len(strata))]
     _fill_random(frame, strata, fit, labels + ["Residual"], result)
-    _fill_fixed(model, terms, x, info, fit, y, names, result)
+    _fill_fixed(model, terms, info, fit, y, names, result)
     _fill_residuals(fit, y, zs, result)
     _fill_blup_table(frame, strata, labels, fit, zs, result)
     _variance_accounted(fit, y, vs, result)
+
+
+def _rotated_reml(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray]) -> dict:
+    """REML на ортонормированном плане: x, beta и phi — в нём, back — переход к исходным β."""
+    z, back = orthonormal(x)
+    return {**reml_fit(y, z, vs), "back": back}
 
 
 def _backward(model: Terms, terms: list[tuple[str, ...]], vs: list[np.ndarray], y: np.ndarray,
@@ -301,7 +307,7 @@ def _backward(model: Terms, terms: list[tuple[str, ...]], vs: list[np.ndarray], 
     alpha, current, history = result.parameters["alpha"], list(terms), []
     while current:
         x, info = fixed_design(model, current)
-        fit = reml_fit(y, x, vs)
+        fit = _rotated_reml(y, x, vs)
         eligible = [t for t in current if not _marginal(t, current) and info["index"][t]]
         tests = [(t, _test_row(fit, info["index"][t], _label(t, names))) for t in eligible]
         history.append({"terms": [_label(t, names) for t in current],
@@ -340,9 +346,12 @@ def _fill_random(frame: pd.DataFrame, strata: list[str], fit: dict, labels: list
                            Severity.INFO, params={"terms": ", ".join(negative)})
 
 
-def _fill_fixed(model: Terms, terms: list[tuple[str, ...]], x: np.ndarray, info: dict, fit: dict,
+def _fill_fixed(model: Terms, terms: list[tuple[str, ...]], info: dict, fit: dict,
                 y: np.ndarray, names: dict[str, str], result: StatResult) -> None:
     """Фиксированные эффекты, тесты, предсказания и SED."""
+    tests = {"incremental": incremental_tests(model, terms, fit, y, names), "marginal": marginal_tests(fit, info, terms, names)}
+    back = fit["back"]
+    fit = {**fit, "beta": back @ fit["beta"], "phi": back @ fit["phi"] @ back.T}  # исходные единицы
     se = np.sqrt(np.diag(fit["phi"]))
     labels = ["[1]"] + [_column_label(model, info["owner"][j], j, info, names)
                         for j in info["keep"][1:]]
@@ -352,8 +361,7 @@ def _fill_fixed(model: Terms, terms: list[tuple[str, ...]], x: np.ndarray, info:
     preds = _prediction_rows(model, terms, info, fit, factors) if factors else []
     seds = _sed_rows(preds, fit) if len(preds) > 1 else []
     result.parameters.update({
-        "fixed_effects": effects, "incremental": incremental_tests(model, terms, fit, y, names),
-        "marginal": marginal_tests(fit, info, terms, names),
+        "fixed_effects": effects, **tests,
         "predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
         "sed": seds, "factor_means": factor_means(preds, factors, model.levels, fit, names)})
     if seds:

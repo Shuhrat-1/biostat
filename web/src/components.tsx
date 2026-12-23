@@ -1934,10 +1934,21 @@ function cellView(r: Raw, key: string, hi?: string): [string, React.CSSPropertie
   return [cellText(v), typeof v === "number" ? { ...s.td, ...s.mono } : s.td];
 }
 
+/**
+ * Словарь чисел в ячейке (вероятности категорий, наклоны) — отдельными колонками: в одной ячейке видны только четыре.
+ * Невидимый знак перед именем: иначе объект ставит баллы «0», «1» впереди фактора, а категория «p» читается как P.
+ */
+function spread(rows: Raw[]): Raw[] {
+  const wide = (k: string) => rows.every((r) => isKv(r[k]))
+    && new Set(rows.flatMap((r) => Object.keys(r[k] as Raw))).size <= 12;
+  return rows.map((r) => Object.fromEntries(Object.entries(r).flatMap(([k, v]) => (wide(k) ? Object.entries(v as Raw).map(([x, y]) => [`\u200b${x}`, y]) : [[k, v]]))));
+}
+
 /** Общая таблица из списка однотипных строк. */
-function RowsTable({ rows }: { rows: Raw[] }) {
+function RowsTable({ rows: given }: { rows: Raw[] }) {
   const t = useT();
   const lang = useLang();
+  const rows = spread(given);
   const cols = tableColumns(rows);
   return (
     <Fold count={rows.length}>

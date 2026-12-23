@@ -366,8 +366,8 @@ def _ordinal(run: dict, ctx: Ctx) -> Lines:
     lines += _term_tests(plan, terms, par["term_tests"], "ord_fit(f)") + _categories(plan, par, terms, rhs)
     known = plan.coef_names(terms)
     for row in par["proportionality"]:
-        if max(abs(v) for v in row["slopes"].values()) < 8:  # без почти полного разделения
-            lines.append(_vector(ctx, f"P(Y > {order[row['cut'] - 1]})", row["slopes"], f"setNames(coef(suppressWarnings(glm(terms(as.integer(k$y) > {row['cut']} {rhs}, keep.order = TRUE), family = binomial({_str(par['link'])}), data = k, control = glm.control(epsilon = 1e-13, maxit = 300))))"
+        if None not in row["slopes"].values():  # None — разделение: оценка уходит в бесконечность
+            lines.append(_vector(ctx, row["event"], row["slopes"], f"setNames(coef(suppressWarnings(glm(terms(as.integer(k$y) > {row['key']} {rhs}, keep.order = TRUE), family = binomial({_str(par['link'])}), data = k, control = glm.control(epsilon = 1e-13, maxit = 300))))"
                                  f"[{_vec([known[t] for t in row['slopes']])}], {_vec(list(row['slopes']))})", 1e-5))
     method = "logistic" if logit else "probit"
     return lines + [f"if (requireNamespace(\"MASS\", quietly = TRUE)) {{ m <- MASS::polr(y {rhs}, data = k, method = {_str(method)}, Hess = TRUE, control = list(reltol = 1e-14, maxit = 5000)); print(summary(m))", "  " + ctx.check("MASS::polr, log L", st["loglik"], "as.numeric(logLik(m))", 1e-6), "}"]

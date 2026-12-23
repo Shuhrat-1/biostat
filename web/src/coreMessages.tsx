@@ -1061,6 +1061,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `A binomial GLM needs a column with the number of trials m or a constant number of trials.`,
     pt: `Um GLM binomial precisa de uma coluna com o número de ensaios m ou de um número constante de ensaios.`,
   },
+  ordinal_cut_separated: {
+    ru: `Проверка пропорциональности, {cuts}: вся группа оказалась по одну сторону порога, поэтому отдельный наклон не оценить (в таблице прочерк). На основную модель это не влияет.`,
+    en: `Proportionality check, {cuts}: a whole group lies on one side of the cut, so a separate slope cannot be estimated (a dash in the table). The main model is not affected.`,
+    pt: `Verificação da proporcionalidade, {cuts}: um grupo inteiro fica de um só lado do limiar, pelo que não se pode estimar um declive separado (traço na tabela). O modelo principal não é afetado.`,
+  },
   glm_confounded: {
     ru: `Фактор полностью совпадает с другими членами модели, отдельно его влияние не оценить: {terms}.`,
     en: `The factor coincides completely with other terms of the model, so its own effect cannot be estimated: {terms}.`,

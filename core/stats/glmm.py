@@ -29,6 +29,7 @@ from scipy import sparse, stats
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import _frame, _label
+from core.stats.basis import orthonormal
 from core.stats.factorial import _new_result
 from core.stats.glm import (
     Model,
@@ -51,7 +52,6 @@ from core.stats.glmm_engine import (
     fit_scaled,
     inverse_link,
     laplace,
-    scaling_matrix,
 )
 from core.stats.regression_checks import _transform_column
 
@@ -144,7 +144,7 @@ def variance_tests(d: GLMMData, fit: dict, glm_beta: np.ndarray, n_agq: int) -> 
     """−2ℓ моделей без каждого случайного члена (один член — обычная GLM)."""
     if len(d.groups) == 1:
         return [null_m2ll(d, glm_beta)]
-    xs, m = scaling_matrix(d.x)
+    xs, m = orthonormal(d.x)
     out = []
     for k in range(len(d.groups)):
         sub = _drop(d, k)

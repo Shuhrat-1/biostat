@@ -60,11 +60,18 @@ def reml_fit(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray]) -> dict:
         new = _safe_step(theta, step, vs)
         if new is None:
             break
-        if np.max(np.abs(new - theta)) < _TOL * max(1.0, np.max(np.abs(theta))):
+        # Мерится полный шаг: урезанный у границы, где V вырождается, мал сам по себе, а максимума там нет.
+        if np.max(np.abs(step)) < _TOL * max(1.0, np.max(np.abs(theta))):
             theta, converged = new, True
             break
         theta = new
-    return _finish(y, x, vs, theta, converged and it < _MAX_ITER)
+    return _finish(y, x, vs, theta, converged and not _singular(theta, vs))
+
+
+def _singular(theta: np.ndarray, vs: list[np.ndarray]) -> bool:
+    """V вырождена: отрицательная компонента дошла до границы, правдоподобие там не ограничено."""
+    values = np.linalg.eigvalsh(sum(t * v for t, v in zip(theta, vs)))
+    return bool(values[0] < 1e-9 * values.mean())
 
 
 def _safe_step(theta: np.ndarray, step: np.ndarray, vs: list[np.ndarray]) -> np.ndarray | None:

@@ -10,6 +10,7 @@ import pytest
 import statsmodels.formula.api as smf
 
 from core.stats.mixed import mixed_model
+from core.stats.reml import reml_fit
 from tests.book_ch16_data import sosr_long
 from tests.test_designs import _competition
 
@@ -237,3 +238,13 @@ def test_selection_none_keeps_full_model_and_bad_option():
     assert len(r.parameters["fixed_effects"]) == 12  # [1] + L + 2Y + T + 2LY + LT + 2YT + 2LYT
     with pytest.raises(ValueError):
         _fse_covariate("forward")
+
+
+def test_reml_at_the_boundary_is_not_called_converged() -> None:
+    """Суммы групп равны: компонента уходит к −σ²/2, V вырождается, log L не ограничен — максимума нет."""
+    a = np.random.default_rng(0).normal(size=6)
+    z = np.kron(np.eye(6), np.ones((2, 1)))
+    y = np.c_[a, -a].ravel() + 3
+    assert not reml_fit(y, np.ones((12, 1)), [z @ z.T, np.eye(12)])["converged"]
+    y[::2] += np.repeat([0.3, -0.2], 3)
+    assert reml_fit(y, np.ones((12, 1)), [z @ z.T, np.eye(12)])["converged"]

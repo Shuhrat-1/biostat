@@ -28,6 +28,7 @@ from statsmodels.othermod.betareg import BetaModel
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _label
+from core.stats.basis import orthonormal
 from core.stats.factorial import _new_result
 from core.stats.glm import (
     _check_terms, _collect, _curve, _names, _raw_covariate, comparisons, covariate_predictions,
@@ -69,7 +70,8 @@ class BetaFit:
 def _beta_fit(y: np.ndarray, x: np.ndarray, link: sm.families.links.Link) -> dict:
     """МП-оценки: β среднего, ln ν; ковариация — обратная информация Фишера (как betareg);
     log L; μ̂. BFGS, затем уточнение Ньютоном."""
-    model = BetaModel(y, x, link=link)
+    z, back = orthonormal(x)
+    model = BetaModel(y, z, link=link)
     with warnings.catch_warnings(), np.errstate(all="ignore"):
         warnings.simplefilter("ignore")
         # Ньютон от стартовой точки statsmodels уходит в NaN или в чужой экстремум
@@ -80,10 +82,10 @@ def _beta_fit(y: np.ndarray, x: np.ndarray, link: sm.families.links.Link) -> dic
             res = first
     k = x.shape[1]
     params = np.asarray(res.params)
-    eta = x @ params[:k]
+    eta = z @ params[:k]
     mu = np.clip(np.asarray(link.inverse(eta)), 1e-12, 1 - 1e-12)
-    cov = np.linalg.pinv(fisher_information(x, mu, float(np.exp(params[k])), link))
-    return {"res": res, "beta": params[:k], "cov1": cov[:k, :k], "log_nu": float(params[k]),
+    cov = np.linalg.pinv(fisher_information(z, mu, float(np.exp(params[k])), link))
+    return {"beta": back @ params[:k], "cov1": back @ cov[:k, :k] @ back.T, "log_nu": float(params[k]),
             "log_nu_se": float(np.sqrt(cov[k, k])), "llf": float(res.llf), "k": k,
             "df": len(y) - k - 1, "x": x, "eta": eta, "mu": mu,
             "converged": _fit_ok(res)}

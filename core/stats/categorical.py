@@ -28,6 +28,7 @@ from statsmodels.tools.sm_exceptions import ConvergenceWarning
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label, _to_float
+from core.stats.basis import orthonormal
 from core.stats.factorial import _natural_order, _new_result
 from core.stats.glm import eligible, model_terms
 from core.stats.mixed import _column_label, fixed_design
@@ -191,18 +192,20 @@ def _ordered_fit(frame: pd.DataFrame, x: np.ndarray, link: str, k: int) -> dict:
     exog = x[:, 1:]
     if exog.shape[1] == 0:
         return _null_fit(frame, k)
-    res, converged = _settled_fit(OrderedModel(frame["y"].to_numpy(), exog, distr=link))
-    p = exog.shape[1]
+    z, back = orthonormal(x)
+    res, converged = _settled_fit(OrderedModel(frame["y"].to_numpy(), z[:, 1:], distr=link))
+    p, shift, back = exog.shape[1], back[0, 1:], back[1:, 1:]  # η = zγ = shift·γ + Xβ, β = back·γ
     raw, cov = np.asarray(res.params), _covariance(res)
-    if _separated(float(res.llf), cov, raw[:p], exog):
-        return {"beta": raw[:p], "llf": float(res.llf), "converged": converged,
+    beta = back @ raw[:p]
+    if _separated(float(res.llf), cov, raw[:p], z[:, 1:]):
+        return {"beta": beta, "llf": float(res.llf), "converged": converged,
                 "separated": True, "n_par": raw.size}
-    jac = np.zeros((k - 1, raw.size))  # θ1 = c1, θj = c1 + Σ exp(c_i)
-    jac[:, p] = 1.0
+    jac = np.zeros((k - 1, raw.size))  # θ1 = c1, θj = c1 + Σ exp(c_i), минус shift·γ
+    jac[:, :p], jac[:, p] = -shift, 1.0
     for j in range(1, k - 1):
         jac[j:, p + j] = np.exp(raw[p + j])
-    return {"beta": raw[:p], "cov_beta": cov[:p, :p], "theta": np.cumsum(
-        np.r_[raw[p], np.exp(raw[p + 1:])]), "cov_theta": jac @ cov @ jac.T,
+    return {"beta": beta, "cov_beta": back @ cov[:p, :p] @ back.T, "theta": np.cumsum(
+        np.r_[raw[p], np.exp(raw[p + 1:])]) - shift @ raw[:p], "cov_theta": jac @ cov @ jac.T,
         "llf": float(res.llf), "converged": converged, "separated": False, "n_par": raw.size}
 
 
@@ -248,9 +251,9 @@ def _separated(llf: float, cov: np.ndarray | None, beta: np.ndarray, exog: np.nd
 def _runaway(beta: np.ndarray, cov: np.ndarray, exog: np.ndarray) -> bool:
     """Коэффициент ушёл в бесконечность: огромные |β| и SE одновременно.
 
-    β и SE умножаются на размах столбца (у индикатора уровня он равен 1),
-    иначе признак зависел бы от единиц ковариаты: наклон на 1 моль/л
-    законно больше наклона на 1 мкмоль/л в миллион раз.
+    Столбцы ортонормированы, β и SE умножаются на их размах — признак не зависит ни от
+    единиц ковариаты, ни от начала отсчёта: при ковариате «год» и взаимодействии эффект
+    фактора относится к нулевому году, и там он законно огромен.
     """
     span = np.ptp(exog, axis=0)
     se = np.sqrt(np.abs(np.diag(cov))) * span
@@ -365,18 +368,33 @@ def _eta(model: Ordinal, fit: dict, setting: dict) -> float:
     return float(row @ fit["beta"])
 
 
-def _proportionality(model: Ordinal, fit: dict, names: dict[str, str]) -> list[dict]:
+def _lost_slopes(res: Any, back: np.ndarray) -> np.ndarray:
+    """Какие β бинарной модели ушли в бесконечность: их дисперсия почти вся — по направлениям с SE > 100.
+
+    План ортонормирован, поэтому такая SE означает только разделение, а не единицы ковариаты.
+    """
+    var, axes = np.linalg.eigh(np.asarray(res.cov_params()))
+    part = (back @ axes) ** 2 * np.maximum(var, 0.0)
+    return part[:, var > _RUNAWAY_SE ** 2].sum(axis=1) > 0.5 * part.sum(axis=1)
+
+
+def _proportionality(model: Ordinal, fit: dict, names: dict[str, str], order: list[str]) -> list[dict]:
     """Отдельные бинарные модели P(Y > k): близкие наклоны поддерживают пропорциональность."""
     family = sm.families.Binomial(link=sm.families.links.Logit() if model.link == "logit"
                                   else sm.families.links.Probit())
     labels = [r["term"] for r in _coefficients(model, fit, names, 0.05)]
-    out = []
+    out, (z, back) = [], orthonormal(fit["x"])
     for k in range(model.k - 1):
         y = (model.frame["y"] > k).astype(float).to_numpy()
         if y.min() == y.max():
             continue
-        res = sm.GLM(y, fit["x"], family=family).fit()
-        out.append({"cut": k + 1, "slopes": dict(zip(labels, np.asarray(res.params)[1:].tolist()))})
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # полное разделение: ниже оценка заменяется прочерком
+            res = sm.GLM(y, z, family=family).fit(maxiter=100, tol=1e-10)
+        beta, lost = back @ np.asarray(res.params), _lost_slopes(res, back)
+        beta[np.abs(beta) < 1e-10 * np.abs(beta[~lost]).max(initial=0)] = 0.0  # шум округления вместо нуля
+        out.append({"event": f"P(Y > {order[k]})", "key": k + 1,
+                    "slopes": {n: None if bad else float(b) for n, b, bad in zip(labels, beta[1:], lost[1:])}})
     return out
 
 
@@ -458,7 +476,11 @@ def _fill_ordinal(model: Ordinal, terms: list[tuple[str, ...]], names: dict[str,
                         **_lr(fit, model.fit([o for o in terms if o != t]))}
                        for t in eligible(terms)],
         "category_probabilities": _category_probs(model, fit, names, order),
-        "proportionality": _proportionality(model, fit, names)})
+        "proportionality": _proportionality(model, fit, names, order)})
+    lost = [r["event"] for r in result.parameters["proportionality"] if None in r["slopes"].values()]
+    if lost:
+        result.add_warning("ordinal_cut_separated", f"Проверка пропорциональности, {', '.join(lost)}: вся группа по одну "
+                           "сторону порога, отдельный наклон не оценить (прочерк).", Severity.INFO, params={"cuts": ", ".join(lost)})
     for row in coefs:
         result.estimates.append(Estimate(name=row["term"], value=row["estimate"],
                                          ci_lower=row["ci_lower"], ci_upper=row["ci_upper"],

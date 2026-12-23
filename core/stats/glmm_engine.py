@@ -14,7 +14,7 @@
   Лаплас.
 - (θ, β) — максимум приближённого правдоподобия: стадия 1 по θ с совместной
   модой (β, u) (как nAGQ = 0), стадия 2 по (θ, β) (L-BFGS-B, θ ≥ 0). X внутри
-  стандартизуется. Ковариация (θ, β) = 2·H⁻¹ численного гессиана −2ℓ (как
+  ортонормируется. Ковариация (θ, β) = 2·H⁻¹ численного гессиана −2ℓ (как
   use.hessian в lme4); условная (RX) — через дополнение Шура.
 
 Ни statsmodels, ни scipy не дают частотного GLMM, поэтому это собственный код
@@ -28,6 +28,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy import optimize, sparse, special, stats
 from scipy.sparse.linalg import splu
+
+from core.stats.basis import orthonormal
 
 _LINKS = ("logit", "probit", "cloglog", "log")
 _PIRLS_ITER = 60
@@ -275,20 +277,9 @@ def hessian_covariance(d: GLMMData, fit: dict) -> np.ndarray:
     return 2 * np.linalg.pinv(hess)
 
 
-def scaling_matrix(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """X_s со стандартизованными непостоянными столбцами и M: β = M·β_s (столбец 0 — [1])."""
-    centre = np.where(np.ptp(x, axis=0) > 0, x.mean(axis=0), 0.0)
-    scale = np.where(np.ptp(x, axis=0) > 0, x.std(axis=0), 1.0)
-    centre[0], scale[0] = 0.0, 1.0
-    xs = (x - centre) / scale
-    m = np.diag(1 / scale)
-    m[0, 1:] = -centre[1:] / scale[1:]
-    return xs, m
-
-
 def fit_scaled(d: GLMMData, beta0: np.ndarray, n_agq: int = 1) -> dict:
-    """Подгонка на стандартизованном X (устойчивость), оценки и ковариации — в исходной шкале."""
-    xs, m = scaling_matrix(d.x)
+    """Подгонка на ортонормированном X (устойчивость), оценки и ковариации — в исходной шкале."""
+    xs, m = orthonormal(d.x)
     ds = GLMMData(d.y, d.m, xs, d.z, d.groups, d.family, d.link, d.offset)
     fit = fit_glmm(ds, np.linalg.solve(m, beta0), n_agq)
     k = len(d.groups)

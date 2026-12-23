@@ -190,6 +190,19 @@ def test_ordinal_guards():
         ordinal_regression(["a", "b", "c"], factor_a=["x", "y", "x"], levels="a, b")
 
 
+def test_a_cut_with_a_whole_group_on_one_side_gives_a_dash() -> None:
+    """Группа целиком ниже порога: отдельный наклон уходит в бесконечность (сайт −5.28, R −6.44) — прочерк."""
+    score = ["low"] * 5 + ["mid"] * 7 + ["low"] * 3 + ["mid"] * 4 + ["high"] * 5
+    group = ["a"] * 12 + ["b"] * 12
+    for link in ("logit", "probit"):
+        res = ordinal_regression(score, factor_a=group, levels="low, mid, high", link=link)
+        first, second = (list(r["slopes"].values()) for r in res.parameters["proportionality"])
+        assert np.isfinite(first[0]) and second == [None]
+        warned = [w for w in res.warnings if w.code == "ordinal_cut_separated"]
+        assert len(warned) == 1 and warned[0].params == {"cuts": "P(Y > mid)"}
+    assert "ordinal_cut_separated" not in {w.code for w in _ordinal().warnings}
+
+
 # --- Отрицательная биномиальная и нулевое раздувание --------------------------------
 
 

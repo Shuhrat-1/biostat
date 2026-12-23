@@ -246,7 +246,7 @@ const TITLES: Record<Lang, Dict> = {
 
 const COLUMNS: Record<Lang, Dict> = {
   ru: {
-    time: "Время", at_risk: "Под риском", events: "Событий", censored: "Без события", survival: "S(t)",
+    time: "Время", at_risk: "Под риском", event: "Порог", events: "Событий", censored: "Без события", survival: "S(t)",
     median: "Медиана", median_lower: "Медиана: ДИ, нижняя", median_upper: "Медиана: ДИ, верхняя",
     rmst: "Среднее до τ", rmst_se: "Среднее до τ: SE", rmst_lower: "Среднее до τ: ДИ, нижняя", rmst_upper: "Среднее до τ: ДИ, верхняя",
     hr: "HR", coef: "β", direction: "Направление",
@@ -324,7 +324,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "df делянки",
   },
   en: {
-    time: "Time", at_risk: "At risk", events: "Events", censored: "No event", survival: "S(t)",
+    time: "Time", at_risk: "At risk", event: "Cut", events: "Events", censored: "No event", survival: "S(t)",
     median: "Median", median_lower: "Median: CI, lower", median_upper: "Median: CI, upper",
     rmst: "Mean up to τ", rmst_se: "Mean up to τ: SE", rmst_lower: "Mean up to τ: CI, lower", rmst_upper: "Mean up to τ: CI, upper",
     hr: "HR", coef: "β", direction: "Direction",
@@ -402,7 +402,7 @@ const COLUMNS: Record<Lang, Dict> = {
     df_unit: "Plot df",
   },
   pt: {
-    time: "Tempo", at_risk: "Em risco", events: "Eventos", censored: "Sem evento", survival: "S(t)",
+    time: "Tempo", at_risk: "Em risco", event: "Limiar", events: "Eventos", censored: "Sem evento", survival: "S(t)",
     median: "Mediana", median_lower: "Mediana: IC, inferior", median_upper: "Mediana: IC, superior",
     rmst: "Média até τ", rmst_se: "Média até τ: SE", rmst_lower: "Média até τ: IC, inferior", rmst_upper: "Média até τ: IC, superior",
     hr: "HR", coef: "β", direction: "Direção",
