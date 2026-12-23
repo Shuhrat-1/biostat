@@ -214,19 +214,26 @@ def compare(chosen: list[str]) -> int:
 _RUN_ALL = '''# Сверка BioStat с R: запустите в этой папке. Итог — @RESULT@; его читает tools/r_check.py --accept.
 files <- c(@FILES@)
 result <- NULL
+details <- NULL
 for (f in files) {
   cat("\\n==========", f, "==========\\n")
   e <- new.env(parent = parent.env(globalenv()))  # каждый файл — в чистом окружении
-  failed <- tryCatch({ source(f, encoding = "UTF-8", local = e); FALSE },
-                     error = function(x) { cat("ОШИБКА:", conditionMessage(x), "\\n"); TRUE })
+  stopped <- tryCatch({ source(f, encoding = "UTF-8", local = e); "" }, error = function(x) conditionMessage(x))
+  failed <- nzchar(stopped)
+  if (failed) cat("ОШИБКА:", stopped, "\\n")
   ok <- vapply(e$CHECKS, function(x) isTRUE(x[[5]]), NA)
+  details <- c(details, lapply(e$CHECKS[!ok], function(x) paste0(f, ", прогон ", x[[1]], ", ", x[[2]], ": BioStat ", x[[3]], ", R ", x[[4]])),
+               if (failed) paste0(f, " остановился после ", length(ok), " проверок: ", stopped))
   result <- rbind(result, data.frame(file = f, md5 = unname(tools::md5sum(f)), checks = length(ok), mismatches = sum(!ok) + failed,
                                      r = paste(R.version$major, R.version$minor, sep = "."), date = format(Sys.Date())))
 }
 write.table(result, "@RESULT@", sep = "\\t", quote = FALSE, row.names = FALSE)
 bad <- result[result$mismatches > 0 | result$checks == 0, ]
 cat("\\n==========\\nФайлов:", nrow(result), " чисел:", sum(result$checks), " не совпало:", sum(result$mismatches), "\\n")
-if (nrow(bad)) print(bad[, c("file", "checks", "mismatches")], row.names = FALSE) else cat("Все числа совпали с BioStat.\\n")
+if (nrow(bad)) {
+  print(bad[, c("file", "checks", "mismatches")], row.names = FALSE)
+  cat("", unlist(details), sep = "\\n")
+} else cat("Все числа совпали с BioStat.\\n")
 '''
 
 

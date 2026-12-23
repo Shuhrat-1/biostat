@@ -2,6 +2,9 @@
 
 RT: dict[str, dict] = {
     "ru": {
+        "lme4_units": "отклик в очень мелких или крупных единицах: lme4 подгоняет его неточно, сверка с ним пропущена",
+        "poly_predict": "предсказания — по ортогональному базису: на степенях «года» predict() останавливается как на вырожденной матрице",
+        "tukey_either": "строка «b-a» или «a-b»: порядок уровней в R и на сайте может различаться",
         "alpha_no_blocks": "дисперсия блоков не больше нуля: на сайте модель без блоков, σ² блока = 0",
         "pirls": "tolPwrss — точность поиска условной моды: с обычной 1e-7 lme4 останавливается чуть раньше максимума",
         "eta": "предиктор η",
@@ -161,6 +164,9 @@ RT: dict[str, dict] = {
         "emm_sign": "emmeans: estimate = A − B; в BioStat разность B − A, поэтому знак минус",
     },
     "en": {
+        "lme4_units": "the response is in very small or large units: lme4 fits it imprecisely, so that comparison is skipped",
+        "poly_predict": "predictions use the orthogonal basis: on powers of a year predict() stops with a singular matrix",
+        "tukey_either": "row “b-a” or “a-b”: the level order in R and on the site may differ",
         "alpha_no_blocks": "the block variance is not above zero: the site uses the model without blocks, block σ² = 0",
         "pirls": "tolPwrss is the precision of the conditional mode: with the default 1e-7 lme4 stops slightly before the maximum",
         "eta": "predictor η",
@@ -320,6 +326,9 @@ RT: dict[str, dict] = {
         "emm_sign": "emmeans: estimate = A − B; BioStat reports B − A, hence the minus sign",
     },
     "pt": {
+        "lme4_units": "a resposta está em unidades muito pequenas ou grandes: o lme4 ajusta-a com pouca precisão, por isso essa comparação é omitida",
+        "poly_predict": "as previsões usam a base ortogonal: com potências do ano o predict() para com matriz singular",
+        "tukey_either": "linha «b-a» ou «a-b»: a ordem dos níveis no R e no site pode diferir",
         "alpha_no_blocks": "a variância dos blocos não é maior do que zero: o site usa o modelo sem blocos, σ² do bloco = 0",
         "pirls": "tolPwrss é a precisão da moda condicional: com o valor habitual 1e-7 o lme4 para um pouco antes do máximo",
         "eta": "preditor η",

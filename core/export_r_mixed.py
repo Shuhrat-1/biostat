@@ -18,21 +18,22 @@ Lines = list[str] | None
 _FIXED = {"A": "factor_a", "B": "factor_b", "C": "factor_c"}
 _STRATA = {"s1": "stratum_1", "s2": "stratum_2", "s3": "stratum_3"}
 
-REML_R = """reml <- function(y, X, S) {  # V = Σ θ_k S_k; шаг Фишера по REML, θ_k < 0 допустима, пока V положительно определена
+REML_R = """inv_sc <- function(A) { s <- 1 / sqrt(diag(A)); s * t(s * solve(s * t(s * A))) }  # solve() в исходных единицах 1e-9 счёл бы матрицу вырожденной
+reml <- function(y, X, S) {  # V = Σ θ_k S_k; шаг Фишера по REML, θ_k < 0 допустима, пока V положительно определена
   inv <- function(th) { R <- tryCatch(chol(Reduce(`+`, Map(`*`, th, S))), error = function(e) NULL); if (is.null(R)) NULL else chol2inv(R) }
   th <- rep(mean((y - mean(y))^2) / length(S), length(S)); m <- seq_along(S)
-  state <- function(th) { Vi <- inv(th); F <- solve(crossprod(X, Vi %*% X)); W <- Vi %*% X; list(Vi = Vi, F = F, P = Vi - W %*% F %*% t(W)) }
+  state <- function(th) { Vi <- inv(th); F <- inv_sc(crossprod(X, Vi %*% X)); W <- Vi %*% X; list(Vi = Vi, F = F, P = Vi - W %*% F %*% t(W)) }
   for (step in 1:200) {
     s <- state(th); py <- c(s$P %*% y); PS <- lapply(S, function(v) s$P %*% v)
     g <- sapply(m, function(k) (sum(py * (S[[k]] %*% py)) - sum(diag(PS[[k]]))) / 2); I <- outer(m, m, Vectorize(function(a, b) sum(PS[[a]] * t(PS[[b]])) / 2))
     d <- solve(I, g); while (th[length(th)] + d[length(d)] <= 0 || is.null(inv(th + d))) d <- d / 2
-    th <- th + d; if (max(abs(d)) < 1e-11 * max(1, abs(th))) break
+    th <- th + d; if (max(abs(d)) < 1e-11 * max(var(y), abs(th))) break
   }
   s <- state(th); py <- c(s$P %*% y); q <- lapply(S, function(v) c(v %*% py))
   AI <- outer(m, m, Vectorize(function(a, b) c(q[[a]] %*% s$P %*% q[[b]]) / 2))  # средняя информация — SE компонент, как в GenStat
   c(s, list(theta = th, AI = AI, X = X, b = setNames(c(s$F %*% crossprod(X, s$Vi %*% y)), colnames(X)), py = py))
 }
-gls <- function(fit, y, X) { F <- solve(crossprod(X, fit$Vi %*% X)); fit$X <- X; fit$F <- F; fit$b <- setNames(c(F %*% crossprod(X, fit$Vi %*% y)), colnames(X)); fit }
+gls <- function(fit, y, X) { F <- inv_sc(crossprod(X, fit$Vi %*% X)); fit$X <- X; fit$F <- F; fit$b <- setNames(c(F %*% crossprod(X, fit$Vi %*% y)), colnames(X)); fit }
 wald <- function(fit, S, j) {  # F = W/q и df знаменателя по Кенварду–Роджеру (1997)
   if (!length(j)) return(c(F = NA, ddf = NA, p = NA))
   b <- fit$b[j]; q <- length(j); f <- c(b %*% solve(fit$F[j, j], b)) / q; W <- solve(fit$AI); r <- seq_along(S)
@@ -127,7 +128,7 @@ def _blups(ctx: Ctx, par: dict, strata: list[str]) -> list[str]:
     """eBLUP уровней и ошибка предсказания: первые 12 уровней каждого члена."""
     lines, table = [], par.get("blup_table") or []
     for i, comp in enumerate(par["variance_components"][:len(strata)], start=1):
-        rows = [{**r, "term": r["level"], "se": max(r["se"], 1e-6)} for r in table if r["term"] == comp["term"]][:12]
+        rows = [{**r, "term": r["level"], "se": max(r["se"], 1e-300)} for r in table if r["term"] == comp["term"]][:12]
         if rows:
             lines += [f"u <- fit$theta[{i}] * crossprod(Z[[{i}]], fit$py); s <- sqrt(pmax(fit$theta[{i}] - fit$theta[{i}]^2 * colSums(Z[[{i}]] * (fit$P %*% Z[[{i}]])), 0)); nm <- levels(U[[{i}]])",
                       _vector(ctx, f"BLUP, {comp['term']}", {r["term"]: r["blup"] for r in rows}, "setNames(c(u), nm)", {r["term"]: _abs(r["blup"], 1e-5 * max(abs(x["blup"]) for x in rows)) for r in rows})]
@@ -141,6 +142,8 @@ def _by_lme4(ctx: Ctx, par: dict, plan: Plan, terms: list[Term], strata: list[st
     comps, total = par["variance_components"], sum(abs(r["estimate"]) for r in par["variance_components"])
     if min(r["estimate"] for r in comps) < 1e-3 * total:
         return [f"# {ctx.t['no_lme4']}"]
+    if not 1e-8 < total < 1e8:
+        return [f"# {ctx.t['lme4_units']}"]
     ctx.packages.add("lme4")
     groups = _nested(strata)
     known = plan.coef_names(terms)

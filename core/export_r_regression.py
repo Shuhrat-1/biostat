@@ -254,7 +254,9 @@ def _polynomial(run: dict, ctx: Ctx) -> Lines:
                   _vector(ctx, "", _key(rows, "estimate"), "setNames(unname(z[, 1]), nm)", tol), _vector(ctx, "SE", _key(rows, "se"), "setNames(unname(z[, 2]), nm)", tol)]
     if par["vif"] and par["basis"] != "orthogonal":
         v = "k$x - mean(k$x)" if par["basis"] == "centred" else "k$x"
-        lines += [f"nm <- {_vec([r['variable'] for r in par['vif']])}", _vector(ctx, "VIF", _key(par["vif"], "vif", "variable"), f"setNames(diag(solve(cor(outer({v}, 1:{q}, \"^\")), tol = 1e-20)), nm)", max(tol, 1e-5))]
+        lines += [f"z <- lm(y ~ poly({v}, {q}, raw = TRUE), data = k, tol = 1e-14); nm <- {_vec([r['variable'] for r in par['vif']])}",
+                  _vector(ctx, "VIF", _key(par["vif"], "vif", "variable"), f"setNames(unname(diag(vcov(z))[-1]) / sigma(z)^2 * colSums(scale(outer({v}, 1:{q}, \"^\"), scale = FALSE)^2), nm)", max(tol, 1e-5))]
+    lines.append(f"fit <- o  # {ctx.t['poly_predict']}")
     return lines + _predictions(ctx, par["predictions"], alpha, f"data.frame(x = {_points(par['predictions'])})") + _curve(ctx, par, alpha)
 
 

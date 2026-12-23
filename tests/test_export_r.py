@@ -437,6 +437,25 @@ def _golden_script(name: str) -> str:
     return r_check.script(name, r_check.load(name))
 
 
+def test_pairs_are_found_whatever_r_calls_them() -> None:
+    """Дозы 0, 40: emmeans пишет «доза0 - доза40»; N40 и N120: порядок уровней в TukeyHSD не тот, что на сайте."""
+    names = 'pr$contrast <- combn(as.character(as.data.frame(em)[[1]]), 2, paste, collapse = " - ")'
+    assert names in _golden_script("h_rcbd") and "combn(as.character(paste(gr[[1]], gr[[2]]))" in _golden_script("h_strip")
+    tukey = _golden_script("h_groups")
+    assert 'tk_of("N120", "N40", "diff")' in tukey and 'tk["' not in tukey
+
+
+def test_polynomial_predictions_use_the_orthogonal_basis() -> None:
+    """predict() по степеням «года» останавливался: «singular matrix»; VIF — без обращения матрицы корреляций."""
+    text = _golden_script("g_years")
+    assert text.index("fit <- o") < text.index("pr <- pred(fit") and "solve(cor(outer" not in text
+
+
+def test_reml_in_r_does_not_depend_on_the_units_of_the_response() -> None:
+    text = _golden_script("g_units")
+    assert "inv_sc(crossprod(X, Vi %*% X))" in text and "max(1, abs(th))" not in text and "= 1e-06, \"2\" = 1e-06" not in text
+
+
 def test_a_lattice_without_block_variance_is_checked_against_lm() -> None:
     text = _golden_script("h_lattice_gaps")
     assert "lme4::lmer" not in text and "σ² блока = 0" in text

@@ -186,6 +186,7 @@ def _strip_sed(res: dict, c: dict, ctx: Ctx) -> list[str]:
     out = ['if (requireNamespace("lmerTest", quietly = TRUE) && requireNamespace("emmeans", quietly = TRUE)) {',
            f"  m <- lmerTest::lmer({y} ~ {k} + {a} * {b} + (1 | {k}:{a}) + (1 | {k}:{b}), data = d)",
            f"  pr <- as.data.frame(pairs(emmeans::emmeans(m, ~ {a} * {b}, lmer.df = \"satterthwaite\"), adjust = \"none\"))",
+           f"  gr <- as.data.frame(emmeans::emmeans(m, ~ {a} * {b}, lmer.df = \"satterthwaite\")); " + _pair_names("paste(gr[[1]], gr[[2]])"),
            "  print(pr[1:6, ])"]
     for kind, contrast in pairs.items():
         row = f"pr$contrast == {_str(contrast)}"
@@ -473,13 +474,16 @@ def _tukey(run: dict, ctx: Ctx) -> list[str] | None:
     res, c = run["result"], run["columns"]
     alpha = float((run.get("params") or {}).get("alpha", 0.05))
     lines = [f"fit <- aov({_col(c['value'])} ~ {_col(c['group'])}, data = d)",
-             f"tk <- TukeyHSD(fit, conf.level = {1 - alpha:g})[[1]]", f"# {ctx.t['tukey_rows']}", "print(tk)"]
+             f"tk <- TukeyHSD(fit, conf.level = {1 - alpha:g})[[1]]", f"# {ctx.t['tukey_rows']}", "print(tk)",
+             f"tk_of <- function(a, b, what) {{  # {ctx.t['tukey_either']}",
+             "  r <- match(c(paste0(b, \"-\", a), paste0(a, \"-\", b)), rownames(tk)); if (what == \"P\") return(tk[na.omit(r), \"p adj\"])",
+             "  if (is.na(r[1])) -tk[r[2], \"diff\"] else tk[r[1], \"diff\"]", "}"]
     for row in res["parameters"].get("comparisons") or []:
-        name, pair = f'{row["group2"]}-{row["group1"]}', f"{row['group1']}–{row['group2']}"
-        lines += [ctx.check(f"{pair}: {ctx.t['diff']}", row["mean_diff"], f"tk[{_str(name)}, \"diff\"]"),
-                  ctx.check_p(f"{pair}: P", row["p_adj"], f"tk[{_str(name)}, \"p adj\"]", tol=1e-4,
+        pair, of = f"{row['group1']}–{row['group2']}", f"tk_of({_str(row['group1'])}, {_str(row['group2'])}, "
+        lines += [ctx.check(f"{pair}: {ctx.t['diff']}", row["mean_diff"], f"{of}\"diff\")"),
+                  ctx.check_p(f"{pair}: P", row["p_adj"], f"{of}\"P\")", tol=1e-4,
                               note=ctx.t["ptukey"])]
-    return lines if len(lines) > 4 else None
+    return lines if len(lines) > 8 else None
 
 
 _ADJUST = {"tukey": "tukey", "holm": "holm", "bonferroni": "bonferroni", "fdr": "BH", "lsd": "none"}
@@ -540,7 +544,8 @@ def _comparisons(run: dict, ctx: Ctx) -> list[str] | None:
     block = f"{_col(c['block'])} + " if c.get("block") else ""
     lines = [f"fit <- aov({_col(c['value'])} ~ {block}{_col(c['group'])}, data = d)",
              f"em <- emmeans::emmeans(fit, {_str(c['group'])})",
-             f"pr <- as.data.frame(pairs(em, adjust = {_str(adjust)}))", f"# {ctx.t['emm_sign']}", "print(pr)"]
+             f"pr <- as.data.frame(pairs(em, adjust = {_str(adjust)}))",
+             _pair_names("as.data.frame(em)[[1]]"), f"# {ctx.t['emm_sign']}", "print(pr)"]
     for row in res["parameters"].get("comparisons") or []:
         pick = f'pr$contrast == {_str(row["group1"] + " - " + row["group2"])}'
         pair = f"{row['group1']}–{row['group2']}"
@@ -548,7 +553,7 @@ def _comparisons(run: dict, ctx: Ctx) -> list[str] | None:
                   ctx.check(f"{pair}: SED", row["sed"], f"pr$SE[{pick}]"),
                   ctx.check_p(f"{pair}: P", row["p_adjusted"], f"pr$p.value[{pick}]", tol=1e-4,
                               note=ctx.t["ptukey"] if adjust == "tukey" else "")]
-    return lines if len(lines) > 5 else None
+    return lines if len(lines) > 6 else None
 
 
 _P_ADJUST = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "BH"}
