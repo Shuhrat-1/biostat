@@ -24,9 +24,9 @@ from scipy import optimize, stats
 from scipy.interpolate import BSpline
 from statsmodels.nonparametric.smoothers_lowess import lowess
 
+from core.numtext import parse_numbers
 from core.report.schema import Severity, StatResult
 from core.stats.curves import _finish, _prepare, fit_basis
-from core.stats.linear_regression import parse_numbers
 
 SMOOTHERS = ("bspline", "smoothing_spline", "loess")
 _GRID = 101

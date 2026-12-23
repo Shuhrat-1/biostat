@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from core.numtext import plain_number
 from core.report.schema import Severity, StatResult
 from core.validation.types import is_missing, parse_number
 
@@ -33,7 +34,7 @@ def bland_altman(table: Any, rater_a: str, rater_b: str, unit: str | None = None
         raise ValueError(f"scale ∈ {SCALES}")
     if rater_a == rater_b:
         raise ValueError("Выберите две разные колонки: по одной на способ измерения")
-    allowed = parse_number(str(limit).replace(",", "."), ".") if str(limit).strip() else None
+    allowed = plain_number(limit) if str(limit).strip() else None
     if str(limit).strip() and (allowed is None or allowed <= 0):
         raise ValueError(f"Допустимая разница «{limit}» должна быть числом больше нуля")
     result = StatResult(method="bland_altman")

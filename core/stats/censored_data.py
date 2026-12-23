@@ -14,9 +14,9 @@ from typing import Any
 
 import numpy as np
 
+from core.numtext import parse_numbers
 from core.report.schema import Severity, StatResult
 from core.stats.levels import natural_key
-from core.stats.linear_regression import parse_numbers
 from core.stats.survival import _EVENT_WORDS, _NO_EVENT_WORDS
 from core.validation.types import below_limit, is_missing, parse_number
 

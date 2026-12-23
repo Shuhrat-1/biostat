@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+import io
+
+import pytest
+
 from core.validation.dialect import (
     detect_decimal,
     detect_delimiter,
@@ -10,6 +15,7 @@ from core.validation.dialect import (
     detect_header,
     _is_utf8,
 )
+from core.validation.parser import parse_file
 
 # Европейский экспорт из Excel: ; как разделитель, запятая десятичная.
 EU_CSV = "культура;урожай;площадь\nпшеница;5,2;120\nячмень;4,8;95\nовёс;3,9;80\n"
@@ -144,3 +150,36 @@ def test_utf8_cut_inside_a_character_at_the_sniff_limit_is_still_utf8():
     raw = ("xy\n" + "да\n" * 40000).encode("utf-8")
     assert raw[65535] == 0xD0  # граница выборки 64 КБ режет «а» пополам
     assert detect_encoding(raw)[0] == "utf-8"
+
+
+@pytest.mark.parametrize("names", [("длина", "ширина"), ("длина, мм", "ширина, мм"), ("масса; г", "n"), ("x", "y, z")])
+@pytest.mark.parametrize("decimal", [".", ","])
+@pytest.mark.parametrize("delimiter", ["\t", ";", ","])
+@pytest.mark.parametrize("n_columns", [1, 2])
+def test_a_table_is_read_back_whatever_the_marks(names: tuple, decimal: str, delimiter: str, n_columns: int) -> None:
+    """Excel в русской и португальской локали: «;» или табуляция, десятичная запятая, запятая в заголовке.
+
+    Раньше «длина, мм ⇥ ширина, мм» с дробями через запятую резалось по запятым: 1,5 становилось 1.
+    """
+    if n_columns == 1 and "," in names[0] and decimal == "," and delimiter != ",":
+        pytest.skip("«длина, мм / 1,5» без кавычек читается и как два столбца целых: по файлу не решить")
+    rows = [(1.5, 20.25), (2.75, 3.5), (0.125, 14.0), (10.5, 7.25)]
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter=delimiter, lineterminator="\n")
+    writer.writerow(names[:n_columns])
+    writer.writerows([[str(v).replace(".", decimal) for v in row[:n_columns]] for row in rows])
+    table = parse_file(out.getvalue().encode())
+    assert table.header == list(names[:n_columns])
+    assert table.aligned_numeric(table.header) == [list(c) for c in zip(*rows)][:n_columns]
+    assert not table.warnings
+
+
+def test_a_column_of_decimals_without_quotes_is_one_column() -> None:
+    table = parse_file("длина\n1,5\n2,5\nн/д\n3,7\n".encode())
+    assert table.header == ["длина"] and table.numeric_column("длина") == [1.5, 2.5, 3.7]
+
+
+def test_only_thousand_like_commas_get_a_note() -> None:
+    tsv = parse_file("id\tдоход\nа\t1,234\nб\t12,500\n".encode())
+    assert [w["code"] for w in tsv.warnings] == ["comma_ambiguous"]
+    assert parse_file('id,доход\nа,"1,234"\nб,"12,500"\n'.encode()).dialect.decimal == "."

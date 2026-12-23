@@ -26,6 +26,7 @@ from scipy import stats
 from statsmodels.stats.anova import anova_lm
 from statsmodels.stats.multitest import multipletests
 
+from core.numtext import parse_assignments, plain_number
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import raw_powers
 from core.stats.blocking import _fill_residuals
@@ -167,11 +168,12 @@ def _parse_sets(body: str, levels: list[str]) -> np.ndarray:
 def _parse_pairs(body: str, levels: list[str]) -> np.ndarray:
     """«F1=0.5, F2=-0.5»: явные коэффициенты; не названные уровни — 0."""
     coefs = np.zeros(len(levels))
-    for item in (x for x in body.split(",") if x.strip()):
-        if "=" not in item:
-            raise ValueError(f"Ожидалось «уровень=коэффициент» или «… vs …»: «{item.strip()}»")
-        level, value = item.rsplit("=", 1)
-        coefs[_level_index(level, levels)] = float(value.replace(" ", ""))
+    try:
+        pairs = parse_assignments(body)
+    except ValueError:
+        raise ValueError(f"Ожидалось «уровень=коэффициент» или «… vs …»: «{body.strip()}»") from None
+    for level, value in pairs:
+        coefs[_level_index(level, levels)] = value
     return coefs
 
 
@@ -337,10 +339,10 @@ def orthogonal_polynomials(x: np.ndarray, n: np.ndarray, degree: int) -> np.ndar
 
 def _numeric_levels(levels: list[str]) -> np.ndarray:
     """Уровни как числа (десятичная запятая допустима); ValueError иначе."""
-    try:
-        return np.array([float(lv.replace(",", ".")) for lv in levels])
-    except ValueError as exc:
-        raise ValueError("Уровни фактора должны быть числами (дозы, концентрации)") from exc
+    values = [plain_number(lv) for lv in levels]
+    if None in values:
+        raise ValueError("Уровни фактора должны быть числами (дозы, концентрации)")
+    return np.array(values, float)
 
 
 def _trend_fits(x: np.ndarray, fit: dict, degree: int) -> list[dict]:

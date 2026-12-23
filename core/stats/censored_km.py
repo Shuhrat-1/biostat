@@ -18,10 +18,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from core.numtext import parse_numbers
 from core.report.schema import Severity, StatResult
 from core.stats.censored_data import note_counts, read_censored
 from core.stats.levels import natural_key
-from core.stats.linear_regression import parse_numbers
 from core.stats.survival import CORRECTIONS, TESTS, _pairs, crossing, g_rho_test, km_curve
 from core.validation.types import is_missing
 

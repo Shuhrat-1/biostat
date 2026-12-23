@@ -17,6 +17,7 @@ import pandas as pd
 import statsmodels.api as sm
 from scipy import stats
 
+from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.blocking import _fill_residuals
 from core.stats.factorial import _apply_transform, _new_result, _settings
@@ -28,15 +29,6 @@ _MIN_LOF_LEVELS = 3  # неадекватность проверяема, есл
 
 
 # --- Общие части --------------------------------------------------------------
-
-
-def parse_numbers(text: str) -> list[float]:
-    """Числа через «;» или пробел; запятая допускается как десятичный знак."""
-    parts = [p for chunk in (text or "").split(";") for p in chunk.split()]
-    try:
-        return [float(p.replace(",", ".")) for p in parts]
-    except ValueError as exc:
-        raise ValueError(f"Не удалось разобрать числа: {text!r}") from exc
 
 
 def _xy_frame(x: np.ndarray | list[float], y: np.ndarray | list[float]) -> tuple[pd.DataFrame, int]:

@@ -21,11 +21,11 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, raw_powers
 from core.stats.factorial import _new_result, _settings
 from core.stats.guards import no_residual, refuse_degenerate_line
-from core.stats.linear_regression import parse_numbers
 from core.stats.multiple_regression import goodness
 from core.stats.regression_checks import _indexed_frame, _transform_column
 

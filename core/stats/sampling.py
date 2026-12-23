@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from core.numtext import parse_assignments, to_floats
 from core.report.schema import Severity, StatResult
 from core.stats.power import power_t
 
@@ -25,12 +26,7 @@ _TARGET_POWER = 0.8          # обычная цель мощности (стр.
 
 def parse_components(text: str) -> list[tuple[str, float]]:
     """«Rep=0.005; Unit=0.0046; …» сверху вниз: блок, единица, подуровни."""
-    out = []
-    for part in [p for p in (text or "").replace(",", ";").split(";") if p.strip()]:
-        name, sep, value = part.partition("=")
-        if not sep:
-            raise ValueError(f"Ожидалось имя=значение: {part.strip()!r}")
-        out.append((name.strip(), float(value.replace(" ", ""))))
+    out = parse_assignments(text)
     if not 2 <= len(out) <= _MAX_LEVELS or any(v < 0 for _, v in out):
         raise ValueError(f"Нужно 2–{_MAX_LEVELS} неотрицательных компонент: блок, единица, …")
     return out
@@ -40,7 +36,8 @@ def parse_schemes(text: str, n_sub: int) -> list[list[int]]:
     """«60 3 2 2; 110 3 2 1» → [n_T, n_R, n_1 … n_k] для каждой схемы."""
     schemes = []
     for chunk in [c for c in (text or "").split(";") if c.strip()]:
-        nums = [int(float(v)) for v in chunk.replace(",", " ").split()]
+        given = to_floats(chunk.replace(",", " ").split())
+        nums = [int(v) if v == v and v == int(v) else 0 for v in given]  # дробное или не число — отказ ниже
         if len(nums) != 2 + n_sub or min(nums) < 1 or nums[0] < 2 or nums[1] < 2:
             raise ValueError(f"Схема {chunk.strip()!r}: нужно n_T ≥ 2, n_R ≥ 2 и {n_sub} "
                              "чисел подвыборки ≥ 1")

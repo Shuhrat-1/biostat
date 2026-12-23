@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import math
 import re
+
+from core.numtext import plain_number
 from datetime import date
 from typing import Any
 
@@ -162,11 +164,11 @@ def _equivalence(params: dict) -> dict | None:
 
 def _numeric_levels(means: dict) -> dict:
     """Уровни-дозы (полиномиальный контраст): ось x числовая."""
-    try:
-        for it in means["items"]:
-            it["x"] = float(it["label"].replace(",", "."))
-    except ValueError:
+    values = [plain_number(it["label"]) for it in means["items"]]
+    if None in values:
         return means
+    for it, value in zip(means["items"], values):
+        it["x"] = value
     return {**means, "numeric": True}
 
 

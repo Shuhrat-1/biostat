@@ -12,17 +12,25 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from dataclasses import dataclass, field
+from itertools import islice
 from typing import Any
 
 from charset_normalizer import from_bytes
 
+from core.numtext import parse_cell, plain_number
 from core.validation.messages import msg
+from core.validation.types import is_missing
 
 # Сколько байт читать для детекции — хватает и для больших файлов.
 _SNIFF_BYTES = 64 * 1024
 # Кандидаты в разделители в порядке приоритета при равенстве.
-_DELIMITERS = [",", ";", "\t", "|"]
+_DELIMITERS = ["\t", ";", "|", ","]
+# Строк, по которым судим о разделителях, и доля одинаковых строк для уверенного выбора.
+_LINES, _STABLE = 50, 0.8
+_QUOTED = re.compile(r'"[^"]*"')
+_COMMA_THOUSANDS = re.compile(r"[-+]?[1-9][0-9]{0,2}(?:,[0-9]{3})+")
 # Минимум строк, чтобы судить о стабильности числа колонок.
 _MIN_ROWS_FOR_STRUCTURE = 2
 
@@ -111,68 +119,76 @@ def _canonical_encoding(name: str) -> str:
 
 
 def detect_delimiter(text: str) -> tuple[str, float]:
-    """Определить разделитель колонок.
+    """Определить разделитель колонок и уверенность (доля строк с самым частым числом вхождений).
 
-    Считает, какой кандидат даёт наиболее стабильное число колонок
-    по строкам. Стабильность и служит мерой уверенности.
+    Запятая встречается и в числах («1,5»), и в заголовках («длина, мм»), поэтому табуляция, «;» и «|»,
+    которых в заголовке столько же, сколько в строках, важнее её. Запятые в кавычках не считаются.
     """
-    lines = [ln for ln in text.splitlines() if ln.strip()][:50]
+    lines = [_QUOTED.sub("", ln) for ln in text.splitlines() if ln.strip()][:_LINES]
     if not lines:
         return ",", 0.0
+    if _one_decimal_column(lines):
+        return "\t", 1.0
 
     best_delim, best_score, best_count = ",", 0.0, 1
     for delim in _DELIMITERS:
         counts = [ln.count(delim) for ln in lines]
-        if not any(counts):
-            continue
         # Стабильность: доля строк с самым частым числом вхождений.
         mode = max(set(counts), key=counts.count)
         if mode == 0:
             continue
         score = counts.count(mode) / len(counts)
+        if delim != "," and counts[0] == mode and score >= _STABLE:
+            return delim, score
         # При равном счёте предпочитаем разделитель с большим числом колонок.
         if score > best_score or (score == best_score and mode > best_count):
             best_delim, best_score, best_count = delim, score, mode
 
-    return best_delim, best_score
+    if best_score:
+        return best_delim, best_score
+    return ("\t" if "," in lines[0] else ","), 1.0  # одна колонка; запятая бывает только в заголовке «длина, мм»
+
+
+def _one_decimal_column(lines: list[str]) -> bool:
+    """Единственная колонка с десятичной запятой: заголовок без запятой, дальше только «1,5» и пропуски."""
+    body = [ln.strip() for ln in lines[1:] if not is_missing(ln)]
+    return (len(body) >= _MIN_ROWS_FOR_STRUCTURE and "," not in lines[0]
+            and any("," in ln for ln in body) and all(parse_cell(ln, ",") is not None for ln in body))
 
 
 def detect_decimal(text: str, delimiter: str) -> str:
     """Определить десятичный разделитель: точка или запятая.
 
-    Запятая как десятичный знак возможна только если она не занята
-    под разделитель колонок. Признак — числа вида ``5,2`` в ячейках.
+    Признак — числа вида ``5,2`` в ячейках. Если запятая разделяет колонки, числа с ней стоят в кавычках
+    («1,5» в выгрузке Google Sheets), а «1,234» там — скорее тысячи, чем дробь.
     """
-    if delimiter == ",":
-        return "."  # запятая занята под колонки
+    cells = _cells(text, delimiter)
+    commas = [c for c in cells if _looks_numeric(c, ",")]
+    dots = sum(_looks_numeric(c, ".") for c in cells if not _looks_numeric(c, ","))
+    if delimiter == "," and all(_COMMA_THOUSANDS.fullmatch(c) for c in commas):
+        return "."
+    return "," if len(commas) > dots else "."
 
-    comma_decimal = 0
-    dot_decimal = 0
-    for line in text.splitlines()[:50]:
-        for cell in line.split(delimiter):
-            cell = cell.strip().strip('"')
-            if _looks_numeric(cell, ","):
-                comma_decimal += 1
-            elif _looks_numeric(cell, "."):
-                dot_decimal += 1
 
-    return "," if comma_decimal > dot_decimal else "."
+def _cells(text: str, delimiter: str) -> list[str]:
+    """Ячейки первых строк; кавычки разобраны как в самом чтении файла."""
+    rows = csv.reader(io.StringIO(text), delimiter=delimiter)
+    return [cell.strip() for row in islice(rows, _LINES) for cell in row]
+
+
+def _comma_note(text: str, delimiter: str) -> list[dict[str, Any]]:
+    """Все числа с запятой вида «1,234»: дробь это или тысячи, по файлу не понять."""
+    commas = [c for c in _cells(text, delimiter) if _looks_numeric(c, ",")]
+    if not commas or not all(_COMMA_THOUSANDS.fullmatch(c) for c in commas):
+        return []
+    read = f"{parse_cell(commas[0], ','):g}"
+    return [msg("comma_ambiguous", f"Запятая в числах прочитана как десятичная: {commas[0]} = {read}. Если это разделитель "
+                "тысяч, убери её из файла", example=commas[0], read=read)]
 
 
 def _looks_numeric(cell: str, decimal: str) -> bool:
     """Похожа ли ячейка на число с указанным десятичным знаком."""
-    if not cell:
-        return False
-    candidate = cell.replace(decimal, ".", 1) if decimal != "." else cell
-    if decimal == "," and "," not in cell:
-        return False
-    if decimal == "." and "." not in cell:
-        return False
-    try:
-        float(candidate)
-    except ValueError:
-        return False
-    return True
+    return decimal in cell and parse_cell(cell, decimal) is not None
 
 
 def detect_header(text: str, delimiter: str) -> bool:
@@ -185,10 +201,7 @@ def detect_header(text: str, delimiter: str) -> bool:
     if len(lines) < _MIN_ROWS_FOR_STRUCTURE:
         return True  # одна строка — безопаснее считать заголовком
 
-    first = [c.strip().strip('"') for c in lines[0].split(delimiter)]
-    rest = [
-        [c.strip().strip('"') for c in ln.split(delimiter)] for ln in lines[1:]
-    ]
+    first, *rest = [[c.strip() for c in row] for row in csv.reader(lines, delimiter=delimiter)]
     if not first:
         return True
 
@@ -211,13 +224,7 @@ def detect_header(text: str, delimiter: str) -> bool:
 
 def _is_number(cell: str) -> bool:
     """Является ли ячейка числом (с точкой или запятой)."""
-    if not cell:
-        return False
-    try:
-        float(cell.replace(",", ".", 1))
-    except ValueError:
-        return False
-    return True
+    return plain_number(cell) is not None
 
 
 def detect_dialect(raw: bytes) -> DialectInfo:
@@ -260,6 +267,8 @@ def detect_dialect(raw: bytes) -> DialectInfo:
                           "Разделитель нестабилен по строкам — проверь предпросмотр"))
 
     decimal = detect_decimal(text, delimiter)
+    if decimal == ",":
+        notes.extend(_comma_note(text, delimiter))
     has_header = detect_header(text, delimiter)
     n_columns = _count_columns(text, delimiter)
 

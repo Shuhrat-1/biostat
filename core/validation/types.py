@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from core.numtext import dot_thousands, parse_cell, plain_number
 from core.validation.messages import msg
 
 # Общепринятые обозначения пропуска в биологических данных.
@@ -140,17 +141,9 @@ def parse_number(value: str, decimal: str = ".") -> float | None:
     """Разобрать число с учётом десятичного знака и разделителей тысяч.
 
     Понимает пробелы и неразрывные пробелы как разделители тысяч —
-    типичный результат экспорта из Excel («1 200,5»).
+    типичный результат экспорта из Excel («1 200,5»). Правила — core/numtext.py.
     """
-    text = value.strip().strip('"').replace("\xa0", "").replace(" ", "")
-    if not text:
-        return None
-    if decimal == ",":
-        text = text.replace(".", "").replace(",", ".")
-    try:
-        return float(text)
-    except ValueError:
-        return None
+    return parse_cell(value, decimal)
 
 
 def match_date_format(value: str) -> str | None:
@@ -228,6 +221,7 @@ def profile_column(
         _apply_forced_type(profile, present, force_type, numeric_ratio, decimal)
         _add_missing_issue(profile)
         _add_limit_issue(profile, present, decimal)
+        _add_mark_issues(profile, present, decimal)
         return profile
 
     if numeric_ratio >= _TYPE_THRESHOLD:
@@ -276,6 +270,7 @@ def profile_column(
 
     _add_missing_issue(profile)
     _add_limit_issue(profile, present, decimal)
+    _add_mark_issues(profile, present, decimal)
     return profile
 
 
@@ -293,6 +288,22 @@ def _non_numeric_cells(values: list[str], decimal: str,
     cells = [{"row": i, "value": v.strip()} for i, v in zip(numbers, values)
              if not is_missing(v) and parse_number(v, decimal) is None]
     return cells[:_MAX_EXAMPLES]
+
+
+def _add_mark_issues(profile: ColumnProfile, present: list[str], decimal: str) -> None:
+    """Числа с другим десятичным знаком (не прочитаны) и точка в роли разделителя тысяч (прочитана)."""
+    mark = "," if decimal == "." else "."
+    other = [v.strip() for v in present if mark in v and parse_number(v, decimal) is None and plain_number(v) is not None]
+    if other and (profile.detected_type == ColumnType.NUMERIC or len(other) > 0.3 * len(present)):
+        profile.issues.append(msg("other_decimal_mark", f"Ячеек с другим десятичным знаком: {len(other)} ({other[0]}), а в файле "
+                                  f"знак «{decimal}». Как числа они не прочитаны: исправь их в файле",
+                                  n=len(other), example=other[0], decimal=decimal))
+    dotted = [v.strip() for v in present if decimal == "," and dot_thousands(v)]
+    if dotted and profile.detected_type == ColumnType.NUMERIC:
+        read = str(int(parse_number(dotted[0], decimal)))
+        profile.issues.append(msg("dot_as_thousands", f"Точка прочитана как разделитель тысяч: {dotted[0]} = {read} (ячеек: "
+                                  f"{len(dotted)}). Если это десятичная точка, замени её запятой",
+                                  n=len(dotted), example=dotted[0], read=read))
 
 
 def _add_limit_issue(profile: ColumnProfile, present: list[str], decimal: str) -> None:

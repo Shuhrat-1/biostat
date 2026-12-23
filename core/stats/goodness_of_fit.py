@@ -18,24 +18,15 @@ import numpy as np
 from scipy import stats
 from statsmodels.stats.proportion import proportion_confint
 
+from core.numtext import plain_number, to_floats
 from core.report.schema import Severity, StatResult
 
 _MIN_EXPECTED = 5.0  # «консервативное правило» Witte, стр. 380
 
 
-def _to_float(values: list) -> np.ndarray:
-    out = np.full(len(values), np.nan)
-    for i, v in enumerate(values):
-        try:
-            out[i] = float(str(v).replace(",", "."))
-        except (TypeError, ValueError):
-            pass
-    return out
-
-
 def _counts(response: list, count: list | None) -> dict[str, float]:
     """Частоты категорий в порядке первого появления; пропуски — вон."""
-    w = np.ones(len(response)) if count is None else _to_float(count)
+    w = np.ones(len(response)) if count is None else np.array(to_floats(count))
     out: dict[str, float] = {}
     for v, wt in zip(response, w):
         label = "" if v is None else str(v).strip()
@@ -52,8 +43,8 @@ def parse_proportions(text: str) -> dict[str, float]:
         if "=" not in item:
             raise ValueError(f"Ожидалось «уровень=доля»: «{item}»")
         level, value = item.rsplit("=", 1)
-        share = float(value.strip().replace(",", "."))
-        if not share > 0:
+        share = plain_number(value)
+        if share is None or not share > 0:
             raise ValueError(f"Доля уровня «{level.strip()}» должна быть > 0")
         out[level.strip()] = share
     if len(out) < 2:

@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from core.numtext import to_floats
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares, matrix_rank
 from core.stats.factorial import _natural_order, _new_result, _settings
@@ -199,13 +200,7 @@ def group_lines(model: Terms, terms: list[tuple[str, ...]], fit: dict, treatment
 
 def _to_float(values: list) -> np.ndarray:
     """Строки и числа в float; нечисло → NaN (десятичная запятая допустима)."""
-    out = []
-    for v in values:
-        try:
-            out.append(float(str(v).replace(",", ".")) if v not in ("", None) else np.nan)
-        except ValueError:
-            out.append(np.nan)
-    return np.asarray(out, float)
+    return np.array(to_floats(values))
 
 
 def _frame(values: list[float], numeric: dict[str, list], factors: dict[str, list | None]

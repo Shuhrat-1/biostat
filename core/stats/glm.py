@@ -33,13 +33,13 @@ import statsmodels.api as sm
 from scipy import stats
 from statsmodels.tools.sm_exceptions import DomainWarning
 
+from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label
 from core.stats.factorial import _new_result
 from core.stats.glm_continuous import CONTINUOUS, tweedie_family, tweedie_profile
 from core.stats.guards import refuse_constant
 from core.stats.label_response import label_values, merge_notes
-from core.stats.linear_regression import parse_numbers
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
 

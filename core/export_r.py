@@ -23,8 +23,8 @@ from core.export_r_mixed import MIXED
 from core.export_r_models import MODELS
 from core.export_r_regression import REGRESSION
 from core.export_r_texts import RT
+from core.numtext import parse_numbers
 from core.stats.levels import natural_key
-from core.stats.linear_regression import parse_numbers
 from core.validation.parser import is_missing, parse_number
 
 LIMIT_METHODS = ("censored_regression", "censored_km")  # отклик с ячейками «<0.05»: в R разбирается текст

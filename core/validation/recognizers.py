@@ -17,6 +17,7 @@ from itertools import combinations
 import numpy as np
 from scipy import stats
 
+from core.numtext import plain_number
 from core.validation import column_names as names
 from core.validation.recognize import (
     HINT, STRONG, STRUCTURAL, Context, Signal, declare, rule,
@@ -1253,18 +1254,11 @@ def numeric_levels(ctx: Context) -> Signal | None:
     if trt is None:
         return None
     levels = _levels(ctx, trt)
-    numeric = [x for x in map(_to_float, levels) if x is not None]
+    numeric = [x for x in map(plain_number, levels) if x is not None]
     if len(levels) >= 3 and len(numeric) == len(levels) and not _code_like(numeric):
         return Signal("Уровни «{c}» — числа (дозы?): тренд по дозе вместо попарных"
                       " сравнений.", {"c": trt})
     return None
-
-
-def _to_float(text: str) -> float | None:
-    try:
-        return float(text.replace(",", "."))
-    except ValueError:
-        return None
 
 
 def _code_like(values: list[float]) -> bool:

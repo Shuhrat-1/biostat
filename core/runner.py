@@ -13,7 +13,21 @@ from typing import Any, Callable
 from core.report.schema import StatResult
 
 FIELD_SLOTS = ("field_row", "field_col")  # только для карты остатков, в расчёт не идут
+NUMBER_SLOTS = ("value", "count", "covariate", "trials", "exposure")  # числа, которые идут в метод по строкам
 NO_TABLE_KINDS = ("summary", "planning")
+
+
+def _numbers_as_text(table: Any, slots: list[str], columns: list[list[str]]) -> list[list[str]]:
+    """Числовые слоты среди меток — в виде «1234.5»: метод не знает десятичного знака файла («1.234» = 1234)."""
+    from core.numtext import parse_cell
+
+    out = []
+    for slot, cells in zip(slots, columns):
+        if slot in NUMBER_SLOTS:
+            numbers = [parse_cell(c, table.dialect.decimal) for c in cells]
+            cells = [c if v is None else repr(v) for c, v in zip(cells, numbers)]
+        out.append(cells)
+    return out
 
 
 def _many_groups(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
@@ -40,6 +54,7 @@ def _blocked(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> Sta
 def _structured(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
     slots = [k for k, v in cols.items() if k != "value" and v]
     values, factors = table.factor_columns(cols["value"], [cols[k] for k in slots])
+    factors = _numbers_as_text(table, slots, factors)
     if method in ("glm_analysis", "glmm_analysis") and all(v != v for v in values):
         # Отклик — метки («да/нет»): метод сам переводит две метки в 1/0 (параметр success).
         values = table.column_values(cols["value"])
@@ -47,9 +62,10 @@ def _structured(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> 
 
 
 def _categorical(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
-    # Все слоты — колонки меток по строкам; числа (частоты, ковариата) разбирает метод.
+    # Все слоты — колонки меток по строкам.
     slots = [k for k, v in cols.items() if v]
     _, factors = table.factor_columns(cols[slots[0]], [cols[k] for k in slots])
+    factors = _numbers_as_text(table, slots, factors)
     return fn(**dict(zip(slots, factors)), column_names={k: cols[k] for k in slots}, **kw)
 
 

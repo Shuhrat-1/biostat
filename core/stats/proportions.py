@@ -26,6 +26,7 @@ from statsmodels.stats.proportion import (
     proportions_ztest,
 )
 
+from core.numtext import plain_number, to_floats
 from core.report.schema import Severity, StatResult
 
 _ALTERNATIVES = ("two-sided", "less", "greater")
@@ -34,13 +35,7 @@ _SUCCESS_HINTS = ("1", "yes", "y", "true", "да", "sim", "s", "success", "+")
 
 
 def _to_float(values: list) -> np.ndarray:
-    out = np.full(len(values), np.nan)
-    for i, v in enumerate(values):
-        try:
-            out[i] = float(str(v).replace(",", "."))
-        except (TypeError, ValueError):
-            pass
-    return out
+    return np.array(to_floats(values))
 
 
 def _label(v: object) -> str:
@@ -51,10 +46,8 @@ def _label(v: object) -> str:
 def _natural(levels: list[str]) -> list[str]:
     """Числовые коды по значению, остальные по алфавиту."""
     def key(level: str) -> tuple[int, float, str]:
-        try:
-            return (0, float(level.replace(",", ".")), level)
-        except ValueError:
-            return (1, 0.0, level)
+        value = plain_number(level)
+        return (1, 0.0, level) if value is None else (0, value, level)
     return sorted(set(levels), key=key)
 
 

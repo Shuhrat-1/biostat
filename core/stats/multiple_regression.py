@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from core.numtext import parse_assignments
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _new_result, _settings
@@ -241,12 +242,7 @@ def correlation_rows(frame: pd.DataFrame, names: list[str], response: str) -> li
 
 def _parse_point(text: str, names: list[str]) -> dict[str, float]:
     """«Length=3.2, Hardness=-10» → словарь; все переменные модели обязательны."""
-    point = {}
-    for part in text.split(","):
-        key, sep, value = part.partition("=")
-        if not sep:
-            raise ValueError(f"Ожидалось имя=значение: {part.strip()!r}")
-        point[key.strip()] = float(value.strip())
+    point = dict(parse_assignments(text))
     missing = [n for n in names if n not in point]
     if missing:
         raise ValueError(f"Не заданы значения: {', '.join(missing)}")

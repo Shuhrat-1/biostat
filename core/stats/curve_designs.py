@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import (
     Terms,
@@ -34,7 +35,6 @@ from core.stats.ancova import (
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.curves import X_TRANSFORMS, x_transform
 from core.stats.factorial import _new_result, _settings
-from core.stats.linear_regression import parse_numbers
 from core.stats.nonlinear import CURVES, _finite_covariance, _start, note_far_origin, theta_steps
 from core.stats.regression_checks import _transform_column
 

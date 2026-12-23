@@ -23,9 +23,9 @@ import pandas as pd
 from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
+from core.numtext import parse_numbers
 from core.report.schema import Severity, StatResult
 from core.stats.levels import natural_key
-from core.stats.linear_regression import parse_numbers
 from core.stats.proportions import _to_float
 from core.validation import column_names
 

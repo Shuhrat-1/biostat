@@ -76,6 +76,16 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The numeric column has {n_bad} non-numeric values (row: value — {cells})`,
     pt: `A coluna numérica tem {n_bad} valores não numéricos (linha: valor — {cells})`,
   },
+  other_decimal_mark: {
+    ru: `Ячеек с другим десятичным знаком: {n} ({example}), а в файле знак «{decimal}». Как числа они не прочитаны: исправь их в файле.`,
+    en: `Cells with another decimal mark: {n} ({example}), while the file uses “{decimal}”. They were not read as numbers: fix them in the file.`,
+    pt: `Células com outro separador decimal: {n} ({example}), mas o ficheiro usa «{decimal}». Não foram lidas como números: corrija-as no ficheiro.`,
+  },
+  dot_as_thousands: {
+    ru: `Точка прочитана как разделитель тысяч: {example} = {read} (ячеек: {n}). Если это десятичная точка, замени её запятой.`,
+    en: `The dot was read as a thousands separator: {example} = {read} (cells: {n}). If it is a decimal point, replace it with a comma.`,
+    pt: `O ponto foi lido como separador de milhares: {example} = {read} (células: {n}). Se for um ponto decimal, substitua-o por uma vírgula.`,
+  },
   labels_differ_by_case: {
     ru: `Метки различаются только регистром: {labels}. В расчётах это разные группы.`,
     en: `Labels differ only by letter case: {labels}. They are treated as different groups.`,
@@ -1915,6 +1925,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     ru: `В таблице нет данных для анализа. Нужна хотя бы одна колонка с числами или две колонки категорий (например, сорт и степень поражения — для таблицы сопряжённости). Если числа распознались как текст — измените тип колонки в разделе «Детали по колонкам».`,
     en: `The table has nothing to analyze. It needs at least one column of numbers or two columns of categories (for example, variety and disease score, for a contingency table). If numbers were read as text, change the column type under "Column details".`,
     pt: `A tabela não tem dados para análise. É preciso pelo menos uma coluna de números ou duas colunas de categorias (por exemplo, variedade e grau de infeção, para uma tabela de contingência). Se os números foram lidos como texto, altere o tipo da coluna em "Detalhes das colunas".`,
+  },
+  comma_ambiguous: {
+    ru: `Запятая в числах прочитана как десятичная: {example} = {read}. Если это разделитель тысяч, убери её из файла.`,
+    en: `The comma in numbers was read as a decimal mark: {example} = {read}. If it separates thousands, remove it from the file.`,
+    pt: `A vírgula nos números foi lida como separador decimal: {example} = {read}. Se separar milhares, remova-a do ficheiro.`,
   },
   low_encoding_confidence: {
     ru: `Кодировка определена с низкой уверенностью — проверьте предпросмотр.`,

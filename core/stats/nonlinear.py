@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+from core.numtext import parse_assignments, parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.curves import (
@@ -30,7 +31,6 @@ from core.stats.curves import (
     polynomial_basis,
     x_transform,
 )
-from core.stats.linear_regression import parse_numbers
 from core.stats.multiple_regression import goodness
 
 _GRID = 101
@@ -257,11 +257,7 @@ def _parse_start(text: str, curve: Curve) -> np.ndarray | None:
     """«alpha=4; beta=-4; gamma=0.3» → вектор; пусто — автоматический подбор."""
     if not (text or "").strip():
         return None
-    values = {}
-    for part in text.replace(",", ";").split(";"):
-        key, sep, value = part.partition("=")
-        if sep:
-            values[key.strip()] = float(value)
+    values = dict(parse_assignments(text))
     missing = [n for n in curve.names if n not in values]
     if missing:
         raise ValueError(f"Начальные значения не заданы для: {', '.join(missing)}")

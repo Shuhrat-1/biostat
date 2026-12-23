@@ -39,7 +39,7 @@ export const CORE_ERRORS: Array<[ru: string, en: string, pt: string]> = [
   ["√ определён только для y + c ≥ 0", "√ is defined only for y + c ≥ 0", "√ só está definida para y + c ≥ 0"],
   ["logit определён для 0 < y < {1} (с учётом сдвига)", "logit is defined for 0 < y < {1} (with the shift included)", "logit está definido para 0 < y < {1} (com o deslocamento incluído)"],
   // Поля формы
-  ["Не удалось разобрать числа: {1}", "Could not read the numbers: {1}", "Não foi possível ler os números: {1}"],
+  ["Не удалось разобрать числа: {1}. Разделяйте их точкой с запятой: 3,5; 12", "Could not read the numbers: {1}. Separate them with a semicolon: 3.5; 12", "Não foi possível ler os números: {1}. Separe-os com ponto e vírgula: 3,5; 12"],
   ["Ожидалось имя=значение: {1}", "Expected name=value: {1}", "Esperava-se nome=valor: {1}"],
   ["Не заданы значения: {1}", "Values not given: {1}", "Valores não indicados: {1}"],
   ["Начальные значения не заданы для: {1}", "Starting values not given for: {1}", "Valores iniciais não indicados para: {1}"],

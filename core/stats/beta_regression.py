@@ -26,6 +26,7 @@ import statsmodels.api as sm
 from scipy import special, stats
 from statsmodels.othermod.betareg import BetaModel
 
+from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _label
 from core.stats.basis import orthonormal
@@ -35,7 +36,6 @@ from core.stats.glm import (
     eligible, factor_predictions, model_terms, note_confounded,
 )
 from core.stats.guards import refuse_constant
-from core.stats.linear_regression import parse_numbers
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.plotdata import qq_standard_normal
 from core.stats.regression_checks import _transform_column
