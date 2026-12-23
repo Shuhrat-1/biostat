@@ -255,19 +255,34 @@ _BEETLES = [0, 0, 0, 3, 0, 0, 7, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 12, 0, 2, 0, 0, 0
             0, 4, 0, 0, 15, 0, 0, 0, 6, 0, 0, 21]  # сценарий карты S37: 25 нулей из 36
 
 
-def test_degenerate_zinb_is_refused_not_reported():
-    """ZINB на 11 ненулевых счётах уходит в α < 0, π = 1, log L = nan и средние ~1e255.
+def test_zinb_finds_the_maximum_inside_and_refuses_the_boundary() -> None:
+    """У ловушек максимум есть (α = 0.31): до 22.12.2026 BFGS шагал в α < 0, и модель отклонялась зря.
 
-    Такие числа не показываются: отказ `count_fit_failed`, без оценок и средних; NB и ZIP
-    на тех же данных подгоняются.
+    Если разброс не больше пуассоновского, максимум ZINB лежит на границе α = 0 — отказ без чисел.
     """
     res = count_regression(_BEETLES, factor_a=_TRAP, model="zinb")
-    assert [w.code for w in res.warnings if w.severity == "error"] == ["count_fit_failed"]
-    assert res.estimates == [] and "factor_predictions" not in res.parameters
-    for model in ("negbin", "zip"):
-        ok = count_regression(_BEETLES, factor_a=_TRAP, model=model)
-        assert not [w for w in ok.warnings if w.severity == "error"]
-        assert np.isfinite(ok.statistics["loglik"])
+    zip_fit = count_regression(_BEETLES, factor_a=_TRAP, model="zip")
+    assert not res.warnings and res.parameters["nb_alpha"]["estimate"] == pytest.approx(0.3137, abs=1e-3)
+    assert res.statistics["loglik"] > zip_fit.statistics["loglik"] + 2
+    flat = [0] * 12 + [4, 5, 3, 4, 5, 4, 3, 5, 4, 4, 5, 3]
+    refused = count_regression(flat, factor_a=["a", "b"] * 12, model="zinb")
+    assert [w.code for w in refused.warnings if w.severity == "error"] == ["count_fit_failed"]
+    assert refused.estimates == [] and "factor_predictions" not in refused.parameters
+
+
+@pytest.mark.parametrize("model", ["poisson", "negbin", "zip", "zinb"])
+def test_units_and_origin_of_the_covariate_do_not_matter(model: str) -> None:
+    """Год 2000–2010 и миллионы вместо долей: log L, наклон и SE те же (раньше — остановка не в максимуме)."""
+    rng = np.random.default_rng(3)
+    x = rng.uniform(0, 1, 80)
+    y = np.where(rng.random(80) < 0.3, 0, rng.poisson(np.exp(1 + 0.8 * x))).astype(float).tolist()
+    base = count_regression(y, covariate=x.tolist(), model=model, interactions="no")
+    for scale, shift in ((1.0, 2000.0), (1e6, 0.0), (1e-6, 0.0), (1e3, 1e6)):
+        res = count_regression(y, covariate=(x * scale + shift).tolist(), model=model, interactions="no")
+        slope, ref = res.parameters["parameter_tests"][1], base.parameters["parameter_tests"][1]
+        assert res.statistics["loglik"] == pytest.approx(base.statistics["loglik"], abs=1e-6)
+        assert [slope["estimate"] * scale, slope["se"] * scale] == pytest.approx([ref["estimate"], ref["se"]], rel=1e-4)
+        assert "count_not_converged" not in {w.code for w in res.warnings}
 
 
 def test_a_found_maximum_is_not_reported_as_not_converged() -> None:
@@ -281,3 +296,23 @@ def test_a_found_maximum_is_not_reported_as_not_converged() -> None:
         y = rng.negative_binomial(2, 2 / (2 + mu)).astype(float)
         result = count_regression(y.tolist(), factor_a=group.tolist(), covariate=x.tolist(), model=["negbin", "zip"][i % 2], interactions="no")
         assert "count_not_converged" not in {w.code for w in result.warnings}, i
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e4])
+def test_zip_standard_errors_match_the_exact_information(scale: float) -> None:
+    """SE в ZIP — по точному гессиану log L; у statsmodels он приближённый, SE были занижены на 0.1–0.4 %."""
+    rng = np.random.default_rng(3)
+    x = rng.uniform(0, 1, 80)
+    y = np.where(rng.random(80) < 0.3, 0, rng.poisson(np.exp(1 + 0.8 * x))).astype(float)
+    res = count_regression(y.tolist(), covariate=(x * scale).tolist(), model="zip", interactions="no")
+    rows, zi = res.parameters["parameter_tests"], res.parameters["zero_inflation"]["pi"]
+
+    def loglik(b: np.ndarray) -> float:
+        mu, pi = np.exp(b[1] + b[2] * x), 1 / (1 + np.exp(-b[0]))
+        return float(np.where(y == 0, np.log(pi + (1 - pi) * np.exp(-mu)), np.log(1 - pi) + stats.poisson.logpmf(y, mu)).sum())
+
+    at = np.array([np.log(zi / (1 - zi)), rows[0]["estimate"], rows[1]["estimate"] * scale])
+    h = np.diag([1e-3] * 3)
+    info = -np.array([[(loglik(at + a + b) - loglik(at + a - b) - loglik(at - a + b) + loglik(at - a - b)) / 4e-6 for b in h] for a in h])
+    se = np.sqrt(np.diag(np.linalg.inv(info)))
+    assert [rows[0]["se"], rows[1]["se"] * scale] == pytest.approx(se[1:], rel=1e-4)

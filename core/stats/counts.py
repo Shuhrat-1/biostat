@@ -13,11 +13,12 @@
 from __future__ import annotations
 
 import warnings
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from scipy import stats
+from scipy import optimize, stats
 from statsmodels.discrete.count_model import (
     ZeroInflatedNegativeBinomialP,
     ZeroInflatedPoisson,
@@ -25,6 +26,7 @@ from statsmodels.discrete.count_model import (
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import _label
+from core.stats.basis import orthonormal
 from core.stats.factorial import _new_result
 from core.stats.glm import (
     Model,
@@ -47,35 +49,77 @@ COUNT_MODELS = ("negbin", "zip", "zinb", "poisson")
 _FIXED = {"phi": 1.0, "estimated": False}
 
 
+def _optimize(model_name: str, y: np.ndarray, z: np.ndarray, kw: dict, start: np.ndarray | None) -> Any:
+    """Максимум log L на ортонормированном плане; старт пуассоновской и NB — от IRLS."""
+    if model_name in ("poisson", "negbin"):
+        irls = sm.GLM(y, z, family=sm.families.Poisson(), **kw).fit(maxiter=100, tol=1e-10)
+    if model_name == "poisson":
+        return sm.Poisson(y, z, **kw).fit(start_params=np.asarray(irls.params), disp=False, maxiter=200)
+    if model_name == "negbin":
+        mu = np.asarray(irls.mu)
+        moment = float((((y - mu) ** 2 / mu - 1) / mu).sum() / max(irls.df_resid, 1))
+        return sm.NegativeBinomial(y, z, loglike_method="nb2", **kw).fit(
+            start_params=np.r_[irls.params, max(moment, 0.05)], disp=False, maxiter=500, method="bfgs", gtol=1e-8)
+    if model_name == "zinb":
+        start = _zinb_start(y, z, kw.get("offset", 0.0), start)
+    cls = ZeroInflatedPoisson if model_name == "zip" else ZeroInflatedNegativeBinomialP
+    extra = {} if model_name == "zip" else {"p": 2}
+    return cls(y, z, exog_infl=np.ones((len(y), 1)), inflation="logit", **extra, **kw).fit(
+        start_params=start, disp=False, maxiter=2000, method="bfgs", gtol=1e-8)
+
+
+def _zinb_start(y: np.ndarray, z: np.ndarray, offset: np.ndarray | float, start: np.ndarray) -> np.ndarray:
+    """Максимум log L ZINB по log α: шаг BFGS по самому α попадал в α < 0, и модель отклонялась зря."""
+    zero = y == 0
+
+    def loss(par: np.ndarray) -> float:
+        size, mu = np.exp(-par[-1]), np.exp(np.clip(z @ par[1:-1] + offset, -700, 700))
+        log_p = stats.nbinom.logpmf(y, size, size / (size + mu))
+        value = np.where(zero, np.logaddexp(par[0], log_p), log_p).sum() - len(y) * np.logaddexp(0, par[0])
+        return -float(value) if np.isfinite(value) else 1e300
+
+    fits = [optimize.minimize(loss, np.r_[g, start[1:-1], a], method="L-BFGS-B", options={"ftol": 1e-14, "gtol": 1e-7},
+                              bounds=[(-30, 30), *[(None, None)] * z.shape[1], (-14, 6)])
+            for g, a in ((start[0], np.log(max(start[-1], 1e-3))), (float(np.log(zero.mean() + 0.1)), -1.0))]
+    best = min(fits, key=lambda f: f.fun).x
+    return np.r_[best[:-1], np.exp(best[-1])]
+
+
 def _ml_fit(model_name: str, y: np.ndarray, x: np.ndarray, offset: np.ndarray | None,
             start: np.ndarray | None = None) -> dict:
     """ML-подгонка; разделяет параметры среднего, α и логит π (старт ZI — от базовой модели)."""
-    kw = {"offset": offset} if offset is not None else {}
-    p = x.shape[1]
+    z, back = orthonormal(x)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        if model_name == "poisson":
-            res = sm.Poisson(y, x, **kw).fit(disp=False, maxiter=200)
-        elif model_name == "negbin":
-            res = sm.NegativeBinomial(y, x, loglike_method="nb2", **kw).fit(
-                disp=False, maxiter=500, method="bfgs", gtol=1e-8)
-        else:
-            cls = ZeroInflatedPoisson if model_name == "zip" else ZeroInflatedNegativeBinomialP
-            extra = {} if model_name == "zip" else {"p": 2}
-            res = cls(y, x, exog_infl=np.ones((len(y), 1)), inflation="logit", **extra, **kw).fit(
-                start_params=start, disp=False, maxiter=2000, method="bfgs", gtol=1e-8)
-    params = np.asarray(res.params)
+        res = _optimize(model_name, y, z, {"offset": offset} if offset is not None else {}, start)
+    raw, p = np.asarray(res.params), x.shape[1]
     try:
-        cov = np.asarray(res.cov_params())
+        cov = _zip_covariance(res) if model_name == "zip" else np.asarray(res.cov_params())
         ok = bool(np.all(np.isfinite(np.diag(cov))) and np.all(np.diag(cov) >= 0))
-    except ValueError:
-        cov, ok = np.full((params.size, params.size), np.nan), False
+    except (ValueError, np.linalg.LinAlgError):
+        cov, ok = np.full((raw.size, raw.size), np.nan), False
+    converged = ok and (bool(res.mle_retvals.get("converged", True)) or _at_maximum(res, cov))
     infl = 1 if model_name in ("zip", "zinb") else 0
-    mean = slice(infl, infl + p)
-    return {"res": res, "beta": params[mean], "cov1": cov[mean, mean], "llf": float(res.llf),
-            "n_par": params.size, "df": len(y) - params.size, "params": params, "cov": cov,
-            "infl": infl, "p": p,
-            "converged": ok and (bool(res.mle_retvals.get("converged", True)) or _at_maximum(res, cov))}
+    mean, unscale = slice(infl, infl + p), np.eye(raw.size)
+    unscale[mean, mean] = back
+    params, cov = unscale @ raw, unscale @ cov @ unscale.T
+    return {"raw": raw, "beta": params[mean], "cov1": cov[mean, mean], "llf": float(res.llf),
+            "n_par": raw.size, "df": len(y) - raw.size, "params": params, "cov": cov,
+            "infl": infl, "p": p, "converged": converged}
+
+
+def _zip_covariance(res: object) -> np.ndarray:
+    """Обратная наблюдаемая информация по разностям точного градиента.
+
+    Гессиан ZeroInflatedPoisson в statsmodels приближённый: SE занижены на 0.1–0.4 % (сверка с R,
+    22.12.2026). Шаг — доля SE; план ортонормирован, поэтому сдвиги по параметрам почти независимы.
+    """
+    params, step = np.asarray(res.params), 1e-3 * np.sqrt(np.abs(np.diag(np.asarray(res.cov_params()))))
+    if not np.all(np.isfinite(step) & (step > 0)):
+        return np.asarray(res.cov_params())
+    columns = [(res.model.score(params + h) - res.model.score(params - h)) / (2 * s) for h, s in zip(np.diag(step), step)]
+    hessian = np.column_stack(columns)
+    return np.linalg.inv(-(hessian + hessian.T) / 2)
 
 
 def _at_maximum(res: object, cov: np.ndarray) -> bool:
@@ -106,7 +150,7 @@ class CountModel(Model):
             start = None
             if name in ("zip", "zinb"):  # π ≈ 0.05 и параметры базовой модели
                 base = self.fit(terms, "poisson" if name == "zip" else "negbin")
-                start = np.r_[-3.0, base["params"]]
+                start = np.r_[-3.0, base["raw"]]
             fit = _ml_fit(name, self.frame["y"].to_numpy(float), x, off, start)
             self._cache[key] = {**fit, "info": info, "terms": list(terms), "x": x, "off": off}
         return self._cache[key]
@@ -192,8 +236,8 @@ def count_regression(
     return result
 
 
-_FIT_FAILED = ("Модель не подгоняется: оценки вырождены (α ≤ 0, π = 1 или log L не определён) —"
-               " мало ненулевых счётов для этой модели. Возьмите модель проще (NB или ZIP).")
+_FIT_FAILED = ("Модель не подгоняется: разброс ненулевых счётов не больше пуассоновского (α → 0) "
+               "или их слишком мало. Возьмите модель проще: ZIP или NB.")
 
 
 def _degenerate(fit: dict, model_name: str) -> bool:

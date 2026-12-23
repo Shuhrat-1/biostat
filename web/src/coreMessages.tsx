@@ -1212,9 +1212,9 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `A otimização não convergiu ou a covariância não está definida: as estimativas não são fiáveis (poucas contagens não nulas ou modelo sobreparametrizado).`,
   },
   count_fit_failed: {
-    ru: `Модель не подгоняется: оценки вырождены (α ≤ 0, π = 1 или log L не определён) — мало ненулевых счётов для этой модели. Возьмите модель проще (NB или ZIP).`,
-    en: `The model cannot be fitted: the estimates are degenerate (α ≤ 0, π = 1 or log L undefined) — too few non-zero counts for this model. Use a simpler model (NB or ZIP).`,
-    pt: `O modelo não se ajusta: as estimativas são degeneradas (α ≤ 0, π = 1 ou log L indefinido) — poucas contagens não nulas para este modelo. Use um modelo mais simples (NB ou ZIP).`,
+    ru: `Модель не подгоняется: разброс ненулевых счётов не больше пуассоновского (α → 0) или их слишком мало. Возьмите модель проще: ZIP или NB.`,
+    en: `The model cannot be fitted: the non-zero counts vary no more than Poisson (α → 0), or there are too few of them. Use a simpler model: ZIP or NB.`,
+    pt: `O modelo não se ajusta: as contagens não nulas variam tanto como numa Poisson (α → 0) ou são poucas demais. Use um modelo mais simples: ZIP ou NB.`,
   },
   count_no_zero_inflation: {
     ru: `Доля структурных нулей π → 0: нулевого раздувания нет, используй модель без него.`,
