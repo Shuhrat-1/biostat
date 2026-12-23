@@ -23,6 +23,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -34,6 +35,7 @@ from core.stats.basis import orthonormal
 _LINKS = ("logit", "probit", "cloglog", "log")
 _PIRLS_ITER = 60
 _PIRLS_TOL = 1e-10
+_BOUNDARY = 1e-3  # θ у нуля: минимум на границе, Ньютону там делать нечего
 
 
 @dataclass
@@ -232,6 +234,36 @@ def _stage_one(d: GLMMData, beta0: np.ndarray, theta0: np.ndarray) -> tuple[np.n
     return res.x, joint_mode(d, res.x, state["beta"], state.get("u"))["beta"]
 
 
+def _newton_polish(f: Callable[[np.ndarray], float], params: np.ndarray, free: np.ndarray) -> np.ndarray:
+    """Дойти до минимума −2ℓ шагами Ньютона с центральными разностями.
+
+    L-BFGS с разностями вперёд останавливается за 1e-5…1e-4 относительных от минимума, и где именно —
+    зависит от сборки NumPy: на Windows и Linux четвёртые знаки различались.
+    """
+    h = 1e-4 * np.maximum(1.0, np.abs(params))
+    steps = np.eye(params.size)[free] * h[free][:, None]
+    best = f(params)
+    for _ in range(3):
+        up, down = (np.array([f(params + s * e) for e in steps]) for s in (1, -1))
+        grad = (up - down) / (2 * h[free])
+        hess = np.diag((up - 2 * best + down) / h[free] ** 2)
+        for i in range(len(steps)):
+            for j in range(i):
+                cross = f(params + steps[i] + steps[j]) - f(params + steps[i] - steps[j]) - f(params - steps[i] + steps[j]) + f(params - steps[i] - steps[j])
+                hess[i, j] = hess[j, i] = cross / (4 * h[free][i] * h[free][j])
+        if not np.all(np.isfinite(hess)) or np.linalg.eigvalsh(hess)[0] <= 0:
+            break
+        step = np.zeros(params.size)
+        step[free] = -np.linalg.solve(hess, grad)
+        value = f(params + step)
+        if not value <= best + 1e-9:  # не улучшает: остаёмся на найденном
+            break
+        params, best = params + step, value
+        if np.max(np.abs(step)) < 1e-9 * (1 + np.max(np.abs(params))):
+            break
+    return params
+
+
 def fit_glmm(d: GLMMData, beta0: np.ndarray, n_agq: int = 1,
              theta0: np.ndarray | None = None) -> dict:
     """Максимум приближённого правдоподобия по (θ ≥ 0, β): две стадии, как в lme4."""
@@ -243,7 +275,9 @@ def fit_glmm(d: GLMMData, beta0: np.ndarray, n_agq: int = 1,
                             np.r_[theta_s, beta_s], method="L-BFGS-B", bounds=bounds,
                             options={"maxiter": 3000, "ftol": 1e-15, "gtol": 1e-9,
                                      "maxls": 50})
-    theta, beta = res.x[:k], res.x[k:]
+    free = np.r_[res.x[:k] > _BOUNDARY, np.ones(beta0.size, bool)]
+    point = _newton_polish(lambda p: _m2ll(d, np.abs(p[:k]), p[k:], n_agq, state), res.x, free)
+    theta, beta = np.abs(point[:k]), point[k:]
     final = laplace(d, theta, beta, state.get("u"))
     m2ll = _m2ll(d, theta, beta, n_agq, {"u": final["u"]})
     return {"theta": theta, "beta": beta, "m2ll": float(m2ll), "u": final["u"],

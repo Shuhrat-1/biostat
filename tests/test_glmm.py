@@ -358,8 +358,8 @@ def _farm_model(link: str) -> dict:
 
 
 @pytest.mark.parametrize(("link", "m2ll", "variance", "slope", "se"), [
-    ("probit", 112.52912114, 0.418837, (0.0205276, 0.4139561), (0.00917384, 0.29807557)),
-    ("cloglog", 113.00646751, 0.455500, (0.0202684, 0.3876230), (0.00967323, 0.30788041)),
+    ("probit", 112.529121142, 0.41883694, (0.02052759, 0.41395610), (0.00917384, 0.29807557)),
+    ("cloglog", 113.006467505, 0.45530013, (0.02026840, 0.38762296), (0.00967323, 0.30788041)),
 ])
 def test_noncanonical_links_match_direct_maximisation(link: str, m2ll: float, variance: float, slope: tuple, se: tuple) -> None:
     """Эталон — отдельный расчёт: мода каждой группы через brentq, максимум −2ℓ Нелдером–Мидом, SE — гессиан.
@@ -369,10 +369,10 @@ def test_noncanonical_links_match_direct_maximisation(link: str, m2ll: float, va
     """
     result = _farm_model(link)
     rows = result["parameters"]["parameter_tests"][1:]
-    assert result["statistics"]["m2ll"] == pytest.approx(m2ll, abs=1e-5)
-    assert result["statistics"]["variance_1"] == pytest.approx(variance, rel=1e-3)
-    assert [r["estimate"] for r in rows] == pytest.approx(slope, rel=1e-3)
-    assert [r["se"] for r in rows] == pytest.approx(se, rel=1e-3)
+    assert result["statistics"]["m2ll"] == pytest.approx(m2ll, abs=1e-8)
+    assert result["statistics"]["variance_1"] == pytest.approx(variance, rel=1e-6)
+    assert [r["estimate"] for r in rows] == pytest.approx(slope, rel=1e-6)
+    assert [r["se"] for r in rows] == pytest.approx(se, rel=1e-5)
     assert all(t["p"] < 0.99 for t in result["parameters"]["wald_terms"])
 
 
