@@ -49,8 +49,7 @@ class Terms:
             if name in self.variates:
                 part = self.frame[name].to_numpy(float)[:, None]
             else:
-                part = np.column_stack([(self.frame[name] == lev).to_numpy(float)
-                                        for lev in self.levels[name][1:]])
+                part = _indicators(self.frame[name].tolist(), self.levels[name][1:])
             cols = np.einsum("ij,ik->ijk", cols, part).reshape(len(self.frame), -1)
         return cols
 
@@ -67,6 +66,18 @@ class Terms:
         df = len(y) - rank
         return {"design": design, "beta": beta, "rss": rss, "rank": rank, "df": df,
                 "s2": rss / df if df > 0 else float("nan")}
+
+
+def _indicators(values: list, levels: list) -> np.ndarray:
+    """Столбец 0/1 на каждый уровень; за один проход по строкам — уровней бывают сотни."""
+    if not levels:
+        raise IndexError("один уровень")  # причину по данным назовёт core.refusals
+    column = {lev: k for k, lev in enumerate(levels)}
+    codes = np.array([column.get(v, -1) for v in values], dtype=int)
+    out = np.zeros((codes.size, len(levels)))
+    rows = np.flatnonzero(codes >= 0)
+    out[rows, codes[rows]] = 1.0
+    return out
 
 
 def _label(term: tuple[str, ...], names: dict[str, str]) -> str:
@@ -187,9 +198,9 @@ def group_lines(model: Terms, terms: list[tuple[str, ...]], fit: dict, treatment
                 average_over: list[str]) -> list[dict]:
     """Сдвиг и наклон по ковариате для каждой группы с SE (Example 15.4B, стр. 416)."""
     rows = []
-    for g in adjusted_means(model, terms, fit, treatments, {_COVARIATE: 0.0}, average_over):
-        at_one = adjusted_means(model, terms, fit, treatments, {_COVARIATE: 1.0}, average_over)
-        slope_row = next(r for r in at_one if r["group"] == g["group"])["row"] - g["row"]
+    at_zero, at_one = (adjusted_means(model, terms, fit, treatments, {_COVARIATE: v}, average_over) for v in (0.0, 1.0))
+    for g, one in zip(at_zero, at_one):  # порядок групп одинаков
+        slope_row = one["row"] - g["row"]
         rows.append({"group": g["group"], "intercept": g["mean"], "intercept_se": g["se"],
                      "slope": float(slope_row @ fit["beta"]),
                      "slope_se": float(np.sqrt(slope_row @ fit["cov"] @ slope_row))})

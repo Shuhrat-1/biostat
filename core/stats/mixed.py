@@ -21,11 +21,10 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label, _marginal
 from core.stats.basis import matrix_rank, orthonormal
 from core.stats.factorial import _new_result, _settings
-from core.stats.guards import refuse_constant
+from core.stats.guards import refuse_constant, refuse_large
 from core.stats.regression_checks import _transform_column
 from core.stats.reml import blups, kenward_roger_df, refit_fixed, reml_fit, wald
 
-_MAX_N = 2000  # плотные матрицы N × N в браузере
 _FIXED = ("A", "B", "C")
 _STRATA = ("s1", "s2", "s3")
 _COV = "cov"
@@ -214,8 +213,7 @@ def _names(column_names: dict[str, str] | None, used: list[str]) -> dict[str, st
 
 def _guard(frame: pd.DataFrame, fixed: list[str], strata: list[str], result: StatResult) -> bool:
     """Объём, уровни факторов и случайная структура."""
-    if len(frame) > _MAX_N:
-        result.add_warning("mixed_too_large", f"Больше {_MAX_N} наблюдений", Severity.ERROR)
+    if refuse_large(result, len(frame)):
         return False
     if any(frame[f].nunique() < 2 for f in fixed):
         result.add_warning("factor_one_level", "У фиксированного фактора один уровень",
@@ -277,11 +275,10 @@ def _fit_and_fill(frame: pd.DataFrame, variates: list[str], fixed: list[str],
     model = Terms(frame, fixed, variates)
     terms = fixed_terms(variates + fixed)
     zs = random_design(frame, strata)
-    vs = [z @ z.T for z in zs] + [np.eye(len(y))]
     if result.parameters["selection"] == "backward":
-        terms = _backward(model, terms, vs, y, names, result)
+        terms = _backward(model, terms, zs, y, names, result)
     x, info = fixed_design(model, terms)
-    fit = _rotated_reml(y, x, vs)
+    fit = _rotated_reml(y, x, zs)
     if not fit["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: проверь структуру "
                            "(тот же член в фиксированной и случайной модели, 0 df страты).",
@@ -292,22 +289,22 @@ def _fit_and_fill(frame: pd.DataFrame, variates: list[str], fixed: list[str],
     _fill_fixed(model, terms, info, fit, y, names, result)
     _fill_residuals(fit, y, zs, result)
     _fill_blup_table(frame, strata, labels, fit, zs, result)
-    _variance_accounted(fit, y, vs, result)
+    _variance_accounted(fit, y, zs, result)
 
 
-def _rotated_reml(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray]) -> dict:
+def _rotated_reml(y: np.ndarray, x: np.ndarray, zs: list[np.ndarray]) -> dict:
     """REML на ортонормированном плане: x, beta и phi — в нём, back — переход к исходным β."""
     z, back = orthonormal(x)
-    return {**reml_fit(y, z, vs), "back": back}
+    return {**reml_fit(y, z, zs), "back": back}
 
 
-def _backward(model: Terms, terms: list[tuple[str, ...]], vs: list[np.ndarray], y: np.ndarray,
+def _backward(model: Terms, terms: list[tuple[str, ...]], zs: list[np.ndarray], y: np.ndarray,
               names: dict[str, str], result: StatResult) -> list[tuple[str, ...]]:
     """Маргинальные F с переподгонкой REML, исключение наименее значимого (Table 16.8)."""
     alpha, current, history = result.parameters["alpha"], list(terms), []
     while current:
         x, info = fixed_design(model, current)
-        fit = _rotated_reml(y, x, vs)
+        fit = _rotated_reml(y, x, zs)
         eligible = [t for t in current if not _marginal(t, current) and info["index"][t]]
         tests = [(t, _test_row(fit, info["index"][t], _label(t, names))) for t in eligible]
         history.append({"terms": [_label(t, names) for t in current],
@@ -321,9 +318,9 @@ def _backward(model: Terms, terms: list[tuple[str, ...]], vs: list[np.ndarray], 
     return current
 
 
-def _variance_accounted(fit: dict, y: np.ndarray, vs: list[np.ndarray], result: StatResult) -> None:
+def _variance_accounted(fit: dict, y: np.ndarray, zs: list[np.ndarray], result: StatResult) -> None:
     """% дисперсии, объяснённой фиксированной моделью: по сумме компонент (стр. 437–438)."""
-    base = reml_fit(y, np.ones((len(y), 1)), vs)
+    base = reml_fit(y, np.ones((len(y), 1)), zs)
     total_base, total = float(base["theta"].sum()), float(fit["theta"].sum())
     result.statistics.update({"total_variance_null": total_base,
                               "variance_accounted_pct": 100 * (total_base - total) / total_base})
@@ -392,7 +389,8 @@ def _fill_blup_table(frame: pd.DataFrame, strata: list[str], labels: list[str], 
     if not us or sum(len(u) for u in us) > MAX_BLUP_LEVELS:
         return
     vi, x = fit["v_inv"], fit["x"]
-    p_mat = vi - vi @ x @ np.linalg.pinv(x.T @ vi @ x) @ x.T @ vi
+    vix = vi @ x
+    p_mat = vi - vix @ np.linalg.pinv(x.T @ vix) @ vix.T
     key, rows = pd.Series([""] * len(frame), index=frame.index), []
     for k, s in enumerate(strata):
         key = key + "|" + frame[s].astype(str)

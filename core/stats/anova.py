@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import numpy as np
 from scipy import stats
-from statsmodels.stats.multicomp import pairwise_tukeyhsd
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.guards import check_group_sizes, note_single_groups, refuse_constant
 from core.stats.hypothesis import _refuse_flat_groups, levene_p_value
 from core.stats.normality_rule import check_normality
+from core.stats.qrange import q_critical, range_sf
 from core.stats.variance_rule import spreads_of, variance_advice
 from core.stats.welch_rule import welch_advice
 
@@ -261,34 +261,17 @@ def tukey_hsd(
     elif len(labels) != k:
         raise ValueError("Число меток не совпадает с числом групп")
 
-    values = np.concatenate(clean)
     result = StatResult(
         method="tukey_hsd",
-        n=int(values.size),
+        n=sum(g.size for g in clean),
         parameters={"alpha": alpha, "labels": labels},
     )
     if _refuse_flat_groups(result, clean):
         return result
-    group_col = np.concatenate([[lab] * g.size for lab, g in zip(labels, clean)])
-    res = pairwise_tukeyhsd(values, group_col, alpha=alpha)
     note_single_groups(result, [g.size for g in clean], labels)
-    ms_within, _ = _pooled_variance(clean)
+    ms_within, df = _pooled_variance(clean)
     sd = float(np.sqrt(ms_within))
-    comparisons = []
-    for i, (g1, g2) in enumerate(_pairs(res.groupsunique.tolist())):
-        comparisons.append(
-            {
-                "group1": g1,
-                "group2": g2,
-                "mean_diff": float(res.meandiffs[i]),
-                "p_adj": float(res.pvalues[i]),
-                "ci_lower": float(res.confint[i, 0]),
-                "ci_upper": float(res.confint[i, 1]),
-                "reject": bool(res.reject[i]),
-                # Witte, ф. 16.10: d = разность / √MS_within.
-                "cohens_d": float(res.meandiffs[i]) / sd if sd > 0 else float("nan"),
-            }
-        )
+    comparisons = _tukey_kramer(clean, labels, ms_within, df, alpha)
     result.parameters["comparisons"] = comparisons
     result.statistics["ms_within"] = float(ms_within)
     result.statistics["pooled_sd"] = sd
@@ -297,13 +280,21 @@ def tukey_hsd(
     return result
 
 
-def _pairs(items: list[str]) -> list[tuple[str, str]]:
-    """Все неупорядоченные пары в том же порядке, что даёт statsmodels."""
-    return [
-        (items[i], items[j])
-        for i in range(len(items))
-        for j in range(i + 1, len(items))
-    ]
+def _tukey_kramer(clean: list[np.ndarray], labels: list[str], ms_within: float, df: int, alpha: float) -> list[dict]:
+    """Все пары групп (по алфавиту меток, как в statsmodels): разность, P, ДИ, d Коэна."""
+    order = np.argsort(np.array(labels, dtype=str), kind="stable")
+    names = [labels[i] for i in order]
+    means, sizes = np.array([clean[i].mean() for i in order]), np.array([clean[i].size for i in order])
+    i, j = np.triu_indices(len(names), 1)
+    diff, se = means[j] - means[i], np.sqrt(ms_within / 2 * (1 / sizes[i] + 1 / sizes[j]))
+    p, half = range_sf(np.abs(diff) / se, len(names), df), q_critical(alpha, len(names), df) * se
+    # Witte, ф. 16.10: d = разность / √MS_within.
+    cohens_d = diff / np.sqrt(ms_within)
+    columns = {"mean_diff": diff, "p_adj": p, "ci_lower": diff - half, "ci_upper": diff + half,
+               "reject": np.abs(diff) > half, "cohens_d": cohens_d}
+    listed = {key: value.tolist() for key, value in columns.items()}
+    return [{"group1": names[a], "group2": names[b], **{key: value[row] for key, value in listed.items()}}
+            for row, (a, b) in enumerate(zip(i.tolist(), j.tolist()))]
 
 
 def kruskal_wallis(

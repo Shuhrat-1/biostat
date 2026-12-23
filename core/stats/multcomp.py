@@ -32,6 +32,7 @@ from statsmodels.stats.multitest import multipletests
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.contrasts import means_table, one_factor_fit
 from core.stats.factorial import _design_error, _settings
+from core.stats.qrange import q_critical, range_sf
 
 PROCEDURES = ("lsd", "holm", "bonferroni", "fdr", "tukey", "alsd", "dunnett", "scott_knott")
 ALTERNATIVES = ("two-sided", "greater", "less")
@@ -118,9 +119,9 @@ def _critical(procedure: str, alpha: float, m: int, fit: dict, alternative: str,
     if procedure in ("bonferroni", "holm"):  # у Холма одновременные ДИ — как у Бонферрони
         return float(stats.t.ppf(1 - alpha / (tails * m), df))
     if procedure == "tukey":
-        return float(stats.studentized_range.ppf(1 - alpha, t_levels, df) / np.sqrt(2))
+        return float(q_critical(alpha, t_levels, df) / np.sqrt(2))
     if procedure == "alsd":
-        return float(stats.studentized_range.ppf(1 - alpha, t_levels - 1, df) / np.sqrt(2))
+        return float(q_critical(alpha, t_levels - 1, df) / np.sqrt(2))
     if procedure == "dunnett":
         return dunnett_quantile(alpha, ratios, df, alternative == "two-sided")
     return float(stats.t.ppf(1 - alpha / tails, df))  # lsd, fdr
@@ -147,7 +148,7 @@ def _adjusted_p(procedure: str, t_stat: np.ndarray, raw: np.ndarray, fit: dict,
         return multipletests(raw, method="fdr_bh")[1]
     if procedure in ("tukey", "alsd"):
         k = t_levels if procedure == "tukey" else t_levels - 1
-        return stats.studentized_range.sf(np.abs(t_stat) * np.sqrt(2), k, df)
+        return range_sf(np.abs(t_stat) * np.sqrt(2), k, df)
     if procedure == "dunnett":
         oriented = t_stat if alternative != "less" else -t_stat
         stat = np.abs(t_stat) if alternative == "two-sided" else oriented

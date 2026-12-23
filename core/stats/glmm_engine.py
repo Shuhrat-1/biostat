@@ -240,21 +240,15 @@ def _newton_polish(f: Callable[[np.ndarray], float], params: np.ndarray, free: n
     L-BFGS с разностями вперёд останавливается за 1e-5…1e-4 относительных от минимума, и где именно —
     зависит от сборки NumPy: на Windows и Linux четвёртые знаки различались.
     """
-    h = 1e-4 * np.maximum(1.0, np.abs(params))
-    steps = np.eye(params.size)[free] * h[free][:, None]
-    best = f(params)
-    for _ in range(3):
-        up, down = (np.array([f(params + s * e) for e in steps]) for s in (1, -1))
-        grad = (up - down) / (2 * h[free])
-        hess = np.diag((up - 2 * best + down) / h[free] ** 2)
-        for i in range(len(steps)):
-            for j in range(i):
-                cross = f(params + steps[i] + steps[j]) - f(params + steps[i] - steps[j]) - f(params - steps[i] + steps[j]) + f(params - steps[i] - steps[j])
-                hess[i, j] = hess[j, i] = cross / (4 * h[free][i] * h[free][j])
-        if not np.all(np.isfinite(hess)) or np.linalg.eigvalsh(hess)[0] <= 0:
-            break
+    where = np.flatnonzero(free)
+    curvature = _hessian(f, params, where)
+    if not np.all(np.isfinite(curvature)) or np.linalg.eigvalsh(curvature)[0] <= 0:
+        return params
+    h, best = 1e-4 * np.maximum(1.0, np.abs(params)), f(params)
+    for _ in range(6):  # старт у самого минимума: кривизна уже не меняется, пересчитывается только градиент
+        grad = np.array([(f(params + e) - f(params - e)) / (2 * h[i]) for i, e in zip(where, np.diag(h)[where])])
         step = np.zeros(params.size)
-        step[free] = -np.linalg.solve(hess, grad)
+        step[where] = -np.linalg.solve(curvature, grad)
         value = f(params + step)
         if not value <= best + 1e-9:  # не улучшает: остаёмся на найденном
             break
@@ -262,6 +256,19 @@ def _newton_polish(f: Callable[[np.ndarray], float], params: np.ndarray, free: n
         if np.max(np.abs(step)) < 1e-9 * (1 + np.max(np.abs(params))):
             break
     return params
+
+
+def _hessian(f: Callable[[np.ndarray], float], params: np.ndarray, where: np.ndarray) -> np.ndarray:
+    """Вторые производные f по параметрам where центральными разностями, два вызова f на пару; для шагов Ньютона."""
+    h = 1e-4 * np.maximum(1.0, np.abs(params))
+    steps, centre = np.diag(h)[where], f(params)
+    ends = np.array([f(params + e) + f(params - e) for e in steps])
+    hess = np.diag((ends - 2 * centre) / h[where] ** 2)
+    for i in range(len(where)):
+        for j in range(i):
+            both = f(params + steps[i] + steps[j]) + f(params - steps[i] - steps[j])
+            hess[i, j] = hess[j, i] = (both - ends[i] - ends[j] + 2 * centre) / (2 * h[where[i]] * h[where[j]])
+    return hess
 
 
 def fit_glmm(d: GLMMData, beta0: np.ndarray, n_agq: int = 1,
@@ -301,13 +308,12 @@ def hessian_covariance(d: GLMMData, fit: dict) -> np.ndarray:
         return _m2ll(d, np.abs(p[:k]), p[k:], fit["n_agq"], state)
 
     h = 1e-4 * np.maximum(1.0, np.abs(params))
-    n = params.size
+    n, steps = params.size, np.diag(h)
     hess = np.zeros((n, n))
-    for i in range(n):
+    for i in range(n):  # четыре точки на пару: втрое меньше шума, чем в _hessian, — это уже SE
         for j in range(i, n):
-            ei, ej = np.eye(n)[i] * h[i], np.eye(n)[j] * h[j]
-            hess[i, j] = hess[j, i] = (f(params + ei + ej) - f(params + ei - ej)
-                                       - f(params - ei + ej) + f(params - ei - ej)) / (4 * h[i] * h[j])
+            hess[i, j] = hess[j, i] = (f(params + steps[i] + steps[j]) - f(params + steps[i] - steps[j])
+                                       - f(params - steps[i] + steps[j]) + f(params - steps[i] - steps[j])) / (4 * h[i] * h[j])
     return 2 * np.linalg.pinv(hess)
 
 

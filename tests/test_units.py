@@ -118,8 +118,8 @@ def test_small_responses_do_not_stop_reml_at_the_start() -> None:
     """Порог сходимости был абсолютным: при y ~ 1e-9 первая же точка считалась ответом."""
     rng = np.random.default_rng(3)
     z = np.kron(np.eye(8), np.ones((4, 1)))[: 29]
-    y, x, vs = z @ rng.normal(size=8) * 2 + rng.normal(size=29), np.ones((29, 1)), [z @ z.T, np.eye(29)]
-    assert reml_fit(y * 1e-9, x, vs)["theta"] * 1e18 == pytest.approx(reml_fit(y, x, vs)["theta"], rel=1e-6)
+    y, x = z @ rng.normal(size=8) * 2 + rng.normal(size=29), np.ones((29, 1))
+    assert reml_fit(y * 1e-9, x, [z])["theta"] * 1e18 == pytest.approx(reml_fit(y, x, [z])["theta"], rel=1e-6)
 
 
 def test_scott_knott_and_classes_in_small_units() -> None:

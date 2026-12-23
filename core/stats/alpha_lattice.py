@@ -24,8 +24,9 @@ from scipy import stats
 
 from core.report.schema import Severity, StatResult
 from core.stats.designs import _line, _sequential, _total_ss
-from core.stats.guards import refuse_constant
+from core.stats.guards import refuse_constant, refuse_large
 from core.stats.levels import natural_key
+from core.stats.qrange import q_critical, range_sf
 from core.stats.reml import kenward_roger, reml_fit
 
 
@@ -38,7 +39,7 @@ def alpha_lattice_anova(values: list[float], group: list[str], block: list[str],
     frame = _frame(values, group, block, stratum_1)
     result = StatResult(method="alpha_lattice_anova")
     has_rep = stratum_1 is not None
-    if refuse_constant(result, frame["y"]) or not _guard(frame, has_rep, result):
+    if refuse_constant(result, frame["y"]) or refuse_large(result, len(frame)) or not _guard(frame, has_rep, result):
         return result
     result.n = len(frame)
     _intra_block(frame, has_rep, result)
@@ -123,12 +124,12 @@ def _reml(frame: pd.DataFrame, has_rep: bool, result: StatResult):
     x = np.column_stack(cols)
     zb = _indicators(frame["B"], sorted(frame["B"].unique(), key=natural_key))
     y = frame["y"].to_numpy(float)
-    fit = reml_fit(y, x, [zb @ zb.T, np.eye(len(y))])
+    fit = reml_fit(y, x, [zb])
     if not fit["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: оценки ненадёжны", Severity.WARNING)
     sb2, s2 = (float(v) for v in fit["theta"])
     if sb2 <= 0:  # граница: модель без блоков, как у lme4; с σ² блока < 0 SED выходил больше, чем без блоков
-        fit = reml_fit(y, x, [np.eye(len(y))])
+        fit = reml_fit(y, x, [])
         sb2, s2 = 0.0, float(fit["theta"][0])
         result.add_warning("alpha_no_block_variance", "Дисперсия блоков не больше нуля: неполные блоки не "
                            "уменьшили ошибку, REML совпадает с анализом без блоков", Severity.INFO)
@@ -182,7 +183,7 @@ def _means(fit: dict, x: np.ndarray, frame: pd.DataFrame, levels: list[str], has
 
 def _pairs(levels, means, cov, df, alpha, letters) -> list[dict]:
     t = len(levels)
-    q_crit = float(stats.studentized_range.ppf(1 - alpha, t, df)) if letters == "tukey" else None
+    q_crit = q_critical(alpha, t, df) if letters == "tukey" else None
     out = []
     for i, j in combinations(range(t), 2):
         diff = float(means[j] - means[i])  # group2 − group1, как подписывают таблица и график
@@ -192,8 +193,11 @@ def _pairs(levels, means, cov, df, alpha, letters) -> list[dict]:
         if q_crit is not None:  # Тьюки–Крамер с SED своей пары
             half = q_crit / np.sqrt(2) * sed
             row.update({"ci_lower": diff - half, "ci_upper": diff + half,
-                        "p_adjusted": float(stats.studentized_range.sf(abs(diff) / sed * np.sqrt(2), t, df))})
+                        "q": abs(diff) / sed * np.sqrt(2)})
         out.append(row)
+    if q_crit is not None:
+        for row, p in zip(out, range_sf(np.array([row.pop("q") for row in out]), t, df)):
+            row["p_adjusted"] = float(p)
     return out
 
 

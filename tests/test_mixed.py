@@ -245,6 +245,6 @@ def test_reml_at_the_boundary_is_not_called_converged() -> None:
     a = np.random.default_rng(0).normal(size=6)
     z = np.kron(np.eye(6), np.ones((2, 1)))
     y = np.c_[a, -a].ravel() + 3
-    assert not reml_fit(y, np.ones((12, 1)), [z @ z.T, np.eye(12)])["converged"]
+    assert not reml_fit(y, np.ones((12, 1)), [z])["converged"]
     y[::2] += np.repeat([0.3, -0.2], 3)
-    assert reml_fit(y, np.ones((12, 1)), [z @ z.T, np.eye(12)])["converged"]
+    assert reml_fit(y, np.ones((12, 1)), [z])["converged"]

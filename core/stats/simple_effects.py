@@ -23,7 +23,7 @@ from scipy import stats
 
 from core.report.schema import Severity, StatResult
 from core.stats.factorial import factorial_anova
-from core.stats.qrange import q_critical
+from core.stats.qrange import q_critical, range_sf
 
 
 def _frame(values: list[float], factor_a: list[str], factor_b: list[str]) -> pd.DataFrame:
@@ -59,18 +59,14 @@ def _pairs(sub: pd.DataFrame, by: str, at: str, ms_w: float, df_w: int,
     """Тьюки–Крамер для ячеек одного простого эффекта; d = разность/√MS_within."""
     k = len(sub)
     q_crit = q_critical(alpha, k, df_w)  # кэш по (α, k, df): один расчёт на набор
-    rows, recs = [], sub.to_dict("records")
-    for i in range(k):
-        for j in range(i + 1, k):
-            c1, c2 = recs[i], recs[j]
-            diff = float(c2["mean"] - c1["mean"])
-            se = float(np.sqrt(ms_w / 2 * (1 / c1["n"] + 1 / c2["n"])))
-            p = float(stats.studentized_range.sf(abs(diff) / se, k, df_w))
-            rows.append({"group1": f"{c1[by]} @ {at}", "group2": f"{c2[by]} @ {at}",
-                         "mean_diff": diff, "p_adj": p, "ci_lower": diff - q_crit * se,
-                         "ci_upper": diff + q_crit * se, "reject": bool(p < alpha),
-                         "cohens_d": diff / np.sqrt(ms_w)})
-    return rows
+    names = [f"{level} @ {at}" for level in sub[by]]
+    means, sizes = sub["mean"].to_numpy(float), sub["n"].to_numpy(float)
+    i, j = np.triu_indices(k, 1)
+    diff, se = means[j] - means[i], np.sqrt(ms_w / 2 * (1 / sizes[i] + 1 / sizes[j]))
+    p = range_sf(np.abs(diff) / se, k, df_w)
+    return [{"group1": names[a], "group2": names[b], "mean_diff": float(d), "p_adj": float(v),
+             "ci_lower": float(d - q_crit * s), "ci_upper": float(d + q_crit * s), "reject": bool(v < alpha),
+             "cohens_d": float(d / np.sqrt(ms_w))} for a, b, d, s, v in zip(i, j, diff, se, p)]
 
 
 def _family(cells: pd.DataFrame, effect: str, at: str, names: dict[str, str],

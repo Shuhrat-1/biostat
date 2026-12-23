@@ -26,6 +26,7 @@ from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
 from core.report.schema import Severity, StatResult
+from core.stats.qrange import q_critical, range_sf
 
 
 def _matrix(
@@ -129,13 +130,13 @@ def _tukey_rows(y: np.ndarray, levels: list[str], table: dict, alpha: float) -> 
     """HSD Тьюки на MS_error (ф. 17.7), d = разность/√MS_error (ф. 17.8)."""
     n, k = y.shape
     se = np.sqrt(table["ms_error"] / n)
-    hsd = float(stats.studentized_range.ppf(1 - alpha, k, table["df_error"]) * se)
+    hsd = q_critical(alpha, k, table["df_error"]) * float(se)
     means, sd = y.mean(axis=0), np.sqrt(table["ms_error"])
     rows = []
     for i in range(k):
         for j in range(i + 1, k):
             diff = float(means[j] - means[i])
-            p = float(stats.studentized_range.sf(abs(diff) / se, k, table["df_error"]))
+            p = float(range_sf(abs(diff) / se, k, table["df_error"]))
             rows.append({"group1": levels[i], "group2": levels[j], "mean_diff": diff,
                          "p_adj": p, "ci_lower": diff - hsd, "ci_upper": diff + hsd,
                          "reject": bool(p < alpha), "cohens_d": diff / sd if sd > 0 else float("nan")})

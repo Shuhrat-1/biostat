@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from itertools import combinations
 
@@ -23,7 +24,7 @@ from scipy import optimize, stats
 
 from core.report.schema import Severity, StatResult
 from core.stats.designs import _line, _sequential, _total_ss
-from core.stats.guards import refuse_constant
+from core.stats.guards import refuse_constant, refuse_large
 from core.stats.heritability import _blups, _lrt
 from core.stats.levels import natural_key
 from core.stats.multcomp import ALTERNATIVES, _interval, _raw_p, s_grid
@@ -31,6 +32,7 @@ from core.stats.reml import reml_fit
 
 _NODES, _WEIGHTS = np.polynomial.hermite_e.hermegauss(48)
 _WEIGHTS = _WEIGHTS / np.sqrt(2 * np.pi)
+_CHEB_NODES = 64  # сортов больше — P Даннетта по узлам, а не интегралом на каждый
 _MIN_DF = 10  # меньше df ошибки — SED и Даннетт грубы [BioStat]
 
 
@@ -42,7 +44,7 @@ def augmented_rcbd(values: list[float], group: list[str], block: list[str],
         raise ValueError(f"alternative ∈ {ALTERNATIVES}")
     frame = _frame(values, group, block)
     result = StatResult(method="augmented_rcbd")
-    if refuse_constant(result, frame["y"]):
+    if refuse_constant(result, frame["y"]) or refuse_large(result, len(frame)):
         return result
     checks, new = split_entries(frame)
     if not _guard(frame, checks, new, result):
@@ -197,7 +199,7 @@ def max_t_cdf(fit: dict, control: int, two_sided: bool) -> Callable[[float], flo
     разности независимы, поэтому интеграл трёхслойный и точный (квадратуры, без Монте-Карло).
     """
     c, v = len(fit["checks"]), fit["unit_cov"]
-    sizes = np.array(sorted(pd.Series(list(fit["block_of"].values())).value_counts()))
+    sizes = Counter(Counter(fit["block_of"].values()).values())  # новых сортов в блоке → таких блоков
     var_diff = v[c, c] + v[control, control] - 2 * v[c, control]
     shared, common = var_diff - 1, _common_cov(fit, control)
     grid, s_weights = s_grid(fit["df"])
@@ -207,8 +209,8 @@ def max_t_cdf(fit: dict, control: int, two_sided: bool) -> Callable[[float], flo
     def cdf(q: float) -> float:
         half = q * s * np.sqrt(var_diff)
         p = stats.norm.cdf(half + u) - (stats.norm.cdf(-half + u) if two_sided else 0.0)
-        inside = {k: (p ** k) @ _WEIGHTS for k in np.unique(sizes)}
-        return float(min(s_weights @ (np.prod([inside[k] for k in sizes], axis=0) @ _WEIGHTS), 1.0))
+        blocks = np.prod([((p ** k) @ _WEIGHTS) ** many for k, many in sizes.items()], axis=0)
+        return float(min(s_weights @ (blocks @ _WEIGHTS), 1.0))
 
     return cdf
 
@@ -223,18 +225,30 @@ def _common_cov(fit: dict, control: int) -> float:
     return 0.0  # все новые в одном блоке: общая ошибка у всех одна
 
 
+def _upper_tails(cdf: Callable[[float], float], stat: np.ndarray) -> np.ndarray:
+    """1 − cdf(t) для каждого нового сорта; если их много — интерполяция по узлам Чебышёва (до 1e-10)."""
+    low, high = float(stat.min()), float(stat.max())
+    if stat.size <= _CHEB_NODES or high <= low:
+        return np.array([1 - cdf(v) for v in stat])
+    x = np.cos(np.pi * (np.arange(_CHEB_NODES) + 0.5) / _CHEB_NODES)
+    values = np.array([1 - cdf(low + (high - low) * (v + 1) / 2) for v in x])
+    coef = np.polynomial.chebyshev.chebfit(x, values, _CHEB_NODES - 1)
+    return np.polynomial.chebyshev.chebval(2 * (stat - low) / (high - low) - 1, coef)
+
+
 def _dunnett(fit: dict, control: int, alternative: str, alpha: float, result: StatResult) -> None:
     """Разности «новый − стандарт», одновременные ДИ и P с поправкой Даннетта."""
     c, s = len(fit["checks"]), np.sqrt(fit["s2"])
     two_sided = alternative == "two-sided"
     cdf = max_t_cdf(fit, control, two_sided)
     crit = float(optimize.brentq(lambda q: cdf(q) - (1 - alpha), 0.0, 100.0, xtol=1e-8))
+    new = range(c, len(fit["levels"]))
+    diffs = np.array([fit["means"][j] - fit["means"][control] for j in new], dtype=float)
+    seds = np.array([s * _sed_unit(fit, control, j) for j in new], dtype=float)
+    ts = diffs / seds
+    tails = _upper_tails(cdf, np.abs(ts) if two_sided else ts if alternative == "greater" else -ts)
     rows = []
-    for j in range(c, len(fit["levels"])):
-        diff, sed = float(fit["means"][j] - fit["means"][control]), float(s * _sed_unit(fit, control, j))
-        t = diff / sed
-        stat = abs(t) if two_sided else (t if alternative == "greater" else -t)
-        p = 1 - cdf(stat) if stat > 0 or not two_sided else 1.0
+    for j, diff, sed, t, p in zip(new, diffs.tolist(), seds.tolist(), ts.tolist(), tails.tolist()):
         rows.append({"group1": fit["levels"][control], "group2": fit["levels"][j], "mean_diff": diff, "sed": sed,
                      "t": t, "p_unadjusted": float(_raw_p(np.array(t), fit["df"], alternative)),
                      "p_adjusted": float(min(max(p, 0.0), 1.0)), "half_width": crit * sed}
@@ -254,7 +268,7 @@ def _reml(frame: pd.DataFrame, fit: dict, result: StatResult) -> dict | None:
         return None
     x = np.column_stack([np.ones(len(frame)), _indicators(frame["b"], blocks)[:, 1:], _indicators(frame["g"], checks)])
     z, y = _indicators(frame["g"], new), frame["y"].to_numpy(float)
-    model = reml_fit(y, x, [z @ z.T, np.eye(len(y))])
+    model = reml_fit(y, x, [z])
     if not model["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: оценки ненадёжны", Severity.WARNING)
     sg2, s2 = (float(v) for v in model["theta"])

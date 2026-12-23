@@ -17,6 +17,8 @@ kenward_roger — полная процедура статьи 1997 г. (как 
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 _MAX_ITER = 100
@@ -25,8 +27,9 @@ _TOL = 1e-10
 
 def _projection(v_inv: np.ndarray, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Φ = (XᵀV⁻¹X)⁻ и REML-проектор P = V⁻¹ − V⁻¹XΦXᵀV⁻¹."""
-    phi = np.linalg.pinv(x.T @ v_inv @ x)
-    return phi, v_inv - v_inv @ x @ phi @ x.T @ v_inv
+    vix = v_inv @ x
+    phi = np.linalg.pinv(x.T @ vix)
+    return phi, v_inv - vix @ phi @ vix.T
 
 
 def _inverse_pd(v: np.ndarray) -> np.ndarray | None:
@@ -48,16 +51,44 @@ def _score_info(y: np.ndarray, p: np.ndarray, vs: list[np.ndarray]) -> tuple[np.
     return score, info
 
 
-def reml_fit(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray]) -> dict:
-    """Fisher scoring с половинным шагом, пока V не станет положительно определённой."""
-    theta = np.full(len(vs), float(np.var(y)) / len(vs))
+@dataclass(frozen=True)
+class _Reduced:
+    """Задача REML в базисе Q столбцов [X, Z]: всё, что вне его, — чистый остаток σ²I.
+
+    V не смешивает эти две части, поэтому правдоподобие распадается: внутри базиса — та же модель на
+    p + q строках вместо n, снаружи — df остаточных квадратов с суммой ss. Без этого 1000 делянок
+    считались в браузере больше минуты.
+    """
+
+    q: np.ndarray
+    y: np.ndarray
+    x: np.ndarray
+    vs: list[np.ndarray]
+    df: int
+    ss: float
+
+
+def _reduce(y: np.ndarray, x: np.ndarray, zs: list[np.ndarray]) -> _Reduced:
+    n, together = len(y), np.column_stack([x, *zs])
+    q = np.linalg.qr(together)[0] if together.shape[1] < n else np.eye(n)
+    inside = q.T @ y
+    outside = y - q @ inside
+    df = n - q.shape[1]
+    vs = [(q.T @ z) @ (q.T @ z).T for z in zs] + [np.eye(q.shape[1])]
+    return _Reduced(q, inside, q.T @ x, vs, df, float(outside @ outside) if df else 0.0)
+
+
+def reml_fit(y: np.ndarray, x: np.ndarray, zs: list[np.ndarray]) -> dict:
+    """Fisher scoring с половинным шагом, пока V = Σ θ_k Z_k Z_kᵀ + θ_e I не станет положительно определённой."""
+    part = _reduce(y, x, zs)
+    theta = np.full(len(part.vs), float(np.var(y)) / len(part.vs))
     converged = False
     for it in range(_MAX_ITER):
-        v_inv = _inverse_pd(sum(t * v for t, v in zip(theta, vs)))
-        _, p = _projection(v_inv, x)
-        score, info = _score_info(y, p, vs)
+        v_inv = _inverse_pd(sum(t * v for t, v in zip(theta, part.vs)))
+        _, p = _projection(v_inv, part.x)
+        score, info = _with_rest(part, theta, *_score_info(part.y, p, part.vs))
         step = np.linalg.lstsq(info, score, rcond=None)[0]
-        new = _safe_step(theta, step, vs)
+        new = _safe_step(theta, step, part.vs)
         if new is None:
             break
         # Мерится полный шаг: урезанный у границы, где V вырождается, мал сам по себе, а максимума там нет.
@@ -65,13 +96,22 @@ def reml_fit(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray]) -> dict:
             theta, converged = new, True
             break
         theta = new
-    return _finish(y, x, vs, theta, converged and not _singular(theta, vs))
+    return _finish(x, zs, part, theta, converged and not _singular(theta, part))
 
 
-def _singular(theta: np.ndarray, vs: list[np.ndarray]) -> bool:
+def _with_rest(part: _Reduced, theta: np.ndarray, score: np.ndarray, info: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Вклад строк вне базиса: там V = θ_e I."""
+    score, info = score.copy(), info.copy()
+    score[-1] -= 0.5 * (part.df / theta[-1] - part.ss / theta[-1] ** 2)
+    info[-1, -1] += 0.5 * part.df / theta[-1] ** 2
+    return score, info
+
+
+def _singular(theta: np.ndarray, part: _Reduced) -> bool:
     """V вырождена: отрицательная компонента дошла до границы, правдоподобие там не ограничено."""
-    values = np.linalg.eigvalsh(sum(t * v for t, v in zip(theta, vs)))
-    return bool(values[0] < 1e-9 * values.mean())
+    values = np.linalg.eigvalsh(sum(t * v for t, v in zip(theta, part.vs)))
+    mean = (values.sum() + part.df * theta[-1]) / (len(values) + part.df)
+    return bool(values[0] < 1e-9 * mean)
 
 
 def _safe_step(theta: np.ndarray, step: np.ndarray, vs: list[np.ndarray]) -> np.ndarray | None:
@@ -84,17 +124,19 @@ def _safe_step(theta: np.ndarray, step: np.ndarray, vs: list[np.ndarray]) -> np.
     return None
 
 
-def _finish(y: np.ndarray, x: np.ndarray, vs: list[np.ndarray], theta: np.ndarray,
-            converged: bool) -> dict:
-    """GLS-оценки, ковариации и матрицы информации в точке оптимума."""
-    v_inv = _inverse_pd(sum(t * v for t, v in zip(theta, vs)))
-    phi, p = _projection(v_inv, x)
-    _, info = _score_info(y, p, vs)
-    py = p @ y
-    ai = np.array([[0.5 * (py @ vi @ p @ vj @ py) for vj in vs] for vi in vs])
-    return {"theta": theta, "beta": phi @ x.T @ v_inv @ y, "phi": phi, "v_inv": v_inv,
-            "x": x, "vs": vs, "info": info, "ai": ai, "converged": converged,
-            "loglik": _reml_loglik(y, x, v_inv, p)}
+def _finish(x: np.ndarray, zs: list[np.ndarray], part: _Reduced, theta: np.ndarray, converged: bool) -> dict:
+    """GLS-оценки, ковариации и матрицы информации в точке оптимума; v_inv и vs — по строкам данных."""
+    inside = _inverse_pd(sum(t * v for t, v in zip(theta, part.vs)))
+    phi, p = _projection(inside, part.x)
+    _, info = _with_rest(part, theta, *_score_info(part.y, p, part.vs))
+    vpy = [v @ (p @ part.y) for v in part.vs]
+    ai = np.array([[0.5 * (a @ p @ b) for b in vpy] for a in vpy])
+    ai[-1, -1] += 0.5 * part.ss / theta[-1] ** 3
+    v_inv = part.q @ (inside - np.eye(len(inside)) / theta[-1]) @ part.q.T + np.eye(len(x)) / theta[-1]
+    rest = part.df * np.log(theta[-1]) + part.ss / theta[-1]
+    return {"theta": theta, "beta": phi @ part.x.T @ inside @ part.y, "phi": phi, "v_inv": v_inv,
+            "x": x, "vs": [z @ z.T for z in zs] + [np.eye(len(x))], "info": info, "ai": ai, "converged": converged,
+            "loglik": _reml_loglik(part.y, part.x, inside, p) - 0.5 * float(rest)}
 
 
 def _reml_loglik(y: np.ndarray, x: np.ndarray, v_inv: np.ndarray, p: np.ndarray) -> float:

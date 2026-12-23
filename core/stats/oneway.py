@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import numpy as np
 from scipy import stats
-from statsmodels.stats.libqsturng import qsturng
 
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.anova import group_mean_estimate
 from core.stats.contrasts import parse_contrasts
 from core.stats.guards import note_single_groups
+from core.stats.qrange import q_criticals, range_sf
 
 
 def _clean(data: np.ndarray | list[float]) -> np.ndarray:
@@ -79,29 +79,23 @@ def games_howell_pairs(
 
     Для пары (i, j): SE = √(s²ᵢ/nᵢ + s²ⱼ/nⱼ), df — по Уэлчу–Саттертуэйту,
     q = |x̄ⱼ − x̄ᵢ| / (SE/√2) против стьюдентизированного размаха (k, df).
-    P — точный (scipy studentized_range.sf). Критическое q для ДИ — приближение
-    Глисона (statsmodels qsturng, как в pairwise_tukeyhsd; отклонение от точного
-    квантиля < 0.2 %): точный квантиль scipy считается ~0.1 с на пару.
+    P и критическое q для ДИ — точные (core.stats.qrange, все пары сразу).
     Общей MS_within нет: каждая пара — со своими дисперсиями. Знак, как у
     tukey_hsd: mean_diff = mean(group2) − mean(group1).
     """
     k = len(clean)
-    stats_ = [(g.mean(), g.var(ddof=1) / g.size, g.size) for g in clean]
-    rows = []
-    for i in range(k):
-        for j in range(i + 1, k):
-            (m1, a1, n1), (m2, a2, n2) = stats_[i], stats_[j]
-            se = float(np.sqrt(a1 + a2))
-            df = float((a1 + a2) ** 2 / (a1**2 / (n1 - 1) + a2**2 / (n2 - 1)))
-            diff = float(m2 - m1)
-            q = abs(diff) / (se / np.sqrt(2))
-            p = float(stats.studentized_range.sf(q, k, df))
-            half = float(qsturng(1 - alpha, k, df)) * se / np.sqrt(2)
-            rows.append({"group1": names[i], "group2": names[j], "mean_diff": diff,
-                         "se": se, "df": df, "t": diff / se, "q": float(q), "p_adj": min(p, 1.0),
-                         "ci_lower": diff - half, "ci_upper": diff + half,
-                         "reject": bool(p < alpha)})
-    return rows
+    means, sizes = np.array([g.mean() for g in clean]), np.array([g.size for g in clean])
+    part = np.array([g.var(ddof=1) for g in clean]) / sizes  # s²/n группы
+    i, j = np.triu_indices(k, 1)
+    diff, se = means[j] - means[i], np.sqrt(part[i] + part[j])
+    df = (part[i] + part[j]) ** 2 / (part[i] ** 2 / (sizes[i] - 1) + part[j] ** 2 / (sizes[j] - 1))
+    q = np.abs(diff) / (se / np.sqrt(2))
+    p, half = range_sf(q, k, df), q_criticals(alpha, k, df) * se / np.sqrt(2)
+    table = {"mean_diff": diff, "se": se, "df": df, "t": diff / se, "q": q, "p_adj": p,
+             "ci_lower": diff - half, "ci_upper": diff + half, "reject": p < alpha}
+    columns = {key: value.tolist() for key, value in table.items()}
+    return [{"group1": names[a], "group2": names[b], **{key: value[row] for key, value in columns.items()}}
+            for row, (a, b) in enumerate(zip(i.tolist(), j.tolist()))]
 
 
 def welch_anova(

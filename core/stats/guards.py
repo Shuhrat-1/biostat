@@ -15,6 +15,7 @@ from core.report.schema import Severity, StatResult
 
 # Доля общей SS, ниже которой остаточная SS — ошибка округления, а не вариация.
 RELATIVE_ZERO = 1e-12
+MAX_REML_N = 2000  # REML держит матрицы n × n: больше не помещается в память браузера
 
 
 def is_constant(values: Iterable[float]) -> bool:
@@ -35,6 +36,14 @@ def refuse_constant(result: StatResult, values: Iterable[float]) -> bool:
         return False
     result.add_warning("no_variation", "Значения не варьируют (все одинаковы или все "
                        "разности равны нулю) — анализировать нечего.", Severity.ERROR)
+    return True
+
+
+def refuse_large(result: StatResult, n: int) -> bool:
+    """Отказ, если у REML слишком много строк; True — остановиться."""
+    if n <= MAX_REML_N:
+        return False
+    result.add_warning("mixed_too_large", f"Больше {MAX_REML_N} наблюдений", Severity.ERROR)
     return True
 
 

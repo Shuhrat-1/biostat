@@ -238,12 +238,11 @@ def parameter_rows(model: Model, fit: dict, disp: dict, names: dict[str, str],
     return rows
 
 
-def design_row(model: Model, fit: dict, setting: dict[str, object]) -> np.ndarray:
-    """Строка плана для уровней факторов и значения ковариаты (столбцы модели)."""
-    one = pd.DataFrame({k: [v] for k, v in setting.items()})
+def design_rows(model: Model, fit: dict, settings: list[dict[str, object]]) -> list[np.ndarray]:
+    """Строки плана для наборов уровней факторов и значений ковариаты (столбцы модели), все разом."""
     probe = Terms.__new__(Terms)
-    probe.frame, probe.levels, probe.variates = one, model.terms.levels, model.terms.variates
-    return probe.design(fit["terms"])[0][fit["info"]["keep"]]
+    probe.frame, probe.levels, probe.variates = pd.DataFrame(settings), model.terms.levels, model.terms.variates
+    return list(probe.design(fit["terms"])[:, fit["info"]["keep"]])
 
 
 def _factors_in(fit: dict, candidates: tuple[str, ...]) -> list[str]:
@@ -257,13 +256,13 @@ def averaged_rows(model: Model, fit: dict, fixed: dict[str, object]) -> list[np.
     base = dict(fixed)
     if "x" in model.terms.variates and "x" not in base:
         base["x"] = float(model.frame["x"].mean())
-    rows = []
+    settings = []
     for combo in product(*(model.terms.levels[f] for f in others)):
         setting = {**base, **dict(zip(others, combo))}
         if "lof" in setting:  # уровень фактора неадекватности задаёт и значение ковариаты
             setting["x"] = model.lof_x[setting["lof"]]
-        rows.append(design_row(model, fit, setting))
-    return rows
+        settings.append(setting)
+    return design_rows(model, fit, settings)
 
 
 def _natural(link: sm.families.links.Link, eta: float, grad: np.ndarray, cov: np.ndarray) -> dict:

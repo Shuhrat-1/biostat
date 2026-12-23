@@ -24,7 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Severity, StatResult
-from core.stats.guards import refuse_constant
+from core.stats.guards import refuse_constant, refuse_large
 from core.stats.levels import natural_key
 from core.stats.reml import _projection, reml_fit
 
@@ -35,13 +35,13 @@ def heritability(values: list[float], factor_a: list[str], factor_b: list[str] |
     """factor_a — сорт (случайный), factor_b — среда (фиксированная), block — блок (внутри среды)."""
     frame = _frame(values, factor_a, factor_b, block)
     result = StatResult(method="heritability")
-    if refuse_constant(result, frame["y"]) or not _guard(frame, result):
+    if refuse_constant(result, frame["y"]) or refuse_large(result, len(frame)) or not _guard(frame, result):
         return result
     met = frame["e"].nunique() > 1
     x = _fixed(frame, met, block is not None)
     zs = _random(frame, met)
     y = frame["y"].to_numpy(float)
-    fit = reml_fit(y, x, [z @ z.T for z in zs] + [np.eye(len(y))])
+    fit = reml_fit(y, x, zs)
     if not fit["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: оценки компонент ненадёжны", Severity.WARNING)
     comps = _components(fit, met)
@@ -162,7 +162,7 @@ def _blups(frame: pd.DataFrame, fit: dict, zg: np.ndarray, sg2: float, y: np.nda
 
 def _lrt(y: np.ndarray, x: np.ndarray, zs: list[np.ndarray], fit: dict, met: bool) -> dict:
     """REML LRT без случайного сорта при тех же фиксированных членах; P — ½χ²₀ + ½χ²₁."""
-    reduced = reml_fit(y, x, [z @ z.T for z in zs[1:]] + [np.eye(len(y))])
+    reduced = reml_fit(y, x, zs[1:])
     stat = max(0.0, 2 * (fit["loglik"] - reduced["loglik"])) if fit["theta"][0] > 0 else 0.0
     p = 0.5 * float(stats.chi2.sf(stat, 1)) if stat > 0 else 1.0
     return {"statistic": stat, "p": p, "loglik_full": fit["loglik"], "loglik_reduced": reduced["loglik"]}

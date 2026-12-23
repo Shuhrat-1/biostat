@@ -32,18 +32,52 @@ def _differs(c: dict[str, Any]) -> bool | None:
 def _insert_absorb(n: int, pairs: list[tuple[int, int]]) -> list[set[int]]:
     """Столбцы букв: начать с одной общей; каждую различающуюся пару, попавшую
     в один столбец, расщепить на два (без i и без j), затем поглотить столбцы,
-    вложенные в другие."""
-    columns: list[set[int]] = [set(range(n))]
+    вложенные в другие.
+
+    Столбец — целое число, бит k — средняя k. До расщепления столбцы не вложены друг
+    в друга, поэтому поглотиться могут только новые половины."""
+    columns = [(1 << n) - 1]
     for i, j in pairs:
-        split: list[set[int]] = []
+        both = (1 << i) | (1 << j)
+        if not any(col & both == both for col in columns):
+            continue
+        split: list[tuple[int, bool]] = []  # (столбец, новая ли половина)
         for col in columns:
-            if i in col and j in col:
-                split += [col - {i}, col - {j}]
-            else:
-                split.append(col)
-        columns = [c for k, c in enumerate(split)
-                   if c and not any(c < o or (c == o and m < k) for m, o in enumerate(split))]
-    return columns
+            halves = [(col & ~(1 << i), True), (col & ~(1 << j), True)]
+            split += halves if col & both == both else [(col, False)]
+        columns = [c for k, (c, fresh) in enumerate(split) if c and not (fresh and any(
+            c & o == c and (c != o or m < k) for m, (o, _) in enumerate(split)))]
+    return [{k for k in range(n) if col >> k & 1} for col in columns]
+
+
+def _letters_suffice(n: int, pairs: list[tuple[int, int]]) -> bool:
+    """Хватит ли алфавита. Столбцы — максимальные наборы средних без различающихся пар
+    (Брон–Кербош с опорной вершиной); перебор обрывается, как только их больше, чем букв:
+    при сотнях средних расщепление столбцов длилось бы минуты впустую."""
+    near = [((1 << n) - 1) & ~(1 << k) for k in range(n)]
+    for i, j in pairs:
+        near[i] &= ~(1 << j)
+        near[j] &= ~(1 << i)
+    found, stack = 0, [((1 << n) - 1, 0)]  # (кем дополнить, кем уже дополняли)
+    while stack and found <= len(LETTERS):
+        free, used = stack.pop()
+        if not free:
+            found += not used
+            continue
+        pivot = max(_bits(free | used), key=lambda k: (near[k] & free).bit_count())
+        for k in _bits(free & ~near[pivot]):
+            stack.append((free & near[k], used & near[k]))
+            free, used = free & ~(1 << k), used | (1 << k)
+    return found <= len(LETTERS)
+
+
+def _bits(mask: int) -> list[int]:
+    """Номера единичных битов."""
+    out = []
+    while mask:
+        out.append((mask & -mask).bit_length() - 1)
+        mask &= mask - 1
+    return out
 
 
 def compact_letters(labels: list[str], means: list[float],
@@ -63,12 +97,12 @@ def compact_letters(labels: list[str], means: list[float],
             pairs.append((a, b))
     if len(seen) != len(labels) * (len(labels) - 1) // 2:
         return None
+    if not _letters_suffice(len(labels), pairs):
+        return None
     columns = _insert_absorb(len(labels), pairs)
     rank = sorted(range(len(labels)), key=lambda k: -means[k])
     position = {k: r for r, k in enumerate(rank)}
     columns.sort(key=lambda col: min(position[k] for k in col))
-    if len(columns) > len(LETTERS):
-        return None
     return {lab: "".join(LETTERS[c] for c, col in enumerate(columns) if k in col)
             for lab, k in index.items()}
 
@@ -94,6 +128,8 @@ def _relative_means(labels: list[str], comparisons: list[dict[str, Any]]) -> lis
                 known[b] = known[a] + d
             elif b in known and a not in known:
                 known[a] = known[b] - d
+        if len(known) == len(labels):
+            break
     return [known[lab] for lab in labels] if len(known) == len(labels) else None
 
 
