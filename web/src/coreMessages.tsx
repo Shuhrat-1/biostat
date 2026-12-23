@@ -181,6 +181,41 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Rows with missing values were left out of the calculation: {n} (missing by column: {detail}).`,
     pt: `Linhas com valores em falta ficaram fora do cálculo: {n} (em falta por coluna: {detail}).`,
   },
+  column_empty: {
+    ru: `В колонке «{column}» нет значений.`,
+    en: `Column “{column}” has no values.`,
+    pt: `A coluna «{column}» não tem valores.`,
+  },
+  too_few_complete_rows: {
+    ru: `Строк без пропусков во всех выбранных колонках: {n}. Для расчёта этого мало.`,
+    en: `Rows without missing values in all chosen columns: {n}. That is too few for the calculation.`,
+    pt: `Linhas sem valores em falta em todas as colunas escolhidas: {n}. É pouco para o cálculo.`,
+  },
+  column_constant: {
+    ru: `В колонке «{column}» во всех строках одно и то же значение: сравнивать нечего.`,
+    en: `Column “{column}” has the same value in every row: there is nothing to compare.`,
+    pt: `A coluna «{column}» tem o mesmo valor em todas as linhas: não há nada para comparar.`,
+  },
+  column_all_different: {
+    ru: `В колонке «{column}» у каждой строки своё значение: это номера или измерения, а не группы.`,
+    en: `Every row has its own value in column “{column}”: these are numbers or measurements, not groups.`,
+    pt: `Na coluna «{column}» cada linha tem um valor próprio: são números ou medições, não grupos.`,
+  },
+  columns_nested: {
+    ru: `Значение в колонке «{inner}» полностью определяется колонкой «{outer}»: их влияние не разделить. Оставьте одну из них.`,
+    en: `The value in column “{inner}” is fully determined by column “{outer}”: their effects cannot be separated. Keep only one of them.`,
+    pt: `O valor da coluna «{inner}» é totalmente determinado pela coluna «{outer}»: os seus efeitos não se podem separar. Deixe só uma delas.`,
+  },
+  calc_failed: {
+    ru: `Расчёт на этих данных не удался ({detail}). Проверьте выбранные колонки: повторы, пропуски, одинаковые значения.`,
+    en: `The calculation failed on these data ({detail}). Check the chosen columns: replicates, missing values, identical values.`,
+    pt: `O cálculo falhou com estes dados ({detail}). Verifique as colunas escolhidas: repetições, valores em falta, valores iguais.`,
+  },
+  model_saturated: {
+    ru: `В модели не меньше {p} параметров на {n} строк: ошибку оценить не по чему. Проверьте, не выбрана ли фактором колонка с номерами или датами.`,
+    en: `The model has at least {p} parameters for {n} rows, so the error cannot be estimated. Check whether a column of numbers or dates was chosen as a factor.`,
+    pt: `O modelo tem pelo menos {p} parâmetros para {n} linhas, pelo que o erro não pode ser estimado. Verifique se não escolheu como fator uma coluna de números ou datas.`,
+  },
   no_variation: {
     ru: `Значения не варьируют (все одинаковы или все разности равны нулю) — анализировать нечего.`,
     en: `The values do not vary (all are equal, or all differences are zero) — there is nothing to analyze.`,

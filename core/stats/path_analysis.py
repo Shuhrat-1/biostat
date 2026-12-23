@@ -22,6 +22,8 @@ import numpy as np
 from scipy import stats
 
 from core.report.schema import Severity, StatResult
+from core.stats.basis import least_squares
+from core.stats.guards import refuse_no_residual
 from core.stats.multiple_regression import _VIF_LIMIT, dependent_groups
 from core.stats.pca import constant_columns
 
@@ -90,7 +92,9 @@ def _guard(data: np.ndarray, names: list[str], result: StatResult) -> bool:
         result.add_warning("perfect_collinearity", f"Переменные линейно зависимы: {text}. Удали "
                            "по одной переменной из каждой группы.", Severity.ERROR, params={"groups": text})
         return False
-    return True
+    y = data[:, 0]
+    rest = y - design @ least_squares(design, y)[0]
+    return not refuse_no_residual(result, float(rest @ rest), float(((y - y.mean()) ** 2).sum()))
 
 
 def _fill(result: StatResult, data: np.ndarray, names: list[str], alpha: float) -> None:

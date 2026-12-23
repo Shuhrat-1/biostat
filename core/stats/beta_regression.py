@@ -226,7 +226,7 @@ def beta_regression(
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
                            Severity.INFO)
-    if frame.empty or refuse_constant(result, frame["y"]):
+    if refuse_constant(result, frame["y"]):  # пустая таблица — тоже отказ
         return result
     y = prepare_response(frame["y"].to_numpy(float), response_scale, result)
     if y is None or not _check_terms(frame, factors, variates, result) or (

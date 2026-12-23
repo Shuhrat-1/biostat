@@ -43,6 +43,7 @@ from core.stats.glm import (
     note_confounded,
     note_trials_ignored,
     parameter_rows,
+    refuse_saturated,
     usable_trials,
 )
 from core.stats.label_response import label_values, merge_notes
@@ -304,6 +305,8 @@ def _check_design(frame: pd.DataFrame, fixed: list[str], variates: list[str], ra
     if any(frame[f].nunique() < 2 for f in fixed) or (variates and frame["x"].nunique() < 2):
         result.add_warning("factor_one_level", "У фактора один уровень или ковариата постоянна.",
                            Severity.ERROR)
+        return False
+    if refuse_saturated(result, len(frame), [frame[f].nunique() for f in fixed], len(variates)):
         return False
     levels = [frame[k].nunique() for k in rand]
     if min(levels) < 2:

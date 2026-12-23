@@ -137,7 +137,14 @@ def run_method(table: Any, method: str, columns: dict[str, str], params: dict[st
         raise ValueError(f"Неизвестный вид вызова: {kind}")
     fn = getattr(importlib.import_module(module), method)
     cols = {k: v for k, v in columns.items() if k not in FIELD_SLOTS}
-    result = CALLS[kind](fn, table, cols, dict(params), method)
+    try:
+        result = CALLS[kind](fn, table, cols, dict(params), method)
+    except (ArithmeticError, LookupError, TypeError, ValueError) as error:  # LinAlgError — ValueError
+        from core.refusals import refusal, told_to_user
+
+        if told_to_user(error):
+            raise
+        return refusal(error, method, table, cols, params)
     if kind not in NO_TABLE_KINDS:
         from core.validation.missing import note_dropped_rows
 

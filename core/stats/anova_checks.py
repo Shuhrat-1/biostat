@@ -15,7 +15,7 @@ from scipy import stats
 
 from core.report.schema import Severity, StatResult
 from core.stats.anova import _clean_group, _pooled_variance, _resolve_labels
-from core.stats.guards import check_group_sizes
+from core.stats.guards import check_group_sizes, refuse_constant
 from core.stats.hypothesis import levene_p_value
 from core.stats.variance_rule import bartlett, spreads_of
 from core.stats.welch_rule import welch_advice
@@ -217,7 +217,7 @@ def anova_permutation_test(
         seed=seed,
         parameters={"labels": labels, "n_permutations": n_permutations},
     )
-    if not _guard_groups(clean, result):
+    if not _guard_groups(clean, result) or refuse_constant(result, np.concatenate(clean)):
         return result
 
     f_res = stats.f_oneway(*clean)

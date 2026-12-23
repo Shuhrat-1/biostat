@@ -26,7 +26,7 @@ from statsmodels.stats.anova import anova_lm
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.anova import _lsd_comparisons
 from core.stats.blocking import _fill_residuals
-from core.stats.guards import no_residual
+from core.stats.guards import is_constant, no_residual
 from core.stats.levels import natural_key
 from core.stats.transforms import TRANSFORMS, back_transform, transform
 
@@ -98,7 +98,7 @@ def _no_residual(ssr: float, frame: pd.DataFrame) -> bool:
     отказывал на данных малого масштаба, например в моль/л (аудит 02-01).
     """
     total = float(((frame["y"] - frame["y"].mean()) ** 2).sum())
-    return no_residual(ssr, total)
+    return is_constant(frame["y"]) or no_residual(ssr, total)  # у постоянного 53.1 общая SS ~1e-27, а не 0
 
 
 def _is_balanced(frame: pd.DataFrame, keys: list[str], result: StatResult) -> bool:

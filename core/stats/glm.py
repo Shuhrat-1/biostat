@@ -37,6 +37,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label
 from core.stats.factorial import _new_result
 from core.stats.glm_continuous import CONTINUOUS, tweedie_family, tweedie_profile
+from core.stats.guards import refuse_constant
 from core.stats.label_response import label_values, merge_notes
 from core.stats.linear_regression import parse_numbers
 from core.stats.mixed import _column_label, fixed_design
@@ -462,6 +463,10 @@ def _check_response(frame: pd.DataFrame, distribution: str, result: StatResult) 
         result.add_warning("glm_bad_response", "Отклик должен быть ≥ 0 (и ≤ m для биномиальной).",
                            Severity.ERROR)
         return False
+    share = y / frame["m"].to_numpy(float) if distribution == "binomial" else y
+    if np.ptp(share) == 0 and share[0] in (0, 1 if distribution == "binomial" else 0):
+        refuse_constant(result, np.zeros(1))  # все доли 0 или 1, все счёты 0: максимум на бесконечности
+        return False
     if np.any(y != np.round(y)):
         result.add_warning("glm_non_integer", "Отклик не целый: GLM рассчитана на счёты.",
                            Severity.WARNING)
@@ -497,6 +502,16 @@ def _check_terms(frame: pd.DataFrame, factors: list[str], variates: list[str],
         result.add_warning("factor_one_level", "У фактора один уровень или ковариата постоянна.",
                            Severity.ERROR)
         return False
+    return not refuse_saturated(result, len(frame), [frame[f].nunique() for f in factors], len(variates))
+
+
+def refuse_saturated(result: StatResult, n: int, levels: list[int], n_variates: int) -> bool:
+    """Отказ, если уже главных эффектов не меньше, чем строк (фактором выбраны номера или даты)."""
+    p = 1 + sum(k - 1 for k in levels) + n_variates
+    if p < n:
+        return False
+    result.add_warning("model_saturated", f"Параметров модели не меньше {p}, а строк {n}: ошибку оценить не по "
+                       "чему.", Severity.ERROR, params={"p": p, "n": n})
     return True
 
 

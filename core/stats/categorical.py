@@ -30,7 +30,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.ancova import Terms, _frame, _label, _to_float
 from core.stats.basis import orthonormal
 from core.stats.factorial import _natural_order, _new_result
-from core.stats.glm import eligible, model_terms
+from core.stats.glm import eligible, model_terms, refuse_saturated
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
 
@@ -451,7 +451,7 @@ def _ordinal_guard(frame: pd.DataFrame, order: list[str], factors: list[str],
     if any(frame[f].nunique() < 2 for f in factors):
         result.add_warning("factor_one_level", "У фактора один уровень.", Severity.ERROR)
         return False
-    return True
+    return not refuse_saturated(result, len(frame), [frame[f].nunique() for f in factors], len(variates))
 
 
 def _fill_ordinal(model: Ordinal, terms: list[tuple[str, ...]], names: dict[str, str],
