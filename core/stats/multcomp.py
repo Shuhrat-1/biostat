@@ -37,13 +37,20 @@ PROCEDURES = ("lsd", "holm", "bonferroni", "fdr", "tukey", "alsd", "dunnett", "s
 ALTERNATIVES = ("two-sided", "greater", "less")
 
 # Узлы квадратур для распределения Даннета: x ~ N(0, 1), s ~ χ_df/√df.
-_X_NODES, _X_WEIGHTS = np.polynomial.hermite_e.hermegauss(96)
-_X_WEIGHTS = _X_WEIGHTS / np.sqrt(2 * np.pi)
-_U_NODES, _U_WEIGHTS = np.polynomial.legendre.leggauss(96)
-_U_NODES, _U_WEIGHTS = (_U_NODES + 1) / 2, _U_WEIGHTS / 2
+_NODES, _WEIGHTS = np.polynomial.legendre.leggauss(128)
+_X_NODES, _X_WEIGHTS = 9 * _NODES, 9 * _WEIGHTS * stats.norm.pdf(9 * _NODES)
+_X_WEIGHTS = _X_WEIGHTS / _X_WEIGHTS.sum()
 
 
 # --- Распределение Даннета ----------------------------------------------------
+
+
+def s_grid(df: float) -> tuple[np.ndarray, np.ndarray]:
+    """Узлы и веса по s = χ_df/√df: Гаусс–Лежандр по плотности (по квантилям теряется до 3e-6)."""
+    low, high = stats.chi.ppf(1e-15, df), stats.chi.isf(1e-15, df)
+    x = low + (high - low) * (_NODES + 1) / 2
+    weights = _WEIGHTS * stats.chi.pdf(x, df)
+    return x / np.sqrt(df), weights / weights.sum()
 
 
 def dunnett_cdf(c: float, ratios: np.ndarray, df: float, two_sided: bool = True) -> float:
@@ -51,14 +58,14 @@ def dunnett_cdf(c: float, ratios: np.ndarray, df: float, two_sided: bool = True)
 
     ``ratios`` — n_i / n_0 для каждого варианта; при равной повторности — единицы.
     """
-    s = stats.chi.ppf(_U_NODES, df) / np.sqrt(df)
+    s, weights = s_grid(df)
     r = np.asarray(ratios, dtype=float)[None, None, :]
     centre = _X_NODES[None, :, None] * np.sqrt(r)
     half = c * s[:, None, None] * np.sqrt(1 + r)
     prob = stats.norm.cdf(centre + half)
     if two_sided:
         prob = prob - stats.norm.cdf(centre - half)
-    return float(_U_WEIGHTS @ (np.prod(prob, axis=2) @ _X_WEIGHTS))
+    return float(min(weights @ (np.prod(prob, axis=2) @ _X_WEIGHTS), 1.0))
 
 
 def dunnett_quantile(alpha: float, ratios: np.ndarray, df: float,

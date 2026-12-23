@@ -95,7 +95,7 @@ def test_dunnett_quadrature_reduces_to_classic(data) -> None:
     fit = aug._fixed_fit(frame, *aug.split_entries(frame))
     shared = 1 / 5 + 1 / 4 - 1 / 20
     for q in (1.5, 2.5, 3.5):
-        assert aug.max_t_cdf(fit, 0, True)(q) == pytest.approx(dunnett_cdf(q, np.full(5, shared), 12), abs=1e-5)
+        assert aug.max_t_cdf(fit, 0, True)(q) == pytest.approx(dunnett_cdf(q, np.full(5, shared), 12), abs=1e-9)
 
 
 def test_dunnett_rows(result) -> None:

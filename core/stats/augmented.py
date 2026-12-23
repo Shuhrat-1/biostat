@@ -26,13 +26,11 @@ from core.stats.designs import _line, _sequential, _total_ss
 from core.stats.guards import refuse_constant
 from core.stats.heritability import _blups, _lrt
 from core.stats.levels import natural_key
-from core.stats.multcomp import ALTERNATIVES, _interval, _raw_p
+from core.stats.multcomp import ALTERNATIVES, _interval, _raw_p, s_grid
 from core.stats.reml import reml_fit
 
 _NODES, _WEIGHTS = np.polynomial.hermite_e.hermegauss(48)
 _WEIGHTS = _WEIGHTS / np.sqrt(2 * np.pi)
-_S_NODES, _S_WEIGHTS = np.polynomial.legendre.leggauss(64)
-_S_NODES, _S_WEIGHTS = (_S_NODES + 1) / 2, _S_WEIGHTS / 2
 _MIN_DF = 10  # меньше df ошибки — SED и Даннетт грубы [BioStat]
 
 
@@ -202,14 +200,15 @@ def max_t_cdf(fit: dict, control: int, two_sided: bool) -> Callable[[float], flo
     sizes = np.array(sorted(pd.Series(list(fit["block_of"].values())).value_counts()))
     var_diff = v[c, c] + v[control, control] - 2 * v[c, control]
     shared, common = var_diff - 1, _common_cov(fit, control)
-    s = (stats.chi.ppf(_S_NODES, fit["df"]) / np.sqrt(fit["df"]))[:, None, None]
+    grid, s_weights = s_grid(fit["df"])
+    s = grid[:, None, None]
     u = np.sqrt(common) * _NODES[None, :, None] + np.sqrt(max(shared - common, 0.0)) * _NODES[None, None, :]
 
     def cdf(q: float) -> float:
         half = q * s * np.sqrt(var_diff)
         p = stats.norm.cdf(half + u) - (stats.norm.cdf(-half + u) if two_sided else 0.0)
         inside = {k: (p ** k) @ _WEIGHTS for k in np.unique(sizes)}
-        return float(_S_WEIGHTS @ (np.prod([inside[k] for k in sizes], axis=0) @ _WEIGHTS))
+        return float(min(s_weights @ (np.prod([inside[k] for k in sizes], axis=0) @ _WEIGHTS), 1.0))
 
     return cdf
 

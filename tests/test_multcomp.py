@@ -216,3 +216,29 @@ def test_dunnett_unequal_replication_crd() -> None:
 
 def test_comparisons_serialisable() -> None:
     json.dumps(_run("dunnett", alternative="less").to_dict(), allow_nan=False)
+
+
+@pytest.mark.parametrize("two_sided", [True, False])
+@pytest.mark.parametrize("df", [3, 12, 60])
+def test_dunnett_cdf_equals_direct_integration(df: int, two_sided: bool) -> None:
+    """Прямой двойной интеграл (scipy.quad): прежние узлы по квантилям s ошибались до 3e-6."""
+    from scipy.integrate import quad
+
+    x, ratios = 2.5, (0.5, 1.4)
+
+    def inner(s: float) -> float:
+        def f(z: float) -> float:
+            p = stats.norm.pdf(z)
+            for r in ratios:
+                half = x * s * np.sqrt(1 + r)
+                p *= stats.norm.cdf(z * np.sqrt(r) + half) - (stats.norm.cdf(z * np.sqrt(r) - half) if two_sided else 0)
+            return p
+        return quad(f, -9, 9, epsrel=1e-10)[0]
+
+    low, high = stats.chi.ppf(1e-14, df) / np.sqrt(df), stats.chi.isf(1e-14, df) / np.sqrt(df)
+    direct = quad(lambda s: inner(s) * np.sqrt(df) * stats.chi.pdf(s * np.sqrt(df), df), low, high, epsrel=1e-9)[0]
+    assert dunnett_cdf(x, np.array(ratios), df, two_sided) == pytest.approx(direct, abs=1e-8)
+
+
+def test_dunnett_p_is_never_negative() -> None:
+    assert 0 <= 1 - dunnett_cdf(200.0, np.ones(4), 20) < 1e-12
