@@ -10,7 +10,7 @@ from __future__ import annotations
 import importlib
 from typing import Any, Callable
 
-from core.level_limits import refuse_many_levels
+from core.level_limits import refuse_many_levels, refuse_reserved_names
 from core.report.schema import StatResult
 
 FIELD_SLOTS = ("field_row", "field_col")  # только для карты остатков, в расчёт не идут
@@ -155,7 +155,7 @@ def run_method(table: Any, method: str, columns: dict[str, str], params: dict[st
         raise ValueError(f"Неизвестный вид вызова: {kind}")
     fn = getattr(importlib.import_module(module), method)
     cols = {k: v for k, v in columns.items() if k not in FIELD_SLOTS}
-    if (refused := refuse_many_levels(table, method, cols)) is not None:
+    if (refused := refuse_many_levels(table, method, cols) or refuse_reserved_names(method, cols)) is not None:
         return refused
     try:
         result = CALLS[kind](fn, table, cols, dict(params), method)

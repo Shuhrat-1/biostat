@@ -17,7 +17,7 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Estimate, Severity, StatResult
-from core.stats.basis import gram_inverse, least_squares
+from core.stats.basis import gram_inverse, least_squares, matrix_rank
 from core.stats.factorial import _NONE, _new_result, _settings
 from core.stats.guards import refuse_degenerate_line
 from core.stats.residuals import LEVERAGE_ONE, note_leverage_one, residual_plots, standardized
@@ -272,6 +272,19 @@ def _discrepancies(frame: pd.DataFrame, folds: list[np.ndarray], origin: bool) -
     return pd.concat(parts).sort_values("row").reset_index(drop=True)
 
 
+def refuse_degenerate_training(design: np.ndarray, folds: list[np.ndarray], result: StatResult) -> bool:
+    """Отказ, если без проверочной части модель не оценить (x почти везде одинаков): прогноз не определён."""
+    full = matrix_rank(design)
+    bad = sum(matrix_rank(np.delete(design, test, axis=0)) < full for test in folds)
+    if not bad:
+        return False
+    result.add_warning(
+        "cv_train_degenerate", f"Обучающих частей, где x не меняется (или переменные совпадают): {bad} из {len(folds)}. "
+        "Прогноз по ним не определён: выберите другую схему или добавьте строки с другими значениями.",
+        Severity.ERROR, params={"bad": bad, "folds": len(folds)})
+    return True
+
+
 def prediction_summary(observed: np.ndarray, predicted: np.ndarray) -> dict[str, float]:
     """PB, MAD, MSEP, RMSE и их проценты от среднего отклика (стр. 339–340)."""
     d = np.asarray(observed, float) - np.asarray(predicted, float)
@@ -340,6 +353,8 @@ def regression_cross_validation(
         return result
     origin = through_origin == "yes"
     folds = _folds(len(frame), scheme, train_fraction, int(k_folds), int(seed))
+    if refuse_degenerate_training(_design(frame["x"].to_numpy(float), origin), folds, result):
+        return result
     table = _discrepancies(frame, folds, origin)
     _cv_output(frame, table, folds, origin, result)
     return result

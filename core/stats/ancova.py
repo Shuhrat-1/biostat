@@ -284,6 +284,11 @@ _LOF_MIN_REPLICATION = 2.0  # в среднем ≥ 2 наблюдений на 
 _LOF_MAX_LEVELS = 200  # [порог BioStat] больше уровней — x непрерывный; матрица n × k медленна
 
 
+def x_levels(x: pd.Series) -> list[str]:
+    """x как фактор. 12 цифр, а не 6: при x = 10001.23 и 10001.2 («:g») разные значения сливались в один уровень."""
+    return [f"{v:.12g}" for v in x]
+
+
 def x_replicated(frame: pd.DataFrame, cols: tuple[str, ...] = ("facx",)) -> tuple[bool, int]:
     """Можно ли проверять неадекватность (гл. 12.8): x повторяется.
 
@@ -322,7 +327,7 @@ def blocked_regression(
     settings = _settings(alpha, transform_kind, offset)
     names = {"x": "x", "block": "Block", **(column_names or {})}
     frame, dropped = _frame(values, {"x": x}, {"block": block})
-    frame["facx"] = frame["x"].map(lambda v: f"{v:g}")
+    frame["facx"] = x_levels(frame["x"])
     result = _start("blocked_regression", frame, dropped, settings, names)
     if not _transform_column(frame, "y", transform_kind, offset, result) or not _blocked_guard(
             frame, result):

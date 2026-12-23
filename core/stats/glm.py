@@ -36,7 +36,7 @@ from statsmodels.tools.sm_exceptions import DomainWarning
 from core.numtext import parse_numbers
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats import residuals
-from core.stats.ancova import Terms, _frame, _label
+from core.stats.ancova import Terms, _frame, _label, x_levels
 from core.stats.factorial import _new_result
 from core.stats.glm_continuous import CONTINUOUS, tweedie_family, tweedie_profile
 from core.stats.guards import refuse_constant
@@ -77,13 +77,17 @@ def glm_fit(frame: pd.DataFrame, x: np.ndarray, family: sm.families.Family) -> d
     binomial = "m" in frame
     endog = np.column_stack([y, frame["m"] - y]) if binomial else y
     offset = frame["off"].to_numpy(float) if "off" in frame else None
-    res = _irls((endog, x, family, offset), None if binomial else y)
+    # Столбцы плана — ортонормированные: рядом с [1] ковариата в тысячах (год, высота) портила сходимость.
+    q, r = np.linalg.qr(x)
+    res = _irls((endog, q, family, offset), None if binomial else y)
+    back = np.linalg.inv(r)
+    beta = back @ np.asarray(res.params)
     scale = frame["m"].to_numpy(float) if binomial else np.ones_like(y)
-    eta = x @ np.asarray(res.params) + (0.0 if offset is None else offset)
+    eta = q @ np.asarray(res.params) + (0.0 if offset is None else offset)
     # (X′WX)⁻¹ без масштаба: у гаммы и Твиди statsmodels уже умножает cov_params на φ̂,
     # а φ здесь задаёт dispersion() — иначе SE умножились бы на √φ дважды.
-    return {"res": res, "beta": np.asarray(res.params),
-            "cov1": np.asarray(res.normalized_cov_params),
+    return {"res": res, "beta": beta,
+            "cov1": back @ np.asarray(res.normalized_cov_params) @ back.T,
             "deviance": float(res.deviance), "pearson": float(res.pearson_chi2),
             "df": len(y) - x.shape[1], "x": x, "eta": eta,
             "mu": np.asarray(res.fittedvalues) * scale, "converged": bool(res.converged)}
@@ -583,7 +587,7 @@ def glm_analysis(
     variates = ["x"] if covariate is not None else []
     names = _names(column_names, factors, variates)
     if variates and lack_of_fit == "yes":
-        frame["lof"] = [f"{v:g}" for v in frame["x_raw"]]
+        frame["lof"] = x_levels(frame["x_raw"])
         factors.append("lof")
     result = _new_result("glm_analysis", frame, {"alpha": alpha, "transform_kind": "none",
                                                  "offset": 0.0},

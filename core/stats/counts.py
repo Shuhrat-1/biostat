@@ -6,7 +6,7 @@
 постоянной вероятностью). Объясняющие члены — как в glm_analysis (блок первым,
 до двух факторов, ковариата), смещение log(экспозиция). Выход: параметры с SE
 (z), α или π, LR-тесты модели и членов, AIC/BIC, сравнение с пуассоновской
-моделью (LR для α = 0 на границе — P/2), наблюдённые и ожидаемые нули, средние
+моделью (LR: α = 0 и π = 0 на границе — P по смеси χ²), наблюдённые и ожидаемые нули, средние
 по уровням факторов и отношения средних.
 """
 
@@ -303,12 +303,27 @@ def _count_statistics(cm: CountModel, fit: dict, null: dict, result: StatResult)
         "expected_zeros": expected_zeros(fit, cm.model_name)})
 
 
+def _boundary_p(test: dict, pois: dict) -> float:
+    """P при нулевых значениях на границе. Один параметр — P(χ²₁)/2; α и π вместе — ½·P(χ²₁) + w·P(χ²₂).
+
+    w — вероятность, что обе оценки положительны, w = ¼ + arcsin(ρ)/2π; ρ — корреляция оценок α и π
+    по информации пуассоновской модели (оба параметра объясняют лишние нули, поэтому ρ < 0 и w < ¼)
+    [предл.: Self & Liang 1987, случай 7].
+    """
+    if test["df"] < 2:
+        return test["p"] / 2
+    mu = np.exp(pois["x"] @ pois["beta"] + (0.0 if pois["off"] is None else pois["off"]))
+    info_alpha, info_pi = 0.5 * np.sum(mu ** 2), np.sum(np.expm1(mu) - mu)  # ковариация вкладов — тоже Σμ²/2
+    weight = 0.25 - np.arcsin(np.sqrt(min(info_alpha / info_pi, 1.0))) / (2 * np.pi)
+    return float(0.5 * stats.chi2.sf(test["lr"], 1) + weight * stats.chi2.sf(test["lr"], 2))
+
+
 def _versus_poisson(cm: CountModel, terms: list[tuple[str, ...]], fit: dict, name: str,
                     result: StatResult) -> None:
-    """LR против пуассоновской модели; α = 0 и π = 0 — на границе, P делится пополам."""
+    """LR против пуассоновской модели; α = 0 и π = 0 — на границе, P — по смеси χ²."""
     pois = cm.fit(terms, "poisson")
     test = _lr(fit, pois)
-    p_half = test["p"] / 2
+    p_half = _boundary_p(test, pois)
     result.statistics.update({"lr_vs_poisson": test["lr"], "df_vs_poisson": test["df"],
                               "p_vs_poisson": p_half, "aic_poisson": 2 * pois["n_par"]
                               - 2 * pois["llf"]})

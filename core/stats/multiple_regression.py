@@ -34,6 +34,7 @@ from core.stats.regression_checks import (
     _transform_column,
     influence_measures,
     prediction_summary,
+    refuse_degenerate_training,
 )
 from core.stats.residuals import note_leverage_one, residual_plots
 
@@ -676,6 +677,9 @@ def model_cross_validation(
     if not ok:
         return result
     folds = _folds(len(frame), scheme, train_fraction, int(k_folds), int(seed))
+    design = np.column_stack([np.ones(len(frame)), frame[names].to_numpy(float)])
+    if refuse_degenerate_training(design, folds, result):
+        return result
     rows = []
     for model in candidates:
         pred = _model_discrepancies(frame, model, folds)

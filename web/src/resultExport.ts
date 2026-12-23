@@ -123,6 +123,12 @@ function sectionsOf(value: unknown, title: string, lang: Lang, depth = 0): Secti
   return entries.flatMap(([k, v]) => sectionsOf(v, `${title} · ${columnLabel(k, lang)}`, lang, depth + 1));
 }
 
+/** Страта на языке сайта; без перевода (номер, имя колонки) — как есть. */
+const stratumLabel = (name: string, t: T): string => {
+  const key = `anova.stratum.${name}`, label = t(key);
+  return label === key ? name : label;
+};
+
 /** Все разделы результата в порядке экрана. */
 export function resultSections(result: StatResult, t: T, lang: Lang, methodLabel?: string,
   caveat: string | null = null): Section[] {
@@ -131,7 +137,8 @@ export function resultSections(result: StatResult, t: T, lang: Lang, methodLabel
   const est = estimatesSection(result, t, lang);
   if (est) out.push(est);
   if (isRows(params.anova_table)) {
-    const rows = params.anova_table.map((r) => ({ ...r, term: termLabel(String(r.term), lang) }));
+    const rows = params.anova_table.map((r) => ({
+      ...r, term: termLabel(String(r.term), lang), ...("stratum" in r ? { stratum: stratumLabel(String(r.stratum), t) } : {}) }));
     out.push({ title: t("export.anova"), rows: rowsTable(rows, lang) });
   }
   if (result.method === "batch_group_comparison") {

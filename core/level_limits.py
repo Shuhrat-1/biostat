@@ -1,6 +1,6 @@
-"""Сколько уровней фактора метод считает за разумное время.
+"""Проверки ролей до запуска: число уровней фактора и служебные имена колонок.
 
-Больше — метод не запускается: пар или столбцов матрицы столько, что расчёт длился бы минуты
+Уровней больше предела — метод не запускается: пар или столбцов матрицы столько, что расчёт длился бы минуты
 или не хватило бы памяти. Обычно так бывает, когда вместо групп выбраны номера или измерения.
 Предел выбран по замеру: у самого медленного метода группы — около 10 с в CPython.
 """
@@ -47,5 +47,28 @@ def refuse_many_levels(table: Any, method: str, cols: dict[str, str]) -> StatRes
                 "too_many_levels", f"В колонке «{column}» {levels} разных значений, метод рассчитан не больше чем на "
                 f"{most}. Проверьте, что выбраны группы, а не номера или измерения.", Severity.ERROR,
                 params={"column": column, "levels": levels, "max": most})
+            return result
+    return None
+
+
+# Строки таблицы анализа держатся под именами: фактор «Residual» затирал остаток, «Block» — блоки.
+_RESERVED = {
+    **dict.fromkeys(("factorial_anova", "split_plot_anova", "strip_plot_anova", "treatment_contrasts", "mean_comparisons",
+                     "replication_power", "polynomial_contrasts", "equivalence_test", "bibd_anova", "nested_anova",
+                     "unbalanced_anova", "mixed_model", "alpha_lattice_anova", "ancova"), ("Residual", "Block", "Total")),
+    "latin_square_anova": ("Residual", "Row", "Column", "Total"),
+}
+
+
+def refuse_reserved_names(method: str, cols: dict[str, str]) -> StatResult | None:
+    """Отказ, если фактор назван как служебная строка таблицы анализа; колонке блоков «Block» — можно."""
+    for slot, column in cols.items():
+        if slot in _FACTOR_SLOTS + ("stratum_1", "stratum_2", "stratum_3") and column in _RESERVED.get(method, ()):
+            if column == "Block" and slot.startswith("stratum"):
+                continue
+            result = StatResult(method=method)
+            result.add_warning("reserved_name", f"Колонка фактора называется «{column}» — так же, как строка таблицы "
+                               "анализа, и их числа смешались бы. Переименуйте колонку в файле.", Severity.ERROR,
+                               params={"column": column})
             return result
     return None

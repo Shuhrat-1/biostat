@@ -101,7 +101,7 @@ def sampling_scheme_power(
     comps = parse_components(components)
     plans = parse_schemes(schemes, len(comps) - 2)
     rows = [evaluate(comps, p, delta, alpha, position_terms == "yes") for p in plans]
-    result = StatResult(method="sampling_scheme_power", n=len(rows), parameters={
+    result = StatResult(method="sampling_scheme_power", parameters={
         "alpha": alpha, "delta": delta, "components": [{"term": n, "variance": v}
                                                        for n, v in comps], "schemes": rows})
     if delta > 0:

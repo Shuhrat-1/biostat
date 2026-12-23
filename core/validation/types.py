@@ -489,7 +489,7 @@ def _fill_categorical(
 def _code_levels(present: list[str], decimal: str) -> list[str]:
     """Различные значения колонки-кандидата в коды по возрастанию (для подсказки)."""
     numbers = {parse_number(v, decimal) for v in present}
-    return [f"{x:g}" for x in sorted(x for x in numbers if x is not None)]
+    return [f"{x:.12g}" for x in sorted(x for x in numbers if x is not None)]
 
 
 def _add_missing_issue(profile: ColumnProfile) -> None:

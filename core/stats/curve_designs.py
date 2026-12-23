@@ -30,6 +30,7 @@ from core.stats.ancova import (
     note_no_lack_of_fit,
     parameter_rows,
     sequential_rows,
+    x_levels,
     x_replicated,
 )
 from core.stats.basis import gram_inverse, least_squares
@@ -50,7 +51,7 @@ def _collect(values: list[float], x: list, block: list[str] | None,
              group: list[str] | None) -> tuple[pd.DataFrame, int]:
     """Полные строки: отклик, x, блок и группа; FacX — уровни x (и группы)."""
     frame, dropped = _frame(values, {"x": x}, {"block": block, "group": group})
-    frame["facx"] = frame["x"].map(lambda v: f"{v:g}")
+    frame["facx"] = x_levels(frame["x"])
     return frame, dropped
 
 

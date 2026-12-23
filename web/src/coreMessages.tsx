@@ -1307,9 +1307,19 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Indique uma variação residual acima de zero; o %CV também precisa de uma média esperada acima de zero.`,
   },
   batch_response_failed: {
-    ru: `«{response}»: метод не посчитал — строка пустая.`,
-    en: `“{response}”: the method could not compute — the row is empty.`,
-    pt: `«{response}»: o método não calculou — a linha fica vazia.`,
+    ru: `«{response}»: метод не посчитал — строка пустая. {reason}`,
+    en: `“{response}”: the method could not compute — the row is empty. {reason}`,
+    pt: `«{response}»: o método não calculou — a linha fica vazia. {reason}`,
+  },
+  cv_train_degenerate: {
+    ru: `Обучающих частей, где x не меняется (или переменные совпадают): {bad} из {folds}. Прогноз по ним не определён: выберите другую схему или добавьте строки с другими значениями.`,
+    en: `In {bad} of {folds} training parts x does not vary (or the variables coincide). Their predictions are undefined: choose another scheme or add rows with other values.`,
+    pt: `Em {bad} de {folds} partes de treino x não varia (ou as variáveis coincidem). As previsões não estão definidas: escolha outro esquema ou acrescente linhas com outros valores.`,
+  },
+  reserved_name: {
+    ru: `Колонка фактора называется «{column}» — так же, как строка таблицы анализа, и их числа смешались бы. Переименуйте колонку в файле.`,
+    en: `The factor column is named “{column}”, like a row of the analysis table, so their numbers would be mixed up. Rename the column in the file.`,
+    pt: `A coluna do fator chama-se «{column}», como uma linha da tabela da análise, e os números misturar-se-iam. Mude o nome da coluna no ficheiro.`,
   },
   batch_not_multivariate: {
     ru: `{m} отдельных тестов не заменяют совместного анализа откликов: корреляции между откликами не учтены (MANOVA).`,
@@ -1987,7 +1997,10 @@ export const messageTemplate = (code: string, lang: Lang): string | undefined =>
 export function translateMessage(msg: CoreMessage, lang: Lang): string {
   const template = TEMPLATES[msg.code]?.[lang];
   if (!template) return msg.message; // неизвестный код — русский фолбэк
-  return fill(template, msg.params ?? {});
+  const params = { ...(msg.params ?? {}) };
+  // «why» — код причины внутри другого сообщения: её параметры лежат рядом.
+  if ("why" in params) params.reason = params.why ? translateMessage({ ...msg, code: String(params.why), message: "", params: { ...params, why: "" } }, lang) : "";
+  return fill(template, params).trim();
 }
 
 /** Хук: функция перевода сообщений ядра на текущем языке. */

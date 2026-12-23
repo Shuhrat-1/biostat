@@ -92,8 +92,10 @@ def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: 
     row = {"response": name, "means": means, "letters": None, "p_adj": None,
            **_numbers(key, res), "effect": None, "effect_kind": "epsilon2" if key == "kw" else "eta2"}
     if row["p"] is None:
-        result.add_warning("batch_response_failed", f"«{name}»: метод не посчитал — строка пустая.",
-                           Severity.WARNING, params={"response": name})
+        why = next((w for w in res["warnings"] if w["severity"] == "error"), None)
+        result.add_warning(
+            "batch_response_failed", f"«{name}»: метод не посчитал — строка пустая. {why['message'] if why else ''}".strip(),
+            Severity.WARNING, params={**((why and why.get("params")) or {}), "response": name, "why": why["code"] if why else ""})
         return row
     row["effect"] = _effect(table, name, group, block, key, res)
     if sk:  # группы Скотта–Нотта: те же «Сравнения средних», что у ручного режима
