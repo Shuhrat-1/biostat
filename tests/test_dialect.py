@@ -161,8 +161,7 @@ def test_a_table_is_read_back_whatever_the_marks(names: tuple, decimal: str, del
 
     Раньше «длина, мм ⇥ ширина, мм» с дробями через запятую резалось по запятым: 1,5 становилось 1.
     """
-    if n_columns == 1 and "," in names[0] and decimal == "," and delimiter != ",":
-        pytest.skip("«длина, мм / 1,5» без кавычек читается и как два столбца целых: по файлу не решить")
+    guessed = n_columns == 1 and "," in names[0] and decimal == "," and delimiter != ","
     rows = [(1.5, 20.25), (2.75, 3.5), (0.125, 14.0), (10.5, 7.25)]
     out = io.StringIO()
     writer = csv.writer(out, delimiter=delimiter, lineterminator="\n")
@@ -171,12 +170,28 @@ def test_a_table_is_read_back_whatever_the_marks(names: tuple, decimal: str, del
     table = parse_file(out.getvalue().encode())
     assert table.header == list(names[:n_columns])
     assert table.aligned_numeric(table.header) == [list(c) for c in zip(*rows)][:n_columns]
-    assert not table.warnings
+    assert [w["code"] for w in table.warnings] == (["one_column_comma"] if guessed else [])
 
 
 def test_a_column_of_decimals_without_quotes_is_one_column() -> None:
     table = parse_file("длина\n1,5\n2,5\nн/д\n3,7\n".encode())
     assert table.header == ["длина"] and table.numeric_column("длина") == [1.5, 2.5, 3.7]
+
+
+@pytest.mark.parametrize("text, header", [
+    ("длина, мм\n1,5\n2,51\n3\nн/д\n4,7\n", ["длина, мм"]),
+    ("длина листа, среднее, мм\n1,5\n2,5\n3,1\n", ["длина листа, среднее, мм"]),
+    ("масса, г\n1,50\n2,75\n3,10\n", ["масса, г"]),
+    ("x, y\n1,5\n2,7\n3,10\n", ["x", "y"]),       # «3,10» рядом с «1,5» — два целых
+    ("x,y\n1,5\n2,7\n3,9\n", ["x", "y"]),          # запятая без пробела — разделитель
+    ("x, y\n1, 5\n2, 7\n3, 9\n", ["x", "y"]),      # пробел и в данных
+    ("x, y\n1.5,5\n2.5,7\n3.5,9\n", ["x", "y"]),
+])
+def test_a_unit_in_the_header_does_not_split_a_column_of_decimals(text: str, header: list[str]) -> None:
+    """До 25.12.2026 «длина, мм» с 1,5 читалось молча как две колонки целых: 1 и 5."""
+    table = parse_file(text.encode())
+    assert [h.strip() for h in table.header] == header
+    assert ("one_column_comma" in [w["code"] for w in table.warnings]) == (len(header) == 1)
 
 
 def test_only_thousand_like_commas_get_a_note() -> None:

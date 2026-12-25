@@ -1951,6 +1951,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The comma in numbers was read as a decimal mark: {example} = {read}. If it separates thousands, remove it from the file.`,
     pt: `A vírgula nos números foi lida como separador decimal: {example} = {read}. Se separar milhares, remova-a do ficheiro.`,
   },
+  one_column_comma: {
+    ru: `Файл прочитан как одна колонка «{name}», запятая в числах — десятичная: {example} = {read}. Если колонок две, разделите их точкой с запятой или табуляцией.`,
+    en: `The file was read as one column "{name}", with a decimal comma: {example} = {read}. If there are two columns, separate them with a semicolon or a tab.`,
+    pt: `O ficheiro foi lido como uma só coluna "{name}", com vírgula decimal: {example} = {read}. Se houver duas colunas, separe-as com ponto e vírgula ou tabulação.`,
+  },
   low_encoding_confidence: {
     ru: `Кодировка определена с низкой уверенностью — проверьте предпросмотр.`,
     en: `Encoding detected with low confidence — check the preview.`,

@@ -124,10 +124,10 @@ def detect_delimiter(text: str) -> tuple[str, float]:
     Запятая встречается и в числах («1,5»), и в заголовках («длина, мм»), поэтому табуляция, «;» и «|»,
     которых в заголовке столько же, сколько в строках, важнее её. Запятые в кавычках не считаются.
     """
-    lines = [_QUOTED.sub("", ln) for ln in text.splitlines() if ln.strip()][:_LINES]
+    lines = _bare_lines(text)
     if not lines:
         return ",", 0.0
-    if _one_decimal_column(lines):
+    if _one_decimal_column(lines) or _one_column_with_unit(lines):
         return "\t", 1.0
 
     best_delim, best_score, best_count = ",", 0.0, 1
@@ -149,11 +149,35 @@ def detect_delimiter(text: str) -> tuple[str, float]:
     return ("\t" if "," in lines[0] else ","), 1.0  # одна колонка; запятая бывает только в заголовке «длина, мм»
 
 
+def _bare_lines(text: str) -> list[str]:
+    """Первые непустые строки без содержимого кавычек."""
+    return [_QUOTED.sub("", ln) for ln in text.splitlines() if ln.strip()][:_LINES]
+
+
+def _decimal_body(lines: list[str]) -> list[str]:
+    """Строки под заголовком без пропусков, если все они — числа и есть «1,5»; иначе пусто."""
+    body = [ln.strip() for ln in lines[1:] if not is_missing(ln)]
+    decimals = (len(body) >= _MIN_ROWS_FOR_STRUCTURE and any("," in ln for ln in body)
+                and all(parse_cell(ln, ",") is not None for ln in body))
+    return body if decimals else []
+
+
 def _one_decimal_column(lines: list[str]) -> bool:
     """Единственная колонка с десятичной запятой: заголовок без запятой, дальше только «1,5» и пропуски."""
-    body = [ln.strip() for ln in lines[1:] if not is_missing(ln)]
-    return (len(body) >= _MIN_ROWS_FOR_STRUCTURE and "," not in lines[0]
-            and any("," in ln for ln in body) and all(parse_cell(ln, ",") is not None for ln in body))
+    return "," not in lines[0] and bool(_decimal_body(lines))
+
+
+def _one_column_with_unit(lines: list[str]) -> bool:
+    """Единственная колонка «длина, мм» с числами «1,5» без кавычек.
+
+    Две колонки целых выглядят почти так же («x, y», «3,10»). Их выдают запятая без пробела в заголовке
+    и правые части разной длины с нулём на конце: дробь записали бы как «3,1» либо все дополнили бы нулями.
+    """
+    header, body = lines[0].strip() if lines else "", _decimal_body(lines)
+    if not body or "," not in header or any(not part.startswith(" ") for part in header.split(",")[1:]):
+        return False
+    parts = [ln.split(",")[1] for ln in body if "," in ln]
+    return len({len(p) for p in parts}) == 1 or not any(p.endswith("0") for p in parts)
 
 
 def detect_decimal(text: str, delimiter: str) -> str:
@@ -184,6 +208,17 @@ def _comma_note(text: str, delimiter: str) -> list[dict[str, Any]]:
     read = f"{parse_cell(commas[0], ','):g}"
     return [msg("comma_ambiguous", f"Запятая в числах прочитана как десятичная: {commas[0]} = {read}. Если это разделитель "
                 "тысяч, убери её из файла", example=commas[0], read=read)]
+
+
+def _one_column_note(text: str) -> list[dict[str, Any]]:
+    """«длина, мм» и «1,5» прочитаны одной колонкой: догадка, о которой человек должен знать."""
+    lines = _bare_lines(text)
+    if not _one_column_with_unit(lines):
+        return []
+    name, example = lines[0].strip(), next(ln for ln in _decimal_body(lines) if "," in ln)
+    read = f"{parse_cell(example, ','):g}"
+    return [msg("one_column_comma", f"Файл прочитан как одна колонка «{name}», запятая в числах — десятичная: {example} = {read}. "
+                "Если колонок две, раздели их точкой с запятой или табуляцией", name=name, example=example, read=read)]
 
 
 def _looks_numeric(cell: str, decimal: str) -> bool:
@@ -268,7 +303,7 @@ def detect_dialect(raw: bytes) -> DialectInfo:
 
     decimal = detect_decimal(text, delimiter)
     if decimal == ",":
-        notes.extend(_comma_note(text, delimiter))
+        notes.extend(_one_column_note(text) or _comma_note(text, delimiter))
     has_header = detect_header(text, delimiter)
     n_columns = _count_columns(text, delimiter)
 
