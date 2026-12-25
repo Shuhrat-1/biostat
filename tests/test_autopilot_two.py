@@ -151,12 +151,16 @@ def test_absent_combinations_fall_back_to_one_factor_with_the_reason() -> None:
     r = _two(_trial(skip=("Нива", 60)))
     assert r["decisions"][0] == {"code": "two_missing", "params": {"n": 1, "b": B}}
     assert r["steps"][0]["method"] == "mixed_model" and "factor_b" not in r["steps"][0]["columns"]
+    assert r["limitations"][0] == {"code": "two_unadjusted", "params": {"a": A, "b": B}}
+    assert "two_unadjusted" not in _codes(_two(_trial(blocks=1))["limitations"])
     assert fallback(_trial(), ROLES | {"factor_b": B}, {"factor_b": B, "use_block": True}) is None
 
 
 def test_prepare_offers_crossed_columns_and_does_not_take_the_second_factor_for_a_block() -> None:
     assert prepare(_trial(), "compare", ROLES)["factors"] == [B]
-    assert prepare(_trial(blocks=1), "compare", ROLES)["block"] == B
+    found = prepare(_trial(blocks=1), "compare", ROLES)
+    assert found["block"] == B and not found["block_named"]  # доза, угаданная блоком: форма предложит её вторым фактором
+    assert prepare(_trial(), "compare", ROLES)["block_named"]
     assert prepare(_trial(blocks=1), "compare", ROLES | {"factor_b": B})["block"] != B
 
 

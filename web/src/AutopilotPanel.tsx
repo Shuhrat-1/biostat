@@ -109,7 +109,9 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
     }).catch(() => live && setPrep(null));
     return () => { live = false; };
   }, [key]);
-  const factors = props.goal === "compare" ? factorColumns(props.table).filter((x) => x !== value && x !== group && !(useBlock && x === prep?.block)) : [];
+  // Блок, угаданный по раскладке, может оказаться дозой: его можно выбрать вторым фактором. Названный блоком — нет.
+  const isBlock = (x: string) => useBlock && x === prep?.block && (prep.block_named || prep.block_source === "role");
+  const factors = props.goal === "compare" ? factorColumns(props.table).filter((x) => x !== value && x !== group && !isBlock(x)) : [];
   const second = factors.includes(factorB) ? factorB : "";
   const placed = second && useBlock && prep?.block && [group, second].includes(whole) ? whole : "";
   const taken = [value, group, block, label, event, useBlock ? prep?.block : null];

@@ -665,6 +665,8 @@ export interface AutopilotPrep {
   columns?: string[];
   /** Сравнение групп: колонки, скрещённые с группами, — кандидаты во второй фактор. */
   factors?: string[];
+  /** Блок сравнения групп опознан по имени колонки, а не угадан по раскладке. */
+  block_named?: boolean;
 }
 
 export async function prepareAutopilot(goal: string, roles: ColumnSelection): Promise<AutopilotPrep> {

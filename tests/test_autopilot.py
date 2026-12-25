@@ -57,7 +57,7 @@ def test_rcbd_book_example_finds_the_blocks_and_matches_table_7_4() -> None:
     """Книга: Table 7.4 (стр. 137), картофель 5 × 4 (сценарий S13); блок найден картой (B1.8)."""
     table = _example("scenario_s13")
     roles = {"value": "yield", "group": "treatment"}
-    assert prepare(table, "compare", roles) == {"block": "block", "block_source": "B1.8",
+    assert prepare(table, "compare", roles) == {"block": "block", "block_source": "B1.8", "block_named": True,
                                                 "control": "Control", "levels": 5, "factors": []}
     r = run(table, "compare", roles)
     assert [s["method"] for s in r["steps"]] == ["rcbd_anova", "mean_comparisons"]

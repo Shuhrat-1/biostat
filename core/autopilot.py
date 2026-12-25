@@ -28,6 +28,7 @@ import numpy as np
 
 from core.runner import run_method
 from core.stats.block_layout import block_layout, mixed_columns
+from core.validation import column_names as names
 from core.validation import recognizers  # noqa: F401  (регистрация правил карты)
 from core.validation.recognize import recognize
 
@@ -111,7 +112,7 @@ def prepare(table: Any, goal: str, roles: dict[str, str]) -> dict:
     block, source = roles.get("block"), "role" if roles.get("block") else None
     if not block:
         block, source = _found_block(fired, skip=roles.get("factor_b"))
-    return {"block": block, "block_source": source, "control": _control(fired),
+    return {"block": block, "block_source": source, "block_named": bool(block) and names.is_block(block), "control": _control(fired),
             "levels": _levels(table, roles["group"]),
             "factors": _free_factors(table, {"value": roles["value"], "group": roles["group"], "block": block or ""})}
 
@@ -283,7 +284,14 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
     return {"goal": goal, "options": opts, "steps": done, "decisions": [reason, *decisions] if reason else decisions,
             "data": _data(table, steps[0].columns), "means": _means(table, steps[0].columns, done),
             "checks": _checks(done), "conclusions": _conclusions(goal, done, opts["alpha"]),
-            "limitations": _limitations(goal, done, fired, opts, factors)}
+            "limitations": [*_not_adjusted(reason, roles), *_limitations(goal, done, fired, opts, factors)]}
+
+
+def _not_adjusted(reason: dict | None, roles: dict) -> list[dict]:
+    """Нет части сочетаний: у групп разный набор уровней второго фактора, и их средние различает и он."""
+    if not reason or reason["code"] != "two_missing":
+        return []
+    return [_note("two_unadjusted", a=roles["group"], b=reason["params"]["b"])]
 
 
 def _plain_roles(columns: dict[str, str]) -> dict[str, str]:
