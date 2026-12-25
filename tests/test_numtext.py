@@ -11,7 +11,7 @@ import math
 
 import pytest
 
-from core.numtext import parse_assignments, parse_cell, parse_numbers, plain_number, to_floats
+from core.numtext import parse_assignments, parse_cell, parse_numbers, plain_number, split_names, to_floats
 from core.runner import run_method
 from core.stats.contrasts import parse_contrasts
 from core.stats.levels import natural_key
@@ -114,3 +114,32 @@ def test_missing_and_text_become_nan() -> None:
     values = to_floats([None, "", "x", "1,5", 2])
     assert [math.isnan(v) for v in values] == [True, True, True, False, False] and values[3:] == [1.5, 2]
     assert plain_number("1,234.5") == 1234.5
+
+
+@pytest.mark.parametrize(("text", "names"), [
+    ("азот, кг/га", ["азот, кг/га"]), ("азот, кг/га\nвода", ["азот, кг/га", "вода"]),
+    ("вода, азот, кг/га", ["вода", "азот, кг/га"]), ("азот; вода", ["азот", "вода"]),
+    ("нет такой, вода", ["нет такой", "вода"]), (" , ;\n", []), ("", []),
+])
+def test_column_names_with_commas_are_kept_whole(text: str, names: list[str]) -> None:
+    assert split_names(text, ["азот", "азот, кг/га", "вода"]) == names
+
+
+@pytest.mark.parametrize("picked", [["N, кг/га", "P, кг/га"], ["N, кг/га", "вода"], ["вода", "NH4+"]])
+@pytest.mark.parametrize("method", ["multiple_regression", "regression_subsets", "stepwise_selection", "response_surface"])
+def test_a_choice_of_variables_reaches_the_regression_as_the_site_sends_it(method: str, picked: list[str]) -> None:
+    """Чипы сайта шлют имена по строкам; до 25.12.2026 ядро ждало запятые, и любой неполный выбор был отказом."""
+    head = ["y", "N, кг/га", "P, кг/га", "вода", "NH4+"]
+    rows = [[f"{(i * k) % 17 + 0.3 * i:.1f}" for k in (3, 5, 7, 11, 13)] for i in range(24)]
+    table = parse_file("\n".join(";".join(r) for r in [head, *rows]).encode())
+    module = "core.stats.response_surface" if method == "response_surface" else "core.stats.multiple_regression"
+
+    def run(**params: str) -> dict:
+        return run_method(table, method, {"y": "y"}, params, module=module, kind="multi").to_dict()["parameters"]
+
+    assert run(variables="\n".join(picked))["variables"] == picked
+    if method == "multiple_regression":
+        assert run(submodel=picked[0])["submodel_test"][0]["model"].count(picked[0]) == 1
+        models = run_method(table, "model_cross_validation", {"y": "y"}, {"models": f"{' + '.join(picked)} | {picked[1]}"},
+                            module=module, kind="multi").to_dict()["parameters"]["models"]
+        assert [m["terms"] for m in models] == [picked, picked[1:]]

@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from statsmodels.stats.multitest import multipletests
 
+from core.numtext import split_names
 from core.report.schema import Severity, StatResult
 
 TESTS = {  # тест → (метод, модуль, вид вызова, метод букв или None)
@@ -63,8 +64,7 @@ def _responses(table: Any, text: str, skip: set) -> list[str]:
     numeric = [p.name for p in table.profiles if p.detected_type.value == "numeric"]
     if not text.strip():
         return [n for n in numeric if n not in skip]
-    parts = text.split("\n") if "\n" in text else text.replace(";", ",").split(",")
-    asked = [x.strip() for x in parts if x.strip()]
+    asked = split_names(text, numeric)
     unknown = [x for x in asked if x not in numeric]
     if unknown:
         raise ValueError(f"Не числовые колонки: {', '.join(unknown)}")

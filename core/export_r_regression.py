@@ -11,6 +11,7 @@ from collections.abc import Callable
 
 from core.export_r_base import Ctx, _d, _named, _num, _rescaled, _str, _vec, _vector
 from core.export_r_design import near
+from core.numtext import split_names
 from core.stats.regression_checks import _folds
 from core.stats.response_surface import surface_terms, term_name
 
@@ -425,8 +426,8 @@ def _multiple(run: dict, ctx: Ctx) -> Lines:
               "n <- nrow(k); p <- length(coef(fit)); C <- abs(dffits(fit)) * sqrt((n - p) / p)", ctx.check("h > 2p/N", st["n_high_leverage"], "sum(hatvalues(fit) > 2 * p / n)"),
               ctx.check("|r(i)| > 2", st["n_outlier"], "sum(abs(rstudent(fit)) > 2)"), ctx.check("C > 2√((N − p)/N)", st["n_influential"], "sum(C > 2 * sqrt((n - p) / n))")]
     if sub := par.get("submodel_test"):
-        small = [n for n in (run["params"].get("submodel") or "").replace(";", ",").split(",") if n.strip()]
-        lines += [f"a <- anova(lm({_formula([n.strip() for n in small], names)}, data = k), fit); print(a)", ctx.check(f"{ctx.t['submodel']}: F", sub[1]["F"], "a$F[2]"), ctx.check_p(f"{ctx.t['submodel']}: P", sub[1]["p"], "a$`Pr(>F)`[2]")]
+        small = split_names(run["params"].get("submodel") or "", names)
+        lines += [f"a <- anova(lm({_formula(small, names)}, data = k), fit); print(a)", ctx.check(f"{ctx.t['submodel']}: F", sub[1]["F"], "a$F[2]"), ctx.check_p(f"{ctx.t['submodel']}: P", sub[1]["p"], "a$`Pr(>F)`[2]")]
     new = ", ".join(f"x{i} = c({', '.join(_num(r['point'][n]) for r in par['predictions'])})" for i, n in enumerate(names, start=1))
     return lines + _predictions(ctx, par["predictions"], alpha, f"data.frame({new})")
 
@@ -459,7 +460,7 @@ def _stepwise(run: dict, ctx: Ctx) -> Lines:
     if "steps" not in par:
         return None
     names, alpha = par["variables"], par["alpha"]
-    keep = [n.strip() for n in ((run.get("params") or {}).get("always_include") or "").replace(";", ",").split(",") if n.strip()]
+    keep = split_names((run.get("params") or {}).get("always_include") or "", names)
     current = list(names) if par["strategy"].startswith("backward") else keep
     lines = [_legend(ctx, names), _several(run, names), QUALITY_R, "aic <- function(o) nobs(o) * log(deviance(o)) + 2 * length(coef(o))"]
     first = _formula(current, names)

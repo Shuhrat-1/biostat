@@ -16,13 +16,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from itertools import combinations
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-from core.numtext import parse_assignments
+from core.numtext import parse_assignments, split_names
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _new_result, _settings
@@ -51,14 +52,9 @@ Y, ROW = "\0y", "\0row"
 # --- Данные -------------------------------------------------------------------
 
 
-def parse_names(text: str) -> list[str]:
-    """Имена колонок через «,» или «;» (пробелы внутри имени допустимы)."""
-    return [p.strip() for p in (text or "").replace(";", ",").split(",") if p.strip()]
-
-
 def _select(columns: dict[str, list[float]], response_name: str, variables: str) -> list[str]:
     """Объясняющие переменные: заданные списком или все числовые, кроме отклика."""
-    names = parse_names(variables) or [n for n in columns if n != response_name]
+    names = split_names(variables, columns) or [n for n in columns if n != response_name]
     unknown = [n for n in names if n not in columns]
     if unknown:
         raise ValueError(f"Нет числовых колонок: {', '.join(unknown)}")
@@ -338,7 +334,7 @@ def submodel_test(frame: pd.DataFrame, names: list[str], submodel: str, fit: dic
 
     Проверяет, что все исключённые переменные вместе ничего не добавляют.
     """
-    sub = parse_names(submodel)
+    sub = split_names(submodel, names)
     if not set(sub) < set(names):
         raise ValueError("Подмодель — часть переменных полной модели, хотя бы одной меньше: "
                          f"{', '.join(names)}")
@@ -374,7 +370,7 @@ def multiple_regression(
     if not _check_rank(fit, result):
         return result
     _mlr_tables(frame, names, fit, result)
-    if parse_names(submodel):
+    if submodel.strip(" ,;"):
         result.parameters["submodel_test"] = submodel_test(frame, names, submodel, fit)
     _mlr_diagnostics(frame, fit, result)
     result.parameters["predictions"] = predictions(fit, frame, x_predict, alpha)
@@ -424,7 +420,7 @@ def regression_subsets(
     options = {"alpha": alpha, "transform_kind": transform_kind, "offset": offset}
     frame, names, result, ok = _prepare("regression_subsets", y, columns, response_name,
                                         variables, options)
-    base = [n for n in parse_names(always_include)]
+    base = split_names(always_include, names)
     if any(b not in names for b in base):
         raise ValueError("Обязательные члены должны входить в список переменных")
     candidates = [n for n in names if n not in base]
@@ -585,7 +581,7 @@ def stepwise_selection(
     options = {"alpha": alpha, "transform_kind": transform_kind, "offset": offset}
     frame, names, result, ok = _prepare("stepwise_selection", y, columns, response_name,
                                         variables, options)
-    keep = parse_names(always_include)
+    keep = split_names(always_include, names)
     if any(k not in names for k in keep):
         raise ValueError("Обязательные члены должны входить в список переменных")
     if not ok or not _check_rank(fit_ols(frame, names), result):
@@ -633,9 +629,9 @@ def _selection_summary(frame: pd.DataFrame, final: list[str], result: StatResult
 # --- model_cross_validation ---------------------------------------------------
 
 
-def parse_models(text: str) -> list[list[str]]:
+def parse_models(text: str, known: Iterable[str] = ()) -> list[list[str]]:
     """Модели через «|» или «;», переменные через «+» или «,»: «Length + Hardness | Length»; повторы убраны."""
-    models = [list(dict.fromkeys(parse_names(m.replace("+", ",")))) for m in (text or "").replace(";", "|").split("|")]
+    models = [list(dict.fromkeys(split_names(m, known, ",+"))) for m in (text or "").replace(";", "|").split("|")]
     return [m for m in models if m]
 
 
@@ -665,13 +661,13 @@ def model_cross_validation(
     offset: float = 0.0,
 ) -> StatResult:
     """Сравнение моделей-кандидатов по ошибке прогноза на проверочных данных (14.9.3)."""
-    candidates = parse_models(models)
+    candidates = parse_models(models, columns)
     if len(candidates) < 1:
         raise ValueError("Укажи модели: «x1 + x2 | x1»")
     names = list(dict.fromkeys(n for m in candidates for n in m))
     options = {"alpha": alpha, "transform_kind": transform_kind, "offset": offset}
     frame, names, result, ok = _prepare("model_cross_validation", y, columns, response_name,
-                                        ", ".join(names), options)
+                                        "\n".join(names), options)
     if scheme not in ("split", "loo", "kfold"):
         raise ValueError("scheme ∈ ('split', 'loo', 'kfold')")
     if not ok:

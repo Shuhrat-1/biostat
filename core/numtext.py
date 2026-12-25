@@ -97,3 +97,21 @@ def _value_and_next(piece: str, chunk: str) -> tuple[float, str]:
         if value is not None and tail:
             return value, tail[1].strip()
     raise ValueError(f"Ожидалось имя=значение: {chunk.strip()!r}")
+
+
+def split_names(text: str, known: Iterable[str], separators: str = ",;") -> list[str]:
+    """Имена колонок из поля формы: по строке на имя (чипы сайта) или через запятую и «;».
+
+    «азот, кг/га, вода» — две колонки, если в файле есть «азот, кг/га»: из кусков собирается самое длинное
+    известное имя. Незнакомый кусок возвращается как есть — отказ с его именем даёт вызывающий.
+    """
+    names, out = {n.strip(): n for n in known}, []
+    for line in (text or "").split("\n"):
+        cuts = [-1, *(i for i, ch in enumerate(line) if ch in separators), len(line)]
+        at = 0
+        while at < len(cuts) - 1:
+            end = next((e for e in range(len(cuts) - 1, at, -1) if line[cuts[at] + 1:cuts[e]].strip() in names), at + 1)
+            piece = line[cuts[at] + 1:cuts[end]].strip()
+            out += [names.get(piece, piece)] if piece else []
+            at = end
+    return out

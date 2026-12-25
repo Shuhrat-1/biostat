@@ -20,10 +20,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from core.numtext import split_names
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _new_result, _settings
-from core.stats.multiple_regression import parse_names
 from core.stats.regression_checks import _transform_column
 
 _SELECTIONS = ("none", "backward")
@@ -99,7 +99,7 @@ def _frame(y: list[float], columns: dict[str, list[float]], names: list[str],
 
 def _variables(columns: dict[str, list[float]], response_name: str, variables: str) -> list[str]:
     """Две–четыре объясняющие переменные, отличные от отклика."""
-    names = parse_names(variables) or [n for n in columns if n != response_name][:2]
+    names = split_names(variables, columns) or [n for n in columns if n != response_name][:2]
     if not 2 <= len(names) <= _MAX_VARIABLES or response_name in names or \
             any(n not in columns for n in names):
         raise ValueError(f"Нужны 2–{_MAX_VARIABLES} числовые объясняющие переменные "
