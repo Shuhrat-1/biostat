@@ -7,6 +7,8 @@
   с Геймсом–Хауэллом для ≥ 3); тесты допущений — диагностика, метод они не переключают;
 - есть блок (роль или найден картой, B1.8 / B1.1): ANOVA с блоками и сравнения по модели
   с блоками — все пары (Тьюки), с контролем — Даннет, если так задано в плане;
+- раскладка «блок × вариант» неровная (погибшая делянка, несколько строк в ячейке): смешанная
+  модель (B1.9) — при полной раскладке она даёт те же числа, что ANOVA с блоками;
 - связь: простая регрессия, диагностика остатков и влияния; при повторах x (A2.1) —
   проверка неадекватности прямой;
 - многомерные цели («сравнить по многим откликам», «найти структуру») — core/autopilot_mv.py;
@@ -24,6 +26,7 @@ from typing import Any
 import numpy as np
 
 from core.runner import run_method
+from core.stats.block_layout import block_layout, mixed_columns
 from core.validation import recognizers  # noqa: F401  (регистрация правил карты)
 from core.validation.recognize import recognize
 
@@ -34,6 +37,7 @@ METHODS: dict[str, tuple[str, str]] = {
     "welch_anova": ("core.stats.oneway", "many_groups"),
     "rcbd_anova": ("core.stats.blocking", "blocked"),
     "mean_comparisons": ("core.stats.multcomp", "structured"),
+    "mixed_model": ("core.stats.mixed", "structured"),
     "simple_linear_regression": ("core.stats.regression", "xy"),
     "regression_details": ("core.stats.linear_regression", "xy"),
     "regression_diagnostics": ("core.stats.regression_checks", "xy"),
@@ -50,6 +54,7 @@ METHODS: dict[str, tuple[str, str]] = {
 }
 # Лист карты метода (decisionTree.json): сайт рисует путь от корня до него.
 LEAVES = {"two_sample_t": "B4a.t", "welch_anova": "B4b.welch", "rcbd_anova": "B4b.rcbd",
+          "mixed_model": "B1.mixed",
           "simple_linear_regression": "A3.slr", "regression_details": "A3.details",
           "regression_diagnostics": "A4.diag", "batch_group_comparison": "R2.batch", "manova": "R2.manova",
           "discriminant_analysis": "R2.lda", "principal_components": "R2.pca", "cluster_analysis": "R2.cluster",
@@ -135,9 +140,15 @@ def plan_compare(table: Any, roles: dict, opts: dict) -> tuple[list[Step], list[
     found = prepare(table, "compare", roles)
     value, group = roles["value"], roles["group"]
     block = found["block"] if opts.get("use_block", True) else None
+    layout = block_layout(table, value, group, block) if block else None
+    if layout and layout.most <= 1 and not layout.shared:  # в каждом блоке одна строка: это номер, а не блок
+        block = None
     decisions = [_note("block_used", c=block, source=found["block_source"]) if block
                  else _note("block_none"), _note("levels", k=found["levels"])]
     control = found["control"] if opts.get("comparisons") == "control" else None
+    if block and layout and not layout.complete:
+        decisions += _mixed_notes(layout)
+        return [Step("mixed_model", mixed_columns(layout, value, group, block), leaf=LEAVES["mixed_model"])], decisions
     if block:
         cols = {"value": value, "group": group, "block": block}
         decisions.append(_note("rcbd"))
@@ -155,6 +166,14 @@ def plan_compare(table: Any, roles: dict, opts: dict) -> tuple[list[Step], list[
     else:
         decisions.append(_note("pairs_games_howell"))
     return steps, decisions
+
+
+def _mixed_notes(layout: Any) -> list[dict]:
+    """Почему не ANOVA с блоками: пустые ячейки, несколько строк в ячейке — и чем это заменено."""
+    notes = [_note("cells_empty", n=layout.empty)] if layout.empty else []
+    if layout.most > 1:
+        notes.append(_note("cells_many", n=layout.most))
+    return [*notes, _note("mixed"), _note("pairs_mixed")]
 
 
 def _pairs_step(cols: dict, control: str | None, decisions: list[dict]) -> Step:
@@ -185,8 +204,14 @@ def plan_batch(table: Any, roles: dict, opts: dict) -> tuple[list[Step], list[di
     params = {"responses": "\n".join(responses), "test": "welch",  # с блоком ядро берёт ANOVA с блоками
               "correction": "holm", "alpha": opts["alpha"]}
     steps = [Step("batch_group_comparison", cols, params, leaf=LEAVES["batch_group_comparison"])]
-    check = "rcbd_anova" if block else "one_way_anova"
-    steps += [Step(check, {"value": r, **cols}, role="diagnostics") for r in responses]
+    if not block:
+        return steps + [Step("one_way_anova", {"value": r, **cols}, role="diagnostics") for r in responses], decisions
+    layouts = {r: block_layout(table, r, group, block) for r in responses}
+    irregular = [r for r, lay in layouts.items() if not lay.complete]
+    if irregular:
+        decisions.append(_note("batch_mixed", responses=", ".join(irregular)))
+    steps += [Step("mixed_model", mixed_columns(lay, r, group, block), role="diagnostics") if r in irregular
+              else Step("rcbd_anova", {"value": r, **cols}, role="diagnostics") for r, lay in layouts.items()]
     return steps, decisions
 
 
@@ -232,11 +257,26 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
         return _run_batch(table, roles, opts, keep)
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)
     done = [_execute(table, step, opts["alpha"], keep) for step in steps]
-    fired = _fired(table, steps[0].columns)
+    fired = _fired(table, _plain_roles(steps[0].columns))
+    factors = _free_factors(table, _plain_roles(steps[0].columns)) if goal == "compare" else []
     return {"goal": goal, "options": opts, "steps": done, "decisions": decisions,
             "data": _data(table, steps[0].columns), "means": _means(table, steps[0].columns, done),
             "checks": _checks(done), "conclusions": _conclusions(goal, done, opts["alpha"]),
-            "limitations": _limitations(goal, done, fired, opts)}
+            "limitations": _limitations(goal, done, fired, opts, factors)}
+
+
+def _plain_roles(columns: dict[str, str]) -> dict[str, str]:
+    """Роли смешанной модели → «группа» и «блок», как их знают правила карты."""
+    if "factor_a" not in columns:
+        return columns
+    return {"value": columns["value"], "group": columns["factor_a"], "block": columns["stratum_1"]}
+
+
+def _free_factors(table: Any, roles: dict[str, str]) -> list[str]:
+    """Колонки, полностью скрещённые с группами (год, доза): другие факторы того же опыта."""
+    from core.validation.recognizers import free_factors
+
+    return free_factors(table, roles)
 
 
 def _run_batch(table: Any, roles: dict, opts: dict, keep: list | None) -> dict:
@@ -258,12 +298,14 @@ def _response_check(table: Any, step: dict) -> dict:
 
     from core.stats.hypothesis import levene_p_value
 
-    cols, res = step["columns"], step["result"]
+    cols, res = _plain_roles(step["columns"]), step["result"]
     groups = [np.asarray(v, dtype=float) for v in table.groups_by(cols["value"], cols["group"]).values()]
     plots = (res.get("parameters") or {}).get("plots") or {}
     if "std_residuals" in plots:  # с блоками: остатки аддитивной модели из rcbd_anova
         resid = np.asarray(plots["residual_vs_fitted"]["residuals"], dtype=float)
         z = np.asarray(plots["std_residuals"], dtype=float)
+    elif step["method"] == "mixed_model" and plots:
+        resid, z = _mixed_residuals(res)
     else:
         resid = np.concatenate([g - g.mean() for g in groups])
         sd = (res.get("statistics") or {}).get("pooled_sd")
@@ -275,6 +317,13 @@ def _response_check(table: Any, step: dict) -> dict:
     return _note("response_check", response=cols["value"], normality=normal,
                  variances=levene_p_value(*groups), outliers=int(np.sum(np.abs(z) > OUTLIER_Z)),
                  failed=_errors(res))
+
+
+def _mixed_residuals(res: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Остатки смешанной модели (за вычетом случайных эффектов) и они же в долях σ остатка."""
+    resid = np.asarray(res["parameters"]["plots"]["residuals"], dtype=float)
+    sigma2 = res["statistics"]["sigma2_Residual"]
+    return resid, resid / np.sqrt(sigma2) if sigma2 > 0 else np.zeros_like(resid)
 
 
 def _batch_conclusions(res: dict, alpha: float) -> list[dict]:
@@ -317,7 +366,7 @@ def _batch_limitations(done: list[dict], checks: list[dict], fired: list[dict], 
 def _execute(table: Any, step: Step, alpha: float, keep: list | None) -> dict:
     module, kind = METHODS[step.method]
     params = dict(step.params)
-    if step.method in ("rcbd_anova", "mean_comparisons"):
+    if step.method in ("rcbd_anova", "mean_comparisons", "mixed_model"):
         params.setdefault("alpha", alpha)
     stat = run_method(table, step.method, step.columns, params, module=module, kind=kind)
     if keep is not None:
@@ -336,11 +385,13 @@ def _data(table: Any, columns: dict[str, str]) -> dict:
 
 def _means(table: Any, columns: dict[str, str], done: list[dict]) -> list[dict]:
     """Средние, SE и n по группам в порядке уровней сайта; буквы — из сравнений (если есть)."""
+    columns = _plain_roles(columns)
     if "group" not in columns:
         return []
     source = _main(done, "pairs") or _main(done) or {}
     letters = (source.get("parameters") or {}).get("letters") or {}
-    model = {m["level"]: m for m in (source.get("parameters") or {}).get("means") or []}
+    par = source.get("parameters") or {}
+    model = {m["level"]: m for m in par.get("means") or (par.get("factor_means") or [{}])[0].get("means") or []}
     out = []
     for level, values in table.groups_by(columns["value"], columns["group"]).items():
         arr = np.asarray(values, dtype=float)
@@ -369,6 +420,8 @@ def _checks(done: list[dict]) -> list[dict]:
     out: list[dict] = []
     for d in done:
         st = d["result"].get("statistics") or {}
+        if d["method"] == "mixed_model" and "sigma2_Residual" in st:
+            out += _mixed_checks(d["result"])
         if "shapiro_p_residuals" in st:
             out.append(_note("normality", p=st["shapiro_p_residuals"]))
         if "levene_p" in st:
@@ -381,6 +434,14 @@ def _checks(done: list[dict]) -> list[dict]:
         if d["method"] == "regression_details" and "p_lack_of_fit" in st:
             out.append(_note("lack_of_fit", F=st.get("F_lack_of_fit"), p=st["p_lack_of_fit"]))
     return out
+
+
+def _mixed_checks(res: dict) -> list[dict]:
+    from scipy import stats
+
+    resid, z = _mixed_residuals(res)
+    normal = [_note("normality", p=float(stats.shapiro(resid).pvalue))] if 3 <= resid.size <= 5000 and np.ptp(resid) > 0 else []
+    return [*normal, _note("std_residuals", n=int(np.sum(np.abs(z) > 2)))]
 
 
 # --- Выводы --------------------------------------------------------------------------------------
@@ -408,6 +469,10 @@ def _overall(method: str, res: dict, alpha: float) -> dict:
         stat = {"t": st["t"], "df": st["df"], "diff": st["mean_diff"], "ci": [st["ci_lower"], st["ci_upper"]]}
     elif method == "rcbd_anova":
         stat = {"F": st["F"], "df1": st["df_treatment"], "df2": st["df_resid"]}
+    elif method == "mixed_model":
+        row = res["parameters"]["marginal"][0]
+        return _note("differ" if row["p"] < alpha else "no_difference", p=row["p"], F=row["F"], df1=row["df"],
+                     df2=round(row["ddf"], 1))
     else:
         stat = {"F": st["F"], "df1": st["df_between"], "df2": st["df_within"]}
     p = res.get("p_value")
@@ -431,12 +496,16 @@ def _slope(res: dict, alpha: float) -> dict:
 # --- Ограничения ---------------------------------------------------------------------------------
 
 
-def _limitations(goal: str, done: list[dict], fired: list[dict], opts: dict) -> list[dict]:
+def _limitations(goal: str, done: list[dict], fired: list[dict], opts: dict, factors: list[str]) -> list[dict]:
     out = [*_df_notes(done), *_assumption_notes(done, opts["alpha"])]
     by_id = {s["id"]: s["message"]["params"] for s in fired}
-    if "B2.4" in by_id and opts["comparisons"] != "control":
+    if "B2.4" in by_id and done[0]["method"] == "mixed_model":
+        out.append(_note("control_mixed", control=by_id["B2.4"]["lv"]))
+    elif "B2.4" in by_id and opts["comparisons"] != "control":
         out.append(_note("control_dunnett", control=by_id["B2.4"]["lv"]))
-    if "B2.5" in by_id and by_id["B2.5"].get("variant") != "assigned":
+    if factors:
+        out.append(_note("other_factors", factors=", ".join(factors), first=factors[0]))
+    if "B2.5" in by_id and by_id["B2.5"].get("variant") != "assigned" and by_id["B2.5"]["c"] not in factors:
         out.append(_note("ancova", c=by_id["B2.5"]["c"]))
     if goal == "relate":
         out += [_note("causality"), _note("extrapolation")]
@@ -447,6 +516,8 @@ def _limitations(goal: str, done: list[dict], fired: list[dict], opts: dict) -> 
 
 def _residual_df(done: list[dict]) -> float | None:
     for d in done:
+        if d["method"] == "mixed_model" and d["result"]["parameters"].get("marginal"):
+            return round(d["result"]["parameters"]["marginal"][0]["ddf"], 1)
         st = d["result"].get("statistics") or {}
         for key in ("df_resid", "df_within"):
             if key in st and d["method"] != "welch_anova":

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from scipy import stats
 
 from tests import bridge_runner as br
@@ -53,11 +54,10 @@ def test_mixed_means_and_differences() -> None:
     res = br.run("mixed_model", cols, roles=ROLES)
     plots = br.plots("mixed_model", roles=ROLES)
     assert [it["label"] for it in plots["means_ci"]["items"]] == ["T0", "T1", "T2", "T3"]
-    ddf = res["parameters"]["marginal"][0]["ddf"]
-    first = plots["differences"]["items"][0]
-    sed = res["parameters"]["sed"][0]["sed"]
-    q = stats.t.ppf(0.975, ddf)
-    assert abs(first["upper"] - first["diff"] - q * sed) < 1e-9
+    first, pair = plots["differences"]["items"][0], res["parameters"]["comparisons"][0]
+    q = stats.studentized_range.ppf(0.95, 4, pair["df"]) / np.sqrt(2)  # Тьюки–Крамер: те же ДИ, что у букв
+    assert pair["df"] == pytest.approx(res["parameters"]["marginal"][0]["ddf"]) and first["label"] == "T1 − T0"
+    assert first["upper"] - first["diff"] == pytest.approx(q * pair["sed"], rel=1e-6)
 
 
 def test_superplot_unit_means_and_se_over_units() -> None:

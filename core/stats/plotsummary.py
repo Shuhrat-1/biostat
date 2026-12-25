@@ -718,6 +718,8 @@ def _mixed_means(params: dict) -> dict[str, Any]:
                 if str(r.get("term", "")).endswith(str(fm["factor"]))), None)
     alpha = params.get("alpha", 0.05)
     q = stats.t.ppf(1 - alpha / 2, ddf) if _ok(ddf) and ddf > 0 else stats.norm.ppf(1 - alpha / 2)
+    if adjusted := differences_from(params.get("comparisons") or []):  # ДИ Тьюки–Крамера — те же, что у букв
+        return out | {"differences": adjusted}
     items = [{"label": d["pair"], "diff": d["difference"], "lower": d["difference"] - q * d["sed"],
               "upper": d["difference"] + q * d["sed"]}
              for d in fm.get("differences") or [] if _ok(d.get("difference"), d.get("sed"))]

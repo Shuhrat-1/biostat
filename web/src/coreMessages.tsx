@@ -1951,6 +1951,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `The comma in numbers was read as a decimal mark: {example} = {read}. If it separates thousands, remove it from the file.`,
     pt: `A vírgula nos números foi lida como separador decimal: {example} = {read}. Se separar milhares, remova-a do ficheiro.`,
   },
+  batch_mixed_rows: {
+    ru: `Раскладка «блок × группа» неполная или в ячейке несколько строк. Для этих откликов взята смешанная модель с теми же блоками: {responses}.`,
+    en: `The block × group layout is incomplete or has several rows per cell. These responses use a mixed model with the same blocks: {responses}.`,
+    pt: `A disposição bloco × grupo está incompleta ou tem várias linhas por célula. Estas respostas usam um modelo misto com os mesmos blocos: {responses}.`,
+  },
   one_column_comma: {
     ru: `Файл прочитан как одна колонка «{name}», запятая в числах — десятичная: {example} = {read}. Если колонок две, разделите их точкой с запятой или табуляцией.`,
     en: `The file was read as one column "{name}", with a decimal comma: {example} = {read}. If there are two columns, separate them with a semicolon or a tab.`,

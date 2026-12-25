@@ -160,6 +160,16 @@ def kenward_roger_df(fit: dict, contrast: np.ndarray) -> float:
     return _kr_m(*_kr_traces(phi, p_mats, w, contrast), contrast.shape[1])[0]
 
 
+def contrast_dfs(fit: dict, rows: np.ndarray) -> np.ndarray:
+    """df Кенварда–Роджера для многих одиночных контрастов (строки) сразу: у них A1 = A2 = ΣW_ij·g_i·g_j,
+    g_i = LᵀΦP_iΦL / LᵀΦL."""
+    x, v_inv, phi = fit["x"], fit["v_inv"], fit["phi"]
+    w, side = np.linalg.pinv(fit["ai"]), rows @ phi
+    var = np.einsum("ij,ij->i", side, rows)
+    g = np.array([-np.einsum("ij,jk,ik->i", side, x.T @ v_inv @ v @ v_inv @ x, side) / var for v in fit["vs"]])
+    return np.array([_kr_m(a, a, 1)[0] for a in np.einsum("ik,ij,jk->k", g, w, g)])
+
+
 def kenward_roger(fit: dict, contrast: np.ndarray) -> dict:
     """Полный Кенвард–Роджер: Φ_A, F = λ·W_A/q и df; V линейна по компонентам (вторые производные — 0)."""
     x, v_inv, phi, vs = fit["x"], fit["v_inv"], fit["phi"], fit["vs"]

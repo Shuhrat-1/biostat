@@ -11,6 +11,10 @@ import { c, s } from "./styles";
 
 export interface BatchRow {
   response: string;
+  /** Тест этой строки: при неполной раскладке блоков — "mixed", даже если у таблицы "rcbd". */
+  test?: string;
+  /** Смешанная модель: в ячейке «блок × группа» несколько строк — ячейка тоже случайный уровень. */
+  layered?: boolean;
   means: Record<string, number>;
   letters: Record<string, string> | null;
   stat: number | null;
@@ -27,6 +31,7 @@ export const BATCH_METHOD = "batch_group_comparison";
 /** Тест строки → метод сайта для одного отклика. */
 export const BATCH_SINGLE: Record<string, string> = {
   welch: "welch_anova", f: "one_way_anova", kw: "kruskal_wallis", rcbd: "rcbd_anova",
+  mixed: "mixed_model",
 };
 
 const num = (v: number | null): string =>
@@ -90,8 +95,9 @@ export function BatchTable({ result, onOpenMethod }: {
   const block = par.block ? String(par.block) : undefined;
   if (!rows.length) return null;
   const effectName = rows[0].effect_kind === "epsilon2" ? "ε²" : "η²";
-  const open = (response: string) => onOpenMethod?.(BATCH_SINGLE[test],
-    { value: response, group, ...(block ? { block } : {}) });
+  const open = (r: BatchRow) => onOpenMethod?.(BATCH_SINGLE[r.test ?? test], r.test === "mixed"
+    ? { value: r.response, factor_a: group, stratum_1: block, ...(r.layered ? { stratum_2: group } : {}) }
+    : { value: r.response, group, ...(block ? { block } : {}) });
   const note = t("batch.note").replace("{eff}", effectName).replace("{corr}", t(`batch.corr.${corr}`))
     .replace("{m}", String(rows.length))
     + (test === "kw" ? "" : " " + t(par.grouping === "scott_knott" ? "batch.letters.sk" : `batch.letters.${test}`)
@@ -121,7 +127,7 @@ export function BatchTable({ result, onOpenMethod }: {
               <tr key={r.response}>
                 <th scope="row" style={{ ...s.td, fontWeight: 600, textAlign: "left" }}>
                   {onOpenMethod ? (
-                    <button type="button" onClick={() => open(r.response)}
+                    <button type="button" onClick={() => open(r)}
                       title={t("batch.open").replace("{r}", r.response)}
                       style={{ border: "none", background: "transparent", color: c.accent, padding: 0,
                         font: "inherit", fontWeight: 600, cursor: "pointer", minHeight: 24, textAlign: "left" }}>

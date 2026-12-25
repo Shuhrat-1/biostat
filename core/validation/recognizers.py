@@ -1142,6 +1142,13 @@ def unassigned_factor(ctx: Context) -> Signal | None:
     return None
 
 
+def free_factors(table: Any, roles: dict[str, str]) -> list[str]:
+    """Колонки без роли, скрещённые с вариантами хотя бы по две строки в ячейке, кроме блоков (как B2.7)."""
+    ctx = Context(table, {k: v for k, v in roles.items() if v})
+    return [f.name for f in _free_columns(ctx)
+            if f.crossed and min(f.cells.values()) >= 2 and not names.is_block(f.name)]
+
+
 @rule("B2.8", "B2", "nested_anova", HINT, "кн. стр. 46, 173; предл.")
 def unassigned_nesting(ctx: Context) -> Signal | None:
     """Колонка без роли вложена в фактор или фактор вложен в неё.

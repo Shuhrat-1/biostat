@@ -99,7 +99,7 @@ def test_two_groups_use_welch_t() -> None:
     r = run(_example("welham_beetles"), "compare", {"value": "яйца", "group": "вид"})
     assert r["steps"][0]["params"] == {"variant": "welch"}
     assert r["conclusions"][0]["params"]["df"] == pytest.approx(33.605, abs=1e-3)
-    assert r["limitations"] == []  # 38 остаточных df ≥ 20
+    assert _codes(r["limitations"]) == ["other_factors"]  # 38 остаточных df ≥ 20; «скрещивание» — ещё один фактор
 
 
 def test_report_is_json_and_goal_is_checked() -> None:

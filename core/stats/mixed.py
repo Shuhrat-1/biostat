@@ -22,8 +22,9 @@ from core.stats.ancova import Terms, _frame, _label, _marginal
 from core.stats.basis import matrix_rank, orthonormal
 from core.stats.factorial import _new_result, _settings
 from core.stats.guards import refuse_constant, refuse_large
+from core.stats.qrange import q_criticals, range_sf
 from core.stats.regression_checks import _transform_column
-from core.stats.reml import blups, kenward_roger_df, refit_fixed, reml_fit, wald
+from core.stats.reml import blups, contrast_dfs, kenward_roger_df, refit_fixed, reml_fit, wald
 
 _FIXED = ("A", "B", "C")
 _STRATA = ("s1", "s2", "s3")
@@ -193,6 +194,27 @@ def _sed_rows(preds: list[dict], fit: dict) -> list[dict]:
     return out
 
 
+def _factor_comparisons(preds: list[dict], levels: list[str], fit: dict, dfs: np.ndarray, alpha: float,
+                        result: StatResult) -> None:
+    """Все пары уровней единственного фактора: Тьюки–Крамер с SED и df Кенварда–Роджера своей пары, буквы."""
+    from core.stats.cld import compact_letters
+
+    pairs = list(combinations(range(len(preds)), 2))
+    diff = np.array([preds[j]["mean"] - preds[i]["mean"] for i, j in pairs])  # group2 − group1
+    rows = np.array([preds[j]["row"] - preds[i]["row"] for i, j in pairs])
+    sed = np.sqrt(np.einsum("ij,jk,ik->i", rows, fit["phi"], rows))
+    t = diff / sed
+    p_adj = range_sf(np.abs(t) * np.sqrt(2), len(preds), dfs)
+    half = q_criticals(alpha, len(preds), dfs) / np.sqrt(2) * sed
+    raw = 2 * stats.t.sf(np.abs(t), dfs)
+    comps = [{"group1": levels[i], "group2": levels[j], "mean_diff": float(diff[k]), "sed": float(sed[k]),
+              "t": float(t[k]), "df": float(dfs[k]), "p_unadjusted": float(raw[k]), "p_adjusted": float(p_adj[k]),
+              "ci_lower": float(diff[k] - half[k]), "ci_upper": float(diff[k] + half[k])}
+             for k, (i, j) in enumerate(pairs)]
+    result.parameters.update({"comparisons": comps, "letters_adjusted": True, "letters": compact_letters(
+        levels, [p["mean"] for p in preds], comps)})
+
+
 # --- Подготовка данных ----------------------------------------------------------
 
 
@@ -347,7 +369,7 @@ def _fill_fixed(model: Terms, terms: list[tuple[str, ...]], info: dict, fit: dic
                 y: np.ndarray, names: dict[str, str], result: StatResult) -> None:
     """Фиксированные эффекты, тесты, предсказания и SED."""
     tests = {"incremental": incremental_tests(model, terms, fit, y, names), "marginal": marginal_tests(fit, info, terms, names)}
-    back = fit["back"]
+    back, rotated = fit["back"], fit
     fit = {**fit, "beta": back @ fit["beta"], "phi": back @ fit["phi"] @ back.T}  # исходные единицы
     se = np.sqrt(np.diag(fit["phi"]))
     labels = ["[1]"] + [_column_label(model, info["owner"][j], j, info, names)
@@ -361,6 +383,11 @@ def _fill_fixed(model: Terms, terms: list[tuple[str, ...]], info: dict, fit: dic
         "fixed_effects": effects, **tests,
         "predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
         "sed": seds, "factor_means": factor_means(preds, factors, model.levels, fit, names)})
+    if len(factors) == 1 and not model.variates and len(preds) > 1:
+        rows = np.array([b["row"] - a["row"] for a, b in combinations(preds, 2)])
+        dfs = contrast_dfs(rotated, rows @ back)  # Lᵀβ = (LᵀT)γ
+        if np.all(np.isfinite(dfs) & (dfs > 0)):
+            _factor_comparisons(preds, model.levels[factors[0]], fit, dfs, result.parameters["alpha"], result)
     if seds:
         result.statistics.update({"sed_min": min(s["sed"] for s in seds),
                                   "sed_max": max(s["sed"] for s in seds)})

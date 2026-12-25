@@ -17,12 +17,14 @@ from statsmodels.stats.multitest import multipletests
 
 from core.numtext import split_names
 from core.report.schema import Severity, StatResult
+from core.stats.block_layout import block_layout, mixed_columns
 
 TESTS = {  # тест → (метод, модуль, вид вызова, метод букв или None)
     "welch": ("welch_anova", "core.stats.oneway", "many_groups", None),
     "f": ("one_way_anova", "core.stats.anova", "many_groups", "tukey_hsd"),
     "kw": ("kruskal_wallis", "core.stats.anova", "many_groups", None),
     "rcbd": ("rcbd_anova", "core.stats.blocking", "blocked", "mean_comparisons"),
+    "mixed": ("mixed_model", "core.stats.mixed", "structured", None),  # с блоками, но раскладка отклика неполная
 }
 CORRECTIONS = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "fdr_bh"}
 
@@ -43,7 +45,8 @@ def batch_group_comparison(table: Any, group: str, block: str | None = None, res
     if grouping == "scott_knott" and not sk:
         result.add_warning("batch_sk_needs_f", "Скотт–Нотт опирается на общий s² модели: он доступен "
                            "для классического F и для блоков; буквы — по процедуре теста.", Severity.INFO)
-    rows = [_row(table, name, group, block, key, alpha, result, sk) for name in names]
+    rows = [_row(table, name, group, block, _row_test(table, name, group, block, key), alpha, result, sk)
+            for name in names]
     _adjust(rows, correction)
     rows.sort(key=lambda r: -(r["effect"] if r["effect"] is not None else -1))
     result.parameters.update({"rows": rows, "levels": _levels(table, names[0], group),
@@ -54,8 +57,13 @@ def batch_group_comparison(table: Any, group: str, block: str | None = None, res
                               "n_significant_responses": sum(1 for r in rows if r["p_adj"] is not None
                                                              and r["p_adj"] < alpha)})
     result.n = max((r["n"] for r in rows if r["n"]), default=0)
-    _notes(result, key, len(rows))
+    _notes(result, key, rows)
     return result
+
+
+def _row_test(table: Any, name: str, group: str, block: str | None, key: str) -> str:
+    """ANOVA с блоками — только при полной раскладке отклика; иначе смешанная модель с теми же блоками."""
+    return "mixed" if key == "rcbd" and not block_layout(table, name, group, str(block)).complete else key
 
 
 def _responses(table: Any, text: str, skip: set) -> list[str]:
@@ -86,10 +94,14 @@ def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: 
     """Строка таблицы для одного отклика; отказ метода — пустые числа и заметка."""
     method, module, kind, letters_by = TESTS[key]
     cols = {"value": name, "group": group, **({"block": block} if block else {})}
+    if key == "mixed":
+        cols = mixed_columns(block_layout(table, name, group, str(block)), name, group, str(block))
     params = {} if key == "f" else {"alpha": alpha}  # буквы Уэлча и Данна — на том же α
     res = _run(table, method, module, kind, cols, params)
     means = {lv: float(np.mean(v)) for lv, v in table.groups_by(name, group).items()}
-    row = {"response": name, "means": means, "letters": None, "p_adj": None,
+    if key == "mixed" and res["parameters"].get("factor_means"):  # с пустыми ячейками — средние модели
+        means = {m["level"]: m["mean"] for m in res["parameters"]["factor_means"][0]["means"]}
+    row = {"response": name, "test": key, **({"layered": "stratum_2" in cols} if key == "mixed" else {}), "means": means, "letters": None, "p_adj": None,
            **_numbers(key, res), "effect": None, "effect_kind": "epsilon2" if key == "kw" else "eta2"}
     if row["p"] is None:
         why = next((w for w in res["warnings"] if w["severity"] == "error"), None)
@@ -98,7 +110,7 @@ def _row(table: Any, name: str, group: str, block: str | None, key: str, alpha: 
             Severity.WARNING, params={**((why and why.get("params")) or {}), "response": name, "why": why["code"] if why else ""})
         return row
     row["effect"] = _effect(table, name, group, block, key, res)
-    if sk:  # группы Скотта–Нотта: те же «Сравнения средних», что у ручного режима
+    if sk and key != "mixed":  # группы Скотта–Нотта: те же «Сравнения средних», что у ручного режима
         sub = _run(table, "mean_comparisons", "core.stats.multcomp", "structured", cols,
                    {"procedure": "scott_knott", "alpha": alpha})
         row["letters"] = sub["parameters"].get("letters")
@@ -117,6 +129,9 @@ def _numbers(key: str, res: dict) -> dict:
     st, p = res.get("statistics") or {}, res.get("p_value")
     if key == "kw":
         return {"stat": st.get("H"), "df1": st.get("df"), "df2": None, "p": p, "n": res.get("n")}
+    if key == "mixed":
+        row = (res["parameters"].get("marginal") or [{}])[0]
+        return {"stat": row.get("F"), "df1": row.get("df"), "df2": row.get("ddf"), "p": row.get("p"), "n": res.get("n")}
     if key == "rcbd":
         row = next((r for r in res["parameters"].get("anova_table") or [] if r.get("term") == "Treatment"), {})
         return {"stat": row.get("F"), "df1": row.get("df"), "df2": st.get("df_resid"), "p": row.get("p"),
@@ -151,7 +166,11 @@ def _adjust(rows: list[dict], correction: str) -> None:
         r["p_adj"] = float(p)
 
 
-def _notes(result: StatResult, key: str, m: int) -> None:
+def _notes(result: StatResult, key: str, rows: list[dict]) -> None:
+    m, mixed = len(rows), [r["response"] for r in rows if r["test"] == "mixed" and r["p"] is not None]
+    if mixed:
+        result.add_warning("batch_mixed_rows", "Раскладка «блок × вариант» неполная или в ячейке несколько строк — смешанная "
+                           f"модель с теми же блоками: {', '.join(mixed)}.", Severity.INFO, params={"responses": ", ".join(mixed)})
     result.add_warning("batch_not_multivariate",
                        f"{m} отдельных тестов не заменяют совместного анализа откликов: корреляции"
                        " между откликами не учтены (MANOVA).", Severity.INFO, params={"m": m})

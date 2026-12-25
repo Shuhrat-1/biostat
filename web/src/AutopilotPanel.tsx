@@ -23,6 +23,7 @@ import { KappaTables } from "./KappaTables";
 import { agreementProblem, LimitField, pickable, SurvivalOptions } from "./AutopilotExtras";
 import { pText } from "./conclusion";
 import { errorText } from "./errorText";
+import { useCoreMessage } from "./coreMessages";
 import { useLang, useT } from "./i18n";
 import { c, s } from "./styles";
 
@@ -243,12 +244,19 @@ function Section({ n, title, children, action }: {
   );
 }
 
+/** Почему основной метод отказал — словами ядра на языке сайта. */
+function refusal(step: ApStep, core: ReturnType<typeof useCoreMessage>): string {
+  const why = step.result.warnings?.find((w) => w.severity === "error");
+  return why ? core(why) : "";
+}
+
 function Report(props: AutopilotProps & { report: AutopilotReport }) {
   const t = useT();
   const tf = useTf();
   const { report } = props;
   const main = report.steps.find((st) => st.role === "main") as ApStep;
   const batch = main.method === BATCH_METHOD;
+  const core = useCoreMessage();
   const mv = TABLE_GOALS.includes(report.goal);
   const edit = () => props.toManual(main.method, stringParams(main.params), main.columns);
   return (
@@ -268,7 +276,7 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
           ? <p style={{ margin: "0.3rem 0 0", color: c.muted }}>{t("ap.c.welchNote")}</p> : null}
         {!batch && !mv && <StepPlots {...props} roles={["diagnostics", "companion"]} />}
       </Section>
-      <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns }} /></Section>
+      <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns, why: refusal(main, core) }} /></Section>
       <Section n={6} title={t("ap.s.limits")}>
         {report.limitations.length ? <Limits {...props} /> : <span style={{ color: c.muted }}>{t("ap.noLimits")}</span>}
       </Section>
@@ -347,8 +355,14 @@ function stringParams(params: Record<string, unknown>): Record<string, string> {
   return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)]));
 }
 
+/** Роли смешанной модели (фактор A, структура) — теми же словами, что у остальных методов: группы и блоки. */
+function plainRoles(columns: ColumnSelection): ColumnSelection {
+  if (!columns.factor_a) return columns;
+  return { value: columns.value, group: columns.factor_a, block: columns.stratum_1 };
+}
+
 function planText(report: AutopilotReport, tf: Tf): string {
-  const cols = report.steps[0].columns;
+  const cols = plainRoles(report.steps[0].columns);
   const m = report.options.responses?.length ?? 0;
   if (report.goal === "mcompare") return tf("ap.plan.mcompare", { ...cols, m, alpha: report.options.alpha });
   if (report.goal === "structure") return tf("ap.plan.structure", { m });
@@ -455,7 +469,10 @@ function ResponseChecks({ report }: { report: AutopilotReport }) {
 /** Ограничение → метод ручного режима, где он есть. */
 function limitTarget(note: ApNote, report: AutopilotReport): [string, Record<string, string>, ColumnSelection] | null {
   const responses = report.options.responses ?? [];
-  const cols = responses.length > 1 ? { value: responses[0], ...report.steps[0].columns } : report.steps[0].columns;
+  const cols = responses.length > 1 ? { value: responses[0], ...report.steps[0].columns } : plainRoles(report.steps[0].columns);
+  if (note.code === "other_factors") {
+    return ["unbalanced_anova", {}, { value: cols.value, factor_a: cols.group, factor_b: String(note.params.first), block: cols.block }];
+  }
   if (note.code === "normality_many" && !note.params.blocks) {
     return [BATCH_METHOD, { test: "kw", responses: responses.join("\n") }, { group: cols.group }];
   }

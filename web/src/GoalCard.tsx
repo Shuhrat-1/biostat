@@ -34,6 +34,13 @@ const GOAL_SLOTS: Record<Goal, Array<[Slot, ColumnType[]]>> = {
   plan: [],
 };
 
+/** Больше значений — это уже измерение, а не доза или код варианта (как _MAX_CODE_LEVELS у правил карты). */
+const GROUP_LEVELS = 10;
+
+/** Числовая колонка с немногими повторяющимися значениями (доза, год) тоже делит строки на группы. */
+const fewLevels = (p: ParsedTable["profiles"][number]) =>
+  p.detected_type === "numeric" && p.n_unique >= 2 && p.n_unique <= GROUP_LEVELS && 2 * p.n_unique <= p.n_total - p.n_missing;
+
 /** Роли, без которых цель тоже работает: у времени до события без групп — одна кривая. */
 const optional = (goal: Goal, slot: Slot) => goal === "survival" && slot === "group";
 
@@ -115,7 +122,7 @@ function RoleSelect({ slot, types, table, value, onChange, goal }: {
 }) {
   const t = useT();
   // Событие — колонка из двух значений: остальные только мешали бы выбору.
-  const columns = table.profiles.filter((p) => types.includes(p.detected_type) && (slot !== "event" || p.n_unique <= 2)).map((p) => p.name);
+  const columns = table.profiles.filter((p) => (types.includes(p.detected_type) || (goal === "compare" && slot === "group" && fewLevels(p))) && (slot !== "event" || p.n_unique <= 2)).map((p) => p.name);
   const id = `goal-role-${slot}`;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem", fontSize: "0.85rem", minWidth: 220 }}>

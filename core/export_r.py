@@ -19,7 +19,7 @@ from core.export_r_base import Ctx, _col, _num, _str, _vec
 from core.export_r_basic import BASIC
 from core.export_r_designs import DESIGNS, _by, _frame
 from core.export_r_factorial import FACTORIAL, comparisons_by_formula
-from core.export_r_mixed import MIXED
+from core.export_r_mixed import MIXED, PAIR_R, REML_R
 from core.export_r_models import MODELS
 from core.export_r_regression import REGRESSION
 from core.export_r_texts import RT
@@ -500,6 +500,18 @@ def _batch_test(test: str, y: str, g: str, block: str | None) -> list[str]:
                         "s <- w$statistic; df2 <- w$parameter[2]; p <- w$p.value"]
 
 
+def _batch_mixed(block: str, layered: bool) -> list[str]:
+    """Отклик с неполной раскладкой блоков: группа фиксирована, блок (и «блок:группа») случайны, REML."""
+    inner = ", interaction(k$s, k$A, drop = TRUE)" if layered else ""
+    return [f"k <- na.omit(data.frame(y = d[[Y]], A = factor(d[[G]]), s = factor(d[[{_str(block)}]]))); k$A <- droplevels(k$A); k$s <- droplevels(k$s)",
+            f"S <- c(lapply(list(k$s{inner}), function(u) tcrossprod(model.matrix(~ 0 + u))), list(diag(nrow(k)))); X <- model.matrix(~ A, k)",
+            "fit <- reml(k$y, X, S); w <- wald(fit, S, 2:ncol(X)); s <- w[[\"F\"]]; df2 <- w[[\"ddf\"]]; p <- w[[\"p\"]]; e <- summary(lm(y ~ A, data = k))$r.squared"]
+
+
+_MIXED_PAIR = ("p_of <- function(a, b) { M <- cbind(1, diag(nlevels(k$A))[, -1, drop = FALSE]); rownames(M) <- levels(k$A); "
+               "tukey_pair(fit, S, M[b, ] - M[a, ], nrow(M))[[\"p\"]] }")
+
+
 CLD_MISMATCH = """cld_mismatch <- function(p_of, lets, alpha) {
   lv <- names(lets); bad <- 0
   for (i in seq_along(lv)) for (j in seq_along(lv)) if (i < j) {
@@ -531,6 +543,8 @@ def _pairs_vec(pairs: list[tuple[str, str]]) -> str:
 
 def _batch_pairs(test: str, y: str, g: str, block: str | None, levels: list[str] | None = None) -> str:
     """R-функция P пары (a, b) для букв строки: Геймс–Хауэлл, Тьюки (с блоками — по модели) или Данн."""
+    if test == "mixed":
+        return _MIXED_PAIR
     if test == "welch":
         return "p_of <- function(a, b) gh_p(d, Y, G, a, b)"
     if test == "kw":
@@ -580,17 +594,19 @@ def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     elif any(r.get("letters") for r in rows):
         lines += [f"# {ctx.t['batch_letters_how']}", CLD_MISMATCH] + (
             [GH_P] if test == "welch" else [DUNN_R] if test == "kw" else [])
+    if any(r.get("test") == "mixed" for r in rows):
+        lines += [f"# {ctx.t['reml']}", REML_R, PAIR_R]
     for r in rows:
-        name = r["response"]
-        lines += [f"# {name}", f"Y <- {_str(name)}; G <- {_str(c['group'])}",
-                  *_batch_test(test, _col(name), g, block), "ps[Y] <- p",
+        name, own = r["response"], r.get("test") or test
+        code = _batch_mixed(c["block"], bool(r.get("layered"))) if own == "mixed" else _batch_test(test, _col(name), g, block)
+        lines += [f"# {name}", f"Y <- {_str(name)}; G <- {_str(c['group'])}", *code, "ps[Y] <- p",
                   ctx.check(f"{name}: {stat}", r["stat"], "s")]
         if r.get("df2") is not None:
-            lines.append(ctx.check(f"{name}: {ctx.t['df_den']}", r["df2"], "df2"))
+            lines.append(ctx.check(f"{name}: {ctx.t['df_den']}", r["df2"], "df2", 1e-4 if own == "mixed" else 1e-6))
         lines += [ctx.check_p(f"{name}: P", r["p"], "p"),
                   ctx.check(f"{name}: {'ε²' if test == 'kw' else 'η²'}", r["effect"], "e"),
-                  *(_sk_check(r, ctx, (_col(name), g, block), alpha) if sk
-                    else _letters_check(r, test, ctx, (_col(name), g, block), alpha))]
+                  *(_sk_check(r, ctx, (_col(name), g, block), alpha) if sk and own != "mixed"
+                    else _letters_check(r, own, ctx, (_col(name), g, block), alpha))]
     lines += [f"padj <- p.adjust(ps, method = {_str(_P_ADJUST[par['correction']])})", f"# {ctx.t['batch_adj']}"]
     lines += [ctx.check_p(f"{r['response']}: P {ctx.t['adjusted']}", r["p_adj"], f"padj[{_str(r['response'])}]")
               for r in rows]

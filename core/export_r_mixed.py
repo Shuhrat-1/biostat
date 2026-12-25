@@ -43,6 +43,13 @@ wald <- function(fit, S, j) {  # F = W/q и df знаменателя по Ке�
   E <- 1 / (1 - A2 / q); v <- 2 / q * (1 + k[1] * B) / ((1 - k[2] * B)^2 * (1 - k[3] * B)); df <- 4 + (q + 2) / (q * v / (2 * E^2) - 1)
   c(F = f, ddf = df, p = pf(f, q, df, lower.tail = FALSE))
 }"""
+PAIR_R = """tukey_pair <- function(fit, S, d, k) {  # P Тьюки–Крамера для разности d'b: SED и df Кенварда–Роджера своей пары
+  Fd <- c(fit$F %*% d); v <- sum(d * Fd); h <- fit$Vi %*% fit$X
+  g <- sapply(S, function(s) { u <- c(h %*% Fd); -sum(u * (s %*% u)) / v }); a <- c(g %*% solve(fit$AI) %*% g)
+  B <- 7 * a / 2; x <- (2 * a - 5 * a) / (3 * a); m <- 3 + 2 * (1 - x); w <- c(x, 1 - x, 3 - x) / m
+  r <- 2 * (1 + w[1] * B) / ((1 - w[2] * B)^2 * (1 - w[3] * B)) * (1 - a)^2 / 2; df <- 4 + 3 / (r - 1); t <- sum(d * fit$b) / sqrt(v)
+  c(ddf = df, p = ptukey(abs(t) * sqrt(2), k, df, lower.tail = FALSE))
+}"""
 
 
 # --- Смешанная модель --------------------------------------------------------------------------------------
@@ -121,6 +128,11 @@ def _mixed_means(plan: Plan, terms: list[Term], par: dict, st: dict) -> list[str
     if "sed_min" in st:
         lines += [f"M <- average(model.matrix(terms(rhs, keep.order = TRUE), G)[, names(b), drop = FALSE], {z_of(tuple(used))}); j <- combn(nrow(M), 2); D <- M[j[1, ], , drop = FALSE] - M[j[2, ], , drop = FALSE]; sed <- sqrt(rowSums((D %*% V) * D))",
                   ctx.check("SED min", st["sed_min"], "min(sed)", 1e-5), ctx.check("SED max", st["sed_max"], "max(sed)", 1e-5)]
+    if par.get("comparisons") and len(used) == 1:
+        rows = [{**r, "term": f"{r['group2']} − {r['group1']}"} for r in par["comparisons"]]
+        lines += [PAIR_R, "w <- apply(D, 1, function(d) tukey_pair(fit, S, d, nrow(M))); nm <- c(paste(rownames(M)[j[2, ]], \"−\", rownames(M)[j[1, ]]), paste(rownames(M)[j[1, ]], \"−\", rownames(M)[j[2, ]]))",
+                  _vector(ctx, f"ddf, {ctx.t['tukey_pairs']}", {r["term"]: r["df"] for r in rows}, "setNames(rep(w[\"ddf\", ], 2), nm)", 1e-4),
+                  _vector(ctx, f"P, {ctx.t['tukey_pairs']}", {r["term"]: r["p_adjusted"] for r in rows}, "setNames(rep(w[\"p\", ], 2), nm)", 1e-3, p=True)]
     return lines
 
 
