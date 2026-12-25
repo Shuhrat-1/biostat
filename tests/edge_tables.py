@@ -44,7 +44,8 @@ LAYOUTS = {"factorial": [(b, a, d, 0) for b in range(4) for a in range(3) for d 
 
 
 def table(layout: str, variant: str = "normal") -> Any:
-    """Таблица (блок, вариант, доза, повтор); variant: normal, constant, exact (без ошибки), collinear, missing, no_events."""
+    """Таблица (блок, вариант, доза, повтор); variant: normal, constant, exact (без ошибки), collinear, missing, no_events,
+    separated (в первой группе одни нули)."""
     rng, rows = random.Random(11), []
     for i, (b, a, d, m) in enumerate(LAYOUTS[layout]):
         rows.append(_row(i, b, a, d, m, layout, variant, [rng.gauss(0, 1) for _ in range(4)], rng.random()))
@@ -70,6 +71,8 @@ def _row(i: int, b: int, a: int, d: int, m: int, layout: str, variant: str, e: l
         row |= {"y": 5, "y2": 5, "k": 10, "pr": 0.5, "cnt": 3, "ord": "2", "tm": 4, "bef": 5, "aft": 5, "yn": "yes", "ev": 1}
     if variant == "no_events":  # в первой группе событий не было совсем
         row["ev"] = int(a > 0)
+    if variant == "separated" and a == 0:  # в первой группе 0 из 20 и ни одного счёта
+        row |= {"k": 0, "cnt": 0}
     if variant == "missing" and i % 5 == 2:
         row |= {"y": "", "k": "", "cnt": "", "pr": ""}
     return row

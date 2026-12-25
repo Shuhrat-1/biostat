@@ -402,6 +402,8 @@ def _glm_predictions(params: dict) -> dict | None:
     factor = preds[0]["factor"]
     rows = [{"label": p["level"], "mean": p.get("natural"), "ci_lower": p.get("natural_lower"),
              "ci_upper": p.get("natural_upper")} for p in preds if p["factor"] == factor]
+    if any(r["ci_lower"] is not None for r in rows):  # уровень у предела (0 или 100 %) — точка без ДИ
+        rows = [r if r["ci_lower"] is not None else {**r, "ci_lower": r["mean"], "ci_upper": r["mean"]} for r in rows]
     means = means_from_rows(rows, back=False)
     if means is None:
         # ДИ не посчитаны (вырожденная ковариация, напр. ZINB) — только точки.

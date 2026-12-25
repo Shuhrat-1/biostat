@@ -491,6 +491,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Constant columns: {columns}. Their effect cannot be estimated — remove them.`,
     pt: `Colunas constantes: {columns}. O seu efeito não se pode estimar — retire-as.`,
   },
+  estimate_unbounded: {
+    ru: `Во всех повторах доля 0 или 100 % (или счёт 0): {terms}. Различие с другими уровнями на шкале модели бесконечно, и тест Вальда здесь не работает: он дал бы P ≈ 1 даже при полном различии. Поэтому SE, ДИ и P этих строк не показаны. Судите по самим средним и по вкладу фактора (изменение отклонения или LR).`,
+    en: `The proportion is 0 or 100% (or the count is 0) in all replicates: {terms}. The difference from other levels is infinite on the model scale, and the Wald test does not work here: it would give P ≈ 1 even for a complete difference. So SE, CI and P are not shown for these rows. Judge by the means themselves and by the contribution of the factor (change in deviance or LR).`,
+    pt: `A proporção é 0 ou 100 % (ou a contagem é 0) em todas as repetições: {terms}. A diferença em relação aos outros níveis é infinita na escala do modelo e o teste de Wald não funciona aqui: daria P ≈ 1 mesmo com uma diferença completa. Por isso SE, IC e P destas linhas não são mostrados. Avalie pelas próprias médias e pela contribuição do fator (variação da deviance ou LR).`,
+  },
   cox_infinite: {
     ru: `Оценка уходит в бесконечность: {terms}. Обычно это значит, что в одной из групп нет ни одного события. HR и ДИ для этих строк не показаны; смотрите тест вклада переменной и кривые Каплана–Мейера.`,
     en: `The estimate runs to infinity: {terms}. Usually this means one of the groups has no events at all. HR and CI are not shown for these rows; use the test of the variable's contribution and the Kaplan–Meier curves.`,
@@ -1085,6 +1090,11 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     ru: `Итерации нелинейной регрессии не сошлись: задайте начальные значения параметров или выберите другую кривую.`,
     en: `The nonlinear regression iterations did not converge: give starting values for the parameters or choose another curve.`,
     pt: `As iterações da regressão não linear não convergiram: indique valores iniciais dos parâmetros ou escolha outra curva.`,
+  },
+  nonlinear_undetermined: {
+    ru: `По этим данным параметр не определяется: {terms}. Его SE в тысячи раз больше оценки, поэтому SE, ДИ и P не показаны. Обычно это значит, что изгиба этой формы в данных нет: возьмите кривую проще.`,
+    en: `These data do not determine the parameter: {terms}. Its SE is thousands of times larger than the estimate, so SE, CI and P are not shown. Usually this means the data have no bend of this shape: take a simpler curve.`,
+    pt: `Estes dados não determinam o parâmetro: {terms}. O seu SE é milhares de vezes maior do que a estimativa, por isso SE, IC e P não são mostrados. Em geral significa que os dados não têm uma curvatura desta forma: escolha uma curva mais simples.`,
   },
   nonlinear_approximate: {
     ru: `SE, t и F нелинейной модели приближённые (линеаризация); разные программы могут давать немного разные значения. Проверьте кривую на графике.`,

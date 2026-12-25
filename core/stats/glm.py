@@ -43,6 +43,7 @@ from core.stats.guards import refuse_constant
 from core.stats.label_response import label_values, merge_notes
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
+from core.stats.unbounded import Hidden, at_limit, hide, hide_unbounded
 
 LINKS = {"binomial": ("logit", "probit", "cloglog"), "poisson": ("log",),
          "gamma": ("log", "inverse", "identity"),
@@ -323,7 +324,8 @@ def factor_predictions(model: Model, fit: dict, disp: dict, names: dict[str, str
     return out
 
 
-def comparisons(preds: list[dict], fit: dict, disp: dict, link: str, alpha: float) -> list[dict]:
+def comparisons(preds: list[dict], fit: dict, disp: dict, link: str, alpha: float,
+                hidden: Hidden | None = None) -> list[dict]:
     """Разности уровней на шкале предиктора с ДИ; exp — отношение (log) или шансов (logit)."""
     cov = _scaled_cov(fit, disp)
     crit, dist = _critical(disp, fit["df"], alpha)
@@ -340,11 +342,13 @@ def comparisons(preds: list[dict], fit: dict, disp: dict, link: str, alpha: floa
             row.update({"ratio_kind": "ratio" if link == "log" else "odds_ratio",
                         "ratio": float(np.exp(diff)), "ratio_lower": float(np.exp(row["lower"])),
                         "ratio_upper": float(np.exp(row["upper"]))})
+        if hidden and hidden(d):
+            hide(row, ())
         out.append(row)
     return out
 
 
-def cell_predictions(model: Model, fit: dict) -> list[dict]:
+def cell_predictions(model: Model, fit: dict, link: str, hidden: Hidden | None = None) -> list[dict]:
     """Предсказания для всех комбинаций уровней факторов модели (Table 18.9)."""
     factors = _factors_in(fit, _ALL_FACTORS)
     if not factors:
@@ -353,8 +357,9 @@ def cell_predictions(model: Model, fit: dict) -> list[dict]:
     for combo in product(*(model.terms.levels[f] for f in factors)):
         rows = averaged_rows(model, fit, dict(zip(factors, combo)))
         eta = float(rows[0] @ fit["beta"])
-        out.append({**dict(zip(factors, combo)), "eta": eta,
-                    "natural": float(model.family.link.inverse(eta))})
+        natural, lost = float(model.family.link.inverse(eta)), hidden is not None and hidden(rows[0])
+        out.append({**dict(zip(factors, combo)), "eta": None if lost else eta,
+                    "natural": at_limit(natural, link) if lost else natural})
     return out
 
 
@@ -800,9 +805,10 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
     alpha = result.parameters["alpha"]
     params = parameter_rows(model, fit, disp, names, alpha)
     preds = factor_predictions(model, fit, disp, names, alpha)
+    hidden = hide_unbounded(model, fit, fit["eta"], result.parameters["link"], params, preds, result)
     result.parameters.update({
-        "parameter_tests": params, "cells": cell_predictions(model, fit),
-        "comparisons": comparisons(preds, fit, disp, result.parameters["link"], alpha),
+        "parameter_tests": params, "cells": cell_predictions(model, fit, result.parameters["link"], hidden),
+        "comparisons": comparisons(preds, fit, disp, result.parameters["link"], alpha, hidden),
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
         "plots": {**residual_plots(fit, disp, not model.continuous),
                   "glm_diagnostics": _diagnostics(model, fit, disp)}})
@@ -817,7 +823,7 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
     _statistics(model, fit, disp, result)
     if model.continuous:
         _continuous_summary(model, result)
-    for row in params:
+    for row in (r for r in params if r["estimate"] is not None):
         result.estimates.append(Estimate(name=row["term"], value=row["estimate"],
                                          ci_lower=row["ci_lower"], ci_upper=row["ci_upper"],
                                          ci_level=1 - alpha, std_error=row["se"]))

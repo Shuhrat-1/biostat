@@ -34,6 +34,7 @@ from core.stats.curves import (
 from core.stats.multiple_regression import goodness
 
 _GRID = 101
+_UNDETERMINED = 1e-4  # |t| меньше: отношение оценки к SE — уже только погрешность [BioStat]
 _SCALES = np.geomspace(0.01, 100, 41)
 
 
@@ -212,6 +213,17 @@ def _param_rows(curve: Curve, fit: dict, alpha: float) -> list[dict]:
     return rows
 
 
+def hide_undetermined(rows: list[dict], shape: tuple[str, ...], result: StatResult) -> None:
+    """Параметр формы, который данные не определяют: SE в 10⁴ раз больше оценки — ДИ ±3·10⁹ не показываем."""
+    lost = [r for r in rows if r["term"].split(" ")[0] in shape and r["se"] > 0 and abs(r["t"]) < _UNDETERMINED]
+    for row in lost:
+        row.update({k: None for k in ("se", "t", "p", "ci_lower", "ci_upper")})
+    if lost:
+        terms = ", ".join(r["term"] for r in lost)
+        result.add_warning("nonlinear_undetermined", f"Данные не определяют параметры: {terms}", Severity.WARNING,
+                           params={"terms": terms})
+
+
 def _derived(model: str, fit: dict) -> list[dict]:
     """Асимптоты, φ = exp(−γ), середина S-кривой — дельта-методом."""
     b, cov = fit["beta"], fit["cov"]
@@ -270,6 +282,7 @@ def _outputs(model: str, curve: Curve, fit: dict, frame: pd.DataFrame, x_predict
     x, y = frame["x"].to_numpy(float), frame["y"].to_numpy(float)
     alpha = result.parameters["alpha"]
     params = _param_rows(curve, fit, alpha)
+    hide_undetermined(params, curve.names[2:], result)
     rows = _anova(fit, y)
     result.parameters.update({"anova_table": rows, "parameter_tests": params,
                               "derived": _derived(model, fit), "formula": curve.formula})

@@ -38,7 +38,7 @@ from core.stats.basis import gram_inverse, least_squares
 from core.stats.curves import X_TRANSFORMS, x_transform
 from core.stats.factorial import _new_result, _settings
 from core.stats.guards import refuse_constant, refuse_no_error
-from core.stats.nonlinear import CURVES, _finite_covariance, _start, note_far_origin, theta_steps
+from core.stats.nonlinear import CURVES, _finite_covariance, _start, hide_undetermined, note_far_origin, theta_steps
 from core.stats.regression_checks import _transform_column
 
 _CURVE_KINDS = ("polynomial", "transform")
@@ -536,6 +536,7 @@ def _report_nonlinear(nd: NonlinearDesign, fit: dict, x_predict: str, names: dic
     """Параметры, неадекватность, предсказания и кривые выбранной модели."""
     alpha = result.parameters["alpha"]
     params = _nl_parameters(nd, fit, names, alpha)
+    hide_undetermined(params, nd.curve.names[2:], result)
     lof = _lack_of_fit(nd.frame, fit)
     groups = nd.groups or [None]
     points = np.asarray(parse_numbers(x_predict), float)

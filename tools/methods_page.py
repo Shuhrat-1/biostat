@@ -450,6 +450,14 @@ BIOSTAT_RULES = [
           "that the χ² P is approximate.",
           "Tempo até ao evento: se o teste log-rank esperar menos de 5 eventos num grupo, o resultado traz uma nota "
           "de que o P de χ² é aproximado."),
+    _rule(["_LIMIT = 1e-6"],
+          "GLM, GLMM и модели счётов: подогнанная доля ближе чем на 10⁻⁶ к 0 или 1 (счёт — меньше 10⁻⁶ наибольшего среднего) у одних нулей или одних успехов — бесконечная оценка: SE, ДИ и P Вальда не показываются.",
+          "GLM, GLMM and count models: a fitted proportion within 10⁻⁶ of 0 or 1 (a count below 10⁻⁶ of the largest mean) for all-zero or all-success rows is an infinite estimate: SE, CI and the Wald P are not shown.",
+          "GLM, GLMM e modelos de contagens: uma proporção ajustada a menos de 10⁻⁶ de 0 ou 1 (contagem inferior a 10⁻⁶ da maior média) em linhas só com zeros ou só com sucessos é uma estimativa infinita: SE, IC e P de Wald não são mostrados."),
+    _rule(["_UNDETERMINED = 1e-4"],
+          "Нелинейные кривые: параметр формы с |t| < 10⁻⁴ считается неопределимым по данным, его SE, ДИ и P не показываются.",
+          "Nonlinear curves: a shape parameter with |t| < 10⁻⁴ is treated as not determined by the data; its SE, CI and P are not shown.",
+          "Curvas não lineares: um parâmetro de forma com |t| < 10⁻⁴ é considerado não determinado pelos dados; o seu SE, IC e P não são mostrados."),
     _rule(["_MIN_CLUSTERS = 20", "_INFINITE_SE = 10.0", "_COVARIATE_VALUES = 5"],
           "Регрессия Кокса: меньше 20 кластеров — предупреждение, что робастные SE занижены; если SE коэффициента на "
           "одно SD переменной больше 10, оценка считается бесконечной и HR не показывается. Карта предлагает регрессию "

@@ -1580,6 +1580,7 @@ def _numbers_again(run: dict, table: Any, levels: dict[str, list[str]], t: dict)
 
 PRELUDE = '''CHECKS <- list()
 check <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
+  if (is.na(biostat)) return(invisible())
   r <- as.numeric(r)[1]
   ok <- !is.na(r) && isTRUE(all.equal(as.numeric(biostat), r, tolerance = tol))
   CHECKS[[length(CHECKS) + 1]] <<- data.frame(
@@ -1588,6 +1589,7 @@ check <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
 }}
 # {tiny}
 check_p <- function(run, what, biostat, r, tol = 1e-6, note = "") {{
+  if (is.na(biostat)) return(invisible())
   r <- as.numeric(r)[1]
   if (!is.na(r) && biostat < 1e-15 && r < 1e-15) {{
     check(run, what, 0, 0, note = "{tiny_note}")

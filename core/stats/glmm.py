@@ -55,6 +55,7 @@ from core.stats.glmm_engine import (
     laplace,
 )
 from core.stats.regression_checks import _transform_column
+from core.stats.unbounded import hide, hide_unbounded
 
 EXPERIMENTAL = ("Экспериментальный движок, оценки приближённые (Лаплас/квадратура), для "
                 "ответственных решений сверяйте с R/GenStat.")
@@ -371,14 +372,21 @@ def _fixed_report(model: Model, glm_fit: dict, fit: dict, names: dict[str, str],
     as_glm = {**glm_fit, "beta": fit["beta"], "cov1": cov}
     params = parameter_rows(model, as_glm, _FIXED_DISP, names, alpha)
     preds = factor_predictions(model, as_glm, _FIXED_DISP, names, alpha)
+    link = result.parameters["link"]
+    hidden = hide_unbounded(model, as_glm, glm_fit["eta"] + glm_fit["x"] @ (fit["beta"] - glm_fit["beta"]), link,
+                            params, preds, result)
+    wald = wald_terms(model, glm_fit, cov, fit["beta"], names)
+    for row, columns in zip(wald, (c for t in glm_fit["terms"] if (c := glm_fit["info"]["index"][t]))):
+        if hidden and any(hidden(unit) for unit in np.eye(len(params))[columns]):
+            hide(row, ())
     result.parameters.update({
-        "parameter_tests": params, "wald_terms": wald_terms(model, glm_fit, cov, fit["beta"], names),
+        "parameter_tests": params, "wald_terms": wald,
         "factor_predictions": [{k: v for k, v in r.items() if k != "row"} for r in preds],
-        "comparisons": comparisons(preds, as_glm, _FIXED_DISP, result.parameters["link"], alpha)})
+        "comparisons": comparisons(preds, as_glm, _FIXED_DISP, link, alpha, hidden)})
     if preds:
         result.add_warning("glmm_predictions_b0", "Предсказания — для «типичной» группы (b = 0), "
                            "а не средние по популяции групп.", Severity.INFO)
-    for row in params:
+    for row in (r for r in params if r["estimate"] is not None):
         result.estimates.append(Estimate(name=row["term"], value=row["estimate"],
                                          ci_lower=row["ci_lower"], ci_upper=row["ci_upper"],
                                          ci_level=1 - alpha, std_error=row["se"]))

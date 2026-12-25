@@ -35,8 +35,8 @@ def _kinds() -> dict[str, str]:
     return {run["method"]: run["kind"] for case in cases for run in case["runs"]}
 
 
-def _run(method: str, columns: dict, layout: str, variant: str) -> dict:
-    return run_method(_table(layout, variant), method, columns, edge.settings(SPECS[method])[1],
+def _run(method: str, columns: dict, layout: str, variant: str, **params: object) -> dict:
+    return run_method(_table(layout, variant), method, columns, edge.settings(SPECS[method])[1] | params,
                       module=MODULES[method], kind=_kinds()[method]).to_dict()
 
 
@@ -62,11 +62,58 @@ def test_collinear_variables_are_named_in_the_regression_with_groups() -> None:
     assert [(w["code"], w["params"]) for w in result["warnings"]] == [("perfect_collinearity", {"groups": "x, x2; x, x3"})]
 
 
-def test_poisson_limit_of_the_negative_binomial_is_an_answer_not_a_failure() -> None:
-    """Счёты ровнее пуассоновских: α → 0, log L равен пуассоновскому — «не сошлось» зависело от процессора."""
-    result = _run("count_regression", {"value": "cnt", "factor_a": "A"}, "factorial", "normal")
-    assert [w["code"] for w in result["warnings"]] == ["count_poisson_sufficient"]
-    assert abs(result["statistics"]["lr_vs_poisson"]) < 1e-3
+def test_negative_binomial_at_its_poisson_limit_is_the_poisson_model() -> None:
+    """Счёты ровнее пуассоновских: α = 0. Раньше SE всех коэффициентов были в браузере и пропадали на компьютере."""
+    columns = {"value": "cnt", "factor_a": "A"}
+    limit = _run("count_regression", columns, "factorial", "normal")
+    poisson = _run("count_regression", columns, "factorial", "normal", model="poisson")
+    assert [w["code"] for w in limit["warnings"]] == ["count_poisson_sufficient"]
+    assert limit["parameters"]["nb_alpha"] == {"estimate": 0.0, "se": None} and limit["statistics"]["lr_vs_poisson"] == 0
+    for key in ("parameter_tests", "comparisons", "term_tests"):
+        assert limit["parameters"][key] == poisson["parameters"][key]
+    assert limit["statistics"]["aic"] == pytest.approx(poisson["statistics"]["aic"] + 2)
+
+
+@pytest.mark.parametrize(("method", "columns", "params"), [
+    ("glm_analysis", {"value": "k", "trials": "tr", "factor_a": "A"}, {}),
+    ("glm_analysis", {"value": "k", "trials": "tr", "factor_a": "A"}, {"link": "probit"}),
+    ("glm_analysis", {"value": "k", "trials": "tr", "factor_a": "A", "covariate": "x"}, {}),
+    ("glmm_analysis", {"value": "k", "trials": "tr", "factor_a": "A", "stratum_1": "b"}, {}),
+    ("count_regression", {"value": "cnt", "factor_a": "A"}, {}),
+    ("count_regression", {"value": "cnt", "factor_a": "A"}, {"model": "poisson"})])
+def test_a_group_of_zeros_is_not_reported_as_no_difference(method: str, columns: dict, params: dict) -> None:
+    """0 из 20 во всех повторах: Вальд давал P = 0.9999 для пары при полном различии (эффект Хаука — Доннера)."""
+    result = _run(method, columns, "factorial", "separated", **params)
+    warning = next(w for w in result["warnings"] if w["code"] == "estimate_unbounded")
+    assert warning["params"] == {"terms": "a0"}
+    levels = {p["level"]: p for p in result["parameters"]["factor_predictions"]}
+    assert levels["a0"]["natural"] == 0 and levels["a0"]["natural_upper"] is None
+    assert 0 < levels["a1"]["natural_lower"] < levels["a1"]["natural"] < levels["a1"]["natural_upper"]
+    pairs = {c["pair"]: c for c in result["parameters"]["comparisons"]}
+    assert pairs["a1 − a0"]["p"] is None and pairs["a2 − a0"]["difference"] is None
+    assert 0 < pairs["a2 − a1"]["p"] < 1 and pairs["a2 − a1"]["se"] < 5
+    assert [w for w in result["parameters"].get("wald_terms", []) if w["p"] is not None] == []
+
+
+def test_ordinary_proportions_and_far_covariates_stay_finite() -> None:
+    """Год как ковариата далеко от нуля даёт большую SE константы — это не бесконечная оценка."""
+    from core.stats.glm import glm_analysis
+
+    rng = np.random.default_rng(4)
+    year = np.repeat(np.arange(2000, 2020), 3).astype(float)
+    dead = rng.binomial(20, 1 / (1 + np.exp(-0.2 * (year - 2010)))).astype(float)
+    result = glm_analysis(dead.tolist(), trials=[20.0] * 60, covariate=year.tolist())
+    assert "estimate_unbounded" not in [w.code for w in result.warnings]
+    assert result.parameters["parameter_tests"][0]["se"] > 20
+
+
+def test_a_curve_parameter_the_data_do_not_determine_has_no_interval() -> None:
+    """Экспонента на данных без изгиба: ДИ показателя был ±3·10⁹ без единого слова."""
+    columns = {"value": "y", "x": "x", "block": "b"}
+    result = _run("nonlinear_in_blocks", columns, "factorial", "normal")
+    assert "nonlinear_undetermined" in [w["code"] for w in result["warnings"]]
+    row = next(r for r in result["parameters"]["parameter_tests"] if r["term"] == "gamma")
+    assert row["se"] is None and row["ci_upper"] is None and row["estimate"] is not None
 
 
 def test_h2_cullis_outside_its_range_is_not_shown() -> None:

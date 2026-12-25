@@ -44,6 +44,7 @@ from core.stats.glm import (
 )
 from core.stats.mixed import fixed_design
 from core.stats.regression_checks import _transform_column
+from core.stats.unbounded import hide_unbounded
 
 COUNT_MODELS = ("negbin", "zip", "zinb", "poisson")
 _FIXED = {"phi": 1.0, "estimated": False}
@@ -132,6 +133,24 @@ def _at_maximum(res: object, cov: np.ndarray) -> bool:
     return bool(np.all(np.isfinite(g)) and 0 <= 0.5 * g @ cov @ g < 1e-6)
 
 
+def _at_poisson_limit(fit: dict, pois: dict, y: np.ndarray) -> dict:
+    """NB с максимумом на границе α = 0 — это модель Пуассона: её оценки и SE, у α только ноль.
+
+    BFGS подходит к α = 0 сколько угодно близко, и ковариация там то считается, то нет: 25.12.2026 на одних
+    данных SE всех коэффициентов были в браузере и пропадали на компьютере.
+    """
+    mu = np.exp(_eta(pois))
+    even = ((y - mu) ** 2 - y).sum() <= 0  # производная log L по α в нуле, умноженная на 2
+    gain = fit["llf"] - pois["llf"]
+    if not (abs(gain) < 1e-3 or (even and not gain > 0)):
+        return fit
+    p = pois["p"]
+    cov = np.zeros((p + 1, p + 1))
+    cov[:p, :p] = pois["cov"]
+    return {**pois, "raw": np.r_[pois["raw"], 0.0], "params": np.r_[pois["params"], 0.0], "cov": cov, "limit": True,
+            "n_par": p + 1, "df": pois["df"] - 1}
+
+
 class CountModel(Model):
     """План по членам (как в GLM) и ML-подгонка выбранной модели счётов."""
 
@@ -151,7 +170,10 @@ class CountModel(Model):
             if name in ("zip", "zinb"):  # π ≈ 0.05 и параметры базовой модели
                 base = self.fit(terms, "poisson" if name == "zip" else "negbin")
                 start = np.r_[-3.0, base["raw"]]
-            fit = _ml_fit(name, self.frame["y"].to_numpy(float), x, off, start)
+            y = self.frame["y"].to_numpy(float)
+            fit = _ml_fit(name, y, x, off, start)
+            if name == "negbin":
+                fit = _at_poisson_limit(fit, self.fit(terms, "poisson"), y)
             self._cache[key] = {**fit, "info": info, "terms": list(terms), "x": x, "off": off}
         return self._cache[key]
 
@@ -168,7 +190,7 @@ def _extra_parameters(fit: dict, model_name: str, alpha: float) -> dict:
     out, crit = {}, float(stats.norm.ppf(1 - alpha / 2))
     params, cov = fit["params"], fit["cov"]
     if model_name in ("negbin", "zinb"):
-        a, se = float(params[-1]), float(np.sqrt(cov[-1, -1]))
+        a, se = float(params[-1]), None if fit.get("limit") else float(np.sqrt(cov[-1, -1]))
         out["nb_alpha"] = {"estimate": a, "se": se}
     if fit["infl"]:
         g, se = float(params[0]), float(np.sqrt(cov[0, 0]))
@@ -179,11 +201,15 @@ def _extra_parameters(fit: dict, model_name: str, alpha: float) -> dict:
     return out
 
 
+def _eta(fit: dict) -> np.ndarray:
+    """Линейный предиктор строк вместе со смещением."""
+    return fit["x"] @ fit["beta"] + (0.0 if fit["off"] is None else fit["off"])
+
+
 def expected_zeros(fit: dict, model_name: str) -> float:
     """Σ P(y = 0): Пуассон e^(−μ), NB2 (1 + αμ)^(−1/α), с раздуванием π + (1 − π)P₀."""
-    eta = fit["x"] @ fit["beta"] + (0.0 if fit["off"] is None else fit["off"])
-    mu = np.exp(eta)
-    if model_name in ("negbin", "zinb"):
+    mu = np.exp(_eta(fit))
+    if model_name in ("negbin", "zinb") and not fit.get("limit"):
         a = fit["params"][-1]
         p0 = (1 + a * mu) ** (-1 / a)
     else:
@@ -243,13 +269,7 @@ _FIT_FAILED = ("Модель не подгоняется: разброс нен�
 def _degenerate(fit: dict, model_name: str) -> bool:
     """Подгонка без смысла: log L или β не конечны, α модели NB не положителен."""
     bad = not np.isfinite(fit["llf"]) or not np.all(np.isfinite(fit["beta"]))
-    return bad or (model_name in ("negbin", "zinb") and not fit["params"][-1] > 0)
-
-
-def _poisson_limit(cm: CountModel, terms: list[tuple[str, ...]], fit: dict, name: str) -> bool:
-    """NB с α → 0: оптимум на границе, градиент по ln α не гаснет, но log L уже равен пуассоновскому — это ответ,
-    а не сбой. О лишнем параметре скажет count_poisson_sufficient."""
-    return name == "negbin" and abs(fit["llf"] - cm.fit(terms, "poisson")["llf"]) < 1e-3
+    return bad or (model_name in ("negbin", "zinb") and not fit["params"][-1] > 0 and not fit.get("limit"))
 
 
 def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
@@ -263,24 +283,25 @@ def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
     if fit["infl"] and stats.logistic.cdf(fit["params"][0]) < 1e-4:
         result.add_warning("count_no_zero_inflation", "Доля структурных нулей π → 0: нулевого "
                            "раздувания нет, используй модель без него.")
-    elif not fit["converged"] and not _poisson_limit(cm, terms, fit, name):
+    elif not fit["converged"]:
         result.add_warning("count_not_converged", "Оптимизация не сошлась: оценки ненадёжны "
                            "(мало ненулевых счётов или избыточная модель).", Severity.WARNING)
     note_confounded(fit, names, result)
     _count_statistics(cm, fit, null, result)
     params = parameter_rows(cm, fit, _FIXED, names, alpha)
     preds = factor_predictions(cm, fit, _FIXED, names, alpha)
+    hidden = hide_unbounded(cm, fit, _eta(fit), "log", params, preds, result)
     result.parameters.update({
         "parameter_tests": params, **_extra_parameters(fit, name, alpha),
         "term_tests": [{"term": "- " + _label(t, names), **_lr(fit, cm.fit([o for o in terms
                                                                             if o != t]))}
                        for t in eligible(terms)],
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
-        "comparisons": comparisons(preds, fit, _FIXED, "log", alpha),
+        "comparisons": comparisons(preds, fit, _FIXED, "log", alpha, hidden),
         "plots": {"glm_diagnostics": _diagnostics(cm, fit)}})
     if name != "poisson":
         _versus_poisson(cm, terms, fit, name, result)
-    for row in params:
+    for row in (r for r in params if r["estimate"] is not None):
         result.estimates.append(Estimate(name=row["term"], value=row["estimate"],
                                          ci_lower=row["ci_lower"], ci_upper=row["ci_upper"],
                                          ci_level=1 - alpha, std_error=row["se"]))
@@ -290,10 +311,9 @@ def _diagnostics(cm: CountModel, fit: dict) -> dict:
     """Ротограмма и квантильные остатки по распределению выбранной модели."""
     from core.stats.glm_plots import count_plots
 
-    eta = fit["x"] @ fit["beta"] + (0.0 if fit["off"] is None else fit["off"])
-    alpha_nb = float(fit["params"][-1]) if cm.model_name in ("negbin", "zinb") else None
+    alpha_nb = float(fit["params"][-1]) if cm.model_name in ("negbin", "zinb") and not fit.get("limit") else None
     pi = float(stats.logistic.cdf(fit["params"][0])) if fit["infl"] else 0.0
-    return count_plots(cm.frame["y"].to_numpy(float), np.exp(eta), alpha_nb, pi)
+    return count_plots(cm.frame["y"].to_numpy(float), np.exp(_eta(fit)), alpha_nb, pi)
 
 
 def _count_statistics(cm: CountModel, fit: dict, null: dict, result: StatResult) -> None:
@@ -318,7 +338,7 @@ def _boundary_p(test: dict, pois: dict) -> float:
     """
     if test["df"] < 2:
         return test["p"] / 2
-    mu = np.exp(pois["x"] @ pois["beta"] + (0.0 if pois["off"] is None else pois["off"]))
+    mu = np.exp(_eta(pois))
     info_alpha, info_pi = 0.5 * np.sum(mu ** 2), np.sum(np.expm1(mu) - mu)  # ковариация вкладов — тоже Σμ²/2
     weight = 0.25 - np.arcsin(np.sqrt(min(info_alpha / info_pi, 1.0))) / (2 * np.pi)
     return float(0.5 * stats.chi2.sf(test["lr"], 1) + weight * stats.chi2.sf(test["lr"], 2))
