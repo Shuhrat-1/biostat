@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from core.autopilot import run
 from core.runner import run_method
 from core.stats.glm_plots import binned_residuals
 from core.validation.catalog import CATALOG
@@ -73,6 +74,17 @@ def test_h2_cullis_outside_its_range_is_not_shown() -> None:
     columns = {"value": "y", "factor_a": "A", "factor_b": "B", "block": "b"}
     result = _run("heritability", columns, "factorial", "missing")
     assert "reml_not_converged" in [w["code"] for w in result["warnings"]] and result["statistics"]["h2_cullis"] is None
+
+
+def test_a_group_without_events_is_judged_by_the_log_rank_test() -> None:
+    """У одной группы ни одного события: робастный Вальд давал χ² = 2540, а автопилот падал с KeyError «p_adjusted»."""
+    roles = {"value": "tm", "event": "ev", "group": "A"}
+    cox = _run("cox_regression", {**roles, "unit": "wp"}, "factorial", "no_events")
+    assert "cox_infinite" in [w["code"] for w in cox["warnings"]]
+    assert cox["p_value"] is None and cox["parameters"]["term_tests"][0]["chi2"] is None
+    report = run(_table("factorial", "no_events"), "survival", roles, {"event_value": "1"})
+    codes = {c["code"]: c["params"] for c in report["conclusions"]}
+    assert "sv_differ_logrank" in codes and codes["sv_pairs"]["total"] == 3 and codes["sv_pairs"]["significant"] > 0
 
 
 def test_binned_residuals_do_not_depend_on_the_last_digit_of_equal_shares() -> None:

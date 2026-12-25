@@ -137,9 +137,10 @@ def survival_conclusions(done: list[dict], alpha: float) -> list[dict]:
     main, km, cox = done[0], _step(done, "kaplan_meier"), _step(done, "cox_regression")
     if _errors(main["result"]):
         return [_note("refused")]
-    if main["method"] == "cox_regression":
+    unbounded = "cox_infinite" in _codes(cox)  # HR нет: судим по лог-ранговому тесту, как сказано в ограничениях
+    if main["method"] == "cox_regression" and not unbounded:
         out = _cox_group(cox, alpha)
-    elif km.get("p_value") is not None:
+    elif km and km.get("p_value") is not None:
         st = km["statistics"]
         out = [_note("sv_differ_logrank" if km["p_value"] < alpha else "sv_same_logrank", chi2=st["chi2"], df=st["df"], p=km["p_value"])]
     else:
@@ -147,9 +148,9 @@ def survival_conclusions(done: list[dict], alpha: float) -> list[dict]:
     out += _medians(km)
     if cox:
         out += _ratios(cox, main["columns"].get("group"))
-    pairs = main["result"]["parameters"].get("pairwise") or []
+    pairs = (km if unbounded and km else main["result"])["parameters"].get("pairwise") or []
     if len(pairs) > 1:
-        out.append(_note("sv_pairs", total=len(pairs), significant=sum((r["p_adjusted"] or 1) < alpha for r in pairs)))
+        out.append(_note("sv_pairs", total=len(pairs), significant=sum((r.get("p_adjusted") or 1) < alpha for r in pairs)))
     return out
 
 

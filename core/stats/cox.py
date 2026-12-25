@@ -303,6 +303,8 @@ def _fill(result: StatResult, d: Design, unit: np.ndarray | None, levels: list[s
                                           for j, nm in enumerate(d.names)]
     result.parameters["term_tests"] = [_term_test(d, fit, cov, name, cols, unit is not None) for name, cols in d.terms]
     _overall(result, d, fit, cov, unit)
+    if unit is not None and infinite.any():
+        _drop_wald(result, d, infinite)
     if len(levels) > 2:
         result.parameters.update({"pairwise": _pairs(levels, beta, var, infinite, correction, alpha),
                                   "correction": correction})
@@ -335,6 +337,14 @@ def _term_test(d: Design, fit: dict, cov: np.ndarray, name: str, cols: list[int]
     else:
         chi2 = max(2 * (fit["loglik"] - fit_model(d, [j for j in range(d.x.shape[1]) if j not in cols])["loglik"]), 0.0)
     return {"term": name, "chi2": chi2, "df": len(cols), "p": float(stats.chi2.sf(chi2, len(cols)))}
+
+
+def _drop_wald(result: StatResult, d: Design, infinite: np.ndarray) -> None:
+    """У бесконечной оценки χ² Вальда зависит от шага, на котором остановились итерации (χ² = 2540): не показываем."""
+    for row, (_, cols) in zip(result.parameters["term_tests"], d.terms):
+        if infinite[cols].any():
+            row.update({"chi2": None, "p": None})
+    result.p_value = result.statistics["chi2"] = None
 
 
 def _overall(result: StatResult, d: Design, fit: dict, cov: np.ndarray, unit: np.ndarray | None) -> None:
