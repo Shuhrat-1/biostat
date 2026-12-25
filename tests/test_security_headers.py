@@ -60,3 +60,11 @@ def test_03_02_other_protective_headers_are_set() -> None:
     assert h["Cross-Origin-Opener-Policy"] == "same-origin"
     assert "camera=()" in h["Permissions-Policy"] and "geolocation=()" in h["Permissions-Policy"]
     assert "Cross-Origin-Embedder-Policy" not in h  # сломал бы загрузку Pyodide с CDN
+
+
+def test_the_core_address_changes_with_its_content() -> None:
+    """Cloudflare держит core.zip в кеше 4 часа вопреки no-cache: без хеша в адресе новый интерфейс считал старым ядром."""
+    runtime = (WEB / "src" / "pyodide" / "runtime.ts").read_text(encoding="utf-8")
+    config = (WEB / "vite.config.ts").read_text(encoding="utf-8")
+    assert re.findall(r"/core/core\.zip[^`\"]*", runtime) == ["/core/core.zip?v=${__CORE_VERSION__}"]
+    assert "__CORE_VERSION__: JSON.stringify(coreVersion())" in config and "public/core/core.zip" in config

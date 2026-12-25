@@ -15,6 +15,9 @@ import {
   type WorkerResponse,
 } from "./protocol";
 
+/** Хеш core.zip, вшитый при сборке (web/vite.config.ts). */
+declare const __CORE_VERSION__: string;
+
 export type { LoadStage } from "./protocol";
 
 export interface LoadProgress {
@@ -76,7 +79,7 @@ function startWorker(): Promise<void> {
         settle(msg);
       }
     };
-    send({ type: "init", coreUrl: new URL("/core/core.zip", location.href).href });
+    send({ type: "init", coreUrl: new URL(`/core/core.zip?v=${__CORE_VERSION__}`, location.href).href });
   });
 }
 
