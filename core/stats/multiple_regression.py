@@ -663,7 +663,7 @@ def model_cross_validation(
     """Сравнение моделей-кандидатов по ошибке прогноза на проверочных данных (14.9.3)."""
     candidates = parse_models(models, columns)
     if len(candidates) < 1:
-        raise ValueError("Укажи модели: «x1 + x2 | x1»")
+        raise ValueError("Укажите модели: «x1 + x2 | x1»")
     names = list(dict.fromkeys(n for m in candidates for n in m))
     options = {"alpha": alpha, "transform_kind": transform_kind, "offset": offset}
     frame, names, result, ok = _prepare("model_cross_validation", y, columns, response_name,

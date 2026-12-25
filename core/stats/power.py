@@ -290,7 +290,7 @@ def _equivalence_args(fit: dict, control: str, margin: float, margin_kind: str,
         ctrl = _match_level(control, fit["levels"])
         if margin <= 0 or margin_kind not in ("absolute", "percent") \
                 or adjustment not in ("none", "bonferroni"):
-            raise ValueError("Задай границу эквивалентности c > 0 (absolute или percent)")
+            raise ValueError("Задайте границу эквивалентности c > 0 (absolute или percent)")
     except ValueError as exc:
         _design_error(result, "equivalence_invalid", str(exc))
         return None

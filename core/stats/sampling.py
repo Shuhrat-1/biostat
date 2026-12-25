@@ -43,7 +43,7 @@ def parse_schemes(text: str, n_sub: int) -> list[list[int]]:
                              "чисел подвыборки ≥ 1")
         schemes.append(nums)
     if not schemes:
-        raise ValueError("Задай хотя бы одну схему")
+        raise ValueError("Задайте хотя бы одну схему")
     return schemes
 
 

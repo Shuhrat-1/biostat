@@ -34,7 +34,7 @@ import type {
 } from "./pyodide/bridge";
 import { exportScript, R_METHODS } from "./pyodide/bridge";
 import { useLang, useT } from "./i18n";
-import { fixedOrSmall } from "./numberText";
+import { fixedOrSmall, groupDigits } from "./numberText";
 import { fillBlock, fillColumns } from "./columnFill";
 import { alphaOf, conclusionLine, pText } from "./conclusion";
 import { effectRows } from "./effectSize";
@@ -325,7 +325,7 @@ export function QualityPanel({ table, fileName, onReset, onMakeCategory }: {
       </div>
 
       <div style={{ ...s.row, gap: "1.5rem", fontSize: "0.85rem" }}>
-        <Stat label={t("quality.rows")} value={q.n_rows.toLocaleString()} />
+        <Stat label={t("quality.rows")} value={groupDigits(q.n_rows)} />
         <Stat label={t("quality.columns")} value={q.n_columns} />
         <Stat label={t("quality.missing")} value={q.n_missing} />
         <Stat label={t("quality.mismatch")} value={q.n_type_mismatch} />
@@ -455,7 +455,7 @@ export function PreviewPanel({
           <span style={{ fontWeight: 400, color: c.muted, fontSize: "0.85rem" }}>
             {" "}
             · {t("preview.shown")} {rows.length} {t("preview.of")}{" "}
-            {table.n_rows.toLocaleString()}
+            {groupDigits(table.n_rows)}
           </span>
         </h2>
         {onToggleFold && (
@@ -477,7 +477,7 @@ export function PreviewPanel({
             <div style={{ color: c.muted, fontSize: "0.85rem", marginBottom: "0.5rem" }}>
               {t("preview.columnsCapped")
                 .replace("{shown}", String(MAX_SHOWN_COLUMNS))
-                .replace("{total}", table.header.length.toLocaleString())}
+                .replace("{total}", groupDigits(table.header.length))}
             </div>
           )}
 
@@ -659,7 +659,7 @@ function ColumnDetails({
         <div style={{ color: c.muted, fontSize: "0.85rem" }}>
           {t("preview.detailsCapped")
             .replace("{shown}", String(MAX_SHOWN_COLUMNS))
-            .replace("{total}", profiles.length.toLocaleString())}
+            .replace("{total}", groupDigits(profiles.length))}
         </div>
       )}
       {sorted.map((p) => {
@@ -2293,7 +2293,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
           {stats.map(([k, v]) => (
             <div key={k}>
               <span style={{ color: c.muted }}>{statLabel(k, lang)}</span>{" "}
-              <span style={s.mono}>{formatNumber(v)}</span>
+              <span style={s.mono}>{isPKey(k) ? formatP(v) : formatNumber(v)}</span>
             </div>
           ))}
         </div>

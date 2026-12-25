@@ -67,8 +67,8 @@ export const COLUMN_WORDS = words([
   ["slope", "наклон", "slope", "declive"],
   ["slopes", "наклоны", "slopes", "declives"],
   ["slope_se", "наклон: SE", "slope: SE", "declive: EP"],
-  ["intercept", "сдвиг", "intercept", "ordenada na origem"],
-  ["intercept_se", "сдвиг: SE", "intercept: SE", "ordenada na origem: EP"],
+  ["intercept", "свободный член", "intercept", "ordenada na origem"],
+  ["intercept_se", "свободный член: SE", "intercept: SE", "ordenada na origem: EP"],
   ["answer", "вывод", "verdict", "conclusão"],
   ["allowed_lower", "допустимо от", "allowed from", "admissível de"],
   ["allowed_upper", "допустимо до", "allowed to", "admissível até"],
@@ -370,7 +370,7 @@ export const STATISTIC_WORDS = words([
 
 /** Оценки, чьё имя — не метка группы. */
 export const ESTIMATE_WORDS = words([
-  ["intercept", "сдвиг", "intercept", "ordenada na origem"],
+  ["intercept", "свободный член", "intercept", "ordenada na origem"],
   ["slope", "наклон", "slope", "declive"],
   ["hl_shift", "сдвиг Ходжеса–Лемана", "Hodges–Lehmann shift", "deslocamento de Hodges–Lehmann"],
   ["hl_location", "центр Ходжеса–Лемана", "Hodges–Lehmann location", "localização de Hodges–Lehmann"],

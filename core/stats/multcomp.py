@@ -97,7 +97,7 @@ def _check_procedure(procedure: str, control: str, alternative: str, n_levels: i
     if alternative not in ALTERNATIVES:
         raise ValueError(f"alternative ∈ {ALTERNATIVES}")
     if procedure == "dunnett" and not control:
-        raise ValueError("Для метода Даннета укажи контрольный уровень")
+        raise ValueError("Для метода Даннета укажите контрольный уровень")
     if procedure in ("tukey", "alsd", "scott_knott") and alternative != "two-sided":
         raise ValueError("Тьюки, aLSD и Скотт–Нотт — только двусторонние")
     if procedure == "scott_knott" and control:

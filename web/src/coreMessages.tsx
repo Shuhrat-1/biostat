@@ -17,7 +17,7 @@ export interface CoreMessage {
 
 const TEMPLATES: Record<string, Record<Lang, string>> = {
   likely_categorical: {
-    ru: `Уникальных значений всего {n_unique} на {n_present} строк — возможно, это закодированная категория. Смени тип, если нужны группы.`,
+    ru: `Уникальных значений всего {n_unique} на {n_present} строк — возможно, это закодированная категория. Смените тип, если нужны группы.`,
     en: `Only {n_unique} unique values across {n_present} rows — this may be an encoded category. Change the type if you need groups.`,
     pt: `Apenas {n_unique} valores únicos em {n_present} linhas — pode ser uma categoria codificada. Altere o tipo se precisar de grupos.`,
   },
@@ -62,12 +62,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O vencedor no biplot e na tabela difere em: {environments} — duas componentes não os distinguem; a tabela tem a palavra final.`,
   },
   likely_id: {
-    ru: `Почти все значения уникальны ({n_unique} из {n_present}) — возможно, это идентификатор. Смени тип на ID, чтобы исключить из расчётов.`,
+    ru: `Почти все значения уникальны ({n_unique} из {n_present}) — возможно, это идентификатор. Смените тип на ID, чтобы исключить из расчётов.`,
     en: `Almost all values are unique ({n_unique} of {n_present}) — this may be an identifier. Change the type to ID to exclude it from analyses.`,
     pt: `Quase todos os valores são únicos ({n_unique} de {n_present}) — pode ser um identificador. Altere o tipo para ID para o excluir das análises.`,
   },
   id_not_unique: {
-    ru: `ID не уникален: {n_duplicates} повторяющихся значений (примеры: {examples}). Проверь целостность данных.`,
+    ru: `ID не уникален: {n_duplicates} повторяющихся значений (примеры: {examples}). Проверьте целостность данных.`,
     en: `ID is not unique: {n_duplicates} repeated values (examples: {examples}). Check data integrity.`,
     pt: `O ID não é único: {n_duplicates} valores repetidos (exemplos: {examples}). Verifique a integridade dos dados.`,
   },
@@ -82,12 +82,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Observações pelas quais o modelo passa exatamente: {n} (única no grupo ou com esse x). O resíduo é sempre 0, pelo que um valor atípico aí não se vê.`,
   },
   other_decimal_mark: {
-    ru: `Ячеек с другим десятичным знаком: {n} ({example}), а в файле знак «{decimal}». Как числа они не прочитаны: исправь их в файле.`,
+    ru: `Ячеек с другим десятичным знаком: {n} ({example}), а в файле знак «{decimal}». Как числа они не прочитаны: исправьте их в файле.`,
     en: `Cells with another decimal mark: {n} ({example}), while the file uses “{decimal}”. They were not read as numbers: fix them in the file.`,
     pt: `Células com outro separador decimal: {n} ({example}), mas o ficheiro usa «{decimal}». Não foram lidas como números: corrija-as no ficheiro.`,
   },
   dot_as_thousands: {
-    ru: `Точка прочитана как разделитель тысяч: {example} = {read} (ячеек: {n}). Если это десятичная точка, замени её запятой.`,
+    ru: `Точка прочитана как разделитель тысяч: {example} = {read} (ячеек: {n}). Если это десятичная точка, замените её запятой.`,
     en: `The dot was read as a thousands separator: {example} = {read} (cells: {n}). If it is a decimal point, replace it with a comma.`,
     pt: `O ponto foi lido como separador de milhares: {example} = {read} (células: {n}). Se for um ponto decimal, substitua-o por uma vírgula.`,
   },
@@ -102,7 +102,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Formatos de data misturados numa coluna: {formats}. Um defeito típico da exportação do Excel.`,
   },
   ambiguous_slash_date: {
-    ru: `Формат со слэшем неоднозначен: 03/04/2020 — это 3 апреля или 4 марта? Проверь порядок дня и месяца.`,
+    ru: `Формат со слэшем неоднозначен: 03/04/2020 — это 3 апреля или 4 марта? Проверьте порядок дня и месяца.`,
     en: `Slash date format is ambiguous: is 03/04/2020 April 3 or March 4? Check the day/month order.`,
     pt: `O formato de data com barras é ambíguo: 03/04/2020 é 3 de abril ou 4 de março? Verifique a ordem dia/mês.`,
   },
@@ -187,7 +187,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Os DP dos dois grupos diferem {sd_ratio} vezes: compare-os com a variante de Welch do teste t.`,
   },
   autocorrelation: {
-    ru: `Возможна автокорреляция остатков (Дарбин-Уотсон далёк от 2). Проверь порядок наблюдений.`,
+    ru: `Возможна автокорреляция остатков (Дарбин-Уотсон далёк от 2). Проверьте порядок наблюдений.`,
     en: `Residual autocorrelation is possible (Durbin-Watson far from 2). Check the observation order.`,
     pt: `É possível autocorrelação dos resíduos (Durbin-Watson longe de 2). Verifique a ordem das observações.`,
   },
@@ -292,12 +292,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `A variável X não varia — o declive da regressão é indefinido.`,
   },
   rcbd_duplicate_cells: {
-    ru: `Несколько наблюдений на один вариант в блоке. Если это измерения одной делянки (ряды, растения) — выбери анализ с повторными измерениями делянки и укажи колонку делянок.`,
+    ru: `Несколько наблюдений на один вариант в блоке. Если это измерения одной делянки (ряды, растения) — выберите анализ с повторными измерениями делянки и укажите колонку делянок.`,
     en: `Several observations per treatment within a block. If these are measurements of one plot (rows, plants), choose the analysis with repeated measurements per plot and select the plot column.`,
     pt: `Várias observações por tratamento dentro de um bloco. Se forem medições da mesma parcela (linhas, plantas), escolha a análise com medições repetidas por parcela e indique a coluna de parcelas.`,
   },
   rcbd_unit_mixed: {
-    ru: `В одной делянке встречаются разные варианты — проверь колонки делянок и вариантов.`,
+    ru: `В одной делянке встречаются разные варианты — проверьте колонки делянок и вариантов.`,
     en: `One plot contains different treatments — check the plot and treatment columns.`,
     pt: `Uma parcela contém tratamentos diferentes — verifique as colunas de parcelas e de tratamentos.`,
   },
@@ -312,12 +312,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Um dos fatores tem menos de 2 níveis.`,
   },
   nested_no_members: {
-    ru: `Ни в одной группе нет двух членов — вложенный член пуст. Для простого сравнения групп выбери однофакторный ANOVA.`,
+    ru: `Ни в одной группе нет двух членов — вложенный член пуст. Для простого сравнения групп выберите однофакторный ANOVA.`,
     en: `No group has two members, so the nested term is empty. To compare groups only, use one-way ANOVA.`,
     pt: `Nenhum grupo tem dois membros, pelo que o termo hierárquico está vazio. Para comparar apenas grupos, use a ANOVA a um fator.`,
   },
   interaction_borderline: {
-    ru: `Взаимодействие {term} исключено из предсказания, но P = {p} близко к порогу: сравни его вклад (доля SS) с главными эффектами и реши, можно ли им пренебречь.`,
+    ru: `Взаимодействие {term} исключено из предсказания, но P = {p} близко к порогу: сравните его вклад (доля SS) с главными эффектами и решите, можно ли им пренебречь.`,
     en: `The interaction {term} was dropped from prediction, but P = {p} is close to the threshold: compare its contribution (SS share) with the main effects and decide whether it can be ignored.`,
     pt: `A interação {term} foi excluída da previsão, mas P = {p} está perto do limiar: compare a sua contribuição (fração da SS) com os efeitos principais e decida se pode ser ignorada.`,
   },
@@ -352,7 +352,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Não é um quadrado latino: o número de linhas, colunas e tratamentos deve ser igual, com cada tratamento exatamente uma vez em cada linha e coluna.`,
   },
   split_plot_no_units: {
-    ru: `Для расщеплённых делянок укажи колонку блоков или колонку целых делянок.`,
+    ru: `Для расщеплённых делянок укажите колонку блоков или колонку целых делянок.`,
     en: `For a split-plot analysis select the block column or the whole-plot column.`,
     pt: `Para parcelas subdivididas indique a coluna de blocos ou a coluna de parcelas principais.`,
   },
@@ -992,7 +992,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Não é um BIBD: nenhum tratamento pode repetir-se num bloco, os blocos devem ter o mesmo tamanho, a repetição deve ser igual e cada par de tratamentos deve partilhar blocos o mesmo número de vezes (λ). Outros delineamentos em blocos incompletos requerem uma análise geral (cap. 11, 16).`,
   },
   bibd_complete_blocks: {
-    ru: `Блоки содержат все варианты — это RCBD: используй блочный ANOVA.`,
+    ru: `Блоки содержат все варианты — это RCBD: используйте блочный ANOVA.`,
     en: `Blocks contain all treatments: this is an RCBD, use the randomized block ANOVA.`,
     pt: `Os blocos contêm todos os tratamentos: é um RCBD, use a ANOVA em blocos.`,
   },
@@ -1002,12 +1002,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O número de blocos é igual ao de tratamentos: o estrato de blocos não tem df residuais, pelo que não há F entre blocos. Combinar a informação intra e interblocos requer um modelo misto (cap. 16).`,
   },
   power_invalid: {
-    ru: `Задай разность δ > 0, которую опыт должен обнаружить, и целевую мощность между 0 и 1.`,
+    ru: `Задайте разность δ > 0, которую опыт должен обнаружить, и целевую мощность между 0 и 1.`,
     en: `Set a difference δ > 0 that the experiment should detect and a target power between 0 and 1.`,
     pt: `Defina uma diferença δ > 0 que a experiência deve detetar e uma potência pretendida entre 0 e 1.`,
   },
   power_not_reached: {
-    ru: `Целевая мощность не достигнута до {n_max} повторностей: уменьши число вариантов, снизь фоновую вариацию или повтори опыт.`,
+    ru: `Целевая мощность не достигнута до {n_max} повторностей: уменьшите число вариантов, снизьте фоновую вариацию или повторите опыт.`,
     en: `The target power is not reached within {n_max} replicates: reduce the number of treatments, lower the background variation or repeat the experiment.`,
     pt: `A potência pretendida não é atingida até {n_max} repetições: reduza o número de tratamentos, diminua a variação de fundo ou repita a experiência.`,
   },
@@ -1027,7 +1027,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O s² do piloto baseia-se em {df} gl residuais — uma estimativa imprecisa. No seu limite superior de 80 %, s² = {s2_upper}, o objetivo não é atingido até n = {n_max}.`,
   },
   equivalence_invalid: {
-    ru: `Укажи стандарт (уровень или комбинацию уровней, как в данных) и границу эквивалентности c > 0.`,
+    ru: `Укажите стандарт (уровень или комбинацию уровней, как в данных) и границу эквивалентности c > 0.`,
     en: `Specify the standard (a level or combination of levels as in the data) and an equivalence margin c > 0.`,
     pt: `Indique o padrão (um nível ou combinação de níveis como nos dados) e uma margem de equivalência c > 0.`,
   },
@@ -1042,7 +1042,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Os desvios das médias em cada x em relação à curva são significativos: o modelo não descreve a relação (Secção 12.8).`,
   },
   x_transform_domain: {
-    ru: `Значения x + c вне области преобразования (log и 1/x — только положительные, √ — неотрицательные). Задай сдвиг c для x.`,
+    ru: `Значения x + c вне области преобразования (log и 1/x — только положительные, √ — неотрицательные). Задайте сдвиг c для x.`,
     en: `Values of x + c are outside the transformation's domain (log and 1/x need positive values, √ non-negative ones). Set an offset c for x.`,
     pt: `Valores de x + c fora do domínio da transformação (log e 1/x exigem valores positivos, √ não negativos). Defina um desvio c para x.`,
   },
@@ -1067,7 +1067,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O termo de maior ordem {term} não é significativo (P = {p}): basta um polinómio de ordem inferior (os termos de ordem inferior mantêm-se).`,
   },
   poly_collinearity: {
-    ru: `VIF > 10: {variables}. Простые степени коллинеарны — центрируй x или используй ортогональные полиномы.`,
+    ru: `VIF > 10: {variables}. Простые степени коллинеарны — центрируйте x или используйте ортогональные полиномы.`,
     en: `VIF > 10: {variables}. Simple powers are collinear — center x or use orthogonal polynomials.`,
     pt: `VIF > 10: {variables}. As potências simples são colineares — centre x ou use polinómios ortogonais.`,
   },
@@ -1082,17 +1082,17 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `x está longe de zero ({low}–{high}), mas o β desta curva refere-se a x = 0: a estimativa fica enorme e o ajuste pode falhar. Conte x desde o início do ensaio, por exemplo use x − {low}.`,
   },
   nonlinear_not_converged: {
-    ru: `Итерации нелинейной регрессии не сошлись: задай начальные значения параметров или выбери другую кривую.`,
+    ru: `Итерации нелинейной регрессии не сошлись: задайте начальные значения параметров или выберите другую кривую.`,
     en: `The nonlinear regression iterations did not converge: give starting values for the parameters or choose another curve.`,
     pt: `As iterações da regressão não linear não convergiram: indique valores iniciais dos parâmetros ou escolha outra curva.`,
   },
   nonlinear_approximate: {
-    ru: `SE, t и F нелинейной модели приближённые (линеаризация); разные программы могут давать немного разные значения. Проверь кривую на графике.`,
+    ru: `SE, t и F нелинейной модели приближённые (линеаризация); разные программы могут давать немного разные значения. Проверьте кривую на графике.`,
     en: `SEs, t and F for a nonlinear model are approximate (linearization); different software may give slightly different values. Check the curve on the plot.`,
     pt: `Os erros padrão, t e F de um modelo não linear são aproximados (linearização); programas diferentes podem dar valores ligeiramente diferentes. Verifique a curva no gráfico.`,
   },
   nonlinear_degenerate: {
-    ru: `Точка перегиба δ = {delta} вне диапазона x: в данных нет обеих частей S-кривой, асимптоты не оцениваются. Выбери кривую с одной асимптотой.`,
+    ru: `Точка перегиба δ = {delta} вне диапазона x: в данных нет обеих частей S-кривой, асимптоты не оцениваются. Выберите кривую с одной асимптотой.`,
     en: `The inflexion point δ = {delta} lies outside the x range: the data do not cover both parts of the S-curve, so the asymptotes are not estimable. Choose a curve with a single asymptote.`,
     pt: `O ponto de inflexão δ = {delta} está fora do intervalo de x: os dados não cobrem as duas partes da curva em S e as assíntotas não são estimáveis. Escolha uma curva com uma só assíntota.`,
   },
@@ -1102,7 +1102,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Não foi possível ajustar: {models} (transformação inadmissível, ordem demasiado alta ou sem convergência).`,
   },
   surface_no_pure_error: {
-    ru: `Нет повторов комбинаций переменных: задай ResMS и df чистой ошибки из анализа исходных данных.`,
+    ru: `Нет повторов комбинаций переменных: задайте ResMS и df чистой ошибки из анализа исходных данных.`,
     en: `There are no replicated combinations of the variates: give the pure-error ResMS and df from the analysis of the raw data.`,
     pt: `Não há combinações repetidas das variáveis: indique o ResMS e os gl do erro puro da análise dos dados originais.`,
   },
@@ -1112,7 +1112,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Tem de haver mais combinações (x1, x2) distintas do que termos da superfície.`,
   },
   surface_lack_of_fit: {
-    ru: `Средние вариантов значимо отклоняются от поверхности: добавь члены более высокого порядка.`,
+    ru: `Средние вариантов значимо отклоняются от поверхности: добавьте члены более высокого порядка.`,
     en: `The treatment means deviate significantly from the surface: add higher-order terms.`,
     pt: `As médias dos tratamentos desviam-se significativamente da superfície: acrescente termos de ordem superior.`,
   },
@@ -1242,7 +1242,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Lei de Taylor: declive de log s² em log ȳ = {slope} (IC 95 % {lower}–{upper}), mas o modelo assume {power}. Declive ≈ 1 — contagens, ≈ 2 — gama, ≈ 3 — gaussiana inversa.`,
   },
   contingency_small_expected: {
-    ru: `Ожидаемые частоты малы ({share} ячеек < 5): χ² ненадёжен; для 2 × 2 смотри точный тест Фишера, иначе объедини уровни.`,
+    ru: `Ожидаемые частоты малы ({share} ячеек < 5): χ² ненадёжен; для 2 × 2 смотрите точный тест Фишера, иначе объедините уровни.`,
     en: `Expected frequencies are small ({share} of cells < 5): χ² is unreliable; for 2 × 2 use Fisher's exact test, otherwise merge levels.`,
     pt: `As frequências esperadas são pequenas ({share} das células < 5): o χ² não é fiável; para 2 × 2 use o teste exato de Fisher, caso contrário junte níveis.`,
   },
@@ -1282,7 +1282,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O modelo não se ajusta: as contagens não nulas variam tanto como numa Poisson (α → 0) ou são poucas demais. Use um modelo mais simples: ZIP ou NB.`,
   },
   count_no_zero_inflation: {
-    ru: `Доля структурных нулей π → 0: нулевого раздувания нет, используй модель без него.`,
+    ru: `Доля структурных нулей π → 0: нулевого раздувания нет, используйте модель без него.`,
     en: `The share of structural zeros π → 0: there is no zero inflation, use the model without it.`,
     pt: `A proporção de zeros estruturais π → 0: não há inflação de zeros, use o modelo sem ela.`,
   },
@@ -1292,17 +1292,17 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O modelo de Poisson não é pior (LR = {lr}, P = {p}): o parâmetro adicional não é necessário.`,
   },
   sampling_low_df: {
-    ru: `Схемы {schemes}: меньше 10 остаточных df в страте вариантов — мощность мала; добавь блоки или варианты (правило 10–20 df).`,
+    ru: `Схемы {schemes}: меньше 10 остаточных df в страте вариантов — мощность мала; добавьте блоки или варианты (правило 10–20 df).`,
     en: `Schemes {schemes}: fewer than 10 residual df in the treatment stratum — power is low; add blocks or treatments (10–20 df rule).`,
     pt: `Esquemas {schemes}: menos de 10 gl residuais no estrato dos tratamentos — a potência é baixa; acrescente blocos ou tratamentos (regra 10–20 gl).`,
   },
   plan_invalid: {
-    ru: `Проверь вход: не меньше 2 вариантов (латинский квадрат — 3), δ > 0, целевая мощность в (0, 1).`,
+    ru: `Проверьте вход: не меньше 2 вариантов (латинский квадрат — 3), δ > 0, целевая мощность в (0, 1).`,
     en: `Check the input: at least 2 treatments (Latin square — 3), δ > 0, target power in (0, 1).`,
     pt: `Verifique os dados: pelo menos 2 tratamentos (quadrado latino — 3), δ > 0, potência pretendida em (0, 1).`,
   },
   plan_no_variation: {
-    ru: `Задай фоновую вариацию больше нуля; для %CV нужно и ожидаемое среднее больше нуля.`,
+    ru: `Задайте фоновую вариацию больше нуля; для %CV нужно и ожидаемое среднее больше нуля.`,
     en: `Enter a background variation above zero; %CV also needs an expected mean above zero.`,
     pt: `Indique uma variação residual acima de zero; o %CV também precisa de uma média esperada acima de zero.`,
   },
@@ -1447,12 +1447,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Com a variação desfavorável o objetivo não é atingido até n = {n_max}.`,
   },
   sampling_many_df: {
-    ru: `Схемы {schemes}: больше 20 остаточных df и мощность не ниже 80 % — проверь схему с меньшим числом блоков: выше 20 df точность s² растёт мало (Welham, стр. 521).`,
+    ru: `Схемы {schemes}: больше 20 остаточных df и мощность не ниже 80 % — проверьте схему с меньшим числом блоков: выше 20 df точность s² растёт мало (Welham, стр. 521).`,
     en: `Schemes {schemes}: more than 20 residual df and power of at least 80% — check a scheme with fewer blocks: above 20 df the precision of s² grows little (Welham, p. 521).`,
     pt: `Esquemas {schemes}: mais de 20 gl residuais e potência de pelo menos 80 % — verifique um esquema com menos blocos: acima de 20 gl a precisão de s² cresce pouco (Welham, p. 521).`,
   },
   trig_period_bound: {
-    ru: `Оценка периода на границе поиска [ω₀/2; 2ω₀]: задай другое начальное значение периода.`,
+    ru: `Оценка периода на границе поиска [ω₀/2; 2ω₀]: задайте другое начальное значение периода.`,
     en: `The period estimate lies on the search boundary [ω₀/2; 2ω₀]: give a different starting period.`,
     pt: `A estimativa do período está no limite da pesquisa [ω₀/2; 2ω₀]: indique outro período inicial.`,
   },
@@ -1717,7 +1717,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Fora do intervalo observado de x [{low}; {high}]: {values} — a forma da relação aí não foi verificada (extrapolação).`,
   },
   calibration_no_values: {
-    ru: `Укажи новые значения y через «;».`,
+    ru: `Укажите новые значения y через «;».`,
     en: `Enter the new y values separated by “;”.`,
     pt: `Indique os novos valores de y separados por “;”.`,
   },
@@ -1727,17 +1727,17 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O declive não difere significativamente de zero (g = {g} ≥ 1): os limites de Fieller não existem.`,
   },
   deletion_outliers: {
-    ru: `Наблюдений с |удалённым остатком| > 2: {count} (при нормальности ожидается около {expected}), строки {rows}. Проверь их по первичным записям; удалять без найденной причины нельзя.`,
+    ru: `Наблюдений с |удалённым остатком| > 2: {count} (при нормальности ожидается около {expected}), строки {rows}. Проверьте их по первичным записям; удалять без найденной причины нельзя.`,
     en: `Observations with |deletion residual| > 2: {count} (about {expected} expected under normality), rows {rows}. Check them against the original records; do not remove them without a found cause.`,
     pt: `Observações com |resíduo de eliminação| > 2: {count} (cerca de {expected} esperadas sob normalidade), linhas {rows}. Verifique-as nos registos originais; não as remova sem causa identificada.`,
   },
   influential_points: {
-    ru: `Влиятельных наблюдений (модифицированная статистика Кука выше порога): {count}, строки {rows}. Сравни подгонку с ними и без них; удалять без найденной ошибки нельзя.`,
+    ru: `Влиятельных наблюдений (модифицированная статистика Кука выше порога): {count}, строки {rows}. Сравните подгонку с ними и без них; удалять без найденной ошибки нельзя.`,
     en: `Influential observations (modified Cook's statistic above the threshold): {count}, rows {rows}. Compare the fit with and without them; do not remove them without a found error.`,
     pt: `Observações influentes (estatística de Cook modificada acima do limiar): {count}, linhas {rows}. Compare o ajustamento com e sem elas; não as remova sem um erro identificado.`,
   },
   collinearity: {
-    ru: `VIF > 10: {variables}. Изучи коллинеарность и реши, нужны ли все эти переменные; порог — не правило удаления.`,
+    ru: `VIF > 10: {variables}. Изучи коллинеарность и решите, нужны ли все эти переменные; порог — не правило удаления.`,
     en: `VIF > 10: {variables}. Investigate the collinearity and decide whether all these variables are needed; the threshold is not a deletion rule.`,
     pt: `VIF > 10: {variables}. Investigue a colinearidade e decida se todas estas variáveis são necessárias; o limiar não é uma regra de remoção.`,
   },
@@ -1747,22 +1747,22 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Aqui o AIC é N·ln RSS + 2p (Welham, Table 14.11); step() e extractAIC no R dão n·ln(RSS/n) + 2p, menos {shift}. As diferenças de AIC e o modelo escolhido são os mesmos.`,
   },
   perfect_collinearity: {
-    ru: `Переменные линейно зависимы: {groups}. Удали по одной переменной из каждой группы.`,
+    ru: `Переменные линейно зависимы: {groups}. Удалите по одной переменной из каждой группы.`,
     en: `The variables are linearly dependent: {groups}. Remove one variable from each group.`,
     pt: `As variáveis são linearmente dependentes: {groups}. Remova uma variável de cada grupo.`,
   },
   extrapolation_multi: {
-    ru: `Точки предсказания вне диапазона данных по: {variables} — это экстраполяция. Учти и совместный разброс переменных.`,
+    ru: `Точки предсказания вне диапазона данных по: {variables} — это экстраполяция. Учтите и совместный разброс переменных.`,
     en: `Prediction points lie outside the data range for: {variables} — this is extrapolation. Also consider the joint spread of the variables.`,
     pt: `Os pontos de previsão estão fora do intervalo dos dados para: {variables} — isto é extrapolação. Considere também a dispersão conjunta das variáveis.`,
   },
   selection_cycle: {
-    ru: `Отбор зациклился на {variables}: переменная исключена — проверь её маргинальный F-тест.`,
+    ru: `Отбор зациклился на {variables}: переменная исключена — проверьте её маргинальный F-тест.`,
     en: `Selection cycled on {variables}: the variable was excluded — check its marginal F-test.`,
     pt: `A seleção entrou em ciclo em {variables}: a variável foi excluída — verifique o seu teste F marginal.`,
   },
   selection_caution: {
-    ru: `Автоматический отбор — первый шаг: сравни моделей-кандидатов, проверь остатки и биологический смысл.`,
+    ru: `Автоматический отбор — первый шаг: сравните моделей-кандидатов, проверьте остатки и биологический смысл.`,
     en: `Automatic selection is a first step: compare candidate models, check residuals and biological meaning.`,
     pt: `A seleção automática é um primeiro passo: compare modelos candidatos, verifique resíduos e o significado biológico.`,
   },
@@ -1802,7 +1802,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `É necessário um fator estrutural (bloco, exploração) com pelo menos 2 níveis.`,
   },
   reml_not_converged: {
-    ru: `REML не сошёлся: проверь структуру — один и тот же член в фиксированной и случайной модели или страта без остаточных df.`,
+    ru: `REML не сошёлся: проверьте структуру — один и тот же член в фиксированной и случайной модели или страта без остаточных df.`,
     en: `REML did not converge: check the structure — the same term in the fixed and random models, or a stratum with no residual df.`,
     pt: `O REML não convergiu: verifique a estrutura — o mesmo termo nos modelos fixo e aleatório, ou um estrato sem graus de liberdade residuais.`,
   },
@@ -1812,7 +1812,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Componente de variância negativa ({terms}): as unidades dentro de um nível são menos semelhantes do que entre níveis. A estimativa é mantida (como no GenStat); não retire a estrutura do modelo.`,
   },
   nonorthogonal_design: {
-    ru: `Факторы неортогональны ({pairs}): суммы квадратов зависят от порядка подгонки — сравни последовательные таблицы и SS типа II.`,
+    ru: `Факторы неортогональны ({pairs}): суммы квадратов зависят от порядка подгонки — сравните последовательные таблицы и SS типа II.`,
     en: `The factors are non-orthogonal ({pairs}): sums of squares depend on the fitting order — compare the sequential tables and Type II SS.`,
     pt: `Os fatores não são ortogonais ({pairs}): as somas de quadrados dependem da ordem de ajustamento — compare as tabelas sequenciais e as SS de tipo II.`,
   },
@@ -1862,12 +1862,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `O teste de Levene não está definido: os grupos têm poucas observações. A igualdade de variâncias não foi verificada.`,
   },
   transform_domain_log: {
-    ru: `Логарифм определён только для положительных значений. Добавь сдвиг c (предложение по данным: c = {suggested_offset}).`,
+    ru: `Логарифм определён только для положительных значений. Добавьте сдвиг c (предложение по данным: c = {suggested_offset}).`,
     en: `The logarithm is defined only for positive values. Add an offset c (suggested from the data: c = {suggested_offset}).`,
     pt: `O logaritmo só está definido para valores positivos. Adicione um desvio c (sugestão a partir dos dados: c = {suggested_offset}).`,
   },
   transform_domain: {
-    ru: `Значения вне области трансформации (√ — неотрицательные; logit — строго между 0 и 1 или 0 и 100). Проверь данные или задай сдвиг c.`,
+    ru: `Значения вне области трансформации (√ — неотрицательные; logit — строго между 0 и 1 или 0 и 100). Проверьте данные или задайте сдвиг c.`,
     en: `Values are outside the transformation's domain (√ needs non-negative values; logit needs values strictly between 0 and 1 or 0 and 100). Check the data or set an offset c.`,
     pt: `Valores fora do domínio da transformação (√ exige valores não negativos; logit exige valores estritamente entre 0 e 1 ou 0 e 100). Verifique os dados ou defina um desvio c.`,
   },
@@ -1882,12 +1882,12 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Todos os valores de um dos grupos são iguais — o teste de Bartlett não se aplica.`,
   },
   bartlett_unequal_variances: {
-    ru: `Дисперсии групп различаются (тест Бартлетта). Если дисперсия растёт вместе со средним — попробуй трансформацию отклика; тест чувствителен и к ненормальности.`,
+    ru: `Дисперсии групп различаются (тест Бартлетта). Если дисперсия растёт вместе со средним — попробуйте трансформацию отклика; тест чувствителен и к ненормальности.`,
     en: `Group variances differ (Bartlett's test). If the variance grows with the mean, try transforming the response; the test is also sensitive to non-normality.`,
     pt: `As variâncias dos grupos diferem (teste de Bartlett). Se a variância cresce com a média, experimente transformar a resposta; o teste também é sensível à não normalidade.`,
   },
   potential_outliers: {
-    ru: `Наблюдений с |стандартизованным остатком| > 2: {count} (при нормальности ожидается около {expected}). Проверь их по первичным записям; удалять без найденной причины нельзя.`,
+    ru: `Наблюдений с |стандартизованным остатком| > 2: {count} (при нормальности ожидается около {expected}). Проверьте их по первичным записям; удалять без найденной причины нельзя.`,
     en: `Observations with |standardized residual| > 2: {count} (about {expected} expected under normality). Check them against the original records; do not remove them without a found cause.`,
     pt: `Observações com |resíduo estandardizado| > 2: {count} (cerca de {expected} esperadas sob normalidade). Verifique-as nos registos originais; não as remova sem causa identificada.`,
   },
@@ -1907,7 +1907,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `A repetição é desigual: o Scott–Knott usa a média harmónica r = {r} — uma aproximação do procedimento clássico.`,
   },
   unadjusted_comparisons: {
-    ru: `Попарные p и интервалы разностей без поправки на множественность. Для всех попарных сравнений используй Tukey HSD.`,
+    ru: `Попарные p и интервалы разностей без поправки на множественность. Для всех попарных сравнений используйте Tukey HSD.`,
     en: `Pairwise p-values and difference intervals are not adjusted for multiplicity. For all pairwise comparisons use Tukey HSD.`,
     pt: `Os valores p e intervalos das diferenças não estão ajustados para multiplicidade. Para todas as comparações par a par use Tukey HSD.`,
   },
@@ -1922,7 +1922,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `Os pontos estão exatamente numa reta (|r| = 1): a estatística t é indefinida.`,
   },
   correlation_linear_only: {
-    ru: `r измеряет только линейную связь: r ≈ 0 не исключает нелинейной зависимости, а корреляция не означает причинности. Смотри диаграмму рассеяния.`,
+    ru: `r измеряет только линейную связь: r ≈ 0 не исключает нелинейной зависимости, а корреляция не означает причинности. Смотрите диаграмму рассеяния.`,
     en: `r measures only linear association: r ≈ 0 does not rule out a nonlinear relationship, and correlation does not imply causation. Check the scatter plot.`,
     pt: `r mede apenas associação linear: r ≈ 0 não exclui uma relação não linear, e correlação não implica causalidade. Veja o diagrama de dispersão.`,
   },
@@ -1947,7 +1947,7 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     pt: `A tabela não tem dados para análise. É preciso pelo menos uma coluna de números ou duas colunas de categorias (por exemplo, variedade e grau de infeção, para uma tabela de contingência). Se os números foram lidos como texto, altere o tipo da coluna em "Detalhes das colunas".`,
   },
   comma_ambiguous: {
-    ru: `Запятая в числах прочитана как десятичная: {example} = {read}. Если это разделитель тысяч, убери её из файла.`,
+    ru: `Запятая в числах прочитана как десятичная: {example} = {read}. Если это разделитель тысяч, уберите её из файла.`,
     en: `The comma in numbers was read as a decimal mark: {example} = {read}. If it separates thousands, remove it from the file.`,
     pt: `A vírgula nos números foi lida como separador decimal: {example} = {read}. Se separar milhares, remova-a do ficheiro.`,
   },

@@ -24,10 +24,11 @@ import {
   VisualMapComponent,
 } from "echarts/components";
 import { LabelLayout } from "echarts/features";
-import { SVGRenderer } from "echarts/renderers";
+import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef, useState } from "react";
 import { escapeHtml as esc } from "./escape";
 import { useT } from "./i18n";
+import { groupDigits } from "./numberText";
 import { ammiItems, ammiSummary, ggeItems, ggeSummary, stabilityItems, stabilitySummary } from "./ggeCharts";
 import { pathItems, pathSummary } from "./pathCharts";
 import { blandItems, blandSummary } from "./blandCharts";
@@ -59,8 +60,15 @@ echarts.use([
   TitleComponent,
   MarkAreaComponent, MarkLineComponent,
   LabelLayout,
-  SVGRenderer,
+  CanvasRenderer, SVGRenderer,
 ]);
+
+/** Общие правила чисел: ECharts по умолчанию пишет «2,015» и у года, и в подсказках. */
+const digits = (v: unknown) => (typeof v === "number" ? groupDigits(v) : String(v));
+const THEME = {
+  valueAxis: { axisLabel: { formatter: digits } },
+  tooltip: { valueFormatter: (v: unknown) => (Array.isArray(v) ? v.map(digits).join(", ") : digits(v)) },
+};
 
 const BASE_GRID = { left: 48, right: 20, top: 40, bottom: 40 };
 const AXIS_STYLE = {
@@ -77,6 +85,30 @@ const PNG_SCALE = 2;
 /** Ширина выгрузки, px: при PNG_SCALE = 2 — 2000 px, полоса журнала 170 мм при 300 dpi. */
 const EXPORT_WIDTH = 1000;
 const EXPORT_TITLE = 30;  // место под заголовок над графиком, px
+
+/** Больше точек — рисуем на canvas: в SVG каждая точка — узел страницы, 20 000 строк вешали её на секунды. */
+const SVG_POINTS = 3000;
+
+/** Число точек во всех сериях графика. */
+function pointCount(option: echarts.EChartsCoreOption): number {
+  const series = [(option as { series?: unknown }).series ?? []].flat() as { data?: unknown[] }[];
+  return series.reduce((n, s) => n + (Array.isArray(s.data) ? s.data.length : 0), 0);
+}
+
+/** Большие графики рисуются по одному, а между ними страница успевает ответить на прокрутку и щелчки. */
+const drawQueue: (() => void)[] = [];
+function drawNext(): void {
+  drawQueue.shift()?.();
+  if (drawQueue.length) setTimeout(drawNext);
+}
+
+/** Поставить рисование в очередь; возвращает отмену. */
+function enqueueDraw(draw: () => void): () => void {
+  let live = true;
+  drawQueue.push(() => { if (live) draw(); });
+  if (drawQueue.length === 1) setTimeout(drawNext);
+  return () => { live = false; };
+}
 
 /** Сдвинуть сетку вниз под заголовок (число px у top или нет top). */
 function shiftGrid(grid: unknown): unknown {
@@ -113,7 +145,7 @@ function renderForExport(option: echarts.EChartsCoreOption, height: number, titl
   const h = height + (title ? EXPORT_TITLE : 0);
   host.style.cssText = `position:fixed;left:-20000px;top:0;width:${EXPORT_WIDTH}px;height:${h}px`;
   document.body.appendChild(host);
-  const chart = echarts.init(host, undefined, { renderer: "svg", width: EXPORT_WIDTH, height: h });
+  const chart = echarts.init(host, THEME, { renderer: "svg", width: EXPORT_WIDTH, height: h });
   try {
     chart.setOption(exportOption(option, title), true);
     return chart.renderToSVGString();
@@ -174,32 +206,41 @@ export function Chart({
     else svgToPng(svg, EXPORT_WIDTH, h, `${fileName}.png`);
   };
 
+  const large = pointCount(option) > SVG_POINTS;
+
   useEffect(() => {
-    if (!ref.current) return;
-    instance.current = echarts.init(ref.current, undefined, {
-      renderer: "svg",
-    });
-    const chart = instance.current;
+    const host = ref.current;
+    if (!host) return;
+    const chart = echarts.init(host, THEME, { renderer: large ? "canvas" : "svg" });
+    instance.current = chart;
     chart.on("click", (p: any) => pick.current?.(p.value ?? p.data?.value));
-    const onResize = () => chart.resize();
+    // Наблюдатель срабатывает и сразу после подключения: тот же размер — второй раз не рисуем.
+    const onResize = () => {
+      if (chart.getWidth() !== host.clientWidth || chart.getHeight() !== host.clientHeight) chart.resize();
+    };
     window.addEventListener("resize", onResize);
     // Контейнер меняет размер и без окна: другая высота графика на том же месте (тепловая карта
     // ↔ матрица рассеяния), раскрытая панель. Без resize ECharts рисует в старом размере.
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
-    observer?.observe(ref.current);
+    observer?.observe(host);
     return () => {
       window.removeEventListener("resize", onResize);
       observer?.disconnect();
       chart.dispose();
     };
-  }, []);
+  }, [large]);
 
   useEffect(() => {
     const chart = instance.current;
     if (!chart) return;
-    chart.resize();  // новая высота уже в DOM: сначала размер, потом разметка новой опции
-    chart.setOption(option, true);
-  }, [option, height]);
+    const draw = () => {
+      if (chart.isDisposed()) return;
+      chart.resize();  // новая высота уже в DOM: сначала размер, потом разметка новой опции
+      chart.setOption(large ? { ...option, animation: false, progressive: 0 } : option, true);
+    };
+    if (large) return enqueueDraw(draw);
+    draw();
+  }, [option, height, large]);
 
   const btn = { border: "none", background: "transparent", color: c.accent, cursor: "pointer",
     padding: "0.2rem 0.6rem 0.2rem 0", minHeight: 24, fontSize: "0.82rem" };
@@ -283,7 +324,7 @@ function histogramOption(h: NonNullable<PlotBundle["histogram"]>, t: T, names: A
   if (h.normal_curve) {
     series.push({
       type: "line", data: h.normal_curve.x.map((x, i) => [x, h.normal_curve!.y[i]]),
-      smooth: true, symbol: "none", lineStyle: { color: chart.fit, width: 2 }, name: t("axis.normal"),
+      smooth: true, symbol: "none", lineStyle: { color: chart.fit, width: 2 }, itemStyle: { color: chart.fit }, name: t("axis.normal"),
     });
   }
   return {
@@ -875,8 +916,8 @@ function residualOption(r: NonNullable<PlotBundle["residual_vs_fitted"]>, t: T):
     symbolSize: 6,
     tooltip: { formatter: tip },
     itemStyle: { color: c.accent, opacity: 0.6 },
-    markLine: { silent: true, symbol: "none", lineStyle: { color: chart.ref, type: "dashed" },
-      data: [{ yAxis: 0 }] },
+    markLine: { silent: true, symbol: "none", label: { show: false },
+      lineStyle: { color: chart.ref, type: "dashed" }, data: [{ yAxis: 0 }] },
   }];
   if (r.smooth) {
     // Loess: изгиб — признак пропущенного члена или неверной шкалы (как в plot.lm).

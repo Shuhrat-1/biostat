@@ -17,6 +17,14 @@ export function fixedOrSmall(v: number, digits: number): string {
   return v !== 0 && Math.abs(v) < 10 ** (1 - digits) ? String(Number(v.toPrecision(3))) : v.toFixed(digits);
 }
 
+/** 20000 → «20 000»: в русском и португальском «20,000» читается как двадцать. Четыре цифры слитно — это и год. */
+export function groupDigits(v: number): string {
+  const text = String(Number(v.toPrecision(12)));
+  if (Math.abs(v) < 10_000 || text.includes("e")) return text;
+  const [whole, rest] = text.split(".");
+  return whole.replace(/\B(?=(\d{3})+$)/g, "\u202f") + (rest ? `.${rest}` : "");
+}
+
 /** Нужно ли перезаписать текст поля новым внешним значением (не при наборе того же числа). */
 export function needsSync(text: string, value: number | null | undefined): boolean {
   if (value === null || value === undefined) return text.trim() !== "" && parseNumberText(text) !== null;
