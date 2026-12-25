@@ -9,6 +9,7 @@
   с блоками — все пары (Тьюки), с контролем — Даннет, если так задано в плане;
 - раскладка «блок × вариант» неровная (погибшая делянка, несколько строк в ячейке): смешанная
   модель (B1.9) — при полной раскладке она даёт те же числа, что ANOVA с блоками;
+- второй фактор выбран пользователем: core/autopilot_two.py (взаимодействие, простые и главные эффекты);
 - связь: простая регрессия, диагностика остатков и влияния; при повторах x (A2.1) —
   проверка неадекватности прямой;
 - многомерные цели («сравнить по многим откликам», «найти структуру») — core/autopilot_mv.py;
@@ -38,6 +39,10 @@ METHODS: dict[str, tuple[str, str]] = {
     "rcbd_anova": ("core.stats.blocking", "blocked"),
     "mean_comparisons": ("core.stats.multcomp", "structured"),
     "mixed_model": ("core.stats.mixed", "structured"),
+    "factorial_anova": ("core.stats.factorial", "structured"),
+    "unbalanced_anova": ("core.stats.unbalanced", "structured"),
+    "split_plot_anova": ("core.stats.designs", "structured"),
+    "simple_effects": ("core.stats.simple_effects", "structured"),
     "simple_linear_regression": ("core.stats.regression", "xy"),
     "regression_details": ("core.stats.linear_regression", "xy"),
     "regression_diagnostics": ("core.stats.regression_checks", "xy"),
@@ -54,12 +59,15 @@ METHODS: dict[str, tuple[str, str]] = {
 }
 # Лист карты метода (decisionTree.json): сайт рисует путь от корня до него.
 LEAVES = {"two_sample_t": "B4a.t", "welch_anova": "B4b.welch", "rcbd_anova": "B4b.rcbd",
-          "mixed_model": "B1.mixed",
+          "mixed_model": "B1.mixed", "factorial_anova": "B2.factorial", "unbalanced_anova": "B2.unbalanced",
+          "split_plot_anova": "B1.split", "simple_effects": "B2.simple",
           "simple_linear_regression": "A3.slr", "regression_details": "A3.details",
           "regression_diagnostics": "A4.diag", "batch_group_comparison": "R2.batch", "manova": "R2.manova",
           "discriminant_analysis": "R2.lda", "principal_components": "R2.pca", "cluster_analysis": "R2.cluster",
           "kaplan_meier": "R2.survival.km", "cox_regression": "R2.survival.cox", "bland_altman": "M.bland", "icc": "M.icc",
           "cohen_kappa": "M.kappa"}
+_WITH_ALPHA = ("rcbd_anova", "mean_comparisons", "mixed_model", "factorial_anova", "unbalanced_anova", "split_plot_anova",
+               "simple_effects")
 MIN_DF, GOOD_DF = 10, 20  # правило 10–20 остаточных df (Welham, стр. 245, 521)
 OUTLIER_Z = 3.0  # много откликов и строк: |ст. остаток| > 2 ждём у ~5 % — считаем только > 3
 GOALS = ("compare", "relate", "mcompare", "structure", "survival", "agreement")
@@ -98,21 +106,23 @@ def prepare(table: Any, goal: str, roles: dict[str, str]) -> dict:
 
         return prepare_agreement(table)
     if goal != "compare" or not (roles.get("value") and roles.get("group")):
-        return {"block": None, "block_source": None, "control": None, "levels": None}
+        return {"block": None, "block_source": None, "control": None, "levels": None, "factors": []}
     fired = _fired(table, {"value": roles["value"], "group": roles["group"]})
     block, source = roles.get("block"), "role" if roles.get("block") else None
     if not block:
-        block, source = _found_block(fired)
+        block, source = _found_block(fired, skip=roles.get("factor_b"))
     return {"block": block, "block_source": source, "control": _control(fired),
-            "levels": _levels(table, roles["group"])}
+            "levels": _levels(table, roles["group"]),
+            "factors": _free_factors(table, {"value": roles["value"], "group": roles["group"], "block": block or ""})}
 
 
 def _fired(table: Any, roles: dict[str, str]) -> list[dict]:
     return recognize(table, {k: v for k, v in roles.items() if v}, cls="structural")["fired"]
 
 
-def _found_block(fired: list[dict]) -> tuple[str | None, str | None]:
-    """Полные блоки по раскладке (B1.8: каждый вариант раз в каждом уровне) или по имени (B1.1)."""
+def _found_block(fired: list[dict], skip: str | None = None) -> tuple[str | None, str | None]:
+    """Полные блоки по раскладке (B1.8: каждый вариант раз в каждом уровне) или по имени (B1.1), кроме skip."""
+    fired = [sig for sig in fired if sig["message"]["params"].get("c") != skip or skip is None]
     for sig in fired:
         p = sig["message"]["params"]
         if sig["id"] == "B1.8" and {"c", "t", "b"} <= set(p):
@@ -253,13 +263,24 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
         from core.autopilot_agreement import run_agreement
 
         return run_agreement(table, opts, keep)
+    reason = None
+    if goal == "compare" and opts.get("factor_b"):
+        from core.autopilot_two import fallback, run_two
+
+        roles = roles | {"factor_b": opts["factor_b"]}
+        reason = fallback(table, roles, opts)
+        if reason is None:
+            return run_two(table, roles, opts, keep)
+        if reason["code"] == "two_single":  # второй фактор — блок: его разброс уходит из ошибки
+            roles = roles | {"block": opts["factor_b"]}
+            opts = opts | {"use_block": True}
     if goal == "compare" and len(responses_of(roles, opts)) > 1:
         return _run_batch(table, roles, opts, keep)
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)
     done = [_execute(table, step, opts["alpha"], keep) for step in steps]
     fired = _fired(table, _plain_roles(steps[0].columns))
     factors = _free_factors(table, _plain_roles(steps[0].columns)) if goal == "compare" else []
-    return {"goal": goal, "options": opts, "steps": done, "decisions": decisions,
+    return {"goal": goal, "options": opts, "steps": done, "decisions": [reason, *decisions] if reason else decisions,
             "data": _data(table, steps[0].columns), "means": _means(table, steps[0].columns, done),
             "checks": _checks(done), "conclusions": _conclusions(goal, done, opts["alpha"]),
             "limitations": _limitations(goal, done, fired, opts, factors)}
@@ -366,7 +387,7 @@ def _batch_limitations(done: list[dict], checks: list[dict], fired: list[dict], 
 def _execute(table: Any, step: Step, alpha: float, keep: list | None) -> dict:
     module, kind = METHODS[step.method]
     params = dict(step.params)
-    if step.method in ("rcbd_anova", "mean_comparisons", "mixed_model"):
+    if step.method in _WITH_ALPHA:
         params.setdefault("alpha", alpha)
     stat = run_method(table, step.method, step.columns, params, module=module, kind=kind)
     if keep is not None:
@@ -505,7 +526,7 @@ def _limitations(goal: str, done: list[dict], fired: list[dict], opts: dict, fac
         out.append(_note("control_dunnett", control=by_id["B2.4"]["lv"]))
     if factors:
         out.append(_note("other_factors", factors=", ".join(factors), first=factors[0]))
-    if "B2.5" in by_id and by_id["B2.5"].get("variant") != "assigned" and by_id["B2.5"]["c"] not in factors:
+    if "B2.5" in by_id and by_id["B2.5"].get("variant") != "assigned" and by_id["B2.5"]["c"] not in [*factors, opts.get("factor_b")]:
         out.append(_note("ancova", c=by_id["B2.5"]["c"]))
     if goal == "relate":
         out += [_note("causality"), _note("extrapolation")]

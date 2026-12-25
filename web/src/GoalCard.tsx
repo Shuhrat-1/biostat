@@ -41,6 +41,10 @@ const GROUP_LEVELS = 10;
 const fewLevels = (p: ParsedTable["profiles"][number]) =>
   p.detected_type === "numeric" && p.n_unique >= 2 && p.n_unique <= GROUP_LEVELS && 2 * p.n_unique <= p.n_total - p.n_missing;
 
+/** Колонки, которые делят строки на группы: категории, дозы, годы. */
+export const factorColumns = (table: ParsedTable): string[] =>
+  table.profiles.filter((p) => p.detected_type === "categorical" || fewLevels(p)).map((p) => p.name);
+
 /** Роли, без которых цель тоже работает: у времени до события без групп — одна кривая. */
 const optional = (goal: Goal, slot: Slot) => goal === "survival" && slot === "group";
 

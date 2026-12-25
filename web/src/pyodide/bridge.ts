@@ -663,6 +663,8 @@ export interface AutopilotPrep {
   unit?: string | null; event_levels?: string[]; event_value?: string | null;
   /** Проверка измерений: колонки приборов или наблюдателей, видные по именам. */
   columns?: string[];
+  /** Сравнение групп: колонки, скрещённые с группами, — кандидаты во второй фактор. */
+  factors?: string[];
 }
 
 export async function prepareAutopilot(goal: string, roles: ColumnSelection): Promise<AutopilotPrep> {

@@ -281,12 +281,77 @@ def _subsampling(run: dict, ctx: Ctx) -> Lines:
     return lines + _pairs(ctx, par["comparisons"])
 
 
+MARGIN_R = """margin <- function(M, N, s2, df) {  # средние строк M с равными весами ячеек: F их равенства и Тьюки–Крамер
+  m <- rowMeans(M); v <- s2 * rowSums(1 / N) / ncol(M)^2; L <- diff(diag(length(m))); h <- L %*% m; f <- c(t(h) %*% solve(L %*% diag(v) %*% t(L), h)) / nrow(L)
+  list(m = m, se = sqrt(v), F = f, P = pf(f, nrow(L), df, lower.tail = FALSE), pair = ptukey(abs(outer(m, m, `-`)) / sqrt(outer(v, v, `+`) / 2), length(m), df, lower.tail = FALSE))
+}"""
+FAMILY_R = """wald_l <- function(fit, S, y, L) {  # гипотеза L b = 0: замена параметров, в которой L b — первые q коэффициентов
+  j <- seq_len(nrow(L)); Q <- rbind(L, t(qr.Q(qr(t(L)), complete = TRUE)[, -j, drop = FALSE])); wald(gls(fit, y, fit$X %*% solve(Q)), S, j)
+}
+family <- function(fit, S, y, E, nm) {  # средние E b: F их равенства и все пары Тьюки–Крамера
+  i <- combn(nrow(E), 2); w <- apply(E[i[2, ], , drop = FALSE] - E[i[1, ], , drop = FALSE], 1, function(d) tukey_pair(fit, S, d, nrow(E)))
+  P <- matrix(1, nrow(E), nrow(E), dimnames = list(nm, nm)); P[t(i)] <- w["p", ]; P[t(i[2:1, , drop = FALSE])] <- w["p", ]; w <- wald_l(fit, S, y, diff(E))
+  list(m = setNames(c(E %*% fit$b), nm), se = setNames(sqrt(rowSums((E %*% fit$F) * E)), nm), F = w[["F"]], ddf = w[["ddf"]], P = w[["p"]], pair = P)
+}"""
+
+
+def _family_checks(ctx: Ctx, name: str, row: dict, pairs: list[dict], means: list[dict]) -> list[str]:
+    """Сверка списка f (средние, F, P, пары) с семейством сайта."""
+    out = [ctx.check(f"{name}: F", row["F"], "f$F", 1e-5), ctx.check_p(f"{name}: P", row["p"], "f$P", 1e-3)]
+    if means:
+        out += [_vector(ctx, f"{name}, {ctx.t['adj_mean']}", {m["level"]: m["mean"] for m in means}, "f$m"),
+                _vector(ctx, f"{name}, {ctx.t['adj_mean']}, SE", {m["level"]: m["se"] for m in means}, "f$se", 1e-5)]
+    a, b = [p["group1"] for p in pairs], [p["group2"] for p in pairs]
+    return [*out, f"A <- {_vec(a)}; B <- {_vec(b)}", _vector(ctx, f"{name}, P (Tukey)", {f"{x}–{y}": p["p_adj"] for x, y, p in zip(a, b, pairs)},
+                                                            "setNames(f$pair[cbind(A, B)], paste(A, B, sep = \"–\"))", tol=1e-3, p=True)]
+
+
+def _simple_reml(run: dict, ctx: Ctx) -> Lines:
+    """Блоки с пропусками или крупные делянки: b — средние ячеек, случайные члены — как на сайте."""
+    from core.export_r_mixed import PAIR_R, REML_R
+
+    res, c = run["result"], run["columns"]
+    st, par = res["statistics"], res["parameters"]
+    comps = {k.removeprefix("sigma2_"): v for k, v in st.items() if k.startswith("sigma2_")}
+    outer = [SHORT[s] for s in ("block", "whole_plot") if c.get(s)]
+    keys = [outer[:i + 1] for i in range(len(outer))] + ([[*outer, "cell"]] if "cell" in comps else [])
+    cells = ", ".join(f"interaction({', '.join('k$' + x for x in key)}, drop = TRUE)" for key in keys)
+    lines = [_frame(run, "factor_a", "factor_b", "block", "whole_plot"), f"# {ctx.t['reml']}", REML_R, PAIR_R, FAMILY_R,
+             "for (v in names(k)[-1]) k[[v]] <- factor(k[[v]]); k$cell <- interaction(k$a, k$b, sep = \"|\"); na <- nlevels(k$a); nb <- nlevels(k$b)",
+             f"S <- c(lapply(list({cells}), function(u) tcrossprod(model.matrix(~ 0 + u))), list(diag(nrow(k)))); fit <- reml(k$y, model.matrix(~ 0 + cell, k), S)",
+             _vector(ctx, "σ²", comps, f"setNames(fit$theta, {_vec(list(comps))})", 1e-4),
+             "w <- wald_l(fit, S, k$y, kronecker(diff(diag(nb)), diff(diag(na))))",
+             ctx.check(f"{ctx.t['interaction']}: F", st["F_interaction"], "w[[\"F\"]]", 1e-5), ctx.check(f"{ctx.t['interaction']}: ddf", st["ddf_interaction"], "w[[\"ddf\"]]", 1e-4),
+             ctx.check_p(f"{ctx.t['interaction']}: P", st["p_interaction"], "w[[\"p\"]]", 1e-3)]
+    for row in par["margins"]:
+        own, rows = ("a", "kronecker(t(rep(1 / nb, nb)), diag(na))") if row is par["margins"][0] else ("b", "kronecker(diag(nb), t(rep(1 / na, na)))")
+        lines += [f"f <- family(fit, S, k$y, {rows}, levels(k${own}))", ctx.check(f"{row['factor']}: ddf", row["ddf"], "f$ddf", 1e-4), *_family_checks(ctx, row["factor"], row, row["comparisons"], row["means"])]
+    for i, row in enumerate(par["simple_effects"]):
+        first = i < len(par["margins"][1]["means"])  # сначала A при каждом B, затем B при каждом A
+        rows = "(j - 1) * na + seq_len(na)" if first else "j + (seq_len(nb) - 1) * na"
+        effect, at = ("a", "b") if first else ("b", "a")
+        name = f"{row['effect_of']} | {row['at']} = {row['level']}"
+        lines += [f"j <- match({_str(row['level'])}, levels(k${at})); f <- family(fit, S, k$y, diag(na * nb)[{rows}, ], levels(k${effect}))",
+                  *_family_checks(ctx, name, row, _bare_pairs(par, row), [])]
+    return lines
+
+
+def _bare_pairs(par: dict, row: dict) -> list[dict]:
+    """Пары одного простого эффекта; метки «a1 @ b2» — без хвоста с уровнем."""
+    tail = f" @ {row['level']}"
+    return [{**p, "group1": p["group1"].removesuffix(tail), "group2": p["group2"].removesuffix(tail)}
+            for p in par["comparisons"] if p["family"] == row["family"] and p["level"] == row["level"]]
+
+
 def _simple(run: dict, ctx: Ctx) -> Lines:
     res, c = run["result"], run["columns"]
     st, par = res["statistics"], res["parameters"]
+    if par.get("error") == "reml":
+        return _simple_reml(run, ctx)
     if "ms_within" not in st:
         return None
-    lines = [_frame(run, "factor_a", "factor_b"), "fit <- lm(y ~ a * b, data = k); tab <- anova(fit); print(tab)", _error(par["alpha"]),
+    blocks = "blk + " if c.get("block") else ""
+    lines = [_frame(run, "factor_a", "factor_b", "block"), f"fit <- lm(y ~ {blocks}a * b, data = k); tab <- anova(fit); print(tab)", _error(par["alpha"]),
              ctx.check("s²", st["ms_within"], "s2"), ctx.check("df", st["df_within"], "df")]
     if "F_interaction" in st:
         lines += [ctx.check(f"{ctx.t['interaction']}: F", st["F_interaction"], "tab[\"a:b\", \"F value\"]"), ctx.check_p(f"{ctx.t['interaction']}: P", st["p_interaction"], "tab[\"a:b\", \"Pr(>F)\"]")]
@@ -296,14 +361,15 @@ def _simple(run: dict, ctx: Ctx) -> Lines:
         name = f"{row['effect_of']} | {row['at']} = {row['level']}"
         lines += [f"x <- droplevels(k[k${at} == {_str(row['level'])}, ]); v <- anova(lm(y ~ {effect}, data = x)); f <- v$`Mean Sq`[1] / s2", ctx.check(f"{name}: SS", row["ss"], "v$`Sum Sq`[1]"),
                   ctx.check(f"{name}: F", row["F"], "f"), ctx.check_p(f"{name}: P", row["p"], "pf(f, v$Df[1], df, lower.tail = FALSE)")]
-        lines += _simple_pairs([p for p in par["comparisons"] if p["family"] == row["family"] and p["level"] == row["level"]], effect, name, ctx)
+        lines += _simple_pairs(_bare_pairs(par, row), effect, name, ctx)
+    lines += [MARGIN_R, "M <- tapply(k$y, list(k$a, k$b), mean); N <- tapply(k$y, list(k$a, k$b), length)"] if par.get("margins") else []
+    for row, turn in zip(par.get("margins") or [], ("{}", "t({})")):
+        lines += [f"f <- margin({turn.format('M')}, {turn.format('N')}, s2, df)", *_family_checks(ctx, row["factor"], row, row["comparisons"], row["means"])]
     return lines
 
 
-def _simple_pairs(rows: list[dict], effect: str, name: str, ctx: Ctx) -> list[str]:
-    """Тьюки–Крамер внутри одного простого эффекта; метки «a1 @ b2» — без хвоста с уровнем."""
-    cut = lambda text, level: text.removesuffix(f" @ {level}")  # noqa: E731
-    pairs = [{**r, "group1": cut(r["group1"], r["level"]), "group2": cut(r["group2"], r["level"])} for r in rows]
+def _simple_pairs(pairs: list[dict], effect: str, name: str, ctx: Ctx) -> list[str]:
+    """Тьюки–Крамер внутри одного простого эффекта."""
     names = [f"{r['group1']}–{r['group2']}" for r in pairs]
     return [_by(f"x${effect}").replace("k$y", "x$y"), f"A <- {_vec([r['group1'] for r in pairs])}; B <- {_vec([r['group2'] for r in pairs])}",
             "h <- unname(m[B] - m[A]); se <- unname(sqrt(s2 / 2 * (1 / n[A] + 1 / n[B]))); nm <- paste(A, B, sep = \"–\")",

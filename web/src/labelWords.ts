@@ -341,6 +341,15 @@ export const TITLE_WORDS = words([
 
 /** Статистики итога. */
 export const STATISTIC_WORDS = words([
+  ["sigma2_block.whole", "σ² крупных делянок", "σ² of whole plots", "σ² das parcelas principais"],
+  ["sigma2_whole", "σ² крупных делянок", "σ² of whole plots", "σ² das parcelas principais"],
+  ["sigma2_cell", "σ² ячеек в блоке", "σ² of cells within a block", "σ² das células no bloco"],
+  ["sigma2_residual", "σ² остатка", "residual σ²", "σ² residual"],
+  ["F_interaction", "F взаимодействия", "F of the interaction", "F da interação"],
+  ["p_interaction", "P взаимодействия", "P of the interaction", "P da interação"],
+  ["df_interaction", "df взаимодействия", "df of the interaction", "gl da interação"],
+  ["ddf_interaction", "df знаменателя взаимодействия", "denominator df of the interaction", "gl do denominador da interação"],
+  ["sigma2_block", "σ² блоков", "σ² of blocks", "σ² dos blocos"],
   ["odds_ratio", "Отношение шансов", "Odds ratio", "Razão de chances"],
   ["risk_ratio", "Отношение рисков", "Risk ratio", "Razão de riscos"],
   ["lambda", "λ", "λ", "λ"],

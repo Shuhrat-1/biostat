@@ -58,7 +58,7 @@ def test_rcbd_book_example_finds_the_blocks_and_matches_table_7_4() -> None:
     table = _example("scenario_s13")
     roles = {"value": "yield", "group": "treatment"}
     assert prepare(table, "compare", roles) == {"block": "block", "block_source": "B1.8",
-                                                "control": "Control", "levels": 5}
+                                                "control": "Control", "levels": 5, "factors": []}
     r = run(table, "compare", roles)
     assert [s["method"] for s in r["steps"]] == ["rcbd_anova", "mean_comparisons"]
     assert _step(r, "rcbd_anova")["leaf"] == "B4b.rcbd"

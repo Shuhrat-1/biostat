@@ -8,7 +8,8 @@ import type {
   ApNote, ApStep, AutopilotPrep, AutopilotReport, ColumnSelection, ParsedTable, PlotBundle,
 } from "./pyodide/bridge";
 import { autopilotPlots, prepareAutopilot, runAutopilot } from "./pyodide/bridge";
-import { GoalCard, goalReady, type Goal } from "./GoalCard";
+import { TWO_WAY_METHOD, TwoWayTables } from "./TwoWayTables";
+import { GoalCard, factorColumns, goalReady, type Goal } from "./GoalCard";
 import { BATCH_METHOD, BatchTable } from "./BatchTable";
 import { ResultPanel } from "./components";
 import { ManovaTables } from "./ManovaTables";
@@ -25,6 +26,7 @@ import { pText } from "./conclusion";
 import { errorText } from "./errorText";
 import { useCoreMessage } from "./coreMessages";
 import { useLang, useT } from "./i18n";
+import { fmtValue, useTf, type Tf } from "./textParams";
 import { c, s } from "./styles";
 
 export const AUTOPILOT_GOALS: Goal[] = ["compare", "relate", "mcompare", "structure", "survival", "agreement"];
@@ -33,21 +35,11 @@ const MV_GOALS: Goal[] = ["mcompare", "structure"];
 /** Цели, где отчёт показывает таблицы каждого метода, а не средние групп. */
 const TABLE_GOALS: Goal[] = [...MV_GOALS, "survival", "agreement"];
 
+/** Два фактора: средние и разности — из «Простых эффектов» (Тьюки); у основного метода остаются графики остатков. */
+const MEANS_PLOTS = ["means_ci", "differences", "interaction", "superplot", "group_curves"] as const;
+
 /** Переход в ручной режим: метод, пресет параметров и колонки. */
 export type ToManual = (method: string, preset: Record<string, string>, columns: ColumnSelection) => void;
-
-type Tf = (key: string, params?: Record<string, unknown>) => string;
-
-function useTf(): Tf {
-  const t = useT();
-  return (key, params = {}) => t(key).replace(/\{(\w+)\}/g, (_, k) => fmtValue(params[k]));
-}
-
-function fmtValue(v: unknown): string {
-  if (typeof v !== "number") return v == null ? "—" : String(v);
-  if (Number.isInteger(v)) return String(v);
-  return Math.abs(v) >= 100 ? v.toFixed(1) : String(Number(v.toPrecision(4)));
-}
 
 const link: CSSProperties = {
   border: "none", background: "transparent", color: c.accent, textDecoration: "underline",
@@ -93,6 +85,8 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
   const tf = useTf();
   const [prep, setPrep] = useState<AutopilotPrep | null>(null);
   const [useBlock, setUseBlock] = useState(true);
+  const [factorB, setFactorB] = useState("");
+  const [whole, setWhole] = useState("");
   const [extra, setExtra] = useState<string[]>([]);
   const [dropped, setDropped] = useState<string[]>([]);
   const [useUnit, setUseUnit] = useState(true);
@@ -102,12 +96,12 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
   const mv = MV_GOALS.includes(props.goal);
   const survival = props.goal === "survival", agreement = props.goal === "agreement";
   const { value, group, block, label, event } = props.roles;
-  const key = JSON.stringify([props.goal, value, group, block, event, props.table.n_rows]);
+  const key = JSON.stringify([props.goal, value, group, block, event, factorB, props.table.n_rows]);
   useEffect(() => {
     let live = true;
     setExtra([]);
     setDropped([]);
-    prepareAutopilot(props.goal, props.roles).then((p) => {
+    prepareAutopilot(props.goal, { ...props.roles, factor_b: factorB || undefined }).then((p) => {
       if (!live) return;
       setPrep(p);
       setExtra(p.columns ?? []);
@@ -115,8 +109,11 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
     }).catch(() => live && setPrep(null));
     return () => { live = false; };
   }, [key]);
+  const factors = props.goal === "compare" ? factorColumns(props.table).filter((x) => x !== value && x !== group && !(useBlock && x === prep?.block)) : [];
+  const second = factors.includes(factorB) ? factorB : "";
+  const placed = second && useBlock && prep?.block && [group, second].includes(whole) ? whole : "";
   const taken = [value, group, block, label, event, useBlock ? prep?.block : null];
-  const others = props.goal === "relate" ? [] : pickable(props.goal, props.table, taken);
+  const others = props.goal === "relate" || second ? [] : pickable(props.goal, props.table, taken);
   // Многомерная цель: выбраны все, кроме снятых; сравнение групп: отмечены дополнительные.
   const picked = mv ? others.filter((x) => !dropped.includes(x)) : extra.filter((x) => others.includes(x));
   const pick = mv ? (next: string[]) => setDropped(others.filter((x) => !next.includes(x))) : setExtra;
@@ -129,6 +126,7 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
     try {
       props.onReport(await runAutopilot(props.goal, props.roles, {
         use_block: useBlock, comparisons: props.comparisons, context: props.context, responses: picked,
+        ...(second ? { factor_b: second, whole_plot: placed || null } : {}),
         ...(survival ? { use_unit: useUnit, event_value: eventValue } : {}), ...(numbers ? { limit } : {}),
       }));
       setState({ busy: false, error: null });
@@ -149,6 +147,10 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
           {tf(props.comparisons === "control" ? "ap.control.plan" : "ap.control.all", { c: prep.control })}
         </span>
       )}
+      {factors.length > 0 && (
+        <SecondFactor columns={factors} value={second} onChange={setFactorB} hints={prep?.factors ?? []} group={group ?? ""}
+          blocks={Boolean(useBlock && prep?.block)} whole={placed} onWhole={setWhole} />
+      )}
       {props.goal === "structure" && <StructureRoles {...props} />}
       {survival && <SurvivalOptions prep={prep} event={eventValue} onEvent={setEventValue} useUnit={useUnit} onUnit={setUseUnit} />}
       {others.length > 0 && (
@@ -164,6 +166,41 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
           {tf("ap.failed", { msg: state.error })}</span>}
       </div>
     </section>
+  );
+}
+
+/** Второй фактор и — если есть блоки — кто из двух стоял на крупных делянках. */
+function SecondFactor({ columns, value, onChange, hints, group, blocks, whole, onWhole }: {
+  columns: string[]; value: string; onChange: (name: string) => void; hints: string[]; group: string;
+  blocks: boolean; whole: string; onWhole: (name: string) => void;
+}) {
+  const tf = useTf();
+  const field: CSSProperties = { display: "flex", flexDirection: "column", gap: "0.2rem", fontSize: "0.85rem", minWidth: 220 };
+  const select: CSSProperties = { ...s.select, padding: "0.3rem 0.5rem" };
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
+        <label style={field}>
+          <span style={{ color: c.muted }}>{tf("ap.two.label")}</span>
+          <select style={select} value={value} onChange={(e) => onChange(e.target.value)}>
+            <option value="">{tf("ap.two.none")}</option>
+            {columns.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        {value && blocks && (
+          <label style={field}>
+            <span style={{ color: c.muted }}>{tf("ap.two.place")}</span>
+            <select style={select} value={whole} onChange={(e) => onWhole(e.target.value)}>
+              <option value="">{tf("ap.two.random")}</option>
+              {[group, value].map((name) => <option key={name} value={name}>{tf("ap.two.whole", { c: name })}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {!value && hints.length > 0 && (
+        <p style={{ margin: "0.3rem 0 0", fontSize: "0.8rem", color: c.muted }}>{tf("ap.two.hint", { cols: hints.join(", ") })}</p>
+      )}
+    </div>
   );
 }
 
@@ -244,9 +281,9 @@ function Section({ n, title, children, action }: {
   );
 }
 
-/** Почему основной метод отказал — словами ядра на языке сайта. */
-function refusal(step: ApStep, core: ReturnType<typeof useCoreMessage>): string {
-  const why = step.result.warnings?.find((w) => w.severity === "error");
+/** Почему метод отказал — словами ядра на языке сайта. */
+function refusal(steps: ApStep[], core: ReturnType<typeof useCoreMessage>): string {
+  const why = steps.flatMap((st) => st.result.warnings ?? []).find((w) => w.severity === "error");
   return why ? core(why) : "";
 }
 
@@ -258,6 +295,7 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
   const batch = main.method === BATCH_METHOD;
   const core = useCoreMessage();
   const mv = TABLE_GOALS.includes(report.goal);
+  const two = twoStep(report);
   const edit = () => props.toManual(main.method, stringParams(main.params), main.columns);
   return (
     <>
@@ -267,16 +305,16 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
         action={<button style={link} onClick={edit}>{t("ap.edit")}</button>}>
         <Notes notes={report.decisions} prefix="ap.d." ordered />
         {mv ? <MvTables {...props} /> : batch ? <BatchTable result={main.result}
-          onOpenMethod={(method, columns) => props.toManual(method, {}, columns)} /> : <Means report={report} />}
-        {!batch && !mv && <StepPlots {...props} roles={["main"]} />}
+          onOpenMethod={(method, columns) => props.toManual(method, {}, columns)} /> : two ? <TwoWayTables result={two.result} /> : <Means report={report} />}
+        {!batch && !mv && <StepPlots {...props} roles={[two ? "pairs" : "main"]} />}
       </Section>
       <Section n={4} title={t("ap.s.check")}>
         {batch ? <ResponseChecks report={report} /> : <Notes notes={report.checks} prefix="ap.c." />}
         {(batch && !main.columns.block) || main.method.startsWith("welch") || main.method === "two_sample_t"
           ? <p style={{ margin: "0.3rem 0 0", color: c.muted }}>{t("ap.c.welchNote")}</p> : null}
-        {!batch && !mv && <StepPlots {...props} roles={["diagnostics", "companion"]} />}
+        {!batch && !mv && <StepPlots {...props} roles={two ? ["main"] : ["diagnostics", "companion"]} without={two ? MEANS_PLOTS : []} />}
       </Section>
-      <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns, why: refusal(main, core) }} /></Section>
+      <Section n={5} title={t("ap.s.concl")}><Notes notes={report.conclusions} prefix="ap.r." extra={{ ...report.steps[0].columns, why: refusal(report.steps, core) }} /></Section>
       <Section n={6} title={t("ap.s.limits")}>
         {report.limitations.length ? <Limits {...props} /> : <span style={{ color: c.muted }}>{t("ap.noLimits")}</span>}
       </Section>
@@ -322,10 +360,13 @@ function MvTables(props: AutopilotProps & { report: AutopilotReport }) {
 }
 
 /** Графики шагов с этими ролями (или одного шага — index); отчёт перезапущен — графики строятся заново. */
-function StepPlots(props: AutopilotProps & { report: AutopilotReport; roles: ApStep["role"][]; index?: number }) {
+function StepPlots(props: AutopilotProps & { report: AutopilotReport; roles: ApStep["role"][]; index?: number;
+  /** Какие графики шага не показывать. */
+  without?: readonly (keyof PlotBundle)[];
+}) {
   const t = useT();
   const [bundles, setBundles] = useState<PlotBundle[] | null>(null);
-  const { report, roles, renderPlots, index } = props;
+  const { report, roles, renderPlots, index, without = [] } = props;
   useEffect(() => {
     if (!renderPlots) return;
     let live = true;
@@ -348,7 +389,8 @@ function StepPlots(props: AutopilotProps & { report: AutopilotReport; roles: ApS
   }, [report]);
   if (!renderPlots) return null;
   if (bundles === null) return <p style={{ color: c.muted, margin: "0.4rem 0 0" }}>{t("plots.loading")}</p>;
-  return <>{bundles.map((b, i) => <div key={i} style={{ marginTop: "0.5rem" }}>{renderPlots(b)}</div>)}</>;
+  return <>{bundles.map((b, i) => <div key={i} style={{ marginTop: "0.5rem" }}>{renderPlots(Object.fromEntries(Object.entries(b)
+    .filter(([k]) => !without.includes(k as keyof PlotBundle))) as PlotBundle)}</div>)}</>;
 }
 
 function stringParams(params: Record<string, unknown>): Record<string, string> {
@@ -358,8 +400,11 @@ function stringParams(params: Record<string, unknown>): Record<string, string> {
 /** Роли смешанной модели (фактор A, структура) — теми же словами, что у остальных методов: группы и блоки. */
 function plainRoles(columns: ColumnSelection): ColumnSelection {
   if (!columns.factor_a) return columns;
-  return { value: columns.value, group: columns.factor_a, block: columns.stratum_1 };
+  return { value: columns.value, group: columns.factor_a, factor_b: columns.factor_b, block: columns.stratum_1 ?? columns.block };
 }
+
+/** Шаг со сравнениями двух факторов: его роли — как выбрал пользователь (у split-plot A и B переставлены). */
+const twoStep = (report: AutopilotReport) => report.steps.find((st) => st.method === TWO_WAY_METHOD);
 
 function planText(report: AutopilotReport, tf: Tf): string {
   const cols = plainRoles(report.steps[0].columns);
@@ -371,6 +416,8 @@ function planText(report: AutopilotReport, tf: Tf): string {
   if (report.options.responses && report.options.responses.length > 1) {
     return tf("ap.plan.batch", { ...cols, m: report.options.responses.length, alpha: report.options.alpha });
   }
+  const two = twoStep(report);
+  if (two) return tf("ap.plan.two", { ...plainRoles(two.columns), alpha: report.options.alpha });
   const pairs = tf(report.options.comparisons === "control" ? "ap.pairs.control" : "ap.pairs.all");
   return report.goal === "compare"
     ? tf("ap.plan.compare", { ...cols, alpha: report.options.alpha, pairs })
@@ -485,7 +532,7 @@ function limitTarget(note: ApNote, report: AutopilotReport): [string, Record<str
   if (note.code === "ag_use_ratio") return ["bland_altman", { scale: "ratio" }, cols];
   if (note.code === "ancova") return ["ancova", {}, { ...cols, covariate: String(note.params.c) }];
   if (note.code === "not_straight") return ["polynomial_regression", {}, cols];
-  if (note.code === "normality_doubt" && report.goal === "compare" && !cols.block) return ["kruskal_wallis", {}, cols];
+  if (note.code === "normality_doubt" && report.goal === "compare" && !cols.block && !cols.factor_b) return ["kruskal_wallis", {}, cols];
   return null;
 }
 

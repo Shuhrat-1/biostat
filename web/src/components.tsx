@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NumberField } from "./NumberField";
 import { BatchTable } from "./BatchTable";
+import { TWO_WAY_METHOD, TwoWayTables } from "./TwoWayTables";
 import { PCA_METHOD, PcaTables } from "./PcaTables";
 import { MANOVA_METHOD, ManovaTables } from "./ManovaTables";
 import { LDA_METHOD, LdaTables } from "./LdaTables";
@@ -1860,7 +1861,7 @@ function PredictionsBlock({ params }: { params: Raw }) {
 const SHOWN_ELSEWHERE = new Set([
   "anova_table", "tables", "comparisons", "ratios", "intercept_differences", "letters", "letters_adjusted",
   "letters_kind", "sk_steps", "sk_groups", "sk_r", "strip_sed", "stability_rows", "environment_index",
-  "cell_means", "pooled_error", "components", "blups", "lrt", "h2_standard", "h2_cullis", "multi_environment",
+  "cell_means", "margins", "pooled_error", "components", "blups", "lrt", "h2_standard", "h2_cullis", "multi_environment",
   "reml", "efficiency", "sed_min", "sed_max", "sed_mean", "lsd", "letters_procedure", "treatment_name",
   "checks", "n_new", "check_means", "new_entries", "augmented_sed", "genotype_name", "critical",
   "predictions", "factor_predictions", "plots", "curve", "curves", "points", "line",
@@ -2260,6 +2261,7 @@ export function ResultPanel({ result, context, methodLabel, provenance = null, j
       {onOpenMethod && <LinkToPath result={result} columns={provenance?.columns} onOpenMethod={onOpenMethod} />}
       <ComparisonsBlock params={result.parameters ?? {}} />
       <PredictionsBlock params={result.parameters ?? {}} />
+      {result.method === TWO_WAY_METHOD && <TwoWayTables result={result} />}
       {batch ? <BatchTable result={result} onOpenMethod={onOpenMethod} />
         : pca ? <PcaTables result={result} />
         : manova ? <ManovaTables result={result} onOpenMethod={onOpenMethod} />

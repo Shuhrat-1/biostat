@@ -63,7 +63,7 @@ def _mixed(run: dict, ctx: Ctx) -> Lines:
     plan = Plan(ctx, par["column_names"], {k: c[s] for k, s in _FIXED.items() if c.get(s)})
     every = fixed_terms((["cov"] if c.get("covariate") else []) + list(plan.columns))
     terms = plan.by_label(every, par["selected_terms"]) if "selected_terms" in par else every
-    strata = [k for k, s in _STRATA.items() if c.get(s)]
+    strata = [k for k, s in _STRATA.items() if c.get(s)] + (["cell"] if (run.get("params") or {}).get("cell_unit") == "yes" else [])
     comps = [{**r, "se": max(abs(r["se"]), 1e-300)} for r in par["variance_components"]]
     lines = [_mixed_frame(run, plan, strata), f"# {ctx.t['reml']}", DESIGN_R, REML_R, _strata_r(strata), f"rhs <- {plan.rhs(terms)}; X <- design(rhs, k); fit <- reml(k$y, X, S)",
              f"nm <- {_vec([r['term'] for r in comps])}", _vector(ctx, "σ²", {r["term"]: r["estimate"] for r in comps}, "setNames(fit$theta, nm)", near(comps, 1e-5)), _vector(ctx, "σ², SE", {r["term"]: r["se"] for r in comps}, "setNames(sqrt(abs(diag(solve(fit$AI)))), nm)", 1e-4),
@@ -88,7 +88,8 @@ def _mixed_frame(run: dict, plan: Plan, strata: list[str]) -> str:
     pieces = {"y": _rescaled(_d(c["value"]), given.get("transform_kind") or "none", float(given.get("offset") or 0))}
     if c.get("covariate"):
         pieces["x"] = _rescaled(_d(c["covariate"]), given.get("covariate_transform") or "none")
-    return frame_lines(pieces | factor_columns(plan, list(plan.columns)) | {k: _d(c[_STRATA[k]]) for k in strata})
+    cell = f"; k$cell <- interaction({', '.join('k$' + f for f in plan.columns)}, drop = TRUE, sep = \".\")" if "cell" in strata else ""
+    return frame_lines(pieces | factor_columns(plan, list(plan.columns)) | {k: _d(c[_STRATA[k]]) for k in strata if k in _STRATA}) + cell
 
 
 def _nested(strata: list[str]) -> list[str]:

@@ -2,7 +2,7 @@
 
 ``mixed_model`` — фиксированная модель из 1–3 факторов (полное скрещивание) и
 случайная модель из вложенных структурных факторов (Block/WholePlot, Farm/
-Field): REML-компоненты с SE (Table 16.3), фиксированные эффекты first-level-zero
+Field; ``cell_unit`` добавляет ячейку «структура.сочетание вариантов»): REML-компоненты с SE (Table 16.3), фиксированные эффекты first-level-zero
 (Table 16.1), инкрементные и маргинальные тесты Вальда и приближённые F
 с df Кенварда–Роджера (Table 16.2), маргинальные предсказания с SE и SED
 (Example 16.1I), дисперсии и ковариации наблюдений (Example 16.1F), связь с
@@ -262,6 +262,7 @@ def mixed_model(
     covariate: list | None = None,
     covariate_transform: str = "none",
     selection: str = "none",
+    cell_unit: str = "no",
     alpha: float = 0.05,
     transform_kind: str = "none",
     offset: float = 0.0,
@@ -271,6 +272,8 @@ def mixed_model(
     settings = _settings(alpha, transform_kind, offset)
     if selection not in _SELECTIONS:
         raise ValueError(f"selection ∈ {_SELECTIONS}")
+    if cell_unit not in ("no", "yes"):
+        raise ValueError("cell_unit ∈ ('no', 'yes')")
     factors = dict(zip(_FIXED + _STRATA, (factor_a, factor_b, factor_c, stratum_1, stratum_2,
                                           stratum_3)))
     frame, dropped = _collect(values, factors, covariate)
@@ -278,6 +281,9 @@ def mixed_model(
     strata = [s for s in _STRATA if factors[s] is not None]
     variates = [_COV] if covariate is not None else []
     names = _names(column_names, variates + fixed + strata)
+    if cell_unit == "yes":  # строки одной ячейки «блок.сочетание» — измерения одной единицы опыта
+        frame["cell"] = frame[fixed].agg("|".join, axis=1)
+        strata, names["cell"] = [*strata, "cell"], ".".join(names[f] for f in fixed)
     result = _new_result("mixed_model", frame, settings, column_names=names, selection=selection)
     if dropped:
         result.add_warning("missing_dropped", f"Удалено строк с пропусками: {dropped}",
