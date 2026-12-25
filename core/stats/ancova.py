@@ -24,6 +24,7 @@ from core.numtext import to_floats
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares, matrix_rank
 from core.stats.factorial import _natural_order, _new_result, _settings
+from core.stats.guards import refuse_no_error
 from core.stats.regression_checks import _transform_column, influence_measures
 from core.stats.residuals import note_leverage_one, residual_plots
 
@@ -91,6 +92,12 @@ def _marginal(term: tuple[str, ...], terms: list[tuple[str, ...]]) -> bool:
 
 
 # --- Последовательная таблица и отбор -------------------------------------------
+
+
+def refuse_exact_fit(model: Terms, terms: list[tuple[str, ...]], result: StatResult) -> bool:
+    """Отказ, если остатки полной модели — ошибка округления; без остаточных df причину назовёт сам метод."""
+    fit = model.fit(terms)
+    return fit["df"] > 0 and refuse_no_error(result, model.frame["y"], fit["rss"])
 
 
 def sequential_rows(model: Terms, terms: list[tuple[str, ...]], names: dict[str, str]) -> list[dict]:
@@ -336,6 +343,8 @@ def blocked_regression(
     lof_terms = [("facx",)] if replicated else []
     model = Terms(frame, ["block"] + ["facx"] * replicated, ["x"])
     labels = {**names, "facx": "Fac" + names["x"]}
+    if refuse_exact_fit(model, [("block",), ("x",)] + lof_terms, result):
+        return result
     seq = sequential_rows(model, [("block",), ("x",)] + lof_terms, labels)
     result.parameters["sequential"] = seq
     if not replicated:
@@ -409,7 +418,7 @@ def _covariate_check(frame: pd.DataFrame, has_b: bool, has_block: bool,
 
 
 def _ancova_guard(frame: pd.DataFrame, has_b: bool, result: StatResult) -> bool:
-    """≥ 2 уровня у факторов обработок и остаточные df у модели отдельных линий."""
+    """≥ 2 уровня у факторов обработок, ковариата варьирует."""
     factors = ["A", "B"] if has_b else ["A"]
     if any(frame[f].nunique() < 2 for f in factors):
         result.add_warning("factor_one_level", "У фактора обработки один уровень", Severity.ERROR)
@@ -454,6 +463,11 @@ def _ancova_fill(frame: pd.DataFrame, has_b: bool, has_block: bool, names: dict[
     alpha = result.parameters["alpha"]
     model = Terms(frame, [f for f in ("A", "B", "block") if f in frame], [_COVARIATE])
     full = _full_terms(has_b, has_block)
+    if model.fit(full)["df"] < 1 and frame["A"].nunique() < len(frame):  # иначе причина — сама колонка групп
+        result.add_warning("n_too_small", "Нет остаточных df у модели отдельных линий", Severity.ERROR)
+        return
+    if refuse_exact_fit(model, full, result):
+        return
     result.parameters["covariate_check"] = _covariate_check(frame, has_b, has_block, names)
     result.parameters["sequential"] = sequential_rows(model, full, names)
     protected = {("block",), (_COVARIATE,)}

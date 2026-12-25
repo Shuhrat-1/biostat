@@ -26,6 +26,7 @@ from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
 from core.report.schema import Severity, StatResult
+from core.stats.guards import no_residual
 from core.stats.qrange import q_critical, range_sf
 
 
@@ -244,7 +245,7 @@ def rm_anova(
         return result
     y = wide.to_numpy(dtype=float)
     table = anova_table(y)
-    if table["ms_error"] == 0:
+    if no_residual(table["ss_error"], table["ss_total"]):
         result.add_warning("rm_zero_error",
                            "MS_error = 0: все субъекты меняются одинаково, F не определён.",
                            Severity.ERROR)

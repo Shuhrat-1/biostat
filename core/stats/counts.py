@@ -246,6 +246,12 @@ def _degenerate(fit: dict, model_name: str) -> bool:
     return bad or (model_name in ("negbin", "zinb") and not fit["params"][-1] > 0)
 
 
+def _poisson_limit(cm: CountModel, terms: list[tuple[str, ...]], fit: dict, name: str) -> bool:
+    """NB с α → 0: оптимум на границе, градиент по ln α не гаснет, но log L уже равен пуассоновскому — это ответ,
+    а не сбой. О лишнем параметре скажет count_poisson_sufficient."""
+    return name == "negbin" and abs(fit["llf"] - cm.fit(terms, "poisson")["llf"]) < 1e-3
+
+
 def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
           result: StatResult) -> None:
     """Подгонка, тесты, параметры, сравнение с Пуассоном, нули и средние уровней."""
@@ -257,7 +263,7 @@ def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
     if fit["infl"] and stats.logistic.cdf(fit["params"][0]) < 1e-4:
         result.add_warning("count_no_zero_inflation", "Доля структурных нулей π → 0: нулевого "
                            "раздувания нет, используй модель без него.")
-    elif not fit["converged"]:
+    elif not fit["converged"] and not _poisson_limit(cm, terms, fit, name):
         result.add_warning("count_not_converged", "Оптимизация не сошлась: оценки ненадёжны "
                            "(мало ненулевых счётов или избыточная модель).", Severity.WARNING)
     note_confounded(fit, names, result)

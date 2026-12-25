@@ -29,6 +29,7 @@ from core.stats.ancova import (
     _label,
     note_no_lack_of_fit,
     parameter_rows,
+    refuse_exact_fit,
     sequential_rows,
     x_levels,
     x_replicated,
@@ -36,6 +37,7 @@ from core.stats.ancova import (
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.curves import X_TRANSFORMS, x_transform
 from core.stats.factorial import _new_result, _settings
+from core.stats.guards import refuse_constant, refuse_no_error
 from core.stats.nonlinear import CURVES, _finite_covariance, _start, note_far_origin, theta_steps
 from core.stats.regression_checks import _transform_column
 
@@ -216,6 +218,8 @@ def _fill_linear(frame: pd.DataFrame, ws: list[str], spec: tuple[str, str, float
     labels = {**names, **{w: (names["x"] + ("" if w == "w1" else "^" + w[1:])
                               if spec[0] == "polynomial" else f"{spec[1]}({names['x']})")
                           for w in ws}}
+    if refuse_exact_fit(model, _linear_terms(ws, has_block, has_group, has_lof), result):
+        return
     seq = sequential_rows(model, _linear_terms(ws, has_block, has_group, has_lof), labels)
     raw_seq = sequential_rows(model, _linear_terms(ws, has_block, has_group, has_lof),
                               {w: w for w in [*ws, "group", "block", "facx"]})
@@ -330,6 +334,8 @@ def fit_kind(nd: NonlinearDesign, kind: str, start: np.ndarray) -> dict | None:
     jac = _jacobian(nd, kind, theta, lin, d)
     rss = float(((nd.y - d @ lin) ** 2).sum())
     df = len(nd.y) - jac.shape[1]
+    if df < 1:
+        return None
     cov = _finite_covariance(jac, rss / df)
     if cov is None:
         return None
@@ -505,12 +511,16 @@ def _fill_nonlinear(nd: NonlinearDesign, x_predict: str, names: dict[str, str],
                     result: StatResult) -> None:
     """Подгонка моделей, выбор, неадекватность, параметры и кривые."""
     alpha = result.parameters["alpha"]
+    if refuse_constant(result, nd.y):
+        return
     start = _start_theta(nd)
     kinds = GROUP_MODELS if nd.groups else ("common",)
     fits = {k: fit_kind(nd, k, start) for k in kinds} if start is not None else {}
     if not fits or any(f is None for f in fits.values()):
         result.add_warning("nonlinear_not_converged", "Итерации не сошлись: выбери другую "
                            "кривую.", Severity.ERROR)
+        return
+    if any(refuse_no_error(result, nd.y, f["rss"]) for f in fits.values()):
         return
     chosen = "common"
     if nd.groups:

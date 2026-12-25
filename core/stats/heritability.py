@@ -24,7 +24,8 @@ import pandas as pd
 from scipy import stats
 
 from core.report.schema import Severity, StatResult
-from core.stats.guards import refuse_constant, refuse_large
+from core.stats.basis import least_squares
+from core.stats.guards import no_residual, refuse_constant, refuse_large, refuse_no_residual, total_ss
 from core.stats.levels import natural_key
 from core.stats.reml import _projection, reml_fit
 
@@ -41,6 +42,8 @@ def heritability(values: list[float], factor_a: list[str], factor_b: list[str] |
     x = _fixed(frame, met, block is not None)
     zs = _random(frame, met)
     y = frame["y"].to_numpy(float)
+    if _exact(y, np.column_stack([x, *zs])) and refuse_no_residual(result, 0.0, 1.0):
+        return result
     fit = reml_fit(y, x, zs)
     if not fit["converged"]:
         result.add_warning("reml_not_converged", "REML не сошёлся: оценки компонент ненадёжны", Severity.WARNING)
@@ -58,14 +61,23 @@ def heritability(values: list[float], factor_a: list[str], factor_b: list[str] |
     std = _standard(frame, comps, met, result)
     blup = _blups(frame, fit, zs[0], sg2)
     lrt = _lrt(y, x, zs, fit, met)
+    cullis = 1 - blup["pev_diff"] / (2 * sg2) if sg2 > 0 else None
+    if cullis is not None and not 0 <= cullis <= 1:  # V на границе: PEV потеряла смысл, REML об этом уже предупредил
+        cullis = None
     result.parameters.update({"h2_standard": std, "blups": blup["rows"], "lrt": lrt})
     result.statistics.update({
         "sigma2_g": sg2, "sigma2_e": comps["residual"]["variance"], "h2_standard": std["h2"],
-        "h2_cullis": 1 - blup["pev_diff"] / (2 * sg2) if sg2 > 0 else None, "pev_diff": blup["pev_diff"],
+        "h2_cullis": cullis, "pev_diff": blup["pev_diff"],
         "lrt": lrt["statistic"], "p_value": lrt["p"], "n_genotypes": len(blup["rows"]),
         **({"sigma2_ge": comps["ge"]["variance"], "n_environments": frame["e"].nunique()} if met else {})})
     result.parameters["h2_cullis"] = result.statistics["h2_cullis"]
     return result
+
+
+def _exact(y: np.ndarray, design: np.ndarray) -> bool:
+    """Повторы одного сорта в среде совпадают до округления; без повторов «сорт × среда» и ошибка — одно и то же."""
+    beta, rank = least_squares(design, y)
+    return rank < len(y) and no_residual(float(((y - design @ beta) ** 2).sum()), total_ss(y))
 
 
 def _frame(values, factor_a, factor_b, block) -> pd.DataFrame:

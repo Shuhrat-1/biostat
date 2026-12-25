@@ -24,7 +24,7 @@ from scipy import stats
 
 from core.report.schema import Severity, StatResult
 from core.stats.designs import _line, _sequential, _total_ss
-from core.stats.guards import refuse_constant, refuse_large
+from core.stats.guards import refuse_constant, refuse_large, refuse_no_residual
 from core.stats.levels import natural_key
 from core.stats.qrange import q_critical, range_sf
 from core.stats.reml import kenward_roger, reml_fit
@@ -43,6 +43,9 @@ def alpha_lattice_anova(values: list[float], group: list[str], block: list[str],
         return result
     result.n = len(frame)
     _intra_block(frame, has_rep, result)
+    if refuse_no_residual(result, result.statistics["ms_resid"] * result.statistics["df_resid"], result.statistics["ss_total"]):
+        result.statistics, result.parameters = {}, {}
+        return result
     fit, x, levels = _reml(frame, has_rep, result)
     _means(fit, x, frame, levels, has_rep, alpha, letters, result)
     _efficiency(frame, has_rep, result)

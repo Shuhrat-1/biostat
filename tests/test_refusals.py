@@ -33,13 +33,16 @@ def _changed(method: str, **columns: object) -> dict:
     ("serial_regression", "y", None, "column_empty"),
     ("mean_comparisons", "blk", "b1", "column_constant"),
     ("cohen_kappa", "yn", "yes", "column_constant"),
-    ("ancova", "y", 0, "column_constant"),
-    ("blocked_regression", "ylin", 0, "column_constant"),
 ])
 def test_a_crash_becomes_a_reason(method: str, column: str, value: object, code: str) -> None:
     res = run(method, _changed(method, **{column: value}))
     assert errors(res) == [code]
     assert res["warnings"][0]["params"]["column"] == column
+
+
+@pytest.mark.parametrize(("method", "column"), [("ancova", "y"), ("blocked_regression", "ylin")])
+def test_a_constant_response_is_refused_by_the_method_itself(method: str, column: str) -> None:
+    assert errors(run(method, _changed(method, **{column: 0}))) == ["no_variation"]
 
 
 def test_nested_factors_are_named() -> None:

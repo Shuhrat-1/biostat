@@ -24,7 +24,7 @@ from scipy import optimize, stats
 
 from core.report.schema import Severity, StatResult
 from core.stats.designs import _line, _sequential, _total_ss
-from core.stats.guards import refuse_constant, refuse_large
+from core.stats.guards import refuse_constant, refuse_large, refuse_no_error
 from core.stats.heritability import _blups, _lrt
 from core.stats.levels import natural_key
 from core.stats.multcomp import ALTERNATIVES, _interval, _raw_p, s_grid
@@ -51,6 +51,8 @@ def augmented_rcbd(values: list[float], group: list[str], block: list[str],
         return result
     result.n = len(frame)
     fit = _fixed_fit(frame, checks, new)
+    if refuse_no_error(result, frame["y"], fit["s2"] * fit["df"]):
+        return result
     result.parameters.update({"alpha": alpha, "checks": checks, "n_new": len(new),
                               "genotype_name": (column_names or {}).get("group", "сорт")})
     _anova(frame, fit, result)

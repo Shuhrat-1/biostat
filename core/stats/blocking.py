@@ -28,6 +28,7 @@ from statsmodels.stats.anova import anova_lm
 
 from core.report.schema import Severity, StatResult
 from core.stats.anova import _add_mean_estimates, _lsd_comparisons
+from core.stats.guards import refuse_no_error
 from core.stats.levels import natural_key
 from core.stats.residuals import note_leverage_one, residual_plots, standardized
 from core.stats.transforms import (
@@ -107,10 +108,7 @@ def _analyse(frame: pd.DataFrame, method: str, alpha: float,
         return result
     fit = smf.ols("y ~ C(block) + C(trt)", data=plots).fit()
     table = anova_lm(fit)
-    if table.loc["Residual", "sum_sq"] <= 0:
-        result.add_warning(
-            "no_residual_variation", "Остаточной вариации нет", Severity.ERROR
-        )
+    if refuse_no_error(result, plots["y"], float(table.loc["Residual", "sum_sq"])):
         return result
     _fill_strata(table, frame, k, result)
     _fill_means(plots, table, alpha, result)

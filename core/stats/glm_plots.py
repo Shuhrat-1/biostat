@@ -78,7 +78,7 @@ def binned_residuals(y: np.ndarray, m: np.ndarray, p: np.ndarray) -> dict[str, A
     if n < 12:
         return None
     k = int(np.clip(round(np.sqrt(n)), 3, 20))
-    order = np.argsort(p, kind="stable")
+    order = np.argsort(np.round(p, 10), kind="stable")  # равные доли расходятся в последнем знаке: порядок — строк файла
     bins = []
     for idx in np.array_split(order, k):
         trials = m[idx].sum()

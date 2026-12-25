@@ -30,6 +30,7 @@ from scipy import stats
 from core.report.schema import Estimate, Severity, StatResult
 from core.stats.blocking import _fill_residuals
 from core.stats.designs import _rss
+from core.stats.guards import refuse_no_error
 from core.stats.factorial import (
     _apply_transform,
     _back_transform_table,
@@ -319,7 +320,7 @@ def unbalanced_anova(
     ctx = {"frame": frame, "keys": keys, "names": names, "settings": settings,
            "base": [("block",)] if block is not None else [], "model": model}
     _analyse(ctx, result)
-    if compare_healy_westmacott == "yes":
+    if compare_healy_westmacott == "yes" and result.statistics:
         _add_healy_westmacott(ctx, result)
     return result
 
@@ -353,6 +354,8 @@ def _analyse(ctx: dict, result: StatResult) -> None:
     frame, keys, names, base = ctx["frame"], ctx["keys"], ctx["names"], ctx["base"]
     terms = _model_terms(keys, ctx["model"])
     rss, rank = _fit_rss(frame, terms, base)
+    if refuse_no_error(result, frame["y"], rss):
+        return
     res = (rss, len(frame) - rank)
     rows = _structure_rows(frame, base, names, res) + _sequential_table(frame, terms, base, names, res)
     rows.append({"term": "Residual", "kind": "residual", "df": res[1], "ss": rss, "ms": rss / res[1]})

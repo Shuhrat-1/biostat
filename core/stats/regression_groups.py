@@ -21,7 +21,7 @@ from core.report.schema import Estimate, Severity, StatResult
 from core.stats.basis import gram_inverse, least_squares
 from core.stats.factorial import _NONE, _natural_order, _new_result, _settings
 from core.stats.guards import refuse_constant
-from core.stats.multiple_regression import Y, _select
+from core.stats.multiple_regression import Y, _select, dependent_groups
 from core.stats.regression_checks import _transform_column, influence_measures
 from core.stats.residuals import residual_plots
 
@@ -261,6 +261,12 @@ def _guard(frame: pd.DataFrame, levels: list[str], variables: list[str], result:
     if len(frame) <= len(levels) * (len(variables) + 1):
         result.add_warning("n_too_small", "Нет остаточных df для модели отдельных линий",
                            Severity.ERROR)
+        return False
+    found = dependent_groups(np.column_stack([np.ones(len(frame)), frame[variables]]), variables)
+    if groups := [g for g in found if len(g) > 1]:  # постоянную колонку назовёт core.refusals
+        text = "; ".join(", ".join(g) for g in groups)
+        result.add_warning("perfect_collinearity", f"Переменные линейно зависимы: {text}. Удали по одной переменной "
+                           "из каждой группы.", Severity.ERROR, params={"groups": text})
         return False
     return not refuse_constant(result, frame[Y])
 

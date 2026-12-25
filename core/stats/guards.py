@@ -74,6 +74,18 @@ def refuse_no_residual(result: StatResult, rss: float, total: float) -> bool:
     return True
 
 
+def total_ss(values: Iterable[float]) -> float:
+    """SS отклика вокруг среднего."""
+    v = np.asarray(list(values), dtype=float)
+    return float(((v - v.mean()) ** 2).sum())
+
+
+def refuse_no_error(result: StatResult, values: Iterable[float], rss: float) -> bool:
+    """Отказ, если отклик постоянен или полная модель описывает его точно: F и P были бы шумом округления."""
+    y = np.asarray(list(values), dtype=float)
+    return refuse_constant(result, y) or refuse_no_residual(result, rss, total_ss(y))
+
+
 def note_single_groups(result: StatResult, sizes: Sequence[int],
                        labels: Sequence[str]) -> None:
     """Предупредить о группах из одного наблюдения (аудит 02-11).
