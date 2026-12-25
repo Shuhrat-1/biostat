@@ -88,7 +88,7 @@ def _mixed_frame(run: dict, plan: Plan, strata: list[str]) -> str:
     pieces = {"y": _rescaled(_d(c["value"]), given.get("transform_kind") or "none", float(given.get("offset") or 0))}
     if c.get("covariate"):
         pieces["x"] = _rescaled(_d(c["covariate"]), given.get("covariate_transform") or "none")
-    cell = f"; k$cell <- interaction({', '.join('k$' + f for f in plan.columns)}, drop = TRUE, sep = \".\")" if "cell" in strata else ""
+    cell = f"; k$cell <- interaction({', '.join('k$' + SHORT[f] for f in plan.columns)}, drop = TRUE, sep = \".\")" if "cell" in strata else ""
     return frame_lines(pieces | factor_columns(plan, list(plan.columns)) | {k: _d(c[_STRATA[k]]) for k in strata if k in _STRATA}) + cell
 
 

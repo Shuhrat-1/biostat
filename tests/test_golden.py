@@ -8,12 +8,26 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import re
 from pathlib import Path
 
 import pytest
 
 from core.export_r import TEMPLATES
 from tools import r_check
+
+
+# k в этих шаблонах бывает и результатом kruskal.test() или списком, а не таблицей данных.
+_NOT_COLUMNS = {"statistic", "parameter", "lo"}
+
+
+@pytest.mark.parametrize("name", r_check.names())
+def test_r_script_uses_only_columns_it_has_created(name: str) -> None:
+    """k$A вместо k$a остановил R 25.12.2026: колонка таблицы k создаётся в data.frame(…) или присваиванием."""
+    code = "\n".join(line for line in r_check.script(name, r_check.load(name)).split("\n") if not line.startswith("#"))
+    code = re.sub(r'"(?:\\.|[^"\\])*"', '""', code)
+    created = set(re.findall(r"\b(\w+)\s*=(?!=)", code)) | set(re.findall(r"\bk\$(\w+)\s*<-", code))
+    assert set(re.findall(r"\bk\$(\w+)", code)) - created <= _NOT_COLUMNS
 
 
 @pytest.mark.parametrize("name", r_check.names())
