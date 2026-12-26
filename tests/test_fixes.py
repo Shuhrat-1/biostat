@@ -46,6 +46,9 @@ def test_one_way_anova_constant_data_json_safe():
 def test_levene_degenerate_for_pairs_returns_none():
     assert levene_p_value(np.array([1.0, 2.5]), np.array([4.0, 3.5])) is None
     assert levene_p_value(np.array([1.0, 2.0, 4.0]), np.array([3.0, 5.0, 9.0])) is not None
+    # округление двоичных дробей: W = 1e29 вместо бесконечности, P = 1e-59
+    assert levene_p_value(*(np.array(g) for g in ([5.13, 4.87], [5.64, 5.1], [4.46, 5.36], [6.3, 5.95]))) is None
+    assert levene_p_value(np.array([1.0, 2.0, 4.0])) is None
 
 
 def test_anova_pairs_no_false_heterogeneity_warning():

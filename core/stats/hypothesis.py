@@ -35,9 +35,11 @@ def _clean(data: np.ndarray | list[float]) -> np.ndarray:
 def levene_p_value(*groups: np.ndarray) -> float | None:
     """p теста Левене или None, если тест вырожден.
 
-    При группах из 2 наблюдений модули отклонений от медианы внутри
-    группы равны, W = inf и p = 0 — ложный сигнал неравных дисперсий.
+    Одна группа — сравнивать нечего. Если во всех группах не больше 2 наблюдений, модули
+    отклонений от медианы внутри группы равны: W — деление на ноль, а после округления P ≈ 1e-60, ложный сигнал.
     """
+    if len(groups) < 2 or max(len(g) for g in groups) < 3:
+        return None
     with np.errstate(divide="ignore", invalid="ignore"):
         res = stats.levene(*groups)
     if not (np.isfinite(res.statistic) and np.isfinite(res.pvalue)):
