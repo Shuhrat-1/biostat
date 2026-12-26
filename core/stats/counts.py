@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import warnings
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -56,7 +57,7 @@ def _optimize(model_name: str, y: np.ndarray, z: np.ndarray, kw: dict, start: np
     if model_name in ("poisson", "negbin"):
         irls = sm.GLM(y, z, family=sm.families.Poisson(), **kw).fit(maxiter=100, tol=1e-10)
     if model_name == "poisson":
-        return sm.Poisson(y, z, **kw).fit(start_params=np.asarray(irls.params), disp=False, maxiter=200)
+        return _poisson(sm.Poisson(y, z, **kw), np.asarray(irls.params), np.asarray(irls.mu))
     if model_name == "negbin":
         mu = np.asarray(irls.mu)
         moment = float((((y - mu) ** 2 / mu - 1) / mu).sum() / max(irls.df_resid, 1))
@@ -68,6 +69,16 @@ def _optimize(model_name: str, y: np.ndarray, z: np.ndarray, kw: dict, start: np
     extra = {} if model_name == "zip" else {"p": 2}
     return cls(y, z, exog_infl=np.ones((len(y), 1)), inflation="logit", **extra, **kw).fit(
         start_params=start, disp=False, maxiter=2000, method="bfgs", gtol=1e-8)
+
+
+def _poisson(model: Any, params: np.ndarray, mean: np.ndarray) -> Any:
+    """Шаги Ньютона от IRLS; рядом с группой из одних нулей — сама точка IRLS, она уже в максимуме.
+
+    Гессиан там почти вырожден, и шаг Ньютона на компьютере проходил, а в браузере давал NaN (26.12.2026).
+    """
+    if finite_plane(model.exog, rows_at_limit(model.endog, None, mean, "log")) is None:
+        return model.fit(start_params=params, disp=False, maxiter=200)
+    return SimpleNamespace(params=params, llf=float(model.loglike(params)), model=model, mle_retvals={"converged": True})
 
 
 def _zinb_start(y: np.ndarray, z: np.ndarray, offset: np.ndarray | float, start: np.ndarray) -> np.ndarray:

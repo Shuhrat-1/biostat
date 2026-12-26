@@ -304,6 +304,7 @@ def _term_tests(plan: Plan, terms: list[Term], rows: list[dict], fit: str) -> li
 
 def _lr(ctx: Ctx, what: str, rows: list[dict], r: str) -> str:
     """LR — разность двух максимумов: абсолютная точность 1e-5."""
+    rows = [x for x in rows if x["deviance"] is not None]
     return _vector(ctx, what, {x["term"]: x["deviance"] for x in rows}, r, {x["term"]: float(f"{min(1.0, max(1e-5, 1e-5 / max(abs(x['deviance']), 1e-300))):.2g}") for x in rows})
 
 

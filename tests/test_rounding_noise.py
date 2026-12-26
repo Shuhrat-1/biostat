@@ -232,3 +232,24 @@ def test_binned_residuals_do_not_depend_on_the_last_digit_of_equal_shares() -> N
     p = np.full(12, 0.3)
     noise = p * (1 + np.array([1, -1] * 6) * 2e-16)
     assert binned_residuals(y, m, p)["bins"] == [pytest.approx(b) for b in binned_residuals(y, m, noise)["bins"]]
+
+
+@pytest.mark.parametrize("model", ["poisson", "negbin", "zip"])
+def test_newton_steps_are_not_taken_next_to_a_group_of_zeros(model: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """В браузере шаг Ньютона с почти вырожденным гессианом давал NaN или «Singular matrix», и модель отказывала."""
+    import statsmodels.api as sm
+
+    from core.stats.counts import count_regression
+
+    counts, group = [0] * 6 + [1, 0, 2, 0, 7, 3, 9, 0, 14, 2, 5, 21], [g for g in "zab" for _ in range(6)]
+    expected = count_regression(counts, factor_a=group, model=model).to_dict()["parameters"]["comparisons"]
+    fit = sm.Poisson.fit
+
+    def fragile(self: sm.Poisson, *args: object, **kwargs: object) -> object:
+        if np.linalg.cond(self.hessian(np.asarray(kwargs["start_params"]))) > 1e9:
+            raise np.linalg.LinAlgError("Singular matrix")
+        return fit(self, *args, **kwargs)
+
+    monkeypatch.setattr(sm.Poisson, "fit", fragile)
+    result = count_regression(counts, factor_a=group, model=model).to_dict()
+    assert result["parameters"]["comparisons"] == expected
