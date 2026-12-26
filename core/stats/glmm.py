@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from math import comb
 
 import numpy as np
@@ -38,6 +39,7 @@ from core.stats.glm import (
     _check_response,
     _family,
     comparisons,
+    glm_fit as glm_refit,
     factor_predictions,
     model_terms,
     note_confounded,
@@ -55,7 +57,7 @@ from core.stats.glmm_engine import (
     laplace,
 )
 from core.stats.regression_checks import _transform_column
-from core.stats.unbounded import hide, hide_unbounded
+from core.stats.unbounded import Unbounded, find_unbounded, hide_unbounded
 
 EXPERIMENTAL = ("Экспериментальный движок, оценки приближённые (Лаплас/квадратура), для "
                 "ответственных решений сверяйте с R/GenStat.")
@@ -360,11 +362,22 @@ def _analyse(frame: pd.DataFrame, spec: dict, names: dict[str, str], result: Sta
     if any(t < 1e-4 for t in fit["theta"]):
         result.add_warning("glmm_boundary", "Дисперсия случайного члена ≈ 0 (на границе): "
                            "модель сводится к GLM по этому члену.", Severity.INFO)
-    _fixed_report(model, glm_fit, fit, names, result)
+    _fixed_report(model, glm_fit, d, fit, names, result)
     _random_report(d, fit, blocks, labels, result)
 
 
-def _fixed_report(model: Model, glm_fit: dict, fit: dict, names: dict[str, str],
+def _limits(model: Model, as_glm: dict, eta: np.ndarray, d: GLMMData, fit: dict) -> Unbounded | None:
+    """Бесконечные оценки и повторная подгонка GLMM при ограничении на фиксированные параметры."""
+    def refit(x: np.ndarray) -> tuple[float, np.ndarray]:
+        z, back = orthonormal(x)
+        start = np.linalg.solve(back, glm_refit(model.frame, x, model.family)["beta"])
+        reduced = fit_glmm(replace(d, x=z), start, fit["n_agq"], np.maximum(fit["theta"], 0.1), polish=False)
+        return reduced["m2ll"] - fit["m2ll"], d.m * inverse_link(reduced["eta"], d.link)[0]
+
+    return find_unbounded(model, as_glm, eta, d.link, refit, _FIXED_DISP)
+
+
+def _fixed_report(model: Model, glm_fit: dict, d: GLMMData, fit: dict, names: dict[str, str],
                   result: StatResult) -> None:
     """Параметры, χ² Вальда членов, предсказания и сравнения уровней при b = 0."""
     alpha, k = result.parameters["alpha"], fit["theta"].size
@@ -373,16 +386,22 @@ def _fixed_report(model: Model, glm_fit: dict, fit: dict, names: dict[str, str],
     params = parameter_rows(model, as_glm, _FIXED_DISP, names, alpha)
     preds = factor_predictions(model, as_glm, _FIXED_DISP, names, alpha)
     link = result.parameters["link"]
-    hidden = hide_unbounded(model, as_glm, glm_fit["eta"] + glm_fit["x"] @ (fit["beta"] - glm_fit["beta"]), link,
-                            params, preds, result)
+    limits = _limits(model, as_glm, glm_fit["eta"] + glm_fit["x"] @ (fit["beta"] - glm_fit["beta"]), d, fit)
+    hide_unbounded(limits, link, params, preds, result)
     wald = wald_terms(model, glm_fit, cov, fit["beta"], names)
     for row, columns in zip(wald, (c for t in glm_fit["terms"] if (c := glm_fit["info"]["index"][t]))):
-        if hidden and any(hidden(unit) for unit in np.eye(len(params))[columns]):
-            hide(row, ())
+        units = np.eye(len(params))[columns]
+        if limits and any(limits.touches(unit) for unit in units):
+            # Вальда здесь нет. Член внутри взаимодействия — эффект при первом уровне другого фактора: если там одни
+            # нули, отношение правдоподобия дало бы P = 1, поэтому такие строки пусты
+            test = {"lr": None, "p": None} if row["marginal"] else limits.ratio(units)
+            row.update({"chi2": test["lr"], "p": test["p"]} | ({} if row["marginal"] else {"lr_test": True}))
     result.parameters.update({
         "parameter_tests": params, "wald_terms": wald,
         "factor_predictions": [{k: v for k, v in r.items() if k != "row"} for r in preds],
-        "comparisons": comparisons(preds, as_glm, _FIXED_DISP, link, alpha, hidden)})
+        "comparisons": comparisons(preds, as_glm, _FIXED_DISP, link, alpha, limits)})
+    if limits:
+        limits.note_few(result)
     if preds:
         result.add_warning("glmm_predictions_b0", "Предсказания — для «типичной» группы (b = 0), "
                            "а не средние по популяции групп.", Severity.INFO)

@@ -196,6 +196,7 @@ export const COLUMN_WORDS = words([
   ["table", "таблица", "table", "tabela"],
   ["shared", "общий для", "shared by", "comum a"],
   ["covariance", "ковариация", "covariance", "covariância"],
+  ["lr_test", "по отношению правдоподобия", "by likelihood ratio", "pela razão de verossimilhanças"],
   ["wald", "χ² Вальда", "Wald χ²", "χ² de Wald"],
   ["p_wald", "P (Вальд)", "P (Wald)", "P (Wald)"],
   ["cell", "ячейка", "cell", "célula"],

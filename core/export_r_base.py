@@ -73,6 +73,8 @@ def _rescaled(y: str, kind: str, offset: float = 0.0) -> str:
 
 def _vector(ctx: Ctx, what: str, values: dict, r: str, tol: float | dict[str, float] = 1e-6, p: bool = False) -> str:
     """Сверка именованного набора чисел одной строкой; tol — общий или свой для каждого имени."""
+    if not any(v is not None and not math.isnan(float(v)) for v in values.values()):
+        return ""  # все числа скрыты на сайте — сверять нечего
     bound = _named(tol) if isinstance(tol, dict) else f"{tol:g}"
     extra = (f", tol = {bound}" if tol != 1e-6 else "") + (", fun = check_p" if p else "")
     head = f"{what}: " if what else ""

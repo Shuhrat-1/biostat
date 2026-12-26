@@ -33,6 +33,12 @@ pairs_at <- function(rhs, data, z, b, V, A, B) {
   data.frame(d = c(D %*% b), se = sqrt(rowSums((D %*% V) * D)))
 }"""
 
+# Проверка бесконечной разности: план, где контраст «B − A» равен нулю, — столбцы, ортогональные ему
+UNDER_R = """under <- function(rhs, data, z, b, A, B) {
+  M <- average(model.matrix(terms(rhs, keep.order = TRUE), data)[, names(b), drop = FALSE], z)
+  design(rhs, k)[, names(b), drop = FALSE] %*% qr.Q(qr(M[B, ] - M[A, ]), complete = TRUE)[, -1, drop = FALSE]
+}"""
+
 
 class Plan:
     """Факторы, ковариата и подписи членов одного прогона."""
@@ -86,7 +92,7 @@ def near(rows: list[dict], rel: float, key: str = "estimate", name: str = "term"
     """Относительный допуск каждой оценки: rel·SE/|оценка|, не уже 1e-6 — у оценки около нуля он шире."""
     if not rel:
         return 1e-6
-    bounds = {str(r[name]): float(f"{min(1.0, max(1e-6, rel * r['se'] / max(abs(r[key]), 1e-300))):.2g}") for r in rows}
+    bounds = {str(r[name]): float(f"{min(1.0, max(1e-6, rel * r['se'] / max(abs(r[key]), 1e-300))):.2g}") for r in rows if r["se"] is not None}
     return 1e-6 if all(v == 1e-6 for v in bounds.values()) else bounds
 
 
@@ -94,7 +100,7 @@ def _p_tol(rows: list[dict], rel: float) -> float | dict[str, float]:
     """Допуск P: сдвиг z на rel·(1 + |z|) меняет P в exp(rel·z²) раз; P с допуском шире 0.3 не сверяются."""
     if not rel:
         return 1e-6
-    bounds = {str(r["term"]): float(f"{5 * rel * (1 + (r['estimate'] / r['se']) ** 2):.2g}") for r in rows}
+    bounds = {str(r["term"]): float(f"{5 * rel * (1 + (r['estimate'] / r['se']) ** 2):.2g}") for r in rows if r["se"] is not None}
     return {k: v for k, v in bounds.items() if v <= 0.3}
 
 
@@ -120,8 +126,24 @@ def level_checks(plan: Plan, res: dict, terms: list[Term], rhs: str, call: str, 
             order = list(combinations([r["level"] for r in rows], 2))[:MAX_PAIRS]
             pr = [{**r, "term": r["pair"], "estimate": r["difference"]} for r in pairs]
             lines += [f"D <- pairs_at({rhs}, G, z, b, V, {_vec([a for a, _ in order])}, {_vec([b for _, b in order])}); nm <- {_vec([r['pair'] for r in pairs])}",
-                      _vector(ctx, name, {r["term"]: r["estimate"] for r in pr}, "setNames(D$d, nm)", near(pr, rel)), _vector(ctx, f"{name}, SED", {r["term"]: r["se"] for r in pr}, "setNames(D$se, nm)", max(1e-6, 5 * rel))]
+                      _vector(ctx, name, {r["term"]: r["estimate"] for r in pr}, "setNames(D$d, nm)", near(pr, rel)), _vector(ctx, f"{name}, SED", {r["term"]: r["se"] for r in pr}, "setNames(D$se, nm)", max(1e-6, 5 * rel)),
+                      *_ratio_checks(ctx, name, rhs, list(zip(order, pairs)))]
     return lines
+
+
+def _ratio_checks(ctx: Ctx, name: str, rhs: str, pairs: list[tuple[tuple[str, str], dict]]) -> list[str]:
+    """P пар с бесконечной разностью — отношение правдоподобия; lr_p(план) задаёт шаблон метода."""
+    found = [(a, b, r) for (a, b), r in pairs if r.get("lr_test") and r["p"] is not None]
+    if not found:
+        return []
+    call = f"mapply(function(i, j) lr_p(under({rhs}, G, z, b, i, j)), {_vec([a for a, _, _ in found])}, {_vec([b for _, b, _ in found])})"
+    tol = {r["pair"]: float(f"{min(0.3, max(1e-3, 5e-3 * (1 + abs(r['statistic'])))):.2g}") for _, _, r in found}
+    return [_vector(ctx, f"{name}, P (LR)", {r["pair"]: r["p"] for _, _, r in found}, f"setNames({call}, {_vec([r['pair'] for _, _, r in found])})", tol, p=True)]
+
+
+def has_ratio(res: dict) -> bool:
+    """Есть ли в результате пары, проверенные отношением правдоподобия."""
+    return any(r.get("lr_test") for r in res["parameters"].get("comparisons") or [])
 
 
 def _level_rows(ctx: Ctx, name: str, rows: list[dict], rel: float) -> list[str]:

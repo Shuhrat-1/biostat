@@ -43,7 +43,7 @@ from core.stats.guards import refuse_constant
 from core.stats.label_response import label_values, merge_notes
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
-from core.stats.unbounded import Hidden, at_limit, hide, hide_unbounded
+from core.stats.unbounded import Unbounded, at_limit, comparable, find_unbounded, hide, hide_unbounded
 
 LINKS = {"binomial": ("logit", "probit", "cloglog"), "poisson": ("log",),
          "gamma": ("log", "inverse", "identity"),
@@ -325,8 +325,11 @@ def factor_predictions(model: Model, fit: dict, disp: dict, names: dict[str, str
 
 
 def comparisons(preds: list[dict], fit: dict, disp: dict, link: str, alpha: float,
-                hidden: Hidden | None = None) -> list[dict]:
-    """Разности уровней на шкале предиктора с ДИ; exp — отношение (log) или шансов (logit)."""
+                limits: Unbounded | None = None) -> list[dict]:
+    """Разности уровней на шкале предиктора с ДИ; exp — отношение (log) или шансов (logit).
+
+    Бесконечная разность (limits) — без оценки, SE и ДИ; P — по отношению правдоподобия.
+    """
     cov = _scaled_cov(fit, disp)
     crit, dist = _critical(disp, fit["df"], alpha)
     out = []
@@ -342,13 +345,14 @@ def comparisons(preds: list[dict], fit: dict, disp: dict, link: str, alpha: floa
             row.update({"ratio_kind": "ratio" if link == "log" else "odds_ratio",
                         "ratio": float(np.exp(diff)), "ratio_lower": float(np.exp(row["lower"])),
                         "ratio_upper": float(np.exp(row["upper"]))})
-        if hidden and hidden(d):
+        if limits and limits.touches(d):
             hide(row, ())
+            row.update(limits.pair(row["pair"], d) if comparable(a, b) else {})
         out.append(row)
     return out
 
 
-def cell_predictions(model: Model, fit: dict, link: str, hidden: Hidden | None = None) -> list[dict]:
+def cell_predictions(model: Model, fit: dict, link: str, limits: Unbounded | None = None) -> list[dict]:
     """Предсказания для всех комбинаций уровней факторов модели (Table 18.9)."""
     factors = _factors_in(fit, _ALL_FACTORS)
     if not factors:
@@ -357,7 +361,7 @@ def cell_predictions(model: Model, fit: dict, link: str, hidden: Hidden | None =
     for combo in product(*(model.terms.levels[f] for f in factors)):
         rows = averaged_rows(model, fit, dict(zip(factors, combo)))
         eta = float(rows[0] @ fit["beta"])
-        natural, lost = float(model.family.link.inverse(eta)), hidden is not None and hidden(rows[0])
+        natural, lost = float(model.family.link.inverse(eta)), limits is not None and limits.touches(rows[0])
         out.append({**dict(zip(factors, combo)), "eta": None if lost else eta,
                     "natural": at_limit(natural, link) if lost else natural})
     return out
@@ -805,13 +809,22 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
     alpha = result.parameters["alpha"]
     params = parameter_rows(model, fit, disp, names, alpha)
     preds = factor_predictions(model, fit, disp, names, alpha)
-    hidden = hide_unbounded(model, fit, fit["eta"], result.parameters["link"], params, preds, result)
+    link = result.parameters["link"]
+
+    def refit(x: np.ndarray) -> tuple[float, np.ndarray]:
+        reduced = glm_fit(model.frame, x, model.family)
+        return reduced["deviance"] - fit["deviance"], reduced["mu"]
+
+    limits = find_unbounded(model, fit, fit["eta"], link, refit, disp)
+    hide_unbounded(limits, link, params, preds, result)
     result.parameters.update({
-        "parameter_tests": params, "cells": cell_predictions(model, fit, result.parameters["link"], hidden),
-        "comparisons": comparisons(preds, fit, disp, result.parameters["link"], alpha, hidden),
+        "parameter_tests": params, "cells": cell_predictions(model, fit, link, limits),
+        "comparisons": comparisons(preds, fit, disp, link, alpha, limits),
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
         "plots": {**residual_plots(fit, disp, not model.continuous),
                   "glm_diagnostics": _diagnostics(model, fit, disp)}})
+    if limits:
+        limits.note_few(result)
     if any("x" in t for t in fit["terms"]) and not any("lof" in t for t in fit["terms"]):
         points = parse_numbers(spec["x_predict"])
         result.parameters["predictions"] = covariate_predictions(

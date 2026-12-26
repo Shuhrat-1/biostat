@@ -209,7 +209,7 @@ def _one_proportion(run: dict, ctx: Ctx) -> Lines:
             ctx.check(ctx.t["share"], st["proportion"], "x / n"),
             f"b <- binom.test(x, n, p = {_num(st['p0'])}, alternative = \"{side}\"); print(b)", ctx.check_p("P", res["p_value"], "b$p.value"),
             f"s <- suppressWarnings(prop.test(x, n, p = {_num(st['p0'])}, alternative = \"{side}\", correct = FALSE))",
-            ctx.check("z²", st["z"] ** 2, "s$statistic"), ctx.check_p("P (z)", st["p_score"], "s$p.value"),
+            ctx.check("z²", None if st["z"] is None else st["z"] ** 2, "s$statistic"), ctx.check_p("P (z)", st["p_score"], "s$p.value"),
             f"w <- wilson(x, n, {par['alpha']!r}); e <- binom.test(x, n, conf.level = {level!r})$conf.int", *_ci(ctx, st, "w", ctx.t["wilson"]),
             *_ci(ctx, {"ci_lower": st["exact_ci_lower"], "ci_upper": st["exact_ci_upper"]}, "e", ctx.t["clopper"])]
 
@@ -223,7 +223,7 @@ def _two_proportions(run: dict, ctx: Ctx) -> Lines:
     lines = [_counted(run, {"response": "r", "group": "g"}), f"g <- {_vec(par['groups'])}",
              f"x <- sapply(g, function(v) sum(k$w[k$g == v & k$r == {_str(par['success'])}])); n <- sapply(g, function(v) sum(k$w[k$g == v])); p <- x / n",
              "print(rbind(x, n, p))", WILSON_R, ctx.check(ctx.t["diff"], st["diff"], "p[2] - p[1]"),
-             f"s <- suppressWarnings(prop.test(rev(x), rev(n), alternative = \"{side}\", correct = FALSE))", ctx.check("z²", st["z"] ** 2, "s$statistic"),
+             f"s <- suppressWarnings(prop.test(rev(x), rev(n), alternative = \"{side}\", correct = FALSE))", ctx.check("z²", None if st["z"] is None else st["z"] ** 2, "s$statistic"),
              ctx.check_p("P", res["p_value"], "s$p.value"), f"# {ctx.t['newcombe']}", f"w <- wilson(x, n, {par['alpha']!r}); h <- p[2] - p[1]",
              "ci <- c(h - sqrt((p[2] - w[2, 1])^2 + (w[1, 2] - p[1])^2), h + sqrt((w[2, 2] - p[2])^2 + (p[1] - w[1, 1])^2))", *_ci(ctx, st, "ci"),
              ctx.check_p(f"{ctx.t['fisher']}: P", st["fisher_p"], f"fisher.test(cbind(rev(x), rev(n - x)), alternative = \"{side}\")$p.value")]

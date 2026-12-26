@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy import special, stats
 
 from core.autopilot import run
 from core.runner import run_method
@@ -90,9 +91,52 @@ def test_a_group_of_zeros_is_not_reported_as_no_difference(method: str, columns:
     assert levels["a0"]["natural"] == 0 and levels["a0"]["natural_upper"] is None
     assert 0 < levels["a1"]["natural_lower"] < levels["a1"]["natural"] < levels["a1"]["natural_upper"]
     pairs = {c["pair"]: c for c in result["parameters"]["comparisons"]}
-    assert pairs["a1 − a0"]["p"] is None and pairs["a2 − a0"]["difference"] is None
-    assert 0 < pairs["a2 − a1"]["p"] < 1 and pairs["a2 − a1"]["se"] < 5
-    assert [w for w in result["parameters"].get("wald_terms", []) if w["p"] is not None] == []
+    assert pairs["a1 − a0"]["p"] < 1e-8 and pairs["a1 − a0"]["lr_test"] and pairs["a2 − a0"]["difference"] is None
+    assert 0 < pairs["a2 − a1"]["p"] < 1 and pairs["a2 − a1"]["se"] < 5 and "lr_test" not in pairs["a2 − a1"]
+    assert all(w["lr_test"] and w["p"] < 1e-8 for w in result["parameters"].get("wald_terms", []))
+
+
+def _g2(successes: list[int], n: int) -> float:
+    """Отношение правдоподобия «доли равны» для групп по n испытаний."""
+    k = np.array(successes, float)
+
+    def loglik(p: np.ndarray) -> float:
+        return float((special.xlogy(k, p) + special.xlogy(n - k, 1 - p)).sum())
+
+    return 2 * (loglik(k / n) - loglik(np.full(len(k), k.mean() / n)))
+
+
+def test_pairs_with_a_group_of_zeros_match_the_closed_form() -> None:
+    """Один фактор: ограничение затрагивает только две группы, и LR пары — обычный G² таблицы 2 × 2."""
+    from core.stats.glm import glm_analysis
+
+    dead, group = [0, 0, 1, 2, 9, 12, 20, 20], [g for g in "abcd" for _ in range(2)]
+    result = glm_analysis(dead, factor_a=group, trials=[20.0] * 8, dispersion_method="fixed")
+    pairs = {c["pair"]: c for c in result.parameters["comparisons"]}
+    for pair, counts in (("b − a", [0, 3]), ("c − a", [0, 21]), ("d − a", [0, 40]), ("d − c", [21, 40])):
+        lr = _g2(counts, 40)
+        assert pairs[pair]["statistic"] ** 2 == pytest.approx(lr, rel=1e-6), pair
+        assert pairs[pair]["p"] == pytest.approx(stats.chi2.sf(lr, 1), rel=1e-5), pair
+    assert pairs["d − a"]["statistic"] > 0
+    few = next(w for w in result.warnings if w.code == "pair_lr_few")
+    assert few.params == {"pairs": "b − a", "min": 5}
+
+
+def test_infinity_minus_infinity_is_not_called_equal() -> None:
+    """Доза, усреднённая по вариантам, один из которых — одни нули: P = 1 скрыл бы явное различие доз."""
+    from core.stats.glm import glm_analysis
+
+    treat, dose = [t for t in "abc" for _ in range(6)], ["low", "low", "low", "high", "high", "high"] * 3
+    dead = [0] * 6 + [3, 4, 5, 15, 16, 14] * 2
+    result = glm_analysis(dead, factor_a=treat, factor_b=dose, trials=[20.0] * 18)
+    pairs = {(c["factor"], c["pair"]): c for c in result.parameters["comparisons"]}
+    doses = next(v for (f, _), v in pairs.items() if f == "B")
+    zeros = next(v for (f, p), v in pairs.items() if f == "A.B" and p.count("a ×") == 2)
+    assert doses["p"] is None and doses["statistic"] is None
+    assert zeros["p"] == 1 and zeros["statistic"] == 0
+    additive = glm_analysis(dead, factor_a=treat, factor_b=dose, trials=[20.0] * 18, interactions="no")
+    dose_pair = next(c for c in additive.parameters["comparisons"] if c["factor"] == "B")
+    assert dose_pair["p"] < 1e-10 and dose_pair["se"] is not None
 
 
 def test_ordinary_proportions_and_far_covariates_stay_finite() -> None:

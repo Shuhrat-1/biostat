@@ -325,13 +325,16 @@ def _from_inside(d: GLMMData, found: optimize.OptimizeResult, n_agq: int) -> opt
 
 
 def fit_glmm(d: GLMMData, beta0: np.ndarray, n_agq: int = 1,
-             theta0: np.ndarray | None = None) -> dict:
-    """Максимум приближённого правдоподобия по (θ ≥ 0, β): две стадии, как в lme4."""
+             theta0: np.ndarray | None = None, polish: bool = True) -> dict:
+    """Максимум приближённого правдоподобия по (θ ≥ 0, β): две стадии, как в lme4.
+
+    polish=False — без шагов Ньютона в конце: −2ℓ у максимума верна до ~1e-6, а оценки не нужны.
+    """
     k, state = len(d.groups), {}
     res = _search(d, np.r_[_stage_one(d, beta0, np.ones(k) if theta0 is None else theta0)], n_agq, state)
     res = _from_inside(d, res, n_agq)
     free = np.r_[res.x[:k] > _BOUNDARY, np.ones(beta0.size, bool)]
-    point = _newton_polish(lambda p: value_and_gradient(d, p, n_agq, state)[1], res.x, free)
+    point = _newton_polish(lambda p: value_and_gradient(d, p, n_agq, state)[1], res.x, free) if polish else res.x
     theta, beta = np.abs(point[:k]), point[k:]
     final = laplace(d, theta, beta, state.get("u"))
     m2ll = _m2ll(d, theta, beta, n_agq, {"u": final["u"]})

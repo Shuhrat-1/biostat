@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from core.export_r_base import Ctx, _d, _num, _rescaled, _str, _vec, _vector
-from core.export_r_design import DESIGN_R, LEVELS_R, Plan, Term, covariate_checks, factor_columns, frame_lines, level_checks, near
+from core.export_r_design import DESIGN_R, LEVELS_R, UNDER_R, Plan, Term, covariate_checks, factor_columns, frame_lines, has_ratio, level_checks, near
 from core.stats.glm import eligible, model_terms
 
 Lines = list[str] | None
@@ -146,9 +146,16 @@ def _glm(run: dict, ctx: Ctx) -> Lines:
     q = f"qt({1 - par['alpha'] / 2!r}, o$df.residual)" if disp["estimated"] else f"qnorm({1 - par['alpha'] / 2!r})"
     tail = "pt(-abs(est / se), o$df.residual)" if disp["estimated"] else "pnorm(-abs(est / se))"
     rhs, call = plan.rhs(final), "b, V, q, fam$linkinv, fam$mu.eta"
-    lines += [f"b <- coef(o)[!is.na(coef(o))]; V <- phi * summary(o)$cov.unscaled; q <- {q}", LEVELS_R, *plan.coefs(final, par["parameter_tests"], rel=_GLM_REL, p=f"2 * {tail}"),
+    lines += [f"b <- coef(o)[!is.na(coef(o))]; V <- phi * summary(o)$cov.unscaled; q <- {q}", LEVELS_R, *(_glm_ratio(run, disp["estimated"]) if has_ratio(res) else []), *plan.coefs(final, par["parameter_tests"], rel=_GLM_REL, p=f"2 * {tail}"),
               *level_checks(plan, res, final, rhs, call, _GLM_REL), *covariate_checks(plan, res, final, rhs, call, _transform(given), _GLM_REL)]
     return lines + _doses(plan, res, final, rhs, _transform(given))
+
+
+def _glm_ratio(run: dict, estimated: bool) -> list[str]:
+    """P при ограничении на план: изменение отклонения модели o."""
+    par, offset = run["result"]["parameters"], ", offset = k$lo" if run["columns"].get("exposure") else ""
+    left = "cbind(k$y, k$m - k$y)" if par["distribution"] == "binomial" else "k$y"
+    return [DESIGN_R, UNDER_R, f"lr_p <- function(X0) {{ s <- max(suppressWarnings(glm({left} ~ 0 + X0{offset}, family = fam, control = glm.control(epsilon = 1e-10, maxit = 300)))$deviance - o$deviance, 0); {_p_change(estimated, '1')} }}"]
 
 
 def _glm_frame(run: dict, plan: Plan, lof: bool) -> list[str]:
@@ -246,7 +253,7 @@ def _doses(plan: Plan, res: dict, terms: list[Term], rhs: str, transform: tuple[
 # --- Максимум правдоподобия: счёты, бета, порядковая ---------------------------------------------------------
 
 COUNT_R = """count_fit <- function(rhs, model) {
-  X <- design(rhs, k); A <- basis(X); Z <- X %*% A; n <- nrow(X); p <- ncol(X); o <- if (is.null(k$lo)) rep(0, n) else k$lo
+  X <- if (is.matrix(rhs)) rhs else design(rhs, k); A <- basis(X); Z <- X %*% A; n <- nrow(X); p <- ncol(X); o <- if (is.null(k$lo)) rep(0, n) else k$lo
   nb <- model %in% c("negbin", "zinb"); zi <- model %in% c("zip", "zinb")
   nll <- function(v) {
     mu <- exp(c(Z %*% v[1:p]) + o); l <- if (nb) dnbinom(k$y, size = exp(-v[p + 1]), mu = mu, log = TRUE) else dpois(k$y, mu, log = TRUE)
@@ -320,14 +327,17 @@ def _count(run: dict, ctx: Ctx) -> Lines:
     lines = [*_glm_frame(run, plan, False), f"# {ctx.t['ml']}", DESIGN_R, ML_R, COUNT_R, f"o <- count_fit({rhs}, {_str(model)})", *_whole(ctx, st, f"count_fit(~ 1, {_str(model)})"), ctx.check("BIC", st["bic"], "log(nrow(k)) * o$np - 2 * o$ll")]
     if "lr_vs_poisson" in st:
         lines += [f"r <- count_fit({rhs}, \"poisson\")", ctx.check("AIC (Poisson)", st["aic_poisson"], "2 * r$np - 2 * r$ll"), _lr(ctx, "", [{"term": "LR (Poisson)", "deviance": st["lr_vs_poisson"]}], "c(\"LR (Poisson)\" = 2 * (o$ll - r$ll))")]
-    if _codes(run) & {"count_no_zero_inflation", "count_not_converged"} or (a and a["estimate"] < 0.05 * a["se"]):
+    if _codes(run) & {"count_no_zero_inflation", "count_not_converged"} or (a and (a["se"] is None or a["estimate"] < 0.05 * a["se"])):
         return lines  # лишний параметр на границе: гессиан вырожден, SE не определены
     lines += [ctx.check(ctx.t["zeros"], st["expected_zeros"], "o$zeros", 1e-4), "b <- o$b; V <- o$V; q <- " + f"qnorm({1 - par['alpha'] / 2!r})", *plan.coefs(terms, par["parameter_tests"], rel=_REL, p=_Z_TAIL)]
     if a:
         lines += [ctx.check("α (NB)", a["estimate"], "exp(o$extra[1])", near([{**a, "term": "a"}], _REL)["a"]), ctx.check("α (NB), SE", a["se"], "exp(o$extra[1]) * o$extra_se[1]", 1e-3)]
     if zi:
         lines += [ctx.check(ctx.t["structural"], zi["pi"], "plogis(o$extra[length(o$extra)])", 1e-3), ctx.check(f"{ctx.t['structural']}, logit SE", zi["se"], "o$extra_se[length(o$extra)]", 1e-3)]
-    lines += [*_term_tests(plan, terms, par["term_tests"], f"count_fit(f, {_str(model)})"), LEVELS_R, *level_checks(plan, res, terms, rhs, "b, V, q, exp, exp", _REL)]
+    lines += [*_term_tests(plan, terms, par["term_tests"], f"count_fit(f, {_str(model)})"), LEVELS_R]
+    if has_ratio(res):
+        lines += [UNDER_R, f"lr_p <- function(X0) pchisq(max(2 * (o$ll - count_fit(X0, {_str(model)})$ll), 0), 1, lower.tail = FALSE)"]
+    lines += level_checks(plan, res, terms, rhs, "b, V, q, exp, exp", _REL)
     if model == "negbin":
         offset = " + offset(lo)" if run["columns"].get("exposure") else ""
         lines += [f"if (requireNamespace(\"MASS\", quietly = TRUE)) {{ m <- suppressWarnings(MASS::glm.nb(y {rhs}{offset}, data = k)); print(summary(m))", "  " + ctx.check("MASS::glm.nb, log L", st["loglik"], "as.numeric(logLik(m))", 1e-6), "}"]
@@ -423,7 +433,7 @@ def _glmm(run: dict, ctx: Ctx) -> Lines:
     if "glmm_boundary" in _codes(run):  # σ² = 0: гессиан на границе не определён, SE у lme4 другие
         return lines + [_vector(ctx, "", {r["term"]: r["estimate"] for r in par["parameter_tests"]}, f"setNames(b[{_vec([plan.coef_names(terms)[r['term']] for r in par['parameter_tests']])}], {_vec([r['term'] for r in par['parameter_tests']])})", near(par["parameter_tests"], _GLMM_REL))]
     link = _str(par["link"])
-    lines += [f"q <- qnorm({1 - par['alpha'] / 2!r}); lk <- make.link({link})", *plan.coefs(terms, par["parameter_tests"], rel=_GLMM_REL, p=_Z_TAIL), *_wald(plan, terms, par["wald_terms"]), LEVELS_R, *level_checks(plan, res, terms, rhs, "b, V, q, lk$linkinv, lk$mu.eta", _GLMM_REL)]
+    lines += [f"q <- qnorm({1 - par['alpha'] / 2!r}); lk <- make.link({link})", *plan.coefs(terms, par["parameter_tests"], rel=_GLMM_REL, p=_Z_TAIL), *_glmm_ratio(plan, terms, res), *_wald(plan, terms, par["wald_terms"]), LEVELS_R, *level_checks(plan, res, terms, rhs, "b, V, q, lk$linkinv, lk$mu.eta", _GLMM_REL)]
     return lines + _modes(ctx, par, groups)
 
 
@@ -468,8 +478,24 @@ def _glmm_whole(run: dict, ctx: Ctx, rhs: str, groups: list[str]) -> list[str]:
     return lines + [ctx.check("χ² (Pearson)", over["chi2"], "sum(residuals(m, \"pearson\")^2)", 5e-3)]
 
 
+def _glmm_ratio(plan: Plan, terms: list[Term], res: dict) -> list[str]:
+    """Отношение правдоподобия glmer: пары (lr_p) и члены, у которых теста Вальда нет."""
+    rows = [r for r in res["parameters"]["wald_terms"] if r.get("lr_test")]
+    if not rows and not has_ratio(res):
+        return []
+    labels = {plan.label(t): i for i, t in enumerate(terms, start=1)}
+    lines = [UNDER_R, "lr0 <- function(X0) { ks$X0 <<- qr.Q(qr(X0)) * sqrt(nrow(X0)); max(2 * as.numeric(logLik(m) - logLik(fit(paste(rand, collapse = \" + \"), ~ 0 + X0))), 0) }; lr_p <- function(X0) pchisq(lr0(X0), 1, lower.tail = FALSE)"]
+    for r in rows:
+        lines += [f"s <- lr0(X[, attr(X, \"assign\") != {labels[r['term']]}, drop = FALSE])", plan.ctx.check(f"{r['term']}: LR", r["chi2"], "s", float(f"{min(1.0, max(1e-4, 5e-3 / max(r['chi2'], 1e-300))):.2g}")),
+                  plan.ctx.check_p(f"{r['term']}: P (LR)", r["p"], f"pchisq(s, {r['df']}, lower.tail = FALSE)", 1e-2)]
+    return lines
+
+
 def _wald(plan: Plan, terms: list[Term], rows: list[dict]) -> list[str]:
     ctx, labels = plan.ctx, {plan.label(t): i for i, t in enumerate(terms, start=1)}
+    rows = [r for r in rows if not r.get("lr_test") and r["chi2"] is not None]
+    if not rows:
+        return []
     at = ", ".join(str(labels[r["term"]]) for r in rows)
     return [f"w <- sapply(c({at}), function(i) {{ j <- which(attr(X, \"assign\") == i); c(b[j] %*% solve(V[j, j], b[j])) }})", _vector(ctx, "χ² (Wald)", {r["term"]: r["chi2"] for r in rows}, f"setNames(w, {_vec([r['term'] for r in rows])})", {r["term"]: float(f"{min(1.0, max(2e-2, 2e-2 / max(r['chi2'], 1e-300)**0.5)):.2g}") for r in rows})]
 

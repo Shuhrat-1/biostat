@@ -44,7 +44,7 @@ from core.stats.glm import (
 )
 from core.stats.mixed import fixed_design
 from core.stats.regression_checks import _transform_column
-from core.stats.unbounded import hide_unbounded
+from core.stats.unbounded import find_unbounded, hide_unbounded
 
 COUNT_MODELS = ("negbin", "zip", "zinb", "poisson")
 _FIXED = {"phi": 1.0, "estimated": False}
@@ -151,6 +151,9 @@ def _at_poisson_limit(fit: dict, pois: dict, y: np.ndarray) -> dict:
             "n_par": p + 1, "df": pois["df"] - 1}
 
 
+_SIMPLER = {"zip": "poisson", "zinb": "negbin", "negbin": "poisson"}
+
+
 class CountModel(Model):
     """План по членам (как в GLM) и ML-подгонка выбранной модели счётов."""
 
@@ -165,17 +168,20 @@ class CountModel(Model):
         key = (name, tuple(terms))
         if key not in self._cache:
             x, info = fixed_design(self.terms, terms)
-            off = self.frame["off"].to_numpy(float) if "off" in self.frame else None
-            start = None
-            if name in ("zip", "zinb"):  # π ≈ 0.05 и параметры базовой модели
-                base = self.fit(terms, "poisson" if name == "zip" else "negbin")
-                start = np.r_[-3.0, base["raw"]]
-            y = self.frame["y"].to_numpy(float)
-            fit = _ml_fit(name, y, x, off, start)
-            if name == "negbin":
-                fit = _at_poisson_limit(fit, self.fit(terms, "poisson"), y)
-            self._cache[key] = {**fit, "info": info, "terms": list(terms), "x": x, "off": off}
+            base = _SIMPLER.get(name)
+            self._cache[key] = {**self.fit_design(x, name, self.fit(terms, base) if base else None), "info": info,
+                                "terms": list(terms)}
         return self._cache[key]
+
+    def fit_design(self, x: np.ndarray, name: str, base: dict | None = None) -> dict:
+        """Подгонка по готовому плану; base — подгонка более простой модели (старт и предел α = 0)."""
+        off = self.frame["off"].to_numpy(float) if "off" in self.frame else None
+        if base is None and name in _SIMPLER:
+            base = self.fit_design(x, _SIMPLER[name])
+        y = self.frame["y"].to_numpy(float)
+        start = np.r_[-3.0, base["raw"]] if name in ("zip", "zinb") else None  # π ≈ 0.05 и параметры базовой модели
+        fit = {**_ml_fit(name, y, x, off, start), "x": x, "off": off}
+        return {**_at_poisson_limit(fit, base, y), "x": x, "off": off} if name == "negbin" else fit
 
 
 def _lr(full: dict, reduced: dict) -> dict:
@@ -290,15 +296,23 @@ def _fill(cm: CountModel, terms: list[tuple[str, ...]], names: dict[str, str],
     _count_statistics(cm, fit, null, result)
     params = parameter_rows(cm, fit, _FIXED, names, alpha)
     preds = factor_predictions(cm, fit, _FIXED, names, alpha)
-    hidden = hide_unbounded(cm, fit, _eta(fit), "log", params, preds, result)
+
+    def refit(x: np.ndarray) -> tuple[float, np.ndarray]:
+        reduced = cm.fit_design(x, name)
+        return 2 * (fit["llf"] - reduced["llf"]), np.exp(_eta(reduced))
+
+    limits = find_unbounded(cm, fit, _eta(fit), "log", refit, _FIXED)
+    hide_unbounded(limits, "log", params, preds, result)
     result.parameters.update({
         "parameter_tests": params, **_extra_parameters(fit, name, alpha),
         "term_tests": [{"term": "- " + _label(t, names), **_lr(fit, cm.fit([o for o in terms
                                                                             if o != t]))}
                        for t in eligible(terms)],
         "factor_predictions": [{k: v for k, v in p.items() if k != "row"} for p in preds],
-        "comparisons": comparisons(preds, fit, _FIXED, "log", alpha, hidden),
+        "comparisons": comparisons(preds, fit, _FIXED, "log", alpha, limits),
         "plots": {"glm_diagnostics": _diagnostics(cm, fit)}})
+    if limits:
+        limits.note_few(result)
     if name != "poisson":
         _versus_poisson(cm, terms, fit, name, result)
     for row in (r for r in params if r["estimate"] is not None):
