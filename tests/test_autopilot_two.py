@@ -22,8 +22,8 @@ MODULES = {"factorial_anova": "factorial", "split_plot_anova": "designs", "mixed
            "simple_effects": "simple_effects", "unbalanced_anova": "unbalanced"}
 
 
-def _trial(years: int = 1, lost: tuple[int, ...] = (), twist: float = 0.0, blocks: int = 4,
-           skip: tuple[str, int] | None = None) -> object:
+def _text(years: int = 1, lost: tuple[int, ...] = (), twist: float = 0.0, blocks: int = 4,
+          skip: tuple[str, int] | None = None) -> str:
     rng, rows = random.Random(7), [f"год;{BLOCK};{A};{B};{Y}"]
     for year in range(years):
         for b in range(1, blocks + 1):
@@ -32,7 +32,11 @@ def _trial(years: int = 1, lost: tuple[int, ...] = (), twist: float = 0.0, block
                     y = 3.5 + 0.4 * i + (0.015 + twist * i) * dose + 0.25 * b + rng.gauss(0, 0.25)
                     if skip != (sort, dose):
                         rows.append(f"{2024 + year};Б{b};{sort};{dose};" + ("н/д" if len(rows) in lost else f"{y:.2f}"))
-    return parse_file("\n".join(rows).replace(".", ",").encode())
+    return "\n".join(rows).replace(".", ",")
+
+
+def _trial(**options: object) -> object:
+    return parse_file(_text(**options).encode())
 
 
 def _run(table: object, method: str, columns: dict, **params: str) -> dict:
@@ -171,6 +175,50 @@ def test_r_script_covers_every_layout(table: object, options: dict) -> None:
     assert "нет шаблона" not in text and "f$pair" in text and f"{A}: F" in text
 
 
+def _many(**options: object) -> object:
+    """Второй отклик «масса» — урожай без взаимодействия и с шумом; третий, «оценка», — только шум."""
+    rng, lines = random.Random(5), _text(**options).split("\n")
+    out = [lines[0] + ";масса;оценка"]
+    for line in lines[1:]:
+        sort = line.split(";")[2]
+        out.append(f"{line};{str(round(30 + 3 * SORTS.index(sort) + rng.gauss(0, 0.8), 2)).replace('.', ',')};{rng.randint(1, 9)}")
+    return parse_file("\n".join(out).encode())
+
+
+def test_several_responses_with_two_factors_give_one_table_and_a_check_of_each() -> None:
+    r = _two(_many(twist=0.01), responses=["масса", "оценка"])
+    main, *single = r["steps"]
+    assert main["method"] == "batch_group_comparison" and main["leaf"]
+    assert main["columns"] == {"group": A, "factor_b": B, "block": BLOCK} and main["params"]["responses"].split("\n") == [Y, "масса", "оценка"]
+    assert [s["method"] for s in single] == ["factorial_anova"] * 3 and {s["role"] for s in single} == {"diagnostics"}
+    assert _codes(r["decisions"]) == ["block_used", "two_levels", "tb_model", "tb_holm"]
+    assert [c["params"]["response"] for c in r["checks"]] == [Y, "масса", "оценка"]
+    assert _codes(r["conclusions"]) == ["tb_depends", "tb_main", "tb_main_none"]
+    assert r["conclusions"][0]["params"]["responses"] == Y and r["conclusions"][1]["params"] == {"c": A, "k": 1, "m": 2, "responses": "масса"}
+    assert {"not_multivariate", "two_random"} <= set(_codes(r["limitations"]))
+    json.dumps(r, allow_nan=False)
+
+
+def test_several_responses_lost_plot_whole_plots_and_fallback() -> None:
+    lost = _two(_many(lost=(5,)), responses=["масса"])
+    assert [s["method"] for s in lost["steps"][1:]] == ["mixed_model", "factorial_anova"]
+    assert next(d for d in lost["decisions"] if d["code"] == "batch_mixed")["params"] == {"responses": Y}
+    whole = _two(_many(), responses=["масса"], whole_plot=A)
+    assert whole["steps"][1]["method"] == "split_plot_anova" and "two_whole" in _codes(whole["decisions"])
+    back = _two(_many(skip=("Нива", 60)), responses=["масса"])
+    assert back["decisions"][0]["code"] == "two_missing" and back["limitations"][0]["code"] == "two_unadjusted"
+    assert "factor_b" not in back["steps"][0]["columns"] and back["steps"][0]["method"] == "batch_group_comparison"
+
+
+@pytest.mark.parametrize("main", [Y, "редкий"])
+def test_a_response_measured_in_one_group_does_not_break_the_table(main: str) -> None:
+    lines = _text().split("\n")
+    rows = [lines[0] + ";редкий"] + [f"{x};{'5,1' if i == 0 else 'н/д'}" for i, x in enumerate(lines[1:])]
+    r = run(parse_file("\n".join(rows).encode()), "compare", ROLES | {"value": main}, {"factor_b": B, "responses": [Y, "редкий"]})
+    assert "batch_response_failed" in _codes(r["steps"][0]["result"]["warnings"]) and r["conclusions"]
+    assert next(c["params"]["variances"] for c in r["checks"] if c["params"]["response"] == "редкий") is None
+
+
 def test_every_code_has_text_in_every_language() -> None:
     i18n = (ROOT / "web/src/i18n.tsx").read_text(encoding="utf-8")
     panel = "".join((ROOT / "web/src" / f).read_text(encoding="utf-8") for f in ("AutopilotPanel.tsx", "TwoWayTables.tsx"))
@@ -181,6 +229,11 @@ def test_every_code_has_text_in_every_language() -> None:
         prefix = "ap.l." if "_limitations" in head else "ap.r." if any(w in head for w in ("_conclusions", "_by_level", "_main_effect")) else "ap.d."
         with_f = ("two_depends", "two_parallel", "two_main", "two_main_none")
         keys |= {f"{prefix}{c}{'_F' if c in with_f else ''}" for c in codes if c != "two_way"}
-    assert len(keys) > 25
+    batch = (ROOT / "core/autopilot_batch_two.py").read_text(encoding="utf-8")
+    for fn in re.split(r"\n(?=def )", batch):
+        prefix = {"_decisions": "ap.d.", "_conclusions": "ap.r."}.get(fn[4:fn.find("(")])
+        keys |= {f"{prefix}{c}" for c in re.findall(r'"(tb_\w+)"', fn) if prefix}
+    assert len(keys) > 30 and set(re.findall(r'"(tb_\w+)"', batch)) == {k[5:] for k in keys if ".tb_" in k}
+    keys.add("ap.plan.twoBatch")
     for key in sorted(keys):
         assert i18n.count(f'"{key}":') == 3, key

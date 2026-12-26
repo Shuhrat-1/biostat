@@ -1351,6 +1351,26 @@ const TEMPLATES: Record<string, Record<Lang, string>> = {
     en: `Scott–Knott relies on the model's common s²: it is available for the classical F and for blocks; the letters follow the test's procedure.`,
     pt: `O Scott–Knott assenta no s² comum do modelo: está disponível para o F clássico e para blocos; as letras seguem o procedimento do teste.`,
   },
+  batch_two_reml: {
+    ru: `Не каждое сочетание факторов есть в каждом блоке ровно один раз. Для этих откликов взята смешанная модель с теми же блоками: {responses}.`,
+    en: `Not every factor combination occurs exactly once in every block. These responses use a mixed model with the same blocks: {responses}.`,
+    pt: `Nem todas as combinações dos fatores ocorrem exatamente uma vez em cada bloco. Estas respostas usam um modelo misto com os mesmos blocos: {responses}.`,
+  },
+  batch_two_needs_f: {
+    ru: `Краскел–Уоллис не проверяет взаимодействие двух факторов. Посчитан F двухфакторной модели.`,
+    en: `Kruskal–Wallis does not test the interaction of two factors. The F of the two-factor model was computed.`,
+    pt: `O Kruskal–Wallis não testa a interação de dois fatores. Foi calculado o F do modelo com dois fatores.`,
+  },
+  batch_two_pairs: {
+    ru: `С двумя факторами буквы — по Тьюки, а не по Скотту–Нотту.`,
+    en: `With two factors the letters follow Tukey, not Scott–Knott.`,
+    pt: `Com dois fatores as letras seguem Tukey e não Scott–Knott.`,
+  },
+  batch_whole_needs_b: {
+    ru: `Крупные делянки не учтены: они нужны только вместе со вторым фактором.`,
+    en: `Whole plots were ignored: they matter only together with a second factor.`,
+    pt: `As parcelas principais foram ignoradas: só contam em conjunto com um segundo fator.`,
+  },
   batch_no_responses: {
     ru: `Нет числовых откликов для сравнения.`,
     en: `No numeric responses to compare.`,

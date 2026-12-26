@@ -26,7 +26,11 @@ const title: CSSProperties = { margin: "0.8rem 0 0.2rem", fontSize: "0.95rem" };
 const note: CSSProperties = { margin: "0.1rem 0 0.4rem", fontSize: "0.82rem", color: c.muted };
 const shortP = (p: number) => pText(p).replace(/^= /, "");
 
-export function TwoWayTables({ result }: { result: StatResult }) {
+export function TwoWayTables({ result, depends: known }: {
+  result: StatResult;
+  /** Взаимодействие уже решено снаружи: в сводной таблице — по P с поправкой на число откликов. */
+  depends?: boolean;
+}) {
   const t = useT();
   const tf = useTf();
   const p = result.parameters as unknown as { cell_means?: Cell[]; margins?: Margin[]; simple_effects?: Effect[]; alpha: number };
@@ -34,7 +38,7 @@ export function TwoWayTables({ result }: { result: StatResult }) {
   const [a, b] = p.margins;
   const at = new Map(p.cell_means.map((x) => [`${x.a}\u0000${x.b}`, x]));
   const effect = new Map((p.simple_effects ?? []).filter((e) => e.effect_of === a.factor && e.at === b.factor).map((e) => [e.level, e.p]));
-  const depends = Number(result.statistics.p_interaction) < p.alpha;
+  const depends = known ?? Number(result.statistics.p_interaction) < p.alpha;
   return (
     <>
       <h4 style={title}>{tf("two.cells", { a: a.factor, b: b.factor })}</h4>

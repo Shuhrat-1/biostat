@@ -509,6 +509,13 @@ BIOSTAT_RULES = [
           "ICC: with fewer than five raters whose means clearly differ, a warning says that the CI for ICC(A) is too narrow.",
           "ICC: com menos de cinco avaliadores cujas médias diferem claramente, um aviso diz que o IC do ICC(A) é estreito "
           "demais."),
+    _rule(["один набор из m проверок [BioStat]"],
+          "Сводная таблица с двумя факторами: P поправляется на число откликов отдельно для взаимодействия и для "
+          "каждого фактора. Это три разных вопроса, а не один набор проверок.",
+          "Summary table with two factors: P is adjusted for the number of responses separately for the interaction "
+          "and for each factor. These are three different questions, not one family of tests.",
+          "Tabela resumo com dois fatores: P é corrigido para o número de respostas em separado para a interação e "
+          "para cada fator. São três perguntas diferentes e não uma só família de testes."),
 ]
 
 

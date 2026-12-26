@@ -301,6 +301,8 @@ def _family_checks(ctx: Ctx, name: str, row: dict, pairs: list[dict], means: lis
     if means:
         out += [_vector(ctx, f"{name}, {ctx.t['adj_mean']}", {m["level"]: m["mean"] for m in means}, "f$m"),
                 _vector(ctx, f"{name}, {ctx.t['adj_mean']}, SE", {m["level"]: m["se"] for m in means}, "f$se", 1e-5)]
+    if not pairs:  # сводная таблица пар не хранит
+        return out
     a, b = [p["group1"] for p in pairs], [p["group2"] for p in pairs]
     return [*out, f"A <- {_vec(a)}; B <- {_vec(b)}", _vector(ctx, f"{name}, P (Tukey)", {f"{x}–{y}": p["p_adj"] for x, y, p in zip(a, b, pairs)},
                                                             "setNames(f$pair[cbind(A, B)], paste(A, B, sep = \"–\"))", tol=1e-3, p=True)]
@@ -370,6 +372,8 @@ def _simple(run: dict, ctx: Ctx) -> Lines:
 
 def _simple_pairs(pairs: list[dict], effect: str, name: str, ctx: Ctx) -> list[str]:
     """Тьюки–Крамер внутри одного простого эффекта."""
+    if not pairs:
+        return []
     names = [f"{r['group1']}–{r['group2']}" for r in pairs]
     return [_by(f"x${effect}").replace("k$y", "x$y"), f"A <- {_vec([r['group1'] for r in pairs])}; B <- {_vec([r['group2'] for r in pairs])}",
             "h <- unname(m[B] - m[A]); se <- unname(sqrt(s2 / 2 * (1 / n[A] + 1 / n[B]))); nm <- paste(A, B, sep = \"–\")",

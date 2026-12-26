@@ -653,9 +653,14 @@ CATALOG: list[MethodSpec] = [
         method="batch_group_comparison",
         label="Сравнение групп по многим откликам (сводная таблица)",
         group="Сравнение нескольких групп",
-        slots={"group": _FACTOR, "block": _FACTOR},
-        slot_labels={"group": "Колонка групп", "block": "Колонка блоков (необязательно)"},
-        optional_slots=("block",),
+        slots={"group": _FACTOR, "factor_b": _FACTOR, "block": _FACTOR, "whole_plot": _FACTOR},
+        slot_labels={
+            "group": "Колонка групп",
+            "factor_b": "Второй фактор (необязательно)",
+            "block": "Колонка блоков (необязательно)",
+            "whole_plot": "Фактор или номер крупных делянок (split-plot, необязательно)",
+        },
+        optional_slots=("factor_b", "block", "whole_plot"),
         params=[
             Param("responses", "Отклики через запятую (пусто — все числовые)", "text", ""),
             Param("test", "Тест", "select", "welch", options=["welch", "f", "kw"]),

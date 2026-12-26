@@ -115,7 +115,7 @@ function RunBox(props: AutopilotProps & { goal: Goal }) {
   const second = factors.includes(factorB) ? factorB : "";
   const placed = second && useBlock && prep?.block && [group, second].includes(whole) ? whole : "";
   const taken = [value, group, block, label, event, useBlock ? prep?.block : null];
-  const others = props.goal === "relate" || second ? [] : pickable(props.goal, props.table, taken);
+  const others = props.goal === "relate" ? [] : pickable(props.goal, props.table, [...taken, second]);
   // Многомерная цель: выбраны все, кроме снятых; сравнение групп: отмечены дополнительные.
   const picked = mv ? others.filter((x) => !dropped.includes(x)) : extra.filter((x) => others.includes(x));
   const pick = mv ? (next: string[]) => setDropped(others.filter((x) => !next.includes(x))) : setExtra;
@@ -312,7 +312,7 @@ function Report(props: AutopilotProps & { report: AutopilotReport }) {
       </Section>
       <Section n={4} title={t("ap.s.check")}>
         {batch ? <ResponseChecks report={report} /> : <Notes notes={report.checks} prefix="ap.c." />}
-        {(batch && !main.columns.block) || main.method.startsWith("welch") || main.method === "two_sample_t"
+        {(batch && !main.columns.block && !main.columns.factor_b) || main.method.startsWith("welch") || main.method === "two_sample_t"
           ? <p style={{ margin: "0.3rem 0 0", color: c.muted }}>{t("ap.c.welchNote")}</p> : null}
         {!batch && !mv && <StepPlots {...props} roles={two ? ["main"] : ["diagnostics", "companion"]} without={two ? MEANS_PLOTS : []} />}
       </Section>
@@ -416,7 +416,7 @@ function planText(report: AutopilotReport, tf: Tf): string {
   if (report.goal === "survival") return tf(cols.group ? "ap.plan.survival" : "ap.plan.survivalOne", { ...cols, alpha: report.options.alpha });
   if (report.goal === "agreement") return tf("ap.plan.agreement", { cols: (report.options.responses ?? []).map((x) => `«${x}»`).join(", ") });
   if (report.options.responses && report.options.responses.length > 1) {
-    return tf("ap.plan.batch", { ...cols, m: report.options.responses.length, alpha: report.options.alpha });
+    return tf(cols.factor_b ? "ap.plan.twoBatch" : "ap.plan.batch", { ...cols, m: report.options.responses.length, alpha: report.options.alpha });
   }
   const two = twoStep(report);
   if (two) return tf("ap.plan.two", { ...plainRoles(two.columns), alpha: report.options.alpha });
@@ -525,7 +525,7 @@ function limitTarget(note: ApNote, report: AutopilotReport): [string, Record<str
   if (note.code === "normality_many" && !note.params.blocks) {
     return [BATCH_METHOD, { test: "kw", responses: responses.join("\n") }, { group: cols.group }];
   }
-  if (note.code === "not_multivariate") {
+  if (note.code === "not_multivariate" && !report.steps[0].columns.factor_b) {
     return ["manova", { responses: responses.join("\n") }, { group: cols.group, block: cols.block }];
   }
   if (note.code === "control_dunnett") {

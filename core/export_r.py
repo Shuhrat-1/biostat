@@ -579,9 +579,36 @@ def _sk_check(r: dict, ctx: Ctx, cols: tuple[str, str, str | None], alpha: float
                               f"sk$group[[{_str(lv)}]]") for lv, letter in r["letters"].items()]
 
 
+def _batch_two(run: dict, ctx: Ctx) -> list[str] | None:
+    """Два фактора: каждый отклик — шаблон «Простых эффектов», затем p.adjust отдельно для A, B и A × B."""
+    par, c = run["result"]["parameters"], run["columns"]
+    rows = [r for r in par["two_rows"] if r["effects"]]
+    if not rows:
+        return None
+    lines, seen = [], set()
+    roles = {"factor_a": c["group"], **{k: c[k] for k in ("factor_b", "block", "whole_plot") if c.get(k)}}
+    for r in rows:
+        ctx.prefix = f"{r['response']}: "
+        one = DESIGNS["simple_effects"]({"columns": {"value": r["response"], **roles}, "params": {}, "result": r["detail"]}, ctx)
+        fresh = [x for x in one or [] if not ("function(" in x and "\n" in x and x in seen)]  # общие функции — один раз
+        seen.update(fresh)
+        lines += [f"# {r['response']}", *fresh]
+    ctx.prefix = ""
+    lines.append(f"# {ctx.t['batch_adj']}")
+    titles = {"a": c["group"], "b": c["factor_b"], "ab": ctx.t["interaction"]}
+    for effect, title in titles.items():
+        p = ", ".join(_num(r["effects"][effect]["p"]) for r in rows)
+        lines.append(f"padj <- p.adjust(c({p}), method = {_str(_P_ADJUST[par['correction']])})")
+        lines += [ctx.check_p(f"{r['response']}, {title}: P {ctx.t['adjusted']}", r["effects"][effect]["p_adj"], f"padj[{i}]")
+                  for i, r in enumerate(rows, start=1)]
+    return lines
+
+
 def _batch(run: dict, ctx: Ctx) -> list[str] | None:
     """Пакетный режим: тест каждого отклика, η² (ε²) и P с поправкой p.adjust на число откликов."""
     par, c = run["result"]["parameters"], run["columns"]
+    if par.get("two_rows"):
+        return _batch_two(run, ctx)
     rows = [r for r in par.get("rows") or [] if r.get("p") is not None]
     if not rows or par.get("correction") not in _P_ADJUST:
         return None

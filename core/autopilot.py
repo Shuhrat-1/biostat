@@ -271,12 +271,17 @@ def run(table: Any, goal: str, roles: dict[str, str], options: dict | None = Non
         roles = roles | {"factor_b": opts["factor_b"]}
         reason = fallback(table, roles, opts)
         if reason is None:
-            return run_two(table, roles, opts, keep)
+            from core.autopilot_batch_two import run_batch_two
+
+            many = [r for r in responses_of(roles, opts) if r != opts["factor_b"]]
+            return (run_batch_two if len(many) > 1 else run_two)(table, roles, opts, keep)
         if reason["code"] == "two_single":  # второй фактор — блок: его разброс уходит из ошибки
             roles = roles | {"block": opts["factor_b"]}
             opts = opts | {"use_block": True}
     if goal == "compare" and len(responses_of(roles, opts)) > 1:
-        return _run_batch(table, roles, opts, keep)
+        report = _run_batch(table, roles, opts, keep)
+        extra = {"decisions": [reason] if reason else [], "limitations": _not_adjusted(reason, roles)}
+        return report | {k: notes + report[k] for k, notes in extra.items()}
     steps, decisions = plan_compare(table, roles, opts) if goal == "compare" else plan_relate(table, roles)
     done = [_execute(table, step, opts["alpha"], keep) for step in steps]
     fired = _fired(table, _plain_roles(steps[0].columns))
@@ -371,17 +376,20 @@ def _batch_conclusions(res: dict, alpha: float) -> list[dict]:
     return out
 
 
+def _doubts(checks: list[dict], alpha: float, blocks: bool) -> list[dict]:
+    """Отклики с сомнением в нормальности и с выбросами; blocks — Краскел–Уоллис вместо метода не предлагается."""
+    params, out = [c["params"] for c in checks], []
+    doubt = [p["response"] for p in params if (p["normality"] or 1) < alpha]
+    if doubt:
+        out.append(_note("normality_many", k=len(doubt), m=len(checks), responses=", ".join(doubt), blocks=blocks))
+    outl = [f"{p['response']} ({p['outliers']})" for p in params if p["outliers"]]
+    return out + ([_note("outliers_many", responses=", ".join(outl))] if outl else [])
+
+
 def _batch_limitations(done: list[dict], checks: list[dict], fired: list[dict], opts: dict) -> list[dict]:
     """Не совместный анализ; сомнения в нормальности и выбросы по откликам; Даннета в таблице нет."""
-    alpha, m = opts["alpha"], len(checks)
-    out = [*_df_notes(done[1:]), _note("not_multivariate", m=m)]
-    doubt = [c["params"]["response"] for c in checks if (c["params"]["normality"] or 1) < alpha]
-    if doubt:
-        out.append(_note("normality_many", k=len(doubt), m=m, responses=", ".join(doubt),
-                         blocks=bool(done[0]["columns"].get("block"))))
-    outl = [f"{c['params']['response']} ({c['params']['outliers']})" for c in checks if c["params"]["outliers"]]
-    if outl:
-        out.append(_note("outliers_many", responses=", ".join(outl)))
+    out = [*_df_notes(done[1:]), _note("not_multivariate", m=len(checks)),
+           *_doubts(checks, opts["alpha"], blocks=bool(done[0]["columns"].get("block")))]
     control = next((s["message"]["params"]["lv"] for s in fired if s["id"] == "B2.4"), None)
     if control and opts["comparisons"] == "control":
         out.append(_note("control_batch", control=control))
@@ -546,7 +554,8 @@ def _limitations(goal: str, done: list[dict], fired: list[dict], opts: dict, fac
 def _residual_df(done: list[dict]) -> float | None:
     for d in done:
         if d["method"] == "mixed_model" and d["result"]["parameters"].get("marginal"):
-            return round(d["result"]["parameters"]["marginal"][0]["ddf"], 1)
+            ddf = d["result"]["parameters"]["marginal"][0]["ddf"]
+            return None if ddf is None else round(ddf, 1)
         st = d["result"].get("statistics") or {}
         for key in ("df_resid", "df_within"):
             if key in st and d["method"] != "welch_anova":

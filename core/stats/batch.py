@@ -2,7 +2,8 @@
 
 Каждый отклик считается уже сверенным методом сайта (ANOVA Уэлча, классический ANOVA,
 Краскел–Уоллис, ANOVA с блоками); пакетный режим только собирает строки и поправляет P на
-число откликов (Холм по умолчанию; Бонферрони; FDR Бенджамини–Хохберга).
+число откликов (Холм по умолчанию; Бонферрони; FDR Бенджамини–Хохберга). Со вторым фактором строки
+собирает core/stats/batch_two.py.
 
 Это не совместный анализ откликов: корреляции между откликами не учитываются (MANOVA —
 отдельный метод).
@@ -17,6 +18,7 @@ from statsmodels.stats.multitest import multipletests
 
 from core.numtext import split_names
 from core.report.schema import Severity, StatResult
+from core.stats.batch_two import two_factor_rows
 from core.stats.block_layout import block_layout, mixed_columns
 
 TESTS = {  # тест → (метод, модуль, вид вызова, метод букв или None)
@@ -31,15 +33,21 @@ CORRECTIONS = {"holm": "holm", "bonferroni": "bonferroni", "fdr": "fdr_bh"}
 
 def batch_group_comparison(table: Any, group: str, block: str | None = None, responses: str = "",
                            test: str = "welch", correction: str = "holm",
-                           alpha: float = 0.05, grouping: str = "pairs") -> StatResult:
+                           alpha: float = 0.05, grouping: str = "pairs", factor_b: str | None = None,
+                           whole_plot: str | None = None) -> StatResult:
     """Сравнение групп по каждому отклику; P с поправкой, η² (ε² у Краскела–Уоллиса), буквы."""
     result = StatResult(method="batch_group_comparison")
     if test not in ("welch", "f", "kw") or correction not in CORRECTIONS or grouping not in ("pairs", "scott_knott"):
         raise ValueError("test ∈ welch, f, kw; correction ∈ holm, bonferroni, fdr; grouping ∈ pairs, scott_knott")
-    names = _responses(table, responses, {group, block})
+    names = _responses(table, responses, {group, block, factor_b, whole_plot})
     if not names:
         result.add_warning("batch_no_responses", "Нет числовых откликов для сравнения.", Severity.ERROR)
         return result
+    if factor_b:
+        return _two_factors(table, names, {"group": group, "factor_b": factor_b, "block": block, "whole_plot": whole_plot},
+                            (test, correction, grouping), alpha, result)
+    if whole_plot:
+        result.add_warning("batch_whole_needs_b", "Крупные делянки учитываются только вместе со вторым фактором.", Severity.WARNING)
     key = "rcbd" if block else test
     sk = grouping == "scott_knott" and key in ("f", "rcbd")  # Скотт–Нотт берёт общий s² модели
     if grouping == "scott_knott" and not sk:
@@ -58,6 +66,20 @@ def batch_group_comparison(table: Any, group: str, block: str | None = None, res
                                                              and r["p_adj"] < alpha)})
     result.n = max((r["n"] for r in rows if r["n"]), default=0)
     _notes(result, key, rows)
+    return result
+
+
+def _two_factors(table: Any, names: list[str], roles: dict, chosen: tuple[str, str, str], alpha: float,
+                 result: StatResult) -> StatResult:
+    """Второй фактор: тест один — F модели «A × B»; выбранные Краскел–Уоллис и Скотт–Нотт здесь не работают."""
+    test, correction, grouping = chosen
+    result.parameters.update({"correction": correction, "grouping": "pairs"})
+    if test == "kw":
+        result.add_warning("batch_two_needs_f", "Краскел–Уоллис не проверяет взаимодействие двух факторов: посчитан F.",
+                           Severity.WARNING)
+    if grouping == "scott_knott":
+        result.add_warning("batch_two_pairs", "С двумя факторами буквы — по Тьюки, а не по Скотту–Нотту.", Severity.INFO)
+    two_factor_rows(table, names, roles, CORRECTIONS[correction], alpha, result)
     return result
 
 

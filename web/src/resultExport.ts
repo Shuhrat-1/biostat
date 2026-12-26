@@ -8,6 +8,7 @@
  */
 
 import { batchExportRows } from "./BatchTable";
+import { twoBatchSections, twoRows } from "./TwoBatchTable";
 import { alphaOf, conclusionLine } from "./conclusion";
 import { messageTemplate } from "./coreMessages";
 import { csvFile } from "./escape";
@@ -142,6 +143,7 @@ export function resultSections(result: StatResult, t: T, lang: Lang, methodLabel
     out.push({ title: t("export.anova"), rows: rowsTable(rows, lang) });
   }
   if (result.method === "batch_group_comparison") {
+    if (twoRows(result)) return [...out, ...twoBatchSections(result, t)];
     return [...out, { title: t("batch.export"), rows: batchExportRows(result, t) }];
   }
   for (const [k, v] of Object.entries(params)) {

@@ -107,7 +107,8 @@ def _summary(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> Sta
 
 def _batch(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:
     # Одна группировка × много откликов: метод сам берёт колонки откликов из таблицы.
-    return fn(table, cols["group"], cols.get("block"), **kw)
+    more = {k: cols[k] for k in ("factor_b", "whole_plot") if cols.get(k)}
+    return fn(table, cols["group"], cols.get("block"), **more, **kw)
 
 
 def _multivariate(fn: Callable, table: Any, cols: dict, kw: dict, method: str) -> StatResult:

@@ -123,14 +123,14 @@ def test_front_texts_messages_and_methods_exist() -> None:
     from core.validation.catalog import CATALOG
 
     i18n = (WEB / "i18n.tsx").read_text(encoding="utf-8")
-    src = (WEB / "BatchTable.tsx").read_text(encoding="utf-8")
-    keys = set(re.findall(r't\("([\w.]+)"\)', src)) | {"batch.export", "param.responses", "param.responsesAll"}
+    src = "".join((WEB / f).read_text(encoding="utf-8") for f in ("BatchTable.tsx", "TwoBatchTable.tsx"))
+    keys = set(re.findall(r'\btf?\("([\w.]+)"', src)) | {"batch.export", "param.responses", "param.responsesAll"}
     keys |= {f"batch.{k}.{v}" for k, vs in {"stat": ("welch", "f", "kw", "rcbd"),
                                              "corr": ("holm", "bonferroni", "fdr"),
                                              "letters": ("welch", "f", "rcbd")}.items() for v in vs}
     assert all(i18n.count(f'"{k}": ') == 3 for k in keys), [k for k in keys if i18n.count(f'"{k}": ') != 3]
     messages = (WEB / "coreMessages.tsx").read_text(encoding="utf-8")
-    batch_src = (ROOT / "core" / "stats" / "batch.py").read_text(encoding="utf-8")
+    batch_src = "".join((ROOT / "core" / "stats" / f).read_text(encoding="utf-8") for f in ("batch.py", "batch_two.py"))
     assert all(f"  {code}: {{" in messages for code in set(re.findall(r'add_warning\("(batch_\w+)"', batch_src)))
     single = dict(re.findall(r'(\w+): "(\w+)"', src[src.index("BATCH_SINGLE"):src.index("};", src.index("BATCH_SINGLE"))]))
     from core.stats.batch import TESTS
@@ -160,3 +160,71 @@ def test_letters_agree_with_the_pairwise_p_of_their_method(test: str, method: st
             shared += share
             assert share == (c["p_adj"] >= 0.05), (row["response"], c)
     assert shared  # в данных есть и неразличимые пары, не только «все разные»
+
+
+# --- Второй фактор ------------------------------------------------------------------------------------
+
+TWO = {"group": "сорт", "factor_b": "доза", "block": "блок"}
+
+
+def _trial(lost: tuple[int, ...] = (), skip: tuple[str, int] | None = None) -> object:
+    """Сорт × доза в 4 блоках: у «урожая» взаимодействие, у «высоты» только сорт, «влажность» — шум."""
+    rng, lines = np.random.default_rng(11), ["блок\tсорт\tдоза\tурожай\tвысота\tвлажность"]
+    for b in range(4):
+        for i, sort in enumerate("АБВ"):
+            for j, dose in enumerate((0, 60, 120)):
+                y = 4 + 0.2 * b + 0.8 * i * j + rng.normal(0, 0.3)
+                gone = len(lines) in lost
+                if skip != (sort, dose):
+                    lines.append(f"Б{b}\t{sort}\t{dose}\t{'NA' if gone else round(y, 3)}\t{80 + 6 * i + rng.normal():.2f}"
+                                 f"\t{14 + rng.normal():.2f}")
+    return parse_file("\n".join(lines).encode())
+
+
+def _simple(table: object, value: str, **extra: str) -> dict:
+    cols = {"value": value, "factor_a": "сорт", "factor_b": "доза", **extra}
+    return run_method(table, "simple_effects", cols, {}, module="core.stats.simple_effects", kind="structured").to_dict()
+
+
+def test_two_factor_rows_repeat_simple_effects_and_adjust_each_question_apart() -> None:
+    table = _trial()
+    rows = _batch(table, TWO)["parameters"]["two_rows"]
+    assert [r["response"] for r in rows] == ["урожай", "высота", "влажность"]
+    for r in rows:
+        one = _simple(table, r["response"], block="блок")
+        a, b = one["parameters"]["margins"]
+        assert [r["effects"][e]["F"] for e in ("a", "b", "ab")] == pytest.approx([a["F"], b["F"], one["statistics"]["F_interaction"]])
+        assert r["effects"]["ab"]["p"] == pytest.approx(one["statistics"]["p_interaction"])
+        assert r["detail"]["parameters"]["cell_means"] == one["parameters"]["cell_means"]
+    for e in ("a", "b", "ab"):
+        assert [r["effects"][e]["p_adj"] for r in rows] == pytest.approx(_holm([r["effects"][e]["p"] for r in rows]))
+    counts = _batch(table, TWO)["statistics"]
+    assert (counts["n_significant_ab"], counts["n_significant_a"], counts["n_significant_b"]) == (1, 2, 1)
+
+
+def test_two_factor_notes_lost_plot_absent_combination_and_unsuitable_choices() -> None:
+    codes = lambda res: {w["code"]: w["params"] for w in res["warnings"]}  # noqa: E731
+    lost = _batch(_trial(lost=(5,)), TWO)
+    assert codes(lost)["batch_two_reml"] == {"responses": "урожай"}
+    assert lost["parameters"]["two_rows"][0]["detail"]["parameters"]["error"] == "reml"
+    empty = _batch(_trial(skip=("Б", 60)), TWO)
+    assert codes(empty)["batch_response_failed"]["response"] == "влажность"
+    assert [r["effects"] for r in empty["parameters"]["two_rows"]] == [None] * 3
+    asked = codes(_batch(_trial(), TWO, test="kw", grouping="scott_knott"))
+    assert {"batch_two_needs_f", "batch_two_pairs"} <= set(asked)
+    alone = _batch(_trial(), {"group": "сорт", "whole_plot": "сорт"})
+    assert "batch_whole_needs_b" in codes(alone) and "rows" in alone["parameters"]
+
+
+@pytest.mark.parametrize("extra, lost", [({}, ()), ({}, (5,)), ({"whole_plot": "сорт"}, ())])
+def test_two_factor_r_script_names_every_response_and_defines_functions_once(extra: dict, lost: tuple) -> None:
+    from core.export_r import r_script
+
+    step = {"method": "batch_group_comparison", "columns": TWO | extra, "params": {}}
+    table = _trial(lost)
+    step["result"] = _batch(table, step["columns"])
+    text = r_script(table, None, [step], {}, "ru")
+    assert "нет шаблона" not in text and "None" not in text
+    assert all(f'"{r}: ' in text for r in ("урожай", "высота", "влажность")) and text.count("p.adjust(c(") == 3
+    defined = [line.split(" <- ")[0] for line in text.split("\n") if " <- function(" in line and not line.startswith(" ")]
+    assert len(defined) == len(set(defined))

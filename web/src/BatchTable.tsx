@@ -8,6 +8,7 @@
 import type { ColumnSelection, StatResult } from "./pyodide/bridge";
 import { useT } from "./i18n";
 import { c, s } from "./styles";
+import { TwoBatchTable, twoRows } from "./TwoBatchTable";
 
 export interface BatchRow {
   response: string;
@@ -79,7 +80,15 @@ export function batchExportRows(result: StatResult, t: (k: string) => string): (
     ...levels.map((lv) => r.letters?.[lv] ?? ""), v(r.stat), v(r.df1), v(r.df2), v(r.p), v(r.p_adj), v(r.effect)])];
 }
 
-export function BatchTable({ result, onOpenMethod }: {
+/** Сводная таблица: со вторым фактором — своя (взаимодействие и оба фактора). */
+export function BatchTable(props: {
+  result: StatResult;
+  onOpenMethod?: (method: string, columns: ColumnSelection) => void;
+}) {
+  return twoRows(props.result) ? <TwoBatchTable {...props} /> : <OneFactorTable {...props} />;
+}
+
+function OneFactorTable({ result, onOpenMethod }: {
   result: StatResult;
   /** Отклик подробно: форма метода для одного отклика с теми же группами (и блоками). */
   onOpenMethod?: (method: string, columns: ColumnSelection) => void;

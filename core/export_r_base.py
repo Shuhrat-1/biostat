@@ -13,15 +13,16 @@ class Ctx:
 
     def __init__(self, k: int, lang: str) -> None:
         self.k, self.t, self.packages = k, RT[lang], set()
+        self.prefix = ""  # отклик сводной таблицы: стоит перед названием каждой величины
         self.levels: dict[str, list[str]] = {}  # уровни категорий файла в порядке сайта
 
     def check(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
         note_arg = f", note = {_str(note)}" if note else ""
-        return f"check({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
+        return f"check({self.k}, {_str(self.prefix + what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
 
     def check_p(self, what: str, biostat: Any, r_expr: str, tol: float = 1e-6, note: str = "") -> str:
         note_arg = f", note = {_str(note)}" if note else ""
-        return f"check_p({self.k}, {_str(what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
+        return f"check_p({self.k}, {_str(self.prefix + what)}, {_num(biostat)}, {r_expr}, tol = {tol:g}{note_arg})"
 
 
 def _str(text: str) -> str:
@@ -77,5 +78,5 @@ def _vector(ctx: Ctx, what: str, values: dict, r: str, tol: float | dict[str, fl
         return ""  # все числа скрыты на сайте — сверять нечего
     bound = _named(tol) if isinstance(tol, dict) else f"{tol:g}"
     extra = (f", tol = {bound}" if tol != 1e-6 else "") + (", fun = check_p" if p else "")
-    head = f"{what}: " if what else ""
+    head = ctx.prefix + (f"{what}: " if what else "")
     return f"check_all({ctx.k}, {_str(head)}, {_named(values)}, {r}{extra})"
