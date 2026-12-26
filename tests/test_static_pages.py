@@ -112,8 +112,10 @@ def test_only_the_language_is_stored_and_nothing_is_sent() -> None:
     for api in ("document.cookie", "sessionStorage", "indexedDB", "serviceWorker", "sendBeacon",
                 "XMLHttpRequest"):
         assert api not in src, api
-    # только свой сайт: core.zip и — при переходе со страницы метода (?method=, L1) — /methods.json
-    assert src.count("fetch(") == 2 and "await fetch(coreUrl)" in src and 'await fetch("/methods.json")' in src
+    # только свой сайт: core.zip, при переходе со страницы метода (?method=, L1) — /methods.json,
+    # на служебной странице /selfcheck/ — архив эталонов
+    assert src.count("fetch(") == 3 and "await fetch(coreUrl)" in src and 'await fetch("/methods.json")' in src
+    assert "await fetch(`/selfcheck/selfcheck.zip?v=${__SELFCHECK_VERSION__}`)" in src
 
 
 def test_eleven_package_files_come_from_jsdelivr() -> None:

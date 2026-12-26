@@ -67,4 +67,4 @@ def test_the_core_address_changes_with_its_content() -> None:
     runtime = (WEB / "src" / "pyodide" / "runtime.ts").read_text(encoding="utf-8")
     config = (WEB / "vite.config.ts").read_text(encoding="utf-8")
     assert re.findall(r"/core/core\.zip[^`\"]*", runtime) == ["/core/core.zip?v=${__CORE_VERSION__}"]
-    assert "__CORE_VERSION__: JSON.stringify(coreVersion())" in config and "public/core/core.zip" in config
+    assert "__CORE_VERSION__: JSON.stringify(coreVersion())" in config and 'fileVersion("core/core.zip")' in config
