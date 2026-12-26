@@ -122,6 +122,51 @@ def test_pairs_with_a_group_of_zeros_match_the_closed_form() -> None:
     assert few.params == {"pairs": "b − a", "min": 5}
 
 
+def test_se_of_ordinary_groups_is_exact_next_to_a_group_of_zeros() -> None:
+    """Почти вырожденная информация портила и конечные SE: 0.4459 на Linux, 0.4472 на Windows вместо 1/√5."""
+    from core.stats.counts import count_regression
+    from core.stats.glm import glm_analysis
+
+    counts, group = [0, 0, 0, 0, 1, 2, 0, 2, 5, 7, 6, 3], [g for g in "zab" for _ in range(4)]
+    totals = {"a": 5, "b": 21}
+    for result in (count_regression(counts, factor_a=group, model="poisson"),
+                   glm_analysis(counts, factor_a=group, distribution="poisson", dispersion_method="fixed")):
+        levels = {p["level"]: p for p in result.parameters["factor_predictions"]}
+        for name, total in totals.items():
+            assert levels[name]["se"] == pytest.approx(total ** -0.5, rel=1e-9)
+        pair = next(c for c in result.parameters["comparisons"] if c["pair"] == "b − a")
+        assert pair["se"] == pytest.approx((1 / 5 + 1 / 21) ** 0.5, rel=1e-9)
+
+
+@pytest.mark.parametrize("model", ["poisson", "negbin", "zip"])
+def test_a_group_of_zeros_does_not_change_the_rest_of_a_count_model(model: str) -> None:
+    """Группа нулей ничего не говорит о других группах: их SE те же, что без неё, и от порядка строк не зависят."""
+    from core.stats.counts import count_regression
+
+    rng = np.random.default_rng(4)
+    rest = [int(v) for v in rng.negative_binomial(1.2, 1.2 / (1.2 + np.repeat([3.0, 8.0], 20)))]
+    group = ["a"] * 20 + ["b"] * 20
+    turn = rng.permutation(50)
+    values, names = np.array([0] * 10 + rest), np.array(["z"] * 10 + group)
+    runs = [count_regression(rest, factor_a=group, model=model),
+            count_regression(values.tolist(), factor_a=names.tolist(), model=model),
+            count_regression(values[turn].tolist(), factor_a=names[turn].tolist(), model=model)]
+    se = [next(c["se"] for c in r.parameters["comparisons"] if c["pair"] == "b − a") for r in runs]
+    assert se == pytest.approx([se[0]] * 3, rel=1e-5)
+
+
+def test_ld50_of_a_group_of_zeros_is_empty() -> None:
+    from core.stats.glm import glm_analysis
+
+    dose = [1.0, 2.0, 3.0, 4.0] * 3
+    dead = [0] * 4 + [2, 6, 13, 18] + [5, 11, 16, 19]
+    result = glm_analysis(dead, factor_a=[g for g in "zab" for _ in range(4)], covariate=dose, trials=[20.0] * 12,
+                          dose_for_p="0.5", x_predict="2", interactions="no")
+    doses = {d["group"]: d["dose"] for d in result.parameters["doses"]}
+    assert doses["z"] is None and 1 < doses["b"] < doses["a"] < 4
+    assert "curve" not in result.parameters and result.parameters["predictions"][0]["natural"] is None
+
+
 def test_infinity_minus_infinity_is_not_called_equal() -> None:
     """Доза, усреднённая по вариантам, один из которых — одни нули: P = 1 скрыл бы явное различие доз."""
     from core.stats.glm import glm_analysis
@@ -134,6 +179,10 @@ def test_infinity_minus_infinity_is_not_called_equal() -> None:
     zeros = next(v for (f, p), v in pairs.items() if f == "A.B" and p.count("a ×") == 2)
     assert doses["p"] is None and doses["statistic"] is None
     assert zeros["p"] == 1 and zeros["statistic"] == 0
+    means = {p["level"]: p for p in result.parameters["factor_predictions"]}
+    assert means["low"]["natural"] is None and means["a"]["natural"] == 0  # обратное от «среднего с −∞» — шум итераций
+    assert means["low"]["mean_after"] == pytest.approx(24 / 180)
+    assert next(w for w in result.warnings if w.code == "estimate_unbounded").params["terms"].startswith("a, a ×")
     additive = glm_analysis(dead, factor_a=treat, factor_b=dose, trials=[20.0] * 18, interactions="no")
     dose_pair = next(c for c in additive.parameters["comparisons"] if c["factor"] == "B")
     assert dose_pair["p"] < 1e-10 and dose_pair["se"] is not None

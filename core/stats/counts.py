@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy import optimize, stats
+from scipy.linalg import block_diag
 from statsmodels.discrete.count_model import (
     ZeroInflatedNegativeBinomialP,
     ZeroInflatedPoisson,
@@ -44,7 +45,7 @@ from core.stats.glm import (
 )
 from core.stats.mixed import fixed_design
 from core.stats.regression_checks import _transform_column
-from core.stats.unbounded import find_unbounded, hide_unbounded
+from core.stats.unbounded import find_unbounded, finite_plane, hide_unbounded, on_plane, rows_at_limit
 
 COUNT_MODELS = ("negbin", "zip", "zinb", "poisson")
 _FIXED = {"phi": 1.0, "estimated": False}
@@ -95,7 +96,11 @@ def _ml_fit(model_name: str, y: np.ndarray, x: np.ndarray, offset: np.ndarray | 
         res = _optimize(model_name, y, z, {"offset": offset} if offset is not None else {}, start)
     raw, p = np.asarray(res.params), x.shape[1]
     try:
-        cov = _zip_covariance(res) if model_name == "zip" else np.asarray(res.cov_params())
+        plane = _finite_parameters(model_name, res, y, z, offset)
+        if model_name == "zip":
+            cov = _zip_covariance(res, plane)
+        else:
+            cov = np.asarray(res.cov_params()) if plane is None else on_plane(-np.asarray(res.model.hessian(raw)), plane)
         ok = bool(np.all(np.isfinite(np.diag(cov))) and np.all(np.diag(cov) >= 0))
     except (ValueError, np.linalg.LinAlgError):
         cov, ok = np.full((raw.size, raw.size), np.nan), False
@@ -109,18 +114,35 @@ def _ml_fit(model_name: str, y: np.ndarray, x: np.ndarray, offset: np.ndarray | 
             "infl": infl, "p": p, "converged": converged}
 
 
-def _zip_covariance(res: object) -> np.ndarray:
+def _finite_parameters(name: str, res: object, y: np.ndarray, x: np.ndarray, offset: np.ndarray | None) -> np.ndarray | None:
+    """Направления с конечной оценкой среди всех параметров (логит π, среднее, α); None — конечны все."""
+    raw, infl = np.asarray(res.params), 1 if name in ("zip", "zinb") else 0
+    p = x.shape[1]
+    mean = np.exp(x @ raw[infl:infl + p] + (0.0 if offset is None else offset))
+    plane = finite_plane(x, rows_at_limit(y, None, mean, "log"))
+    if plane is None:
+        return None
+    return block_diag(np.eye(infl), plane, np.eye(raw.size - infl - p))
+
+
+def _zip_covariance(res: object, plane: np.ndarray | None = None) -> np.ndarray:
     """Обратная наблюдаемая информация по разностям точного градиента.
 
     Гессиан ZeroInflatedPoisson в statsmodels приближённый: SE занижены на 0.1–0.4 % (сверка с R,
     22.12.2026). Шаг — доля SE; план ортонормирован, поэтому сдвиги по параметрам почти независимы.
     """
-    params, step = np.asarray(res.params), 1e-3 * np.sqrt(np.abs(np.diag(np.asarray(res.cov_params()))))
+    params = np.asarray(res.params)
+    if plane is None:
+        plane, rough = np.eye(params.size), np.asarray(res.cov_params())
+    else:
+        rough = np.linalg.inv(-plane.T @ np.asarray(res.model.hessian(params)) @ plane)
+    step = 1e-3 * np.sqrt(np.abs(np.diag(rough)))
     if not np.all(np.isfinite(step) & (step > 0)):
-        return np.asarray(res.cov_params())
-    columns = [(res.model.score(params + h) - res.model.score(params - h)) / (2 * s) for h, s in zip(np.diag(step), step)]
+        return plane @ rough @ plane.T
+    columns = [plane.T @ (res.model.score(params + s * d) - res.model.score(params - s * d)) / (2 * s)
+               for d, s in zip(plane.T, step)]
     hessian = np.column_stack(columns)
-    return np.linalg.inv(-(hessian + hessian.T) / 2)
+    return plane @ np.linalg.inv(-(hessian + hessian.T) / 2) @ plane.T
 
 
 def _at_maximum(res: object, cov: np.ndarray) -> bool:

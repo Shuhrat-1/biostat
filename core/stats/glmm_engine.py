@@ -29,11 +29,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy import optimize, sparse, special, stats
+from scipy.linalg import block_diag
 
 from core.stats.basis import orthonormal
 from core.stats.glmm_gradient import gradient
 from core.stats.glmm_levels import Levels, Penalised
 from core.stats.glmm_links import constant, derivatives, loglik
+from core.stats.unbounded import finite_plane, rows_at_limit
 
 _LINKS = ("logit", "probit", "cloglog", "log")
 _PIRLS_ITER = 60
@@ -344,16 +346,25 @@ def fit_glmm(d: GLMMData, beta0: np.ndarray, n_agq: int = 1,
             "b": final["lam"] * final["u"]}
 
 
-def conditional_covariance(d: GLMMData, fit: dict) -> np.ndarray:
-    """Var(β̂) из обращённой информации (β, u) в моде при фиксированных θ (RX в lme4)."""
-    return np.linalg.pinv(schur(d, fit["mode"]))
+def conditional_covariance(d: GLMMData, fit: dict, plane: np.ndarray) -> np.ndarray:
+    """Var(γ̂), β = plane·γ, из обращённой информации (β, u) в моде при фиксированных θ (RX в lme4)."""
+    return np.linalg.pinv(plane.T @ schur(d, fit["mode"]) @ plane)
 
 
-def hessian_covariance(d: GLMMData, fit: dict) -> np.ndarray:
-    """Ковариация (θ, β) = 2·H⁻¹, H — гессиан −2ℓ (как use.hessian в lme4)."""
+def hessian_covariance(d: GLMMData, fit: dict, plane: np.ndarray) -> np.ndarray:
+    """Ковариация (θ, γ) = 2·H⁻¹, H — гессиан −2ℓ (как use.hessian в lme4), β = plane·γ."""
     state = {"u": fit["u"]}
     curvature = _curvature(lambda p: value_and_gradient(d, p, fit["n_agq"], state)[1], np.r_[fit["theta"], fit["beta"]])
+    wide = block_diag(np.eye(len(fit["theta"])), plane)
+    curvature = wide.T @ curvature @ wide
     return 2 * np.linalg.pinv(curvature) if np.all(np.isfinite(curvature)) else np.full(curvature.shape, np.nan)
+
+
+def _plane(d: GLMMData, beta: np.ndarray) -> np.ndarray:
+    """Направления β с конечной оценкой: все, если нет группы из одних нулей или одних успехов."""
+    mean = inverse_link(d.x @ beta + d.offset, d.link)[0]
+    plane = finite_plane(d.x, rows_at_limit(d.y, None if d.link == "log" else d.m, mean, d.link))
+    return np.eye(beta.size) if plane is None else plane
 
 
 def fit_scaled(d: GLMMData, beta0: np.ndarray, n_agq: int = 1) -> dict:
@@ -362,12 +373,13 @@ def fit_scaled(d: GLMMData, beta0: np.ndarray, n_agq: int = 1) -> dict:
     ds = GLMMData(d.y, d.m, xs, d.z, d.groups, d.family, d.link, d.offset)
     fit = fit_glmm(ds, np.linalg.solve(m, beta0), n_agq)
     k = len(d.groups)
-    cov, conditional = hessian_covariance(ds, fit), conditional_covariance(ds, fit)
+    plane = _plane(ds, fit["beta"])
+    cov, conditional = hessian_covariance(ds, fit, plane), conditional_covariance(ds, fit, plane)
     hessian_ok = bool(np.all(np.isfinite(cov)) and np.linalg.eigvalsh(cov[k:, k:])[0] > 0)
     if not hessian_ok:  # как lme4: вместо негодного численного гессиана — ковариация при фиксированных θ
         cov = np.zeros_like(cov)
         cov[k:, k:] = conditional
-    t = np.zeros((k + m.shape[0],) * 2)
-    t[:k, :k], t[k:, k:] = np.eye(k), m
+    back = m @ plane
+    t = block_diag(np.eye(k), back)
     return {**fit, "beta": m @ fit["beta"], "cov": t @ cov @ t.T,
-            "cov_conditional": m @ conditional @ m.T, "hessian_ok": hessian_ok, "data": ds}
+            "cov_conditional": back @ conditional @ back.T, "hessian_ok": hessian_ok, "data": ds}

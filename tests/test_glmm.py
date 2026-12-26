@@ -379,7 +379,7 @@ def test_noncanonical_links_match_direct_maximisation(link: str, m2ll: float, va
 def test_a_bad_hessian_falls_back_to_fixed_variances(monkeypatch: pytest.MonkeyPatch) -> None:
     from core.stats import glmm_engine
 
-    monkeypatch.setattr(glmm_engine, "hessian_covariance", lambda d, fit: -np.eye(len(fit["theta"]) + len(fit["beta"])))
+    monkeypatch.setattr(glmm_engine, "hessian_covariance", lambda d, fit, plane: -np.eye(len(fit["theta"]) + len(fit["beta"])))
     result = _farm_model("logit")
     assert "glmm_hessian" in {w["code"] for w in result["warnings"]}
     assert all(r["se"] > 0 for r in result["parameters"]["parameter_tests"])

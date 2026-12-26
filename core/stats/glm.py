@@ -43,7 +43,18 @@ from core.stats.guards import refuse_constant
 from core.stats.label_response import label_values, merge_notes
 from core.stats.mixed import _column_label, fixed_design
 from core.stats.regression_checks import _transform_column
-from core.stats.unbounded import Unbounded, at_limit, comparable, find_unbounded, hide, hide_unbounded
+from core.stats.unbounded import (
+    Unbounded,
+    at_limit,
+    comparable,
+    find_unbounded,
+    finite_plane,
+    hide,
+    hide_unbounded,
+    on_plane,
+    rows_at_limit,
+    unbounded,
+)
 
 LINKS = {"binomial": ("logit", "probit", "cloglog"), "poisson": ("log",),
          "gamma": ("log", "inverse", "identity"),
@@ -88,10 +99,23 @@ def glm_fit(frame: pd.DataFrame, x: np.ndarray, family: sm.families.Family) -> d
     # (X′WX)⁻¹ без масштаба: у гаммы и Твиди statsmodels уже умножает cov_params на φ̂,
     # а φ здесь задаёт dispersion() — иначе SE умножились бы на √φ дважды.
     return {"res": res, "beta": beta,
-            "cov1": back @ np.asarray(res.normalized_cov_params) @ back.T,
+            "cov1": back @ _unit_covariance(frame, q, family, res) @ back.T,
             "deviance": float(res.deviance), "pearson": float(res.pearson_chi2),
             "df": len(y) - x.shape[1], "x": x, "eta": eta,
             "mu": np.asarray(res.fittedvalues) * scale, "converged": bool(res.converged)}
+
+
+def _unit_covariance(frame: pd.DataFrame, x: np.ndarray, family: sm.families.Family, res: object) -> np.ndarray:
+    """(X′WX)⁻¹; при бесконечных оценках — только по конечным направлениям."""
+    mean, link = np.asarray(res.fittedvalues, dtype=float), family.link
+    m = frame["m"].to_numpy(float) if "m" in frame else None
+    plane = finite_plane(x, rows_at_limit(frame["y"].to_numpy(float), m, mean, type(link).__name__.lower()))
+    if plane is None:
+        return np.asarray(res.normalized_cov_params)
+    with np.errstate(all="ignore"):
+        variance = mean * (1 - mean) / m if m is not None else family.variance(mean)
+        weights = np.nan_to_num(1 / (variance * np.asarray(link.deriv(mean)) ** 2), posinf=0.0)
+    return on_plane((x * weights[:, None]).T @ x, plane)
 
 
 def _irls(spec: tuple, y: np.ndarray | None) -> object:
@@ -338,8 +362,10 @@ def comparisons(preds: list[dict], fit: dict, disp: dict, link: str, alpha: floa
             continue
         d = b["row"] - a["row"]
         diff, se = float(d @ fit["beta"]), float(np.sqrt(d @ cov @ d))
+        with np.errstate(divide="ignore", invalid="ignore"):  # бесконечная разность: SE может быть нулём
+            ratio = float(np.divide(diff, se))
         row = {"factor": a["factor"], "pair": f"{b['level']} − {a['level']}", "difference": diff,
-               "se": se, "statistic": diff / se, "p": float(2 * dist.sf(abs(diff / se))),
+               "se": se, "statistic": ratio, "p": float(2 * dist.sf(abs(ratio))),
                "lower": diff - crit * se, "upper": diff + crit * se}
         if link in ("log", "logit"):
             row.update({"ratio_kind": "ratio" if link == "log" else "odds_ratio",
@@ -368,13 +394,16 @@ def cell_predictions(model: Model, fit: dict, link: str, limits: Unbounded | Non
 
 
 def covariate_predictions(model: Model, fit: dict, disp: dict, points: list[float],
-                          transform: tuple[str, float], alpha: float) -> list[dict]:
+                          transform: tuple[str, float], alpha: float, limits: Unbounded | None = None) -> list[dict]:
     """Предсказания при заданных значениях ковариаты (исходная шкала), среднее по факторам."""
     out = []
     for x0 in points:
         w = _transform_value(x0, transform)
         rows = averaged_rows(model, fit, {"x": w})
-        out.append({"x": float(x0), "x_model": w, **prediction(model, fit, disp, rows, alpha)})
+        row = {"x": float(x0), "x_model": w, **prediction(model, fit, disp, rows, alpha)}
+        if limits and limits.touches(np.mean(rows, axis=0)):  # среднее η с группой из одних нулей — −∞
+            hide(row, ("x", "x_model"))
+        out.append(row)
     return out
 
 
@@ -387,10 +416,12 @@ def _transform_value(x0: float, transform: tuple[str, float]) -> float:
 
 
 def _curve(model: Model, fit: dict, disp: dict, raw_x: np.ndarray,
-           transform: tuple[str, float], alpha: float) -> dict:
-    """Кривая на естественной шкале с ДИ по сетке исходной ковариаты (Figs 18.2–18.3)."""
+           transform: tuple[str, float], alpha: float, limits: Unbounded | None = None) -> dict | None:
+    """Кривая на естественной шкале с ДИ по сетке исходной ковариаты (Figs 18.2–18.3); None — не определена."""
     grid = np.linspace(raw_x.min(), raw_x.max(), _GRID)
-    rows = covariate_predictions(model, fit, disp, grid.tolist(), transform, alpha)
+    rows = covariate_predictions(model, fit, disp, grid.tolist(), transform, alpha, limits)
+    if any(r["natural"] is None for r in rows):
+        return None
     return {"x": grid.tolist(), "fitted": [r["natural"] for r in rows],
             "lower": [r["natural_lower"] for r in rows],
             "upper": [r["natural_upper"] for r in rows], "eta": [r["eta"] for r in rows]}
@@ -828,9 +859,9 @@ def report(model: Model, fit: dict, disp: dict, spec: dict, names: dict[str, str
     if any("x" in t for t in fit["terms"]) and not any("lof" in t for t in fit["terms"]):
         points = parse_numbers(spec["x_predict"])
         result.parameters["predictions"] = covariate_predictions(
-            model, fit, disp, points, spec["transform"], alpha)
-        result.parameters["curve"] = _curve(model, fit, disp, spec["raw_x"], spec["transform"],
-                                            alpha)
+            model, fit, disp, points, spec["transform"], alpha, limits)
+        if curve := _curve(model, fit, disp, spec["raw_x"], spec["transform"], alpha, limits):
+            result.parameters["curve"] = curve
         y = model.frame["y"] / model.frame.get("m", 1.0)
         result.parameters["points"] = {"x": spec["raw_x"].tolist(), "y": y.tolist()}
     _statistics(model, fit, disp, result)
@@ -994,6 +1025,7 @@ def effective_doses(model: Model, fit: dict, disp: dict, spec: dict, names: dict
         return []
     crit, _ = _critical(disp, fit["df"], result.parameters["alpha"])
     groups = _factors_in(fit, ("A", "B"))
+    touches = unbounded(model, fit, fit["eta"], result.parameters["link"])
     out = []
     for combo in product(*(model.terms.levels[f] for f in groups)):
         fixed = dict(zip(groups, combo))
@@ -1002,7 +1034,10 @@ def effective_doses(model: Model, fit: dict, disp: dict, spec: dict, names: dict
         for p in parse_numbers(spec["dose_for_p"]):
             if not 0 < p < 1:
                 raise ValueError("Вероятности для дозы — в (0, 1)")
-            row = _dose_rows(model, fit, disp, rows0, rows1, p, spec, crit)
+            if touches and any(touches(np.mean(r, axis=0)) for r in (rows0, rows1)):
+                row = {"p": p, "dose_model": None, "dose": None}  # группа из одних нулей: доза не определена
+            else:
+                row = _dose_rows(model, fit, disp, rows0, rows1, p, spec, crit)
             out.append({"group": " × ".join(combo) or "all", **row})
     if any(("x", f) in terms for f in groups):
         result.add_warning("glm_dose_nonparallel", "Наклоны по ковариате различаются между "
